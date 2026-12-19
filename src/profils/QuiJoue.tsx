@@ -21,7 +21,6 @@ export function QuiJoue({ profils, onChoisir, onParent }: Props) {
             className="avatar"
             style={{ '--couleur': p.couleur } as React.CSSProperties}
             onClick={() => {
-              parler(`Bonjour ${p.prenom} !`)
               onChoisir(p)
             }}
           >

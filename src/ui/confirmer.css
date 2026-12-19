@@ -1,0 +1,56 @@
+.confirmer-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #2d2a3e99;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: confirmer-arrive 0.2s ease-out;
+}
+.confirmer-carte {
+  background: #fff8ec;
+  border-radius: 36px;
+  padding: clamp(20px, 4vmin, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 3vmin, 24px);
+  max-width: 640px;
+  width: 100%;
+  box-shadow: 0 12px 0 #0003;
+}
+.confirmer-scene { display: flex; align-items: center; gap: clamp(10px, 3vmin, 24px); }
+.confirmer-apercu {
+  width: clamp(110px, 26vmin, 200px);
+  aspect-ratio: 1;
+  border-radius: 20px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 0 0 4px #e9dcc4;
+}
+.confirmer-apercu img, .confirmer-apercu > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+.confirmer-fleche { font-size: clamp(2rem, 7vmin, 3.5rem); color: #b5a98f; animation: confirmer-pousse 1s ease-in-out infinite; }
+.confirmer-poubelle { font-size: clamp(4rem, 15vmin, 7rem); line-height: 1; }
+.confirmer-question { margin: 0; font-size: clamp(1.4rem, 5vmin, 2.2rem); font-weight: 800; text-align: center; }
+.confirmer-boutons { display: flex; gap: clamp(16px, 4vmin, 32px); }
+.confirmer-oui, .confirmer-non {
+  border-radius: 28px;
+  padding: clamp(14px, 3vmin, 22px) clamp(24px, 5vmin, 40px);
+  font-size: clamp(1.5rem, 5vmin, 2.2rem);
+  font-weight: 800;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.1s;
+}
+.confirmer-oui span, .confirmer-non span { font-size: 1.4em; }
+.confirmer-oui { background: #2fb380; box-shadow: 0 7px 0 #1d7d58; }
+.confirmer-non { background: #e0623b; box-shadow: 0 7px 0 #a8401f; }
+.confirmer-oui:active, .confirmer-non:active { transform: translateY(7px); box-shadow: none; }
+@keyframes confirmer-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes confirmer-pousse { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
+.apercu-poubelle { position: relative; }
+.apercu-poubelle img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

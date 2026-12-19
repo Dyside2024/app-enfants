@@ -1,6 +1,5 @@
 import type { Profil } from '../stockage/db'
 import { ESPACES, type Espace } from '../modules/espaces'
-import { parler } from '../ui/parler'
 
 interface Props {
   profil: Profil
@@ -17,7 +16,6 @@ export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Pro
         <button
           className="bouton-retour"
           onClick={() => {
-            parler('Qui joue ?')
             onChangerProfil()
           }}
           aria-label="Changer de joueur"
@@ -27,7 +25,6 @@ export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Pro
         <button
           className="bouton-profil"
           onClick={() => {
-            parler('Choisis ton animal')
             onChoisirAvatar()
           }}
           aria-label="Changer mon animal"
@@ -42,7 +39,6 @@ export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Pro
             className="tuile"
             style={{ '--couleur': e.couleur } as React.CSSProperties}
             onClick={() => {
-              parler(e.nom)
               onOuvrir(e)
             }}
           >

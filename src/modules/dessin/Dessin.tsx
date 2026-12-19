@@ -57,7 +57,6 @@ export function Dessin({ profil, onRetour }: Props) {
           className="bouton-retour"
           aria-label="Ma galerie"
           onClick={() => {
-            parler('Ma galerie')
             setEcran({ nom: 'galerie' })
           }}
         >
@@ -69,7 +68,6 @@ export function Dessin({ profil, onRetour }: Props) {
           className="case-coloriage page-blanche"
           aria-label="Page blanche"
           onClick={() => {
-            parler('Une page blanche, à toi de dessiner !')
             setEcran({ nom: 'atelier', cle: Date.now() })
           }}
         >
@@ -81,7 +79,6 @@ export function Dessin({ profil, onRetour }: Props) {
             className="case-coloriage"
             aria-label={c.nom}
             onClick={() => {
-              parler(c.nom)
               setEcran({ nom: 'atelier', coloriage: c, cle: Date.now() })
             }}
           >

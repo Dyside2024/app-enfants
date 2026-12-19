@@ -63,6 +63,8 @@
 
 .livre-ouvert {
   flex: 1;
+  touch-action: pan-y;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -75,28 +77,46 @@
   margin: 0;
   padding: 14px 20px;
   background: white;
-  border-radius: 24px 24px 0 0;
+  border-radius: 0 0 24px 24px;
   text-align: center;
   font-size: clamp(1.4rem, 4.4vmin, 2.6rem);
   font-weight: 700;
-  line-height: 1.35;
-  animation: apparait 0.5s ease-out;
+  line-height: 1.6;
 }
-.mot { display: inline-block; margin: 0 0.14em; border-radius: 10px; padding: 0 0.06em; cursor: pointer; }
+.mot { display: inline-block; margin: 0 0.2em; white-space: nowrap; border-radius: 10px; cursor: pointer; }
 .mot:active { background: #ffe58f; }
+/* Arc discret sous chaque syllabe */
+.syl {
+  display: inline-block;
+  padding: 0 0.03em 0.1em;
+  margin: 0 0.015em;
+  border-bottom: 2px solid #cbbfe6;
+  border-radius: 0 0 50% 50% / 0 0 0.32em 0.32em;
+}
+/* Lettres muettes en fin de mot */
+.muette { color: #b5b0c0; }
+.ponct { margin: 0 0.05em; }
 
 .scene {
   position: relative;
   width: var(--largeur);
   aspect-ratio: 3 / 2;
-  border-radius: 0 0 24px 24px;
+  border-radius: 24px 24px 0 0;
   overflow: hidden;
   background: #f1dcbc;
-  animation: apparait 0.5s ease-out;
 }
+.scene img { pointer-events: none; -webkit-user-drag: none; }
 .scene img { width: 100%; height: 100%; display: block; }
 
 @keyframes apparait { from { opacity: 0; } to { opacity: 1; } }
+
+/* La feuille (texte + dessin) suit le doigt, puis la nouvelle arrive sur le côté */
+.feuille { display: flex; flex-direction: column; align-items: center; transition: transform 0.25s ease-out; }
+.feuille.en-glisse { transition: none; }
+.feuille.avant { animation: arrive-droite 0.35s ease-out; }
+.feuille.arriere { animation: arrive-gauche 0.35s ease-out; }
+@keyframes arrive-droite { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes arrive-gauche { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Les grandes images à choisir (pages de choix) */
 .zone-choix {
@@ -137,21 +157,22 @@
   50% { transform: scale(1.15); }
 }
 
-/* Flèches pour tourner les pages (facultatives) */
-.fleche {
+/* Petite main qui montre qu'on glisse le doigt (première page) */
+.main-glisse {
   position: absolute;
-  bottom: 3%;
-  width: clamp(48px, 9vmin, 72px);
-  height: clamp(48px, 9vmin, 72px);
-  border-radius: 50%;
-  background: #ffffffcc;
-  font-size: clamp(1.2rem, 4vmin, 2rem);
-  color: #7b6aa8;
-  box-shadow: 0 4px 0 #0002;
+  right: 8%;
+  bottom: 10%;
+  font-size: clamp(2.5rem, 8vmin, 4rem);
+  opacity: 0;
+  animation: glisse-main 2.4s ease-in-out 3s infinite;
+  pointer-events: none;
 }
-.fleche.gauche { left: 2%; }
-.fleche.droite { right: 2%; }
-.fleche:active { transform: translateY(4px); box-shadow: none; }
+@keyframes glisse-main {
+  0% { opacity: 0; transform: translateX(0); }
+  15% { opacity: 0.9; transform: translateX(0); }
+  70% { opacity: 0.9; transform: translateX(-180%); }
+  100% { opacity: 0; transform: translateX(-180%); }
+}
 
 /* Écran de fin */
 .fin {
@@ -171,12 +192,13 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .lecteur .barre { position: absolute; z-index: 2; left: 0; right: 0; top: 0; padding: 8px max(12px, env(safe-area-inset-left)); pointer-events: none; }
   .lecteur .barre > * { pointer-events: auto; }
-  .livre-ouvert { flex-direction: row; align-items: stretch; --largeur: min(60vw, calc((100dvh - 24px) * 1.5)); padding-top: 0; }
+  .feuille { flex-direction: row; align-items: stretch; justify-content: center; width: 100%; }
+  .livre-ouvert { --largeur: min(58vw, calc((100dvh - 24px) * 1.5)); padding-top: 0; }
   .texte-page {
     width: auto;
-    flex: 1;
-    max-width: 36vw;
-    border-radius: 24px 0 0 24px;
+    flex: 0 1 34vw;
+    max-width: 34vw;
+    border-radius: 0 24px 24px 0;
     display: flex;
     flex-wrap: wrap;
     align-content: center;
@@ -184,5 +206,5 @@
     padding-top: 70px;
     font-size: clamp(1.1rem, 6vmin, 1.8rem);
   }
-  .scene { border-radius: 0 24px 24px 0; align-self: center; }
+  .scene { border-radius: 24px 0 0 24px; align-self: center; }
 }

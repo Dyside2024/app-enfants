@@ -31,6 +31,8 @@ export interface PageHistoire {
   image: string
   /** Le texte affiché (et lu, sauf si `voix` est donné). */
   texte: string
+  /** Le même texte découpé en syllabes (« | ») avec les lettres muettes entre accolades. */
+  syllabes?: string
   /** Ce que la voix lit, si différent du texte (par exemple pour lire les choix à Liam). */
   voix?: string
   suite?: string

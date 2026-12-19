@@ -7,25 +7,29 @@
       "id": "1",
       "image": "page-1.svg",
       "texte": "C’est samedi. Chloé et Liam sont dans leur chambre.",
-      "suite": "2"
+      "suite": "2",
+      "syllabes": "C’es{t} sa|me|di. Chlo|é e{t} Li|am son{t} dan{s} leur cham|bre."
     },
     {
       "id": "2",
       "image": "page-2.svg",
       "texte": "Liam a une idée. – On joue avec Alma ?",
-      "suite": "3"
+      "suite": "3",
+      "syllabes": "Li|am a u|ne i|dé{e}. – On jou{e} a|vec Al|ma ?"
     },
     {
       "id": "3",
       "image": "page-3.svg",
       "texte": "Le panier d’Alma est vide. – Alma n’est pas là ! dit Chloé.",
-      "suite": "4"
+      "suite": "4",
+      "syllabes": "Le pa|nie{r} d’Al|ma es{t} vi|de. – Al|ma n’es{t} pa{s} là ! di{t} Chlo|é."
     },
     {
       "id": "4",
       "image": "page-4.svg",
       "texte": "Papa sourit. – Alma est petite. Elle aime se cacher !",
-      "suite": "5"
+      "suite": "5",
+      "syllabes": "Pa|pa sou|ri{t}. – Al|ma es{t} pe|ti|te. El|le ai|me se ca|che{r} !"
     },
     {
       "id": "5",
@@ -53,61 +57,71 @@
           "dit": "Dans la cuisine !",
           "aller": "6B"
         }
-      ]
+      ],
+      "syllabes": "Où cher|che{nt}-il{s} Al|ma ?"
     },
     {
       "id": "6A",
       "image": "page-6A.svg",
       "texte": "Chloé regarde sous le lit. Il fait tout noir !",
-      "suite": "7A"
+      "suite": "7A",
+      "syllabes": "Chlo|é re|gar|de sou{s} le li{t}. Il fai{t} tou{t} noir !"
     },
     {
       "id": "7A",
       "image": "page-7A.svg",
       "texte": "Il y a une chaussette, un livre et une plume. Mais pas Alma.",
-      "suite": "8"
+      "suite": "8",
+      "syllabes": "Il y a u|ne chaus|set|te, un li|vre e{t} u|ne plu|me. Mai{s} pa{s} Al|ma."
     },
     {
       "id": "6B",
       "image": "page-6B.svg",
       "texte": "Liam ouvre le placard. Il y a des pâtes et du riz.",
-      "suite": "7B"
+      "suite": "7B",
+      "syllabes": "Li|am ou|vre le pla|car{d}. Il y a de{s} pâ|te{s} e{t} du ri{z}."
     },
     {
       "id": "7B",
       "image": "page-7B.svg",
       "texte": "Sur le sol, il y a des traces de pattes. Mais pas Alma.",
-      "suite": "8"
+      "suite": "8",
+      "syllabes": "Sur le sol, il y a de{s} tra|ce{s} de pat|te{s}. Mai{s} pa{s} Al|ma."
     },
     {
       "id": "8",
       "image": "page-8.svg",
       "texte": "Maman arrive. – J’ai vu Alma filer vers le balcon !",
-      "suite": "9"
+      "suite": "9",
+      "syllabes": "Ma|man ar|ri|ve. – J’ai vu Al|ma fi|le{r} ver{s} le bal|con !"
     },
     {
       "id": "9",
       "image": "page-9.svg",
       "texte": "Sur le balcon, il y a des fleurs et du vent. Pas d’Alma.",
-      "suite": "10"
+      "suite": "10",
+      "syllabes": "Sur le bal|con, il y a de{s} fleur{s} e{t} du ven{t}. Pa{s} d’Al|ma."
     },
     {
       "id": "10",
       "image": "page-10.svg",
       "texte": "Liam est triste. Chloé lui fait un câlin.",
-      "suite": "11"
+      "suite": "11",
+      "syllabes": "Li|am es{t} tris|te. Chlo|é lui fai{t} un câ|lin."
     },
     {
       "id": "11",
       "image": "page-11.svg",
       "texte": "Ding dong ! C’est Papi Guitare et Fany !",
-      "suite": "12"
+      "suite": "12",
+      "syllabes": "Ding dong ! C’es{t} Pa|pi Gui|ta|re e{t} Fa|ny !"
     },
     {
       "id": "12",
       "image": "page-12.svg",
       "texte": "Papi dit : – Je viens chercher ma guitare. Elle est restée ici !",
-      "suite": "13"
+      "suite": "13",
+      "syllabes": "Pa|pi di{t} : – Je vien{s} cher|che{r} ma gui|ta|re. El|le es{t} res|té{e} i|ci !"
     },
     {
       "id": "13",
@@ -123,7 +137,8 @@
         "icone": "👂",
         "son": "ronron",
         "consigne": "Touche l’oreille pour écouter."
-      }
+      },
+      "syllabes": "Chut ! On en|ten{d} un brui{t} : ron, ron, ron…"
     },
     {
       "id": "14",
@@ -151,19 +166,22 @@
           "dit": "L’étui de la guitare !",
           "aller": "15"
         }
-      ]
+      ],
+      "syllabes": "D’où vien{t} le brui{t} ?"
     },
     {
       "id": "15",
       "image": "page-15.svg",
       "texte": "Chloé ouvre l’étui. Alma dort sur la guitare !",
-      "suite": "16"
+      "suite": "16",
+      "syllabes": "Chlo|é ou|vre l’é|tui. Al|ma dor{t} sur la gui|ta|re !"
     },
     {
       "id": "16",
       "image": "page-16.svg",
       "texte": "Papi rit. – Alma aime la musique ! Papi joue, et Alma fait ron-ron. Fin.",
-      "fin": true
+      "fin": true,
+      "syllabes": "Pa|pi ri{t}. – Al|ma ai|me la mu|si|que ! Pa|pi jou{e}, e{t} Al|ma fai{t} ron-ron. Fin."
     }
   ]
 }

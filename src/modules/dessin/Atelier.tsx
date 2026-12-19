@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ConfirmerPoubelle } from '../../ui/Confirmer'
 import type { Dessin, Profil } from '../../stockage/db'
 import { enregistrerDessin, nouvelIdDessin } from '../../stockage/dessins'
-import { parler } from '../../ui/parler'
 import type { Coloriage } from './coloriages'
 import {
   ANNULATIONS_MAX,
@@ -31,6 +31,8 @@ interface Point {
 export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const [outil, setOutil] = useState<Outil>(coloriage ? 'pot' : 'crayon')
   const [couleur, setCouleur] = useState(COULEURS_DESSIN[0].valeur)
+  // Image du dessin montrée dans la question « Tout jeter ? » (null = pas de question).
+  const [apercuPoubelle, setApercuPoubelle] = useState<string | null>(null)
   const [epaisseur, setEpaisseur] = useState(EPAISSEURS[1].valeur)
   const [tampon, setTampon] = useState(TAMPONS[0].emoji)
   const [nbAnnulations, setNbAnnulations] = useState(0)
@@ -113,13 +115,11 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     const image = annulations.current.pop()
     setNbAnnulations(annulations.current.length)
     if (!image) return
-    parler('Oups, on revient en arrière')
     contexte().putImageData(image, 0, 0)
     geste()
   }
 
   const toutEffacer = () => {
-    parler('Tout effacer')
     memoriser()
     contexte().clearRect(0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)
     geste()
@@ -212,7 +212,6 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   }
 
   const choisirOutil = (o: (typeof OUTILS)[number]) => {
-    parler(o.nom)
     setOutil(o.id)
   }
 
@@ -224,7 +223,6 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
           aria-label="Ranger le dessin dans ma galerie"
           onClick={() => {
             enregistrer()
-            parler(fiche.current ? 'Ton dessin est rangé dans ta galerie' : 'Au revoir')
             onFini()
           }}
         >
@@ -270,14 +268,13 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             aria-label={ep.nom}
             aria-pressed={ep.valeur === epaisseur}
             onClick={() => {
-              parler(ep.nom)
               setEpaisseur(ep.valeur)
             }}
           >
             <span className="point" style={{ '--t': (0.15 + ep.valeur / 130).toFixed(2) } as React.CSSProperties} />
           </button>
         ))}
-        <button className="bouton-atelier" aria-label="Tout effacer" onClick={toutEffacer}>
+        <button className="bouton-atelier" aria-label="Tout effacer" onClick={() => setApercuPoubelle(canvasRef.current!.toDataURL())}>
           🗑️
         </button>
         {outil === 'tampon'
@@ -288,7 +285,6 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
                 aria-label={t.nom}
                 aria-pressed={t.emoji === tampon}
                 onClick={() => {
-                  parler(t.nom)
                   setTampon(t.emoji)
                 }}
               >
@@ -303,13 +299,28 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
                 aria-label={c.nom}
                 aria-pressed={c.valeur === couleur}
                 onClick={() => {
-                  parler(c.nom)
                   setCouleur(c.valeur)
                   if (outil === 'gomme') setOutil('crayon')
                 }}
               />
             ))}
       </div>
+      {apercuPoubelle && (
+        <ConfirmerPoubelle
+          question="Tout effacer ?"
+          apercu={
+            <div className="apercu-poubelle">
+              <img src={apercuPoubelle} alt="" />
+              {coloriage && <img src={coloriage.url} alt="" />}
+            </div>
+          }
+          onOui={() => {
+            toutEffacer()
+            setApercuPoubelle(null)
+          }}
+          onNon={() => setApercuPoubelle(null)}
+        />
+      )}
     </main>
   )
 }

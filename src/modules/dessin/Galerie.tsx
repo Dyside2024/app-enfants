@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Dessin, Profil } from '../../stockage/db'
 import { listerDessins, supprimerDessin } from '../../stockage/dessins'
-import { parler } from '../../ui/parler'
 import { Vignette } from './Vignette'
+import { ConfirmerPoubelle } from '../../ui/Confirmer'
 
 interface Props {
   profil: Profil
@@ -38,53 +38,31 @@ export function Galerie({ profil, onContinuer, onRetour }: Props) {
           >
             ⬅️
           </button>
-          {jeter ? (
-            <div className="confirmer">
-              <button
-                className="bouton-rond oui"
-                aria-label="Oui, jeter le dessin"
-                onClick={async () => {
-                  await supprimerDessin(ouvert.id)
-                  parler('Le dessin est parti à la poubelle')
-                  setDessins((l) => l?.filter((d) => d.id !== ouvert.id) ?? null)
-                  setOuvert(null)
-                  setJeter(false)
-                }}
-              >
-                ✅
-              </button>
-              <button className="bouton-rond non" aria-label="Non, garder le dessin" onClick={() => setJeter(false)}>
-                ❌
-              </button>
-            </div>
-          ) : (
-            <div className="confirmer">
-              <button
-                className="bouton-rond"
-                aria-label="Jeter le dessin"
-                onClick={() => {
-                  parler('Jeter ce dessin à la poubelle ? Appuie sur le vert pour dire oui.')
-                  setJeter(true)
-                }}
-              >
-                🗑️
-              </button>
-              <button
-                className="bouton-rond continuer"
-                aria-label="Continuer le dessin"
-                onClick={() => {
-                  parler('On continue !')
-                  onContinuer(ouvert)
-                }}
-              >
-                🖍️
-              </button>
-            </div>
-          )}
+          <div className="confirmer">
+            <button className="bouton-rond" aria-label="Jeter le dessin" onClick={() => setJeter(true)}>
+              🗑️
+            </button>
+            <button className="bouton-rond continuer" aria-label="Continuer le dessin" onClick={() => onContinuer(ouvert)}>
+              🖍️
+            </button>
+          </div>
         </header>
         <div className="grand-dessin">
           <Vignette dessin={ouvert} />
         </div>
+        {jeter && (
+          <ConfirmerPoubelle
+            question="Jeter ce dessin ?"
+            apercu={<Vignette dessin={ouvert} />}
+            onOui={async () => {
+              await supprimerDessin(ouvert.id)
+              setDessins((l) => l?.filter((d) => d.id !== ouvert.id) ?? null)
+              setOuvert(null)
+              setJeter(false)
+            }}
+            onNon={() => setJeter(false)}
+          />
+        )}
       </main>
     )
   }
@@ -93,9 +71,9 @@ export function Galerie({ profil, onContinuer, onRetour }: Props) {
     <main className="ecran galerie" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre">
         <button className="bouton-retour" aria-label="Retour" onClick={onRetour}>⬅️</button>
-        <button className="titre-parle petit" onClick={() => parler(`La galerie de ${profil.prenom}`)}>
+        <div className="titre-parle petit">
           🖼️ <span className="titre-texte">{profil.prenom}</span>
-        </button>
+        </div>
         <span className="espace-vide" />
       </header>
       {dessins?.length === 0 && (

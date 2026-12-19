@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import { parler } from '../../ui/parler'
 import { HISTOIRES } from './histoires'
 import type { Histoire } from './histoires'
 import { Lecteur } from './Lecteur'
@@ -29,10 +28,7 @@ export function Histoires({ onRetour }: Props) {
           <button
             key={h.id}
             className="livre"
-            onClick={() => {
-              parler(h.titre)
-              setHistoire(h)
-            }}
+            onClick={() => setHistoire(h)}
           >
             <img src={h.images[h.couverture]} alt="" />
             <span>{h.titre}</span>

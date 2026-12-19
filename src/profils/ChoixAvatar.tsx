@@ -28,7 +28,6 @@ export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
           className="bouton-valider"
           aria-label="Valider"
           onClick={() => {
-            parler('Super !')
             onValider({ ...profil, avatar, couleur })
           }}
         >
@@ -46,7 +45,6 @@ export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
             className={'case-animal' + (a.emoji === avatar ? ' choisi' : '')}
             aria-label={a.nom}
             onClick={() => {
-              parler(a.nom)
               setAvatar(a.emoji)
             }}
           >
@@ -63,7 +61,6 @@ export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
             style={{ background: c.valeur }}
             aria-label={c.nom}
             onClick={() => {
-              parler(c.nom)
               setCouleur(c.valeur)
             }}
           />
