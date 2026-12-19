@@ -7,49 +7,49 @@
       "id": "1",
       "image": "page-1.svg",
       "texte": "C’est samedi. Maman emmène Chloé et Liam au poney club.",
-      "syllabes": "C’es{t} sa|me|di. Ma|man em|mè|ne Chlo|é e{t} Li|am au po|ney club.",
+      "syllabes": "C’est sa|me|di. Ma|man em|mè|ne Chlo|é et Li|am au po|ney club.",
       "suite": "2"
     },
     {
       "id": "2",
       "image": "page-2.svg",
       "texte": "Au club, il y a des poneys dans le pré.",
-      "syllabes": "Au club, il y a de{s} po|ney{s} dan{s} le pré.",
+      "syllabes": "Au club, il y a des po|ney{s} dan{s} le pré.",
       "suite": "3"
     },
     {
       "id": "3",
       "image": "page-3.svg",
       "texte": "Chloé court vers son poney préféré. C’est Rosyla !",
-      "syllabes": "Chlo|é cour{t} ver{s} son po|ney pré|fé|ré. C’es{t} Ro|sy|la !",
+      "syllabes": "Chlo|é cour{t} ver{s} son po|ney pré|fé|ré. C’est Ro|sy|la !",
       "suite": "4"
     },
     {
       "id": "4",
       "image": "page-4.svg",
       "texte": "Rosyla est toute noire, avec des taches blanches sur la tête.",
-      "syllabes": "Ro|sy|la es{t} tou|te noi|re, a|vec de{s} ta|che{s} blan|che{s} sur la tê|te.",
+      "syllabes": "Ro|sy|la est tou|te noi|re, a|vec des ta|che{s} blan|che{s} sur la tê|te.",
       "suite": "5"
     },
     {
       "id": "5",
       "image": "page-5.svg",
       "texte": "Maylis arrive. – Aujourd’hui, c’est le dernier jour de Rosyla au club.",
-      "syllabes": "May|lis ar|ri|ve. – Au|jour|d’hui, c’es{t} le der|nie{r} jour de Ro|sy|la au club.",
+      "syllabes": "May|lis ar|ri|ve. – Au|jour|d’hui, c’est le der|nier jour de Ro|sy|la au club.",
       "suite": "6"
     },
     {
       "id": "6",
       "image": "page-6.svg",
       "texte": "– Pourquoi ? demande Liam. – Rosyla est vieille. Elle part à la retraite.",
-      "syllabes": "– Pour|quoi ? de|man|de Li|am. – Ro|sy|la es{t} vieil|le. El|le par{t} à la re|trai|te.",
+      "syllabes": "– Pour|quoi ? de|man|de Li|am. – Ro|sy|la est vieil|le. El|le par{t} à la re|trai|te.",
       "suite": "7"
     },
     {
       "id": "7",
       "image": "page-7.svg",
       "texte": "Chloé est triste. Maman lui fait un câlin. – Que fait-on pour Rosyla ?",
-      "syllabes": "Chlo|é es{t} tris|te. Ma|man lui fai{t} un câ|lin. – Que fait-on pour Ro|sy|la ?",
+      "syllabes": "Chlo|é est tris|te. Ma|man lui fai{t} un câ|lin. – Que fait-on pour Ro|sy|la ?",
       "voix": "Chloé est triste. Maman lui fait un câlin. Que fait-on pour Rosyla ? La brosser, ou tresser sa crinière ?",
       "choix": [
         {
@@ -78,7 +78,7 @@
       "id": "8A",
       "image": "page-8A.svg",
       "texte": "Chloé et Liam brossent Rosyla. Son poil noir brille !",
-      "syllabes": "Chlo|é e{t} Li|am bros|se{nt} Ro|sy|la. Son poil noir bril|le !",
+      "syllabes": "Chlo|é et Li|am bros|se{nt} Ro|sy|la. Son poil noir bril|le !",
       "suite": "9"
     },
     {
@@ -92,7 +92,7 @@
       "id": "9",
       "image": "page-9.svg",
       "texte": "Chloé monte sur Rosyla pour un dernier tour. Au pas, tout doucement.",
-      "syllabes": "Chlo|é mon|te sur Ro|sy|la pour un der|nie{r} tour. Au pa{s}, tou{t} dou|ce|men{t}.",
+      "syllabes": "Chlo|é mon|te sur Ro|sy|la pour un der|nier tour. Au pa{s}, tou{t} dou|ce|men{t}.",
       "suite": "10"
     },
     {
@@ -106,7 +106,7 @@
       "id": "11",
       "image": "page-11.svg",
       "texte": "Un camion arrive. Il va emmener Rosyla dans son nouveau pré.",
-      "syllabes": "Un ca|mion ar|ri|ve. Il va em|me|ne{r} Ro|sy|la dan{s} son nou|veau pré.",
+      "syllabes": "Un ca|mion ar|ri|ve. Il va em|me|ner Ro|sy|la dan{s} son nou|veau pré.",
       "suite": "12"
     },
     {
@@ -120,7 +120,7 @@
       "id": "13",
       "image": "page-13.svg",
       "texte": "Rosyla arrive dans un grand pré. Il y a de l’herbe et des amis.",
-      "syllabes": "Ro|sy|la ar|ri|ve dan{s} un gran{d} pré. Il y a de l’her|be e{t} de{s} a|mi{s}.",
+      "syllabes": "Ro|sy|la ar|ri|ve dan{s} un gran{d} pré. Il y a de l’her|be et des a|mi{s}.",
       "suite": "14"
     },
     {

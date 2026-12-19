@@ -1,0 +1,120 @@
+{
+  "titre": "Alma chez la vétérinaire",
+  "couverture": "page-12.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Ce matin, Alma ne joue pas. Elle reste couchée dans son panier.",
+      "syllabes": "Ce ma|tin, Al|ma ne jou|e pa{s}. El|le res|te cou|ché|e dan{s} son pa|nier.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Alma ne mange pas ses croquettes. Chloé et Liam sont inquiets.",
+      "syllabes": "Al|ma ne man|ge pa{s} ses cro|quet|te{s}. Chlo|é et Li|am son{t} in|quie{ts}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Papa et Maman travaillent. C’est Tonton Tristan qui garde les enfants.",
+      "syllabes": "Pa|pa et Ma|man tra|vail|le{nt}. C’est Ton|ton Tris|tan qui gar|de les en|fan{ts}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "– On va chez la vétérinaire, dit Tonton. Il met Alma dans sa caisse.",
+      "syllabes": "– On va chez la vé|té|ri|nai|re, di{t} Ton|ton. Il me{t} Al|ma dan{s} sa cais|se.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Dans la salle d’attente, il y a un gros chien et un petit lapin.",
+      "syllabes": "Dan{s} la sal|le d’at|ten|te, il y a un gro{s} chien et un pe|ti{t} la|pin.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Comment rassurer Alma ?",
+      "syllabes": "Com|men{t} ras|su|rer Al|ma ?",
+      "voix": "Comment rassurer Alma ? Une chanson, ou une caresse ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Une chanson !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Une caresse !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé chante tout doucement. Alma ferme les yeux.",
+      "syllabes": "Chlo|é chan|te tou{t} dou|ce|men{t}. Al|ma fer|me les yeu{x}.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam caresse Alma à travers la grille. Alma fait ron-ron.",
+      "syllabes": "Li|am ca|res|se Al|ma à tra|ver{s} la gril|le. Al|ma fai{t} ron-ron.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "La vétérinaire examine Alma. Elle écoute son cœur.",
+      "syllabes": "La vé|té|ri|nai|re e|xa|mi|ne Al|ma. El|le é|cou|te son cœur.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "– Alma a juste un petit mal de ventre, dit la vétérinaire.",
+      "syllabes": "– Al|ma a jus|te un pe|ti{t} mal de ven|tre, di{t} la vé|té|ri|nai|re.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "– Avec ce médicament, elle va vite guérir. Chloé et Liam sont soulagés.",
+      "syllabes": "– A|vec ce mé|di|ca|men{t}, el|le va vi|te gué|rir. Chlo|é et Li|am son{t} sou|la|gé{s}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "À la maison, Alma mange ses croquettes. Elle va mieux !",
+      "syllabes": "À la mai|son, Al|ma man|ge ses cro|quet|te{s}. El|le va mieu{x} !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Chloé et Liam font un câlin à Tonton. – Merci, Tonton Tristan ! Fin.",
+      "syllabes": "Chlo|é et Li|am fon{t} un câ|lin à Ton|ton. – Mer|ci, Ton|ton Tris|tan ! Fin.",
+      "fin": true
+    }
+  ]
+}

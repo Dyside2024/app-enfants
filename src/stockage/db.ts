@@ -9,6 +9,8 @@ export interface Profil {
   avatar: string
   couleur: string
   niveau: Niveau
+  /** Devoirs : sons vus à l'école, cochés par les parents (absent = sons des périodes 1 et 2). */
+  sonsVus?: string[]
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */
@@ -32,6 +34,17 @@ export interface Dessin {
   modifie: number
 }
 
+/** Le résultat d'une séance de devoirs (étoiles gagnées, record de lecture…). */
+export interface ResultatDevoir {
+  id: string
+  profilId: string
+  /** Nom de l'exercice (son-cache, fabrique, lis-touche, phrase, fluence-mots, histoire:lama…). */
+  exercice: string
+  date: number
+  reussis: number
+  total: number
+}
+
 export const PROFILS_DE_DEPART: Profil[] = [
   { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
   { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
@@ -48,6 +61,7 @@ class BaseApp extends Dexie {
   profils!: Table<Profil, string>
   reglages!: Table<Reglages, string>
   dessins!: Table<Dessin, string>
+  devoirs!: Table<ResultatDevoir, string>
 
   constructor() {
     super('app-enfants')
@@ -62,6 +76,12 @@ class BaseApp extends Dexie {
       profils: 'id',
       reglages: 'id',
       dessins: 'id, profilId',
+    })
+    this.version(4).stores({
+      profils: 'id',
+      reglages: 'id',
+      dessins: 'id, profilId',
+      devoirs: 'id, profilId',
     })
     // Premier lancement sur cet appareil : on crée les profils de départ.
     this.on('populate', (tx) => {

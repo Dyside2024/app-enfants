@@ -1,0 +1,120 @@
+{
+  "titre": "Le concert de Papi Guitare et Fany",
+  "couverture": "page-10.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Ce soir, Papi Guitare et Fany font un concert !",
+      "syllabes": "Ce soir, Pa|pi Gui|ta|re et Fa|ny fon{t} un con|cer{t} !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Toute la famille vient les écouter. Chloé et Liam sont devant.",
+      "syllabes": "Tou|te la fa|mil|le vien{t} les é|cou|ter. Chlo|é et Li|am son{t} de|van{t}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Sur la scène, Papi branche sa guitare. Fany prend le micro.",
+      "syllabes": "Sur la scè|ne, Pa|pi bran|che sa gui|ta|re. Fa|ny pren{d} le mi|cro.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Les lumières s’allument. Papi joue la première note.",
+      "syllabes": "Les lu|miè|re{s} s’al|lu|me{nt}. Pa|pi jou|e la pre|miè|re no|te.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Fany chante. Sa voix est très belle. Tout le monde écoute.",
+      "syllabes": "Fa|ny chan|te. Sa voi{x} est trè{s} bel|le. Tou{t} le mon|de é|cou|te.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que font Chloé et Liam ?",
+      "syllabes": "Que fon{t} Chlo|é et Li|am ?",
+      "voix": "Que font Chloé et Liam ? Danser, ou taper dans les mains ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Danser !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Taper dans les mains !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé et Liam dansent devant la scène. Ils tournent, tournent !",
+      "syllabes": "Chlo|é et Li|am dan|se{nt} de|van{t} la scè|ne. Il{s} tour|ne{nt}, tour|ne{nt} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé et Liam tapent dans leurs mains. Clap, clap, clap !",
+      "syllabes": "Chlo|é et Li|am ta|pe{nt} dan{s} leur{s} main{s}. Clap, clap, clap !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Fany fait signe aux enfants. – Venez chanter avec nous !",
+      "syllabes": "Fa|ny fai{t} si|gne au{x} en|fan{ts}. – Ve|nez chan|ter a|vec nou{s} !",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Chloé et Liam montent sur la scène. Fany leur donne le micro.",
+      "syllabes": "Chlo|é et Li|am mon|te{nt} sur la scè|ne. Fa|ny leur don|ne le mi|cro.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Ils chantent tous ensemble. Papi joue très fort !",
+      "syllabes": "Il{s} chan|te{nt} tou{s} en|sem|ble. Pa|pi jou|e trè{s} for{t} !",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "À la fin, tout le monde applaudit. Bravo !",
+      "syllabes": "À la fin, tou{t} le mon|de ap|plau|di{t}. Bra|vo !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam dit : – Plus tard, je serai musicien, comme Papi ! Fin.",
+      "syllabes": "Le soir, Li|am di{t} : – Plu{s} tar{d}, je se|rai mu|si|cien, com|me Pa|pi ! Fin.",
+      "fin": true
+    }
+  ]
+}

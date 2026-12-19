@@ -7,14 +7,14 @@
       "id": "1",
       "image": "page-1.svg",
       "texte": "C’est mardi. La dent de Chloé bouge. Elle bouge beaucoup !",
-      "syllabes": "C’es{t} mar|di. La den{t} de Chlo|é bou|ge. El|le bou|ge beau|cou{p} !",
+      "syllabes": "C’est mar|di. La den{t} de Chlo|é bou|ge. El|le bou|ge beau|cou{p} !",
       "suite": "2"
     },
     {
       "id": "2",
       "image": "page-2.svg",
       "texte": "Chloé croque une pomme. Crac ! La dent est tombée.",
-      "syllabes": "Chlo|é cro|que u|ne pom|me. Crac ! La den{t} es{t} tom|bée.",
+      "syllabes": "Chlo|é cro|que u|ne pom|me. Crac ! La den{t} est tom|bée.",
       "suite": "3"
     },
     {
@@ -35,7 +35,7 @@
       "id": "5",
       "image": "page-5.svg",
       "texte": "Où est la dent ?",
-      "syllabes": "Où es{t} la den{t} ?",
+      "syllabes": "Où est la den{t} ?",
       "voix": "Où est la dent ? Dans la pomme, ou dans la tasse de Papa ?",
       "choix": [
         {
@@ -64,7 +64,7 @@
       "id": "6A",
       "image": "page-6A.svg",
       "texte": "Chloé regarde dans la pomme. Il y a des pépins. Pas de dent.",
-      "syllabes": "Chlo|é re|gar|de dan{s} la pom|me. Il y a de{s} pé|pin{s}. Pa{s} de den{t}.",
+      "syllabes": "Chlo|é re|gar|de dan{s} la pom|me. Il y a des pé|pin{s}. Pa{s} de den{t}.",
       "suite": "7"
     },
     {
@@ -85,7 +85,7 @@
       "id": "8",
       "image": "page-8.svg",
       "texte": "– Ce n’est pas un caillou ! C’est ma dent ! dit Chloé.",
-      "syllabes": "– Ce n’es{t} pa{s} un cail|lou ! C’es{t} ma den{t} ! di{t} Chlo|é.",
+      "syllabes": "– Ce n’est pa{s} un cail|lou ! C’est ma den{t} ! di{t} Chlo|é.",
       "suite": "9"
     },
     {
@@ -99,7 +99,7 @@
       "id": "10",
       "image": "page-10.svg",
       "texte": "Le soir, Chloé met la boîte sous son oreiller.",
-      "syllabes": "Le soir, Chlo|é me{t} la boî|te sou{s} son o|reil|le{r}.",
+      "syllabes": "Le soir, Chlo|é me{t} la boî|te sou{s} son o|reil|ler.",
       "suite": "11"
     },
     {

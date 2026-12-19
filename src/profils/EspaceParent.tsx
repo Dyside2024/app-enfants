@@ -3,6 +3,8 @@ import type { Niveau, Profil, Reglages } from '../stockage/db'
 import { ajouterProfil, supprimerProfil } from '../stockage/profils'
 import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
 import { AVATARS, COULEURS } from './avatars'
+import { SonsVus } from './SonsVus'
+import { sonsVusDe } from '../modules/devoirs/contenu'
 
 interface Props {
   profils: Profil[]
@@ -19,6 +21,7 @@ interface Props {
 export function EspaceParent(props: Props) {
   const { profils, reglages, onProfilsChanges, onModifierProfil, onReglages, onChangerCode, onRestaure, onFermer } = props
   const [ouvert, setOuvert] = useState<string | null>(null)
+  const [devoirsDe, setDevoirsDe] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const fichier = useRef<HTMLInputElement>(null)
 
@@ -71,6 +74,11 @@ export function EspaceParent(props: Props) {
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'La restauration a échoué.')
     }
+  }
+
+  const profilDevoirs = profils.find((p) => p.id === devoirsDe)
+  if (profilDevoirs) {
+    return <SonsVus profil={profilDevoirs} onModifier={modifier} onFermer={() => setDevoirsDe(null)} />
   }
 
   return (
@@ -139,6 +147,14 @@ export function EspaceParent(props: Props) {
                     ))}
                   </div>
                 </div>
+                {p.niveau === 'cp' && (
+                  <div className="champ">
+                    Devoirs
+                    <button className="bouton-secondaire" onClick={() => setDevoirsDe(p.id)}>
+                      Sons vus à l’école ({sonsVusDe(p).size}) et résultats ›
+                    </button>
+                  </div>
+                )}
                 {profils.length > 1 && (
                   <button className="bouton-danger" onClick={() => supprimer(p)}>Supprimer ce profil</button>
                 )}

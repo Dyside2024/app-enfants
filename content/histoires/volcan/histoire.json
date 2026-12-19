@@ -1,0 +1,120 @@
+{
+  "titre": "Liam et le volcan",
+  "couverture": "page-8.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Les vacances sont là ! La famille prend le train.",
+      "syllabes": "Les va|can|ce{s} son{t} là ! La fa|mil|le pren{d} le train.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Le train arrive en Auvergne. Il y a de grandes montagnes rondes.",
+      "syllabes": "Le train ar|ri|ve en Au|ver|gne. Il y a de gran|de{s} mon|ta|gne{s} ron|de{s}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "– Ce sont des volcans, dit Papa. Liam ouvre grand les yeux.",
+      "syllabes": "– Ce son{t} des vol|can{s}, di{t} Pa|pa. Li|am ou|vre gran{d} les yeu{x}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "– Un volcan, ça crache du feu ! dit Liam. Il a un peu peur.",
+      "syllabes": "– Un vol|can, ça cra|che du feu ! di{t} Li|am. Il a un peu peur.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "– Ces volcans dorment depuis très longtemps, dit Maman.",
+      "syllabes": "– Ces vol|can{s} dor|me{nt} de|pui{s} trè{s} long|tem{ps}, di{t} Ma|man.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Comment monter en haut du volcan ?",
+      "syllabes": "Com|men{t} mon|ter en hau{t} du vol|can ?",
+      "voix": "Comment monter en haut du volcan ? À pied, ou en petit train ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "À pied !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "En petit train !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "La famille monte à pied. C’est long ! Papa porte Liam sur ses épaules.",
+      "syllabes": "La fa|mil|le mon|te à pie{d}. C’est lon{g} ! Pa|pa por|te Li|am sur ses é|pau|le{s}.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "La famille prend le petit train. Il monte tout doucement.",
+      "syllabes": "La fa|mil|le pren{d} le pe|ti{t} train. Il mon|te tou{t} dou|ce|men{t}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "En haut, il y a du vent. On voit plein de volcans !",
+      "syllabes": "En hau{t}, il y a du ven{t}. On voi{t} plein de vol|can{s} !",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Liam trouve une pierre noire avec des petits trous.",
+      "syllabes": "Li|am trou|ve u|ne pier|re noi|re a|vec des pe|ti{ts} trou{s}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "– C’est une pierre de lave, dit Maman. Elle vient du volcan.",
+      "syllabes": "– C’est u|ne pier|re de la|ve, di{t} Ma|man. El|le vien{t} du vol|can.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Le volcan dort toujours. Liam chuchote : – Chut !",
+      "syllabes": "Le vol|can dor{t} tou|jour{s}. Li|am chu|cho|te : – Chut !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "À Paris, Liam pose sa pierre près de son lit. Fin.",
+      "syllabes": "À Pa|ri{s}, Li|am po|se sa pier|re prè{s} de son li{t}. Fin.",
+      "fin": true
+    }
+  ]
+}

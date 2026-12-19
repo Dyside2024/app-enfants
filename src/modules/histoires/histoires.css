@@ -40,40 +40,23 @@
 .gros-bouton:active { transform: translateY(6px); box-shadow: none; }
 
 /* Le lecteur */
-.lecteur { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.lecteur { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .lecteur .barre { align-items: center; margin-bottom: 10px; min-height: 64px; }
-
-/* Bouton « Lis-moi la page », qui apparaît au bout de 5 secondes */
-.bouton-aide {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #8e6cef;
-  font-size: 2rem;
-  box-shadow: 0 5px 0 #5d41b0;
-  animation: arrive 0.6s ease-out;
-}
-.bouton-aide:active { transform: translateY(5px); box-shadow: none; }
-.bouton-aide.actif { animation: palpite 1s ease-in-out infinite; }
-@keyframes arrive {
-  0% { opacity: 0; transform: scale(0.3); }
-  70% { transform: scale(1.15); }
-  100% { opacity: 1; transform: scale(1); }
-}
 
 .livre-ouvert {
   flex: 1;
-  touch-action: pan-y;
+  touch-action: none;
   overflow: hidden;
+  perspective: 1400px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  --largeur: min(100%, calc((100dvh - 260px) * 1.5));
 }
 
 .texte-page {
-  width: var(--largeur);
+  width: 100%;
+  box-sizing: border-box;
   margin: 0;
   padding: 14px 20px;
   background: white;
@@ -99,7 +82,7 @@
 
 .scene {
   position: relative;
-  width: var(--largeur);
+  width: 100%;
   aspect-ratio: 3 / 2;
   border-radius: 24px 24px 0 0;
   overflow: hidden;
@@ -110,13 +93,34 @@
 
 @keyframes apparait { from { opacity: 0; } to { opacity: 1; } }
 
-/* La feuille (texte + dessin) suit le doigt, puis la nouvelle arrive sur le côté */
-.feuille { display: flex; flex-direction: column; align-items: center; transition: transform 0.25s ease-out; }
+/* La feuille (texte + dessin) suit le doigt, s'envole sur le côté, puis la nouvelle arrive */
+.feuille {
+  width: min(100%, calc((100dvh - 260px) * 1.5));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  will-change: transform;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 10px 18px #2d2a3e22);
+}
 .feuille.en-glisse { transition: none; }
-.feuille.avant { animation: arrive-droite 0.35s ease-out; }
-.feuille.arriere { animation: arrive-gauche 0.35s ease-out; }
-@keyframes arrive-droite { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes arrive-gauche { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.feuille.avant { animation: arrive-droite 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.feuille.arriere { animation: arrive-gauche 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.feuille.sort-gauche { animation: sort-gauche 0.26s ease-in forwards; }
+.feuille.sort-droite { animation: sort-droite 0.26s ease-in forwards; }
+@keyframes sort-gauche { to { transform: translateX(-120%) rotateY(35deg) rotate(-6deg); opacity: 0.3; } }
+@keyframes sort-droite { to { transform: translateX(120%) rotateY(-35deg) rotate(6deg); opacity: 0.3; } }
+@keyframes arrive-droite {
+  from { transform: translateX(75%) rotateY(-35deg) scale(0.9); opacity: 0; }
+  65% { transform: translateX(-2%) rotateY(3deg) scale(1.01); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes arrive-gauche {
+  from { transform: translateX(-75%) rotateY(35deg) scale(0.9); opacity: 0; }
+  65% { transform: translateX(2%) rotateY(-3deg) scale(1.01); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
 
 /* Les grandes images à choisir (pages de choix) */
 .zone-choix {
@@ -193,7 +197,7 @@
   .lecteur .barre { position: absolute; z-index: 2; left: 0; right: 0; top: 0; padding: 8px max(12px, env(safe-area-inset-left)); pointer-events: none; }
   .lecteur .barre > * { pointer-events: auto; }
   .feuille { flex-direction: row; align-items: stretch; justify-content: center; width: 100%; }
-  .livre-ouvert { --largeur: min(58vw, calc((100dvh - 24px) * 1.5)); padding-top: 0; }
+  .livre-ouvert { padding-top: 0; }
   .texte-page {
     width: auto;
     flex: 0 1 34vw;
@@ -206,5 +210,5 @@
     padding-top: 70px;
     font-size: clamp(1.1rem, 6vmin, 1.8rem);
   }
-  .scene { border-radius: 24px 0 0 24px; align-self: center; }
+  .scene { width: min(58vw, calc((100dvh - 24px) * 1.5)); flex: none; border-radius: 24px 0 0 24px; align-self: center; }
 }

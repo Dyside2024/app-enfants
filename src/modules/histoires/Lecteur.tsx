@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { parler, parlerPuis, taire } from '../../ui/parler'
+import { parler, taire } from '../../ui/parler'
 import type { Choix, Histoire } from './histoires'
 import { jouerRonron } from './ronron'
 import { TexteSyllabes } from './TexteSyllabes'
@@ -9,29 +9,27 @@ interface Props {
   onFermer: () => void
 }
 
-/** Délai avant que le bouton « Lis-moi la page » apparaisse : l'enfant essaie d'abord seul. */
-const DELAI_AIDE = 5000
 /** Distance (en pixels) à glisser pour tourner la page. */
 const SEUIL_GLISSE = 70
+/** Durée (ms) de l'envol de la page quand on la tourne. */
+const DUREE_SORTIE = 260
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`
 
 /**
  * Le lecteur d'histoire. Rien n'est lu automatiquement (seul un mot touché est lu) :
- * l'enfant lit, puis glisse le doigt pour tourner la page. Au bout de 5 secondes,
- * un bouton 🔊 apparaît pour faire lire la page.
+ * l'enfant lit, puis glisse le doigt pour tourner la page.
  */
 export function Lecteur({ histoire, onFermer }: Props) {
   const pages = useMemo(() => new Map(histoire.pages.map((p) => [p.id, p])), [histoire])
   const [pageId, setPageId] = useState(histoire.debut)
   const [historique, setHistorique] = useState<string[]>([])
   const [fini, setFini] = useState(false)
-  const [aideVisible, setAideVisible] = useState<string | null>(null)
-  const [lecture, setLecture] = useState(false)
   const [secoue, setSecoue] = useState<number | null>(null)
   const [ronronne, setRonronne] = useState(false)
   const [sens, setSens] = useState<'avant' | 'arriere'>('avant')
   const [glisse, setGlisse] = useState(0)
+  const [sortie, setSortie] = useState<'gauche' | 'droite' | null>(null)
   const [aDejaGlisse, setADejaGlisse] = useState(false)
   const debutGlisse = useRef<{ x: number; y: number } | null>(null)
   const aGlisse = useRef(false)
@@ -45,7 +43,6 @@ export function Lecteur({ histoire, onFermer }: Props) {
     annulerRef.current()
     annulerRef.current = () => {}
     taire()
-    setLecture(false)
   }, [])
 
   const aller = useCallback(
@@ -58,13 +55,6 @@ export function Lecteur({ histoire, onFermer }: Props) {
     [pageId, stopper],
   )
 
-  // Le bouton d'aide apparaît 5 secondes après l'arrivée sur la page.
-  useEffect(() => {
-    if (fini) return
-    const minuterie = setTimeout(() => setAideVisible(pageId), DELAI_AIDE)
-    return () => clearTimeout(minuterie)
-  }, [pageId, fini])
-
   // On coupe la voix en quittant le lecteur.
   useEffect(() => () => annulerRef.current(), [])
 
@@ -76,15 +66,6 @@ export function Lecteur({ histoire, onFermer }: Props) {
       if (p) new Image().src = histoire.images[p.image]
     }
   }, [page, pages, histoire])
-
-  const lirePage = () => {
-    stopper()
-    setLecture(true)
-    const texte = page.voix ?? page.texte
-    annulerRef.current = parlerPuis(page.toucher ? `${texte} ${page.toucher.consigne}` : texte, () =>
-      setLecture(false),
-    )
-  }
 
   // Toucher un mot le fait lire.
   const toucherMot = (mot: string) => {
@@ -158,7 +139,11 @@ export function Lecteur({ histoire, onFermer }: Props) {
     const d = debutGlisse.current
     if (!d) return
     const dx = e.clientX - d.x
-    if (!aGlisse.current && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - d.y)) aGlisse.current = true
+    if (!aGlisse.current && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - d.y)) {
+      aGlisse.current = true
+      // Le doigt reste suivi même s'il sort du livre.
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    }
     if (!aGlisse.current) return
     // La page résiste quand on ne peut pas aller dans ce sens.
     const possible = dx < 0 ? peutAvancer : peutReculer
@@ -172,23 +157,27 @@ export function Lecteur({ histoire, onFermer }: Props) {
     const dx = e.clientX - d.x
     if (dx <= -SEUIL_GLISSE && peutAvancer) {
       setADejaGlisse(true)
-      suivante()
+      tourner('gauche', suivante)
     } else if (dx >= SEUIL_GLISSE && peutReculer) {
-      precedente()
+      tourner('droite', precedente)
     }
     // Laisse passer le « clic » qui suit le glisser sans rien déclencher.
     setTimeout(() => (aGlisse.current = false), 50)
+  }
+
+  // La page s'envole sur le côté, puis la suivante arrive.
+  const tourner = (cote: 'gauche' | 'droite', ensuite: () => void) => {
+    setSortie(cote)
+    setTimeout(() => {
+      setSortie(null)
+      ensuite()
+    }, DUREE_SORTIE)
   }
 
   return (
     <main className="ecran lecteur">
       <header className="barre">
         <button className="bouton-retour" onClick={fermer} aria-label="Retour">⬅️</button>
-        {aideVisible === pageId && !fini && (
-          <button className={'bouton-aide' + (lecture ? ' actif' : '')} onClick={lirePage} aria-label="Lis-moi la page">
-            🔊
-          </button>
-        )}
       </header>
 
       <div
@@ -199,9 +188,11 @@ export function Lecteur({ histoire, onFermer }: Props) {
         onPointerCancel={surRelache}
       >
         <div
-          className={'feuille ' + sens + (glisse ? ' en-glisse' : '')}
+          className={'feuille ' + sens + (glisse ? ' en-glisse' : '') + (sortie ? ' sort-' + sortie : '')}
           key={pageId}
-          style={{ transform: glisse ? `translateX(${glisse}px) rotate(${glisse / 80}deg)` : undefined }}
+          style={{
+            transform: glisse ? `translateX(${glisse}px) rotateY(${-glisse / 22}deg) rotate(${glisse / 120}deg)` : undefined,
+          }}
         >
           <div className="scene">
             <img src={histoire.images[page.image]} alt="" draggable={false} />

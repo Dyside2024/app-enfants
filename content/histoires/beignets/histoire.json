@@ -1,0 +1,120 @@
+{
+  "titre": "Les beignets de Mami Cathy",
+  "couverture": "page-10.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Aujourd’hui, Chloé va chez Mami Cathy. Elles vont faire une recette !",
+      "syllabes": "Au|jour|d’hui, Chlo|é va chez Ma|mi Ca|thy. El|le{s} von{t} fai|re u|ne re|cet|te !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Mami Cathy met son grand tablier. – On va faire des beignets, dit-elle.",
+      "syllabes": "Ma|mi Ca|thy me{t} son gran{d} ta|blier. – On va fai|re des bei|gne{ts}, di{t}-el|le.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Chloé verse la farine. Pouf ! Un nuage blanc s’envole.",
+      "syllabes": "Chlo|é ver|se la fa|ri|ne. Pouf ! Un nu|a|ge blan{c} s’en|vo|le.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Mami Cathy casse un œuf. Chloé mélange avec la cuillère en bois.",
+      "syllabes": "Ma|mi Ca|thy cas|se un œuf. Chlo|é mé|lan|ge a|vec la cuil|lè|re en boi{s}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Mami Cathy fait cuire les beignets. Chloé regarde de loin : ça chauffe !",
+      "syllabes": "Ma|mi Ca|thy fai{t} cui|re les bei|gne{ts}. Chlo|é re|gar|de de loin : ça chauf|fe !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Les beignets sont tout dorés. Que met-on dessus ?",
+      "syllabes": "Les bei|gne{ts} son{t} tou{t} do|ré{s}. Que me{t}-on des|su{s} ?",
+      "voix": "Que met-on dessus ? Du sucre, ou du chocolat ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Du sucre !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Du chocolat !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé met du sucre. Il y en a même sur son nez !",
+      "syllabes": "Chlo|é me{t} du su|cre. Il y en a mê|me sur son nez !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé met du chocolat. Il y en a même sur ses joues !",
+      "syllabes": "Chlo|é me{t} du cho|co|la{t}. Il y en a mê|me sur ses jou|e{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Chloé pose les beignets dans une grande assiette.",
+      "syllabes": "Chlo|é po|se les bei|gne{ts} dan{s} u|ne gran|de as|siet|te.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Ding dong ! Papa, Maman et Liam arrivent.",
+      "syllabes": "Ding dong ! Pa|pa, Ma|man et Li|am ar|ri|ve{nt}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Tout le monde goûte. – Miam ! C’est trop bon ! dit Liam.",
+      "syllabes": "Tou{t} le mon|de goû|te. – Mi|am ! C’est tro{p} bon ! di{t} Li|am.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Mami Cathy fait un câlin à Chloé. – Tu es une vraie cheffe !",
+      "syllabes": "Ma|mi Ca|thy fai{t} un câ|lin à Chlo|é. – Tu es u|ne vrai|e chef|fe !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Chloé dessine la recette pour ne pas l’oublier. Fin.",
+      "syllabes": "Le soir, Chlo|é des|si|ne la re|cet|te pour ne pa{s} l’ou|blier. Fin.",
+      "fin": true
+    }
+  ]
+}

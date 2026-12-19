@@ -1,0 +1,120 @@
+{
+  "titre": "Les nouvelles chaussures de Liam",
+  "couverture": "page-10.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Les chaussures de Liam sont trop petites. Elles lui font mal aux pieds.",
+      "syllabes": "Les chaus|su|re{s} de Li|am son{t} tro{p} pe|ti|te{s}. El|le{s} lui fon{t} mal au{x} pie{ds}.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "– Je t’emmène au magasin, dit Papi Guy. Liam est tout content.",
+      "syllabes": "– Je t’em|mè|ne au ma|ga|sin, di{t} Pa|pi Guy. Li|am est tou{t} con|ten{t}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Papi Guy et Liam prennent le bus.",
+      "syllabes": "Pa|pi Guy et Li|am pren|ne{nt} le bus.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Au magasin, il y a des chaussures partout !",
+      "syllabes": "Au ma|ga|sin, il y a des chaus|su|re{s} par|tou{t} !",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "La vendeuse mesure le pied de Liam. – Tu as grandi ! dit Papi Guy.",
+      "syllabes": "La ven|deu|se me|su|re le pie{d} de Li|am. – Tu as gran|di ! di{t} Pa|pi Guy.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Quelles chaussures choisir ?",
+      "syllabes": "Quel|le{s} chaus|su|re{s} choi|sir ?",
+      "voix": "Quelles chaussures choisir ? Les rouges, ou les bleues ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Les rouges !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Les bleues !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Liam essaie les chaussures rouges. Elles font des lumières quand il saute !",
+      "syllabes": "Li|am es|sai|e les chaus|su|re{s} rou|ge{s}. El|le{s} fon{t} des lu|miè|re{s} quan{d} il sau|te !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam essaie les chaussures bleues. Il y a un dinosaure dessus. Grr !",
+      "syllabes": "Li|am es|sai|e les chaus|su|re{s} bleu|e{s}. Il y a un di|no|sau|re des|su{s}. Grr !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Liam fait le tour du magasin. Les chaussures sont parfaites.",
+      "syllabes": "Li|am fai{t} le tour du ma|ga|sin. Les chaus|su|re{s} son{t} par|fai|te{s}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Papi Guy paie. Liam garde ses chaussures aux pieds.",
+      "syllabes": "Pa|pi Guy pai|e. Li|am gar|de ses chaus|su|re{s} au{x} pie{ds}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Dans la rue, Liam court très vite. Papi Guy rit.",
+      "syllabes": "Dan{s} la ru|e, Li|am cour{t} trè{s} vi|te. Pa|pi Guy ri{t}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "À la maison, Liam montre ses chaussures à Chloé. – Elles sont belles !",
+      "syllabes": "À la mai|son, Li|am mon|tre ses chaus|su|re{s} à Chlo|é. – El|le{s} son{t} bel|le{s} !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam pose ses chaussures près de son lit. Merci, Papi Guy ! Fin.",
+      "syllabes": "Le soir, Li|am po|se ses chaus|su|re{s} prè{s} de son li{t}. Mer|ci, Pa|pi Guy ! Fin.",
+      "fin": true
+    }
+  ]
+}

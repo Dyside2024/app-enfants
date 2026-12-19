@@ -1,0 +1,120 @@
+{
+  "titre": "Mon pyjama a disparu",
+  "couverture": "page-9.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est le soir. Chloé sort du bain. Elle veut son pyjama rose.",
+      "syllabes": "C’est le soir. Chlo|é sor{t} du bain. El|le veu{t} son py|ja|ma ro|se.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Mais le pyjama n’est pas sur son lit !",
+      "syllabes": "Mai{s} le py|ja|ma n’est pa{s} sur son li{t} !",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "– Maman ! Mon pyjama a disparu ! crie Chloé.",
+      "syllabes": "– Ma|man ! Mon py|ja|ma a dis|pa|ru ! cri{e} Chlo|é.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Maman regarde dans le panier à linge. Il y a des chaussettes. Pas de pyjama.",
+      "syllabes": "Ma|man re|gar|de dan{s} le pa|nier à lin|ge. Il y a des chaus|set|te{s}. Pa{s} de py|ja|ma.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Papa regarde dans la piscine à balles. Il y a des balles. Pas de pyjama.",
+      "syllabes": "Pa|pa re|gar|de dan{s} la pis|ci|ne à bal|le{s}. Il y a des bal|le{s}. Pa{s} de py|ja|ma.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Où chercher maintenant ?",
+      "syllabes": "Où cher|cher main|te|nan{t} ?",
+      "voix": "Où chercher maintenant ? Sous le lit, ou dans le salon ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Sous le lit !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Dans le salon !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé regarde sous le lit. Il y a un livre et une balle. Pas de pyjama.",
+      "syllabes": "Chlo|é re|gar|de sou{s} le li{t}. Il y a un li|vre et u|ne bal|le. Pa{s} de py|ja|ma.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé court au salon. Alma dort sur le canapé. Pas de pyjama.",
+      "syllabes": "Chlo|é cour{t} au sa|lon. Al|ma dor{t} sur le ca|na|pé. Pa{s} de py|ja|ma.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Soudain, un super-héros arrive en courant !",
+      "syllabes": "Sou|dain, un su|per-hé|ro{s} ar|ri|ve en cou|ran{t} !",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "C’est Liam ! Le pyjama rose est sur son dos, comme une cape.",
+      "syllabes": "C’est Li|am ! Le py|ja|ma ro|se est sur son do{s}, com|me u|ne ca|pe.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "– Je suis Super Liam ! Chloé rit très fort.",
+      "syllabes": "– Je sui{s} Su|per Li|am ! Chlo|é ri{t} trè{s} for{t}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "– Super Liam, rends-moi mon pyjama ! Liam rend le pyjama.",
+      "syllabes": "– Su|per Li|am, ren{ds}-moi mon py|ja|ma ! Li|am ren{d} le py|ja|ma.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Chloé met son pyjama. Liam met le sien. Bonne nuit ! Fin.",
+      "syllabes": "Chlo|é me{t} son py|ja|ma. Li|am me{t} le sien. Bon|ne nui{t} ! Fin.",
+      "fin": true
+    }
+  ]
+}

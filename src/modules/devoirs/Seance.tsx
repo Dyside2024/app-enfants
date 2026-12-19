@@ -1,0 +1,110 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Profil } from '../../stockage/db'
+import { ajouterResultat } from '../../stockage/devoirs'
+import { parler } from '../../ui/parler'
+
+interface Props<Q> {
+  profil: Profil
+  /** Nom de l'exercice dans les résultats. */
+  exercice: string
+  titre: string
+  icone: string
+  creerQuestions: () => Q[]
+  /** Affiche une question. `terminer(true)` = réussie du premier coup. */
+  rendre: (question: Q, terminer: (reussie: boolean) => void) => ReactNode
+  onRetour: () => void
+}
+
+/**
+ * Une séance d'exercice : quelques questions à la suite, une étoile
+ * par question réussie du premier coup, puis l'écran « Bravo ».
+ */
+export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rendre, onRetour }: Props<Q>) {
+  const [questions, setQuestions] = useState<Q[]>(creerQuestions)
+  const [index, setIndex] = useState(0)
+  const [resultats, setResultats] = useState<boolean[]>([])
+  // Après chaque réponse, on laisse le temps de voir ✅ / ❌ puis on passe à la suite.
+  useEffect(() => {
+    if (resultats.length !== index + 1) return
+    const t = setTimeout(() => {
+      if (index + 1 < questions.length) {
+        setIndex(index + 1)
+      } else {
+        const etoiles = resultats.filter(Boolean).length
+        void ajouterResultat({ profilId: profil.id, exercice, reussis: etoiles, total: questions.length })
+        setIndex(questions.length)
+      }
+    }, 1400)
+    return () => clearTimeout(t)
+  }, [resultats, index, questions.length, profil.id, exercice])
+
+  const terminer = (reussie: boolean) => {
+    setResultats((r) => (r.length === index ? [...r, reussie] : r))
+  }
+
+  const recommencer = () => {
+    setQuestions(creerQuestions())
+    setResultats([])
+    setIndex(0)
+  }
+
+  const fini = index >= questions.length
+  return (
+    <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
+      <header className="barre dv-barre">
+        <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
+        <span className="dv-titre-exercice"><span aria-hidden>{icone}</span> {titre}</span>
+        <div className="dv-points" aria-hidden>
+          {questions.map((_, i) => (
+            <span key={i} className={'dv-point' + (i < resultats.length ? (resultats[i] ? ' reussi' : ' rate') : '') + (i === index ? ' actuel' : '')} />
+          ))}
+        </div>
+      </header>
+      {questions.length === 0 ? (
+        <PasAssezDeSons />
+      ) : fini ? (
+        <FinSeance prenom={profil.prenom} etoiles={resultats.filter(Boolean).length} total={questions.length} onEncore={recommencer} onRetour={onRetour} />
+      ) : (
+        <div className="dv-question" key={index}>
+          {rendre(questions[index], terminer)}
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function FinSeance({ prenom, etoiles, total, onEncore, onRetour }: { prenom: string; etoiles: number; total: number; onEncore: () => void; onRetour: () => void }) {
+  useEffect(() => {
+    parler(etoiles === total ? `Bravo ${prenom} ! Tout est juste !` : `Bravo ${prenom} ! Tu as gagné ${etoiles} étoile${etoiles > 1 ? 's' : ''}.`)
+  }, [prenom, etoiles, total])
+  return (
+    <div className="dv-fin">
+      <h1>Bravo {prenom} !</h1>
+      <div className="dv-etoiles" aria-label={`${etoiles} étoiles sur ${total}`}>
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={i < etoiles ? 'gagnee' : 'vide'} style={{ animationDelay: `${i * 0.15}s` }}>⭐</span>
+        ))}
+      </div>
+      <div className="dv-fin-boutons">
+        <button className="dv-gros-bouton vert" onClick={onEncore}>🔁 Encore</button>
+        <button className="dv-gros-bouton" onClick={onRetour}>🏠 Retour</button>
+      </div>
+    </div>
+  )
+}
+
+export function PasAssezDeSons() {
+  return (
+    <div className="dv-vide">
+      <span aria-hidden>🔒</span>
+      <p>Pas encore assez de sons pour cet exercice.</p>
+      <p className="dv-petit">Les parents peuvent cocher les sons vus à l'école dans l'espace parent.</p>
+    </div>
+  )
+}
+
+/** Gros signe ✅ / ❌ qui apparaît après une réponse. */
+export function Verdict({ bon }: { bon: boolean | null }) {
+  if (bon === null) return null
+  return <div className={'dv-verdict' + (bon ? ' bon' : ' faux')} aria-hidden>{bon ? '✅' : '❌'}</div>
+}

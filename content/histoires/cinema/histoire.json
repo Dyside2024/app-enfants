@@ -1,0 +1,120 @@
+{
+  "titre": "Au cinéma",
+  "couverture": "page-9.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Dimanche, il pleut. – Si on allait au cinéma ? dit Papa.",
+      "syllabes": "Di|man|che, il pleu{t}. – Si on al|lai{t} au ci|né|ma ? di{t} Pa|pa.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Toute la famille met son manteau. Liam prend son parapluie.",
+      "syllabes": "Tou|te la fa|mil|le me{t} son man|teau. Li|am pren{d} son pa|ra|plui|e.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Au cinéma, il y a une grande affiche. C’est un film de dragon !",
+      "syllabes": "Au ci|né|ma, il y a u|ne gran|de af|fi|che. C’est un film de dra|gon !",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Maman achète les billets. Papa achète du pop-corn.",
+      "syllabes": "Ma|man a|chè|te les bil|le{ts}. Pa|pa a|chè|te du pop-corn.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Dans la salle, il fait tout noir. L’écran est immense !",
+      "syllabes": "Dan{s} la sal|le, il fai{t} tou{t} noir. L’é|cran est im|men|se !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Où s’asseoir ?",
+      "syllabes": "Où s’as|seoir ?",
+      "voix": "Où s’asseoir ? Devant, ou tout en haut ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Devant !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Tout en haut !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "La famille s’assoit devant. Le dragon est tout près !",
+      "syllabes": "La fa|mil|le s’as|soi{t} de|van{t}. Le dra|gon est tou{t} prè{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "La famille s’assoit tout en haut. On voit tout l’écran !",
+      "syllabes": "La fa|mil|le s’as|soi{t} tou{t} en hau{t}. On voi{t} tou{t} l’é|cran !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Le film commence. Un petit dragon vole dans le ciel.",
+      "syllabes": "Le film com|men|ce. Un pe|ti{t} dra|gon vo|le dan{s} le ciel.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Le dragon crache du feu. Liam se cache derrière son pop-corn !",
+      "syllabes": "Le dra|gon cra|che du feu. Li|am se ca|che der|riè|re son pop-corn !",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "À la fin, le dragon trouve des amis. Chloé applaudit.",
+      "syllabes": "À la fin, le dra|gon trou|ve des a|mi{s}. Chlo|é ap|plau|di{t}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Les lumières se rallument. Il reste un seul pop-corn. Liam le mange !",
+      "syllabes": "Les lu|miè|re{s} se ral|lu|me{nt}. Il res|te un seul pop-corn. Li|am le man|ge !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Dehors, il ne pleut plus. – On revient bientôt ? demande Liam. Fin.",
+      "syllabes": "De|hor{s}, il ne pleu{t} plu{s}. – On re|vien{t} bien|tô{t} ? de|man|de Li|am. Fin.",
+      "fin": true
+    }
+  ]
+}

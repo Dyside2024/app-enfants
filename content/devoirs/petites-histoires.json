@@ -1,0 +1,85 @@
+{
+  "_aide": "Petites histoires à lire seule. Une histoire s'ouvre quand tous ses mots sont lisibles avec les sons cochés. bonne = numéro de la bonne réponse (0 = la première).",
+  "histoires": [
+    {
+      "id": "lama",
+      "titre": "Le la|ma",
+      "image": "🦙",
+      "phrases": ["Le la|ma a vu Al|ma.", "Al|ma a fi|lé sur le mur.", "Le la|ma a ri."],
+      "questions": [
+        { "question": "Qui est sur le mur ?", "choix": [{ "image": "🐱", "texte": "Alma" }, { "image": "🦙", "texte": "le lama" }, { "image": "🐭", "texte": "une souris" }], "bonne": 0 },
+        { "question": "Qu'a fait le lama à la fin ?", "choix": [{ "image": "😴", "texte": "il a dormi" }, { "image": "😂", "texte": "il a ri" }, { "image": "😢", "texte": "il a pleuré" }], "bonne": 1 }
+      ]
+    },
+    {
+      "id": "moto",
+      "titre": "La mo|to de Pa|pa",
+      "image": "🏍️",
+      "phrases": ["Pa|pa a u|ne mo|to.", "Li|am mon|te sur la mo|to.", "La mo|to fi|le vi|te.", "Li|am a|do|re !"],
+      "questions": [
+        { "question": "Sur quoi monte Liam ?", "choix": [{ "image": "🚲", "texte": "un vélo" }, { "image": "🚂", "texte": "un train" }, { "image": "🏍️", "texte": "une moto" }], "bonne": 2 },
+        { "question": "Est-ce que Liam est content ?", "choix": [{ "image": "😀", "texte": "oui, il adore" }, { "image": "😢", "texte": "non, il a peur" }], "bonne": 0 }
+      ]
+    },
+    {
+      "id": "souris",
+      "titre": "La sou|ri{s}",
+      "image": "🐭",
+      "phrases": ["Al|ma a vu u|ne sou|ri{s}.", "La sou|ri{s} fi|le sous le li{t}.", "Pou{f} ! Al|ma a ra|té la sou|ri{s}."],
+      "questions": [
+        { "question": "Où file la souris ?", "choix": [{ "image": "🛋️", "texte": "sous le canapé" }, { "image": "🛏️", "texte": "sous le lit" }, { "image": "🚪", "texte": "derrière la porte" }], "bonne": 1 },
+        { "question": "Est-ce qu'Alma attrape la souris ?", "choix": [{ "image": "👍", "texte": "oui" }, { "image": "👎", "texte": "non, elle la rate" }], "bonne": 1 }
+      ]
+    },
+    {
+      "id": "gateau",
+      "titre": "Le gâ|teau de Ma|mie",
+      "image": "🎂",
+      "phrases": ["Ma|mie Co|rin|ne fai{t} un gâ|teau.", "Chlo|é a|jou|te le cho|co|la{t}.", "Li|am goû|te la pâ|te.", "Mmm ! C'est bon !"],
+      "questions": [
+        { "question": "Qui fait le gâteau ?", "choix": [{ "image": "👨", "texte": "Papa" }, { "image": "👵", "texte": "Mamie Corinne" }, { "image": "🐱", "texte": "Alma" }], "bonne": 1 },
+        { "question": "Qu'est-ce que Chloé ajoute ?", "choix": [{ "image": "🍓", "texte": "des fraises" }, { "image": "🍌", "texte": "une banane" }, { "image": "🍫", "texte": "le chocolat" }], "bonne": 2 }
+      ]
+    },
+    {
+      "id": "parc",
+      "titre": "Au parc",
+      "image": "🌳",
+      "phrases": ["Chlo|é et Li|am von{t} au parc.", "Chlo|é joue au ba|llon a|vec Pa|pa.", "Le ba|llon tom|be dans u|ne fla|que !"],
+      "questions": [
+        { "question": "Avec qui joue Chloé ?", "choix": [{ "image": "👨", "texte": "Papa" }, { "image": "👩", "texte": "Maman" }, { "image": "👵", "texte": "Mamie" }], "bonne": 0 },
+        { "question": "Où tombe le ballon ?", "choix": [{ "image": "🌳", "texte": "dans un arbre" }, { "image": "💧", "texte": "dans une flaque" }, { "image": "🏠", "texte": "sur le toit" }], "bonne": 1 }
+      ]
+    },
+    {
+      "id": "neige",
+      "titre": "La nei|ge",
+      "image": "❄️",
+      "phrases": ["Il nei|ge sur Pa|ri{s}.", "Li|am lan|ce u|ne bou|le de nei|ge sur Pa|pa.", "Pa|pa ri{t} !"],
+      "questions": [
+        { "question": "Quel temps fait-il ?", "choix": [{ "image": "☀️", "texte": "du soleil" }, { "image": "🌧️", "texte": "de la pluie" }, { "image": "❄️", "texte": "de la neige" }], "bonne": 2 },
+        { "question": "Sur qui Liam lance-t-il la boule ?", "choix": [{ "image": "👨", "texte": "Papa" }, { "image": "👩", "texte": "Maman" }, { "image": "🐱", "texte": "Alma" }], "bonne": 0 }
+      ]
+    },
+    {
+      "id": "pique-nique",
+      "titre": "Le pi|que-ni|que",
+      "image": "🧺",
+      "phrases": ["Tou|te la fa|mi|lle fai{t} un pi|que-ni|que.", "Pa|pi Guy a|mè|ne du pain et du fro|ma|ge.", "Un oi|seau vo|le le pain !"],
+      "questions": [
+        { "question": "Qui amène du fromage ?", "choix": [{ "image": "👴", "texte": "Papi Guy" }, { "image": "👩", "texte": "Maman" }, { "image": "🧒", "texte": "Liam" }], "bonne": 0 },
+        { "question": "Qui vole le pain ?", "choix": [{ "image": "🐱", "texte": "Alma" }, { "image": "🐦", "texte": "un oiseau" }, { "image": "🐶", "texte": "un chien" }], "bonne": 1 }
+      ]
+    },
+    {
+      "id": "dauphin",
+      "titre": "Le dau|phin",
+      "image": "🐬",
+      "phrases": ["Chlo|é a vu un dau|phin à la té|lé.", "Le dau|phin sau|te trè{s} hau{t}.", "Chlo|é a|pplau|di{t} !"],
+      "questions": [
+        { "question": "Quel animal voit Chloé ?", "choix": [{ "image": "🦈", "texte": "un requin" }, { "image": "🐟", "texte": "un poisson" }, { "image": "🐬", "texte": "un dauphin" }], "bonne": 2 },
+        { "question": "Où le voit-elle ?", "choix": [{ "image": "📺", "texte": "à la télé" }, { "image": "🏖️", "texte": "à la plage" }, { "image": "📖", "texte": "dans un livre" }], "bonne": 0 }
+      ]
+    }
+  ]
+}
