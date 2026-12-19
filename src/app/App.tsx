@@ -12,6 +12,7 @@ import { reglerVoix } from '../ui/parler'
 import { Menu } from './Menu'
 import { EspaceBientot } from './EspaceBientot'
 import { Dessin } from '../modules/dessin/Dessin'
+import { Histoires } from '../modules/histoires/Histoires'
 
 /** Écrans hors profil : l'accueil, ou l'espace parent (code puis réglages). */
 type EcranParent = 'aucun' | 'code' | 'nouveau-code' | 'reglages'
@@ -105,6 +106,9 @@ export function App() {
   }
   if (espace.id === 'dessin') {
     return <Dessin key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
+  }
+  if (espace.id === 'histoires') {
+    return <Histoires key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
   }
   return <EspaceBientot espace={espace} onRetour={() => setEspace(null)} />
 }

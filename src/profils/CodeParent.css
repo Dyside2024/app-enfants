@@ -1,0 +1,24 @@
+/* Clavier du code parent : on doit toujours voir où on en est. */
+.code-haut { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.code-parent .points { display: flex; gap: 18px; }
+.code-parent .point {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid #2d2a3e;
+  background: transparent;
+  transition: background 0.15s, transform 0.15s;
+}
+.code-parent .point.plein { background: #3a8ee6; border-color: #3a8ee6; transform: scale(1.15); }
+.code-compte { margin: 0; font-size: 0.95rem; color: #555; font-variant-numeric: tabular-nums; }
+.code-parent .clavier button { transition: background 0.1s, transform 0.1s; }
+.code-parent .clavier button.appuye,
+.code-parent .clavier button:active { background: #3a8ee6; color: white; transform: scale(0.92); }
+
+/* Téléphone en paysage : titre et points à gauche, clavier à droite */
+@media (max-height: 500px) and (orientation: landscape) {
+  .code-contenu { flex-direction: row; flex-wrap: wrap; gap: 12px 48px; }
+  .code-haut { max-width: 320px; }
+  .code-contenu .lien { flex-basis: 100%; min-height: 32px; }
+}

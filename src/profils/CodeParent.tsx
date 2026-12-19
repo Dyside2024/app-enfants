@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import './CodeParent.css'
 
 interface Props {
   /** Code déjà enregistré, ou undefined s'il faut en créer un. */
@@ -25,6 +26,15 @@ export function CodeParent({ codeActuel, onReussi, onAnnuler }: Props) {
   const [premierCode, setPremierCode] = useState('')
   const [erreur, setErreur] = useState(false)
   const [question, setQuestion] = useState(nouvelleQuestion)
+  /** Touche qui vient d'être appuyée, allumée un court instant pour bien la voir. */
+  const [touche, setTouche] = useState<string | null>(null)
+  const minuteur = useRef<number | undefined>(undefined)
+
+  const allumer = (t: string) => {
+    setTouche(t)
+    window.clearTimeout(minuteur.current)
+    minuteur.current = window.setTimeout(() => setTouche(null), 180)
+  }
 
   const longueurAttendue = etape === 'oubli' ? question.reponse.length : LONGUEUR
 
@@ -60,6 +70,7 @@ export function CodeParent({ codeActuel, onReussi, onAnnuler }: Props) {
   }
 
   const taper = (chiffre: string) => {
+    allumer(chiffre)
     setErreur(false)
     const suite = saisie + chiffre
     if (suite.length >= longueurAttendue) valider(suite)
@@ -72,6 +83,7 @@ export function CodeParent({ codeActuel, onReussi, onAnnuler }: Props) {
         <button className="bouton-retour" onClick={onAnnuler} aria-label="Retour">⬅️</button>
       </header>
       <div className="code-contenu">
+        <div className="code-haut">
         <h1>{titres[etape]}</h1>
         {erreur && <p className="code-erreur">{etape === 'creer' ? 'Les deux codes sont différents.' : 'Ce n’est pas ça, réessayez.'}</p>}
         <div className={'points' + (erreur ? ' secoue' : '')} aria-label={`${saisie.length} chiffres tapés`}>
@@ -79,13 +91,24 @@ export function CodeParent({ codeActuel, onReussi, onAnnuler }: Props) {
             <span key={i} className={i < saisie.length ? 'point plein' : 'point'} />
           ))}
         </div>
+        <p className="code-compte">{saisie.length} / {longueurAttendue}</p>
+        </div>
         <div className="clavier">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => (
-            <button key={c} onClick={() => taper(c)}>{c}</button>
+            <button key={c} className={touche === c ? 'appuye' : ''} onClick={() => taper(c)}>{c}</button>
           ))}
           <span />
-          <button onClick={() => taper('0')}>0</button>
-          <button aria-label="Effacer" onClick={() => setSaisie((s) => s.slice(0, -1))}>⌫</button>
+          <button className={touche === '0' ? 'appuye' : ''} onClick={() => taper('0')}>0</button>
+          <button
+            aria-label="Effacer"
+            className={touche === 'effacer' ? 'appuye' : ''}
+            onClick={() => {
+              allumer('effacer')
+              setSaisie((s) => s.slice(0, -1))
+            }}
+          >
+            ⌫
+          </button>
         </div>
         {etape === 'verifier' && (
           <button className="lien" onClick={() => { setSaisie(''); setErreur(false); setEtape('oubli') }}>

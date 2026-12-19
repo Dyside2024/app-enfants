@@ -1,0 +1,169 @@
+{
+  "titre": "Où est Alma ?",
+  "couverture": "page-3.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est samedi. Chloé et Liam sont dans leur chambre.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Liam a une idée. – On joue avec Alma ?",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Le panier d’Alma est vide. – Alma n’est pas là ! dit Chloé.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Papa sourit. – Alma est petite. Elle aime se cacher !",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Où cherchent-ils Alma ?",
+      "voix": "Où cherchent-ils Alma ? Sous le lit, ou dans la cuisine ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Sous le lit !",
+          "aller": "6A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Dans la cuisine !",
+          "aller": "6B"
+        }
+      ]
+    },
+    {
+      "id": "6A",
+      "image": "page-6A.svg",
+      "texte": "Chloé regarde sous le lit. Il fait tout noir !",
+      "suite": "7A"
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Il y a une chaussette, un livre et une plume. Mais pas Alma.",
+      "suite": "8"
+    },
+    {
+      "id": "6B",
+      "image": "page-6B.svg",
+      "texte": "Liam ouvre le placard. Il y a des pâtes et du riz.",
+      "suite": "7B"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Sur le sol, il y a des traces de pattes. Mais pas Alma.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Maman arrive. – J’ai vu Alma filer vers le balcon !",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Sur le balcon, il y a des fleurs et du vent. Pas d’Alma.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Liam est triste. Chloé lui fait un câlin.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Ding dong ! C’est Papi Guitare et Fany !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Papi dit : – Je viens chercher ma guitare. Elle est restée ici !",
+      "suite": "13"
+    },
+    {
+      "id": "13",
+      "image": "page-13.svg",
+      "texte": "Chut ! On entend un bruit : ron, ron, ron…",
+      "suite": "14",
+      "toucher": {
+        "centre": [
+          115,
+          470
+        ],
+        "rayon": 70,
+        "icone": "👂",
+        "son": "ronron",
+        "consigne": "Touche l’oreille pour écouter."
+      }
+    },
+    {
+      "id": "14",
+      "image": "page-14.svg",
+      "texte": "D’où vient le bruit ?",
+      "voix": "D’où vient le bruit ? Du placard, ou de l’étui de la guitare ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le placard ?",
+          "reponse": "Non, pas ici ! Écoute encore."
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "L’étui de la guitare !",
+          "aller": "15"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "image": "page-15.svg",
+      "texte": "Chloé ouvre l’étui. Alma dort sur la guitare !",
+      "suite": "16"
+    },
+    {
+      "id": "16",
+      "image": "page-16.svg",
+      "texte": "Papi rit. – Alma aime la musique ! Papi joue, et Alma fait ron-ron. Fin.",
+      "fin": true
+    }
+  ]
+}
