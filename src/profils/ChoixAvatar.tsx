@@ -36,6 +36,7 @@ export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
         </button>
       </header>
 
+      <div className="choix-corps">
       <div className="apercu-avatar" aria-hidden>{avatar}</div>
 
       <div className="grille-animaux">
@@ -67,6 +68,7 @@ export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
             }}
           />
         ))}
+      </div>
       </div>
     </main>
   )
