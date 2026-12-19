@@ -1,0 +1,134 @@
+{
+  "titre": "Au revoir, Rosyla",
+  "couverture": "page-4.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est samedi. Maman emmène Chloé et Liam au poney club.",
+      "syllabes": "C’es{t} sa|me|di. Ma|man em|mè|ne Chlo|é e{t} Li|am au po|ney club.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Au club, il y a des poneys dans le pré.",
+      "syllabes": "Au club, il y a de{s} po|ney{s} dan{s} le pré.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Chloé court vers son poney préféré. C’est Rosyla !",
+      "syllabes": "Chlo|é cour{t} ver{s} son po|ney pré|fé|ré. C’es{t} Ro|sy|la !",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Rosyla est toute noire, avec des taches blanches sur la tête.",
+      "syllabes": "Ro|sy|la es{t} tou|te noi|re, a|vec de{s} ta|che{s} blan|che{s} sur la tê|te.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Maylis arrive. – Aujourd’hui, c’est le dernier jour de Rosyla au club.",
+      "syllabes": "May|lis ar|ri|ve. – Au|jour|d’hui, c’es{t} le der|nie{r} jour de Ro|sy|la au club.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "– Pourquoi ? demande Liam. – Rosyla est vieille. Elle part à la retraite.",
+      "syllabes": "– Pour|quoi ? de|man|de Li|am. – Ro|sy|la es{t} vieil|le. El|le par{t} à la re|trai|te.",
+      "suite": "7"
+    },
+    {
+      "id": "7",
+      "image": "page-7.svg",
+      "texte": "Chloé est triste. Maman lui fait un câlin. – Que fait-on pour Rosyla ?",
+      "syllabes": "Chlo|é es{t} tris|te. Ma|man lui fai{t} un câ|lin. – Que fait-on pour Ro|sy|la ?",
+      "voix": "Chloé est triste. Maman lui fait un câlin. Que fait-on pour Rosyla ? La brosser, ou tresser sa crinière ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "La brosser !",
+          "aller": "8A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Tresser sa crinière !",
+          "aller": "8B"
+        }
+      ]
+    },
+    {
+      "id": "8A",
+      "image": "page-8A.svg",
+      "texte": "Chloé et Liam brossent Rosyla. Son poil noir brille !",
+      "syllabes": "Chlo|é e{t} Li|am bros|se{nt} Ro|sy|la. Son poil noir bril|le !",
+      "suite": "9"
+    },
+    {
+      "id": "8B",
+      "image": "page-8B.svg",
+      "texte": "Chloé tresse la crinière. Liam met une fleur dedans.",
+      "syllabes": "Chlo|é tres|se la cri|niè|re. Li|am me{t} u|ne fleur de|dan{s}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Chloé monte sur Rosyla pour un dernier tour. Au pas, tout doucement.",
+      "syllabes": "Chlo|é mon|te sur Ro|sy|la pour un der|nie{r} tour. Au pa{s}, tou{t} dou|ce|men{t}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Liam donne une carotte à Rosyla. Crac, crac ! Elle a tout mangé.",
+      "syllabes": "Li|am don|ne u|ne ca|rot|te à Ro|sy|la. Crac, crac ! El|le a tou{t} man|gé.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Un camion arrive. Il va emmener Rosyla dans son nouveau pré.",
+      "syllabes": "Un ca|mion ar|ri|ve. Il va em|me|ne{r} Ro|sy|la dan{s} son nou|veau pré.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Chloé fait un bisou sur la tache blanche. – Au revoir, Rosyla !",
+      "syllabes": "Chlo|é fai{t} un bi|sou sur la ta|che blan|che. – Au re|voir, Ro|sy|la !",
+      "suite": "13"
+    },
+    {
+      "id": "13",
+      "image": "page-13.svg",
+      "texte": "Rosyla arrive dans un grand pré. Il y a de l’herbe et des amis.",
+      "syllabes": "Ro|sy|la ar|ri|ve dan{s} un gran{d} pré. Il y a de l’her|be e{t} de{s} a|mi{s}.",
+      "suite": "14"
+    },
+    {
+      "id": "14",
+      "image": "page-14.svg",
+      "texte": "Le soir, Chloé dessine Rosyla. Liam dit : – On ira la voir ! Fin.",
+      "syllabes": "Le soir, Chlo|é des|si|ne Ro|sy|la. Li|am di{t} : – On i|ra la voir ! Fin.",
+      "fin": true
+    }
+  ]
+}
