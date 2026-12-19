@@ -1,0 +1,120 @@
+{
+  "titre": "Liam au foot",
+  "couverture": "page-3.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est samedi. Aujourd’hui, Liam va au foot pour la première fois.",
+      "syllabes": "C’es{t} sa|me|di. Au|jour|d’hui, Li|am va au foot pour la pre|miè|re foi{s}.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Papa, Maman et Chloé viennent avec lui au stade.",
+      "syllabes": "Pa|pa, Ma|man e{t} Chlo|é vien|ne{nt} a|vec lui au sta|de.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Liam met son maillot, ses chaussettes et ses crampons.",
+      "syllabes": "Li|am me{t} son mail|lo{t}, se{s} chaus|set|te{s} e{t} se{s} cram|pon{s}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Sur le terrain, il y a beaucoup d’enfants. Liam a un peu peur.",
+      "syllabes": "Sur le ter|rain, il y a beau|cou{p} d’en|fan{ts}. Li|am a un peu peur.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Le coach sourit. – Bonjour Liam ! Viens jouer avec nous.",
+      "syllabes": "Le coach sou|ri{t}. – Bon|jour Li|am ! Vien{s} jou|er a|vec nou{s}.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "D’abord, on court. Puis on fait rouler le ballon avec le pied.",
+      "syllabes": "D’a|bor{d}, on cour{t}. Pui{s} on fai{t} rou|le{r} le bal|lon a|vec le pie{d}.",
+      "suite": "7"
+    },
+    {
+      "id": "7",
+      "image": "page-7.svg",
+      "texte": "Que fait Liam avec le ballon ?",
+      "syllabes": "Que fai{t} Li|am a|vec le bal|lon ?",
+      "voix": "Que fait Liam avec le ballon ? Le tour des plots, ou une passe à Nino ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le tour des plots !",
+          "aller": "8A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Une passe à Nino !",
+          "aller": "8B"
+        }
+      ]
+    },
+    {
+      "id": "8A",
+      "image": "page-8A.svg",
+      "texte": "Liam fait le tour des plots. Le ballon reste près de son pied !",
+      "syllabes": "Li|am fai{t} le tour de{s} plo{ts}. Le bal|lon res|te prè{s} de son pie{d} !",
+      "suite": "9"
+    },
+    {
+      "id": "8B",
+      "image": "page-8B.svg",
+      "texte": "Liam fait une passe à Nino. Nino lui rend le ballon.",
+      "syllabes": "Li|am fai{t} u|ne pas|se à Ni|no. Ni|no lui ren{d} le bal|lon.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Maintenant, c’est le petit match. Liam court très vite.",
+      "syllabes": "Main|te|nan{t}, c’es{t} le pe|ti{t} match. Li|am cour{t} trè{s} vi|te.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Le ballon arrive. Liam tire de toutes ses forces…",
+      "syllabes": "Le bal|lon ar|ri|ve. Li|am ti|re de tou|te{s} se{s} for|ce{s}…",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "But ! Papa, Maman et Chloé crient : – Bravo Liam !",
+      "syllabes": "But ! Pa|pa, Ma|man e{t} Chlo|é cri|e{nt} : – Bra|vo Li|am !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam dort avec son ballon. Vivement samedi ! Fin.",
+      "syllabes": "Le soir, Li|am dor{t} a|vec son bal|lon. Vi|ve|men{t} sa|me|di ! Fin.",
+      "fin": true
+    }
+  ]
+}

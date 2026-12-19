@@ -1,0 +1,120 @@
+{
+  "titre": "Où est passée ma dent ?",
+  "couverture": "page-8.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est mardi. La dent de Chloé bouge. Elle bouge beaucoup !",
+      "syllabes": "C’es{t} mar|di. La den{t} de Chlo|é bou|ge. El|le bou|ge beau|cou{p} !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Chloé croque une pomme. Crac ! La dent est tombée.",
+      "syllabes": "Chlo|é cro|que u|ne pom|me. Crac ! La den{t} es{t} tom|bée.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "– Ma dent ! crie Chloé. Mais où est-elle ?",
+      "syllabes": "– Ma den{t} ! cri{e} Chlo|é. Mai{s} où est-el|le ?",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Liam regarde sous la table. Il n’y a pas de dent.",
+      "syllabes": "Li|am re|gar|de sou{s} la ta|ble. Il n’y a pa{s} de den{t}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Où est la dent ?",
+      "syllabes": "Où es{t} la den{t} ?",
+      "voix": "Où est la dent ? Dans la pomme, ou dans la tasse de Papa ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Dans la pomme !",
+          "aller": "6A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Dans la tasse de Papa !",
+          "aller": "6B"
+        }
+      ]
+    },
+    {
+      "id": "6A",
+      "image": "page-6A.svg",
+      "texte": "Chloé regarde dans la pomme. Il y a des pépins. Pas de dent.",
+      "syllabes": "Chlo|é re|gar|de dan{s} la pom|me. Il y a de{s} pé|pin{s}. Pa{s} de den{t}.",
+      "suite": "7"
+    },
+    {
+      "id": "6B",
+      "image": "page-6B.svg",
+      "texte": "Papa regarde dans sa tasse. Il y a du café. Pas de dent.",
+      "syllabes": "Pa|pa re|gar|de dan{s} sa tas|se. Il y a du ca|fé. Pa{s} de den{t}.",
+      "suite": "7"
+    },
+    {
+      "id": "7",
+      "image": "page-7.svg",
+      "texte": "Alma joue avec un petit caillou blanc. Elle le pousse avec sa patte.",
+      "syllabes": "Al|ma jou{e} a|vec un pe|ti{t} cail|lou blan{c}. El|le le pous|se a|vec sa pat|te.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "– Ce n’est pas un caillou ! C’est ma dent ! dit Chloé.",
+      "syllabes": "– Ce n’es{t} pa{s} un cail|lou ! C’es{t} ma den{t} ! di{t} Chlo|é.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Maman donne une petite boîte. Chloé range sa dent dedans.",
+      "syllabes": "Ma|man don|ne u|ne pe|ti|te boî|te. Chlo|é ran|ge sa den{t} de|dan{s}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Le soir, Chloé met la boîte sous son oreiller.",
+      "syllabes": "Le soir, Chlo|é me{t} la boî|te sou{s} son o|reil|le{r}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "La nuit, la petite souris passe sans bruit.",
+      "syllabes": "La nui{t}, la pe|ti|te sou|ri{s} pas|se san{s} brui{t}.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le matin, il y a une pièce ! Chloé sourit avec un trou. Fin.",
+      "syllabes": "Le ma|tin, il y a u|ne piè|ce ! Chlo|é sou|ri{t} a|vec un trou. Fin.",
+      "fin": true
+    }
+  ]
+}
