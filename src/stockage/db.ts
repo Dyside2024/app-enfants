@@ -11,6 +11,22 @@ export interface Profil {
   niveau: Niveau
 }
 
+/** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */
+export interface Reglages {
+  id: 'app'
+  /** Code à 4 chiffres de l'espace parent. Absent tant qu'il n'a pas été créé. */
+  codeParent?: string
+  /** Lecture à voix haute des boutons et consignes. */
+  voix: boolean
+}
+
+export const PROFILS_DE_DEPART: Profil[] = [
+  { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
+  { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
+]
+
+export const REGLAGES_PAR_DEFAUT: Reglages = { id: 'app', voix: true }
+
 /**
  * Base de données locale (IndexedDB) de l'app.
  * Règle : les modules ne lisent et n'écrivent jamais ici directement,
@@ -18,11 +34,21 @@ export interface Profil {
  */
 class BaseApp extends Dexie {
   profils!: Table<Profil, string>
+  reglages!: Table<Reglages, string>
 
   constructor() {
     super('app-enfants')
     this.version(1).stores({
       profils: 'id',
+    })
+    this.version(2).stores({
+      profils: 'id',
+      reglages: 'id',
+    })
+    // Premier lancement sur cet appareil : on crée les profils de départ.
+    this.on('populate', (tx) => {
+      tx.table('profils').bulkAdd(PROFILS_DE_DEPART)
+      tx.table('reglages').add(REGLAGES_PAR_DEFAUT)
     })
   }
 }

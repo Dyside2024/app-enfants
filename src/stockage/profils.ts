@@ -1,14 +1,33 @@
-import { db, type Profil } from './db'
+import { db, PROFILS_DE_DEPART, type Profil } from './db'
 
-const PROFILS_DE_DEPART: Profil[] = [
-  { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
-  { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
-]
-
-/** Renvoie les profils, en les créant au premier lancement. */
+/** Renvoie les profils, dans l'ordre de création. */
 export async function chargerProfils(): Promise<Profil[]> {
+  // Filet de sécurité : si la base a été vidée, on remet les profils de départ.
   if ((await db.profils.count()) === 0) {
-    await db.profils.bulkAdd(PROFILS_DE_DEPART)
+    await db.profils.bulkPut(PROFILS_DE_DEPART)
   }
-  return db.profils.toArray()
+  const profils = await db.profils.toArray()
+  const ordre = (p: Profil) => {
+    const i = PROFILS_DE_DEPART.findIndex((d) => d.id === p.id)
+    return i === -1 ? PROFILS_DE_DEPART.length : i
+  }
+  return profils.sort((a, b) => ordre(a) - ordre(b) || a.id.localeCompare(b.id))
+}
+
+/** Enregistre les changements d'un profil (prénom, avatar, couleur, niveau). */
+export async function enregistrerProfil(profil: Profil): Promise<void> {
+  await db.profils.put(profil)
+}
+
+/** Crée un nouveau profil et le renvoie. */
+export async function ajouterProfil(modele: Omit<Profil, 'id'>): Promise<Profil> {
+  const profil: Profil = { ...modele, id: `p-${Date.now().toString(36)}` }
+  await db.profils.add(profil)
+  return profil
+}
+
+/** Supprime un profil (on garde toujours au moins un profil). */
+export async function supprimerProfil(id: string): Promise<void> {
+  if ((await db.profils.count()) <= 1) return
+  await db.profils.delete(id)
 }

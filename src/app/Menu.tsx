@@ -6,15 +6,33 @@ interface Props {
   profil: Profil
   onOuvrir: (espace: Espace) => void
   onChangerProfil: () => void
+  onChoisirAvatar: () => void
 }
 
 /** Menu de l'enfant : 4 grandes tuiles, utilisables sans savoir lire. */
-export function Menu({ profil, onOuvrir, onChangerProfil }: Props) {
+export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Props) {
   return (
-    <main className="ecran menu">
+    <main className="ecran menu" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre">
-        <button className="bouton-profil" onClick={onChangerProfil} aria-label="Changer de joueur">
-          <span aria-hidden>{profil.avatar}</span> {profil.prenom}
+        <button
+          className="bouton-retour"
+          onClick={() => {
+            parler('Qui joue ?')
+            onChangerProfil()
+          }}
+          aria-label="Changer de joueur"
+        >
+          ⬅️ <span aria-hidden>👫</span>
+        </button>
+        <button
+          className="bouton-profil"
+          onClick={() => {
+            parler('Choisis ton animal')
+            onChoisirAvatar()
+          }}
+          aria-label="Changer mon animal"
+        >
+          <span aria-hidden>{profil.avatar}</span> {profil.prenom} <span className="crayon" aria-hidden>✏️</span>
         </button>
       </header>
       <div className="tuiles">

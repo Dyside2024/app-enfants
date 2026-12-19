@@ -1,31 +1,104 @@
-import { useEffect, useState } from 'react'
-import type { Profil } from '../stockage/db'
-import { demanderStockagePersistant } from '../stockage/db'
-import { chargerProfils } from '../stockage/profils'
+import { useCallback, useEffect, useState } from 'react'
+import type { Profil, Reglages } from '../stockage/db'
+import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
+import { chargerProfils, enregistrerProfil } from '../stockage/profils'
+import { lireReglages, modifierReglages } from '../stockage/reglages'
 import type { Espace } from '../modules/espaces'
 import { QuiJoue } from '../profils/QuiJoue'
+import { ChoixAvatar } from '../profils/ChoixAvatar'
+import { CodeParent } from '../profils/CodeParent'
+import { EspaceParent } from '../profils/EspaceParent'
+import { reglerVoix } from '../ui/parler'
 import { Menu } from './Menu'
 import { EspaceBientot } from './EspaceBientot'
 
+/** Écrans hors profil : l'accueil, ou l'espace parent (code puis réglages). */
+type EcranParent = 'aucun' | 'code' | 'nouveau-code' | 'reglages'
+
 export function App() {
   const [profils, setProfils] = useState<Profil[]>([])
-  const [profil, setProfil] = useState<Profil | null>(null)
+  const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT)
+  const [profilId, setProfilId] = useState<string | null>(null)
   const [espace, setEspace] = useState<Espace | null>(null)
+  const [choixAvatar, setChoixAvatar] = useState(false)
+  const [parent, setParent] = useState<EcranParent>('aucun')
 
-  useEffect(() => {
-    chargerProfils().then(setProfils)
-    demanderStockagePersistant()
+  const recharger = useCallback(async () => {
+    setProfils(await chargerProfils())
+    const r = await lireReglages()
+    setReglages(r)
+    reglerVoix(r.voix)
   }, [])
 
+  useEffect(() => {
+    // Lecture de la base locale au démarrage (système externe à React).
+    // oxlint-disable-next-line react/set-state-in-effect
+    void recharger()
+    demanderStockagePersistant()
+  }, [recharger])
+
+  const modifierProfil = (p: Profil) => {
+    setProfils((liste) => liste.map((x) => (x.id === p.id ? p : x)))
+    enregistrerProfil(p)
+  }
+
+  const changerReglages = async (changements: Partial<Omit<Reglages, 'id'>>) => {
+    const r = await modifierReglages(changements)
+    setReglages(r)
+    reglerVoix(r.voix)
+  }
+
+  // Espace parent
+  if (parent === 'code' || parent === 'nouveau-code') {
+    return (
+      <CodeParent
+        codeActuel={parent === 'code' ? reglages.codeParent : undefined}
+        onAnnuler={() => setParent(parent === 'code' ? 'aucun' : 'reglages')}
+        onReussi={async (nouveauCode) => {
+          if (nouveauCode) await changerReglages({ codeParent: nouveauCode })
+          setParent('reglages')
+        }}
+      />
+    )
+  }
+  if (parent === 'reglages') {
+    return (
+      <EspaceParent
+        profils={profils}
+        reglages={reglages}
+        onProfilsChanges={recharger}
+        onModifierProfil={modifierProfil}
+        onReglages={changerReglages}
+        onChangerCode={() => setParent('nouveau-code')}
+        onRestaure={recharger}
+        onFermer={() => setParent('aucun')}
+      />
+    )
+  }
+
+  const profil = profils.find((p) => p.id === profilId)
   if (!profil) {
-    return <QuiJoue profils={profils} onChoisir={setProfil} />
+    return <QuiJoue profils={profils} onChoisir={(p) => setProfilId(p.id)} onParent={() => setParent('code')} />
+  }
+  if (choixAvatar) {
+    return (
+      <ChoixAvatar
+        profil={profil}
+        onRetour={() => setChoixAvatar(false)}
+        onValider={(p) => {
+          modifierProfil(p)
+          setChoixAvatar(false)
+        }}
+      />
+    )
   }
   if (!espace) {
     return (
       <Menu
         profil={profil}
         onOuvrir={setEspace}
-        onChangerProfil={() => setProfil(null)}
+        onChangerProfil={() => setProfilId(null)}
+        onChoisirAvatar={() => setChoixAvatar(true)}
       />
     )
   }

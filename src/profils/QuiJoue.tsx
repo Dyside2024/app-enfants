@@ -4,10 +4,11 @@ import { parler } from '../ui/parler'
 interface Props {
   profils: Profil[]
   onChoisir: (profil: Profil) => void
+  onParent: () => void
 }
 
 /** Écran d'accueil : chaque enfant touche son avatar. */
-export function QuiJoue({ profils, onChoisir }: Props) {
+export function QuiJoue({ profils, onChoisir, onParent }: Props) {
   return (
     <main className="ecran quijoue">
       <button className="titre-parle" onClick={() => parler('Qui joue ?')}>
@@ -29,6 +30,9 @@ export function QuiJoue({ profils, onChoisir }: Props) {
           </button>
         ))}
       </div>
+      <button className="bouton-parent" onClick={onParent} aria-label="Espace parent">
+        <span aria-hidden>🔒</span> Parents
+      </button>
     </main>
   )
 }

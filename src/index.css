@@ -101,3 +101,130 @@ button {
 .bientot-contenu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .bientot h1 { font-size: 3rem; margin: 16px 0 0; }
 .bientot p { font-size: 1.8rem; }
+
+/* Fond du menu teinté avec la couleur de l'enfant */
+.menu { background: color-mix(in srgb, var(--couleur) 12%, #fff8ec); }
+.bouton-profil { border: 4px solid var(--couleur, white); }
+.crayon { font-size: 1.1rem; }
+
+/* Bouton discret vers l'espace parent */
+.bouton-parent {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  background: #0000000d;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  color: #2d2a3e99;
+  min-height: 48px;
+}
+.quijoue { position: relative; }
+
+/* Choix de l'avatar par l'enfant */
+.choix-avatar { background: color-mix(in srgb, var(--couleur) 15%, #fff8ec); align-items: center; gap: 24px; }
+.choix-avatar .barre { width: 100%; align-items: center; }
+.titre-parle.petit { font-size: 2.4rem; }
+.bouton-valider {
+  background: #2fb380;
+  border-radius: 999px;
+  padding: 10px 28px;
+  font-size: 2rem;
+  box-shadow: 0 4px 0 #1d7a55;
+}
+.apercu-avatar {
+  font-size: clamp(5rem, 14vw, 8rem);
+  width: clamp(150px, 24vw, 220px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 8px solid var(--couleur);
+  border-radius: 50%;
+}
+.grille-animaux { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; max-width: 720px; width: 100%; }
+.case-animal {
+  aspect-ratio: 1;
+  min-height: 64px;
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  background: white;
+  border-radius: 20px;
+  border: 4px solid transparent;
+  box-shadow: 0 4px 0 #0001;
+}
+.case-animal.choisi { border-color: var(--couleur, #3a8ee6); transform: scale(1.08); }
+.rangee-couleurs { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.pastille { width: 64px; height: 64px; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 2px #0002; }
+.pastille.choisi { box-shadow: 0 0 0 4px #2d2a3e; transform: scale(1.1); }
+
+/* Code parent */
+.code-parent { background: #f1f2f6; }
+.code-contenu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.code-contenu h1 { font-size: 1.6rem; text-align: center; margin: 0; }
+.code-erreur { color: #c0392b; margin: 0; font-weight: 600; }
+.points { display: flex; gap: 16px; }
+.point { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #2d2a3e; }
+.point.plein { background: #2d2a3e; }
+.secoue { animation: secoue 0.3s; }
+@keyframes secoue { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.clavier { display: grid; grid-template-columns: repeat(3, 80px); gap: 14px; }
+.clavier button {
+  height: 80px;
+  border-radius: 50%;
+  background: white;
+  font-size: 2rem;
+  font-weight: 600;
+  box-shadow: 0 3px 0 #0002;
+}
+.clavier button:active { background: #dfe3ea; }
+.lien { background: none; text-decoration: underline; font-size: 1rem; color: #555; min-height: 44px; }
+
+/* Espace parent : interface d'adulte, plus classique */
+.parent { background: #f1f2f6; -webkit-user-select: text; user-select: text; gap: 8px; max-width: 820px; margin: 0 auto; width: 100%; }
+.parent .barre { align-items: center; }
+.parent h1 { margin: 0; font-size: 1.8rem; }
+.parent h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.parent section { background: white; border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+.carte-profil { border: 3px solid var(--couleur); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+.carte-entete {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  min-height: 64px;
+  background: color-mix(in srgb, var(--couleur) 12%, white);
+  font-size: 1.2rem;
+  text-align: left;
+}
+.carte-avatar { font-size: 2.4rem; }
+.carte-nom { flex: 1; font-weight: 700; }
+.carte-niveau { font-size: 0.95rem; color: #555; }
+.carte-detail { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+.carte-detail label, .champ { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+.carte-detail input {
+  font: inherit;
+  font-weight: 400;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid #ccd;
+  font-size: 1.1rem;
+}
+.choix-niveau { display: flex; gap: 8px; }
+.choix-niveau button, .bouton-secondaire, .bouton-danger {
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: #e7e9f0;
+  font-weight: 600;
+}
+.choix-niveau button.choisi { background: #2d2a3e; color: white; }
+.grille-animaux.petite { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+.grille-animaux.petite .case-animal { font-size: 2rem; background: #f6f7fa; }
+.carte-detail .rangee-couleurs { justify-content: flex-start; }
+.bouton-danger { background: #fde8e6; color: #c0392b; align-self: flex-start; }
+.ligne-reglage { display: flex; justify-content: space-between; align-items: center; min-height: 52px; margin-bottom: 12px; font-size: 1.1rem; }
+.ligne-reglage input { width: 28px; height: 28px; }
+.boutons { display: flex; flex-wrap: wrap; gap: 10px; }
+.aide { color: #555; margin-top: 0; }
+.message { font-weight: 600; color: #1d7a55; }
