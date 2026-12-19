@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>Le soleil</title>
+<circle cx="500" cy="500" r="210"/>
+<circle cx="425" cy="455" r="28"/><circle cx="575" cy="455" r="28"/>
+<path d="M400 560 Q500 650 600 560"/>
+<g>
+<path d="M500 250 L455 150 L545 150 Z"/><path d="M500 750 L455 850 L545 850 Z"/>
+<path d="M250 500 L150 455 L150 545 Z"/><path d="M750 500 L850 455 L850 545 Z"/>
+<path d="M323 323 L230 280 L280 230 Z"/><path d="M677 323 L720 230 L770 280 Z"/>
+<path d="M323 677 L280 770 L230 720 Z"/><path d="M677 677 L770 720 L720 770 Z"/>
+</g>
+</svg>

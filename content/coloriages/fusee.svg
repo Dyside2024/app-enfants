@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>La fusée</title>
+<path d="M500 90 C620 190 660 360 640 640 H360 C340 360 380 190 500 90 Z"/>
+<path d="M410 230 H590"/>
+<circle cx="500" cy="380" r="70"/>
+<path d="M360 520 L240 650 V750 L360 680 Z"/>
+<path d="M640 520 L760 650 V750 L640 680 Z"/>
+<path d="M400 640 L380 720 H620 L600 640"/>
+<path d="M420 720 C410 800 450 860 500 920 C550 860 590 800 580 720"/>
+<path d="M150 200 L170 250 L220 255 L180 285 L195 335 L150 305 L105 335 L120 285 L80 255 L130 250 Z"/>
+<path d="M840 420 L855 455 L890 458 L862 480 L872 515 L840 494 L808 515 L818 480 L790 458 L825 455 Z"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>La maison</title>
+<path d="M250 520 V900 H750 V520"/>
+<path d="M150 520 L500 170 L850 520 L800 520 L500 230 L200 520 Z"/>
+<path d="M630 300 V180 H710 V380"/>
+<rect x="430" y="680" width="140" height="220" rx="10"/>
+<circle cx="545" cy="795" r="10"/>
+<rect x="300" y="540" width="110" height="110"/><path d="M355 540 V650 M300 595 H410"/>
+<rect x="590" y="540" width="110" height="110"/><path d="M645 540 V650 M590 595 H700"/>
+<path d="M60 900 H940"/>
+<circle cx="140" cy="140" r="60"/>
+</svg>

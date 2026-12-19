@@ -29,5 +29,8 @@ export async function ajouterProfil(modele: Omit<Profil, 'id'>): Promise<Profil>
 /** Supprime un profil (on garde toujours au moins un profil). */
 export async function supprimerProfil(id: string): Promise<void> {
   if ((await db.profils.count()) <= 1) return
-  await db.profils.delete(id)
+  await db.transaction('rw', db.profils, db.dessins, async () => {
+    await db.profils.delete(id)
+    await db.dessins.where('profilId').equals(id).delete()
+  })
 }

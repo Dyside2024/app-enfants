@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>Le papillon</title>
+<path d="M480 300 C380 140 130 130 140 300 C150 440 330 480 480 470 Z"/>
+<path d="M520 300 C620 140 870 130 860 300 C850 440 670 480 520 470 Z"/>
+<path d="M480 500 C330 500 200 580 240 720 C290 840 440 760 480 640 Z"/>
+<path d="M520 500 C670 500 800 580 760 720 C710 840 560 760 520 640 Z"/>
+<path d="M500 270 C540 270 545 330 540 500 C535 680 520 760 500 760 C480 760 465 680 460 500 C455 330 460 270 500 270 Z"/>
+<path d="M490 280 C470 200 430 150 380 130"/><path d="M510 280 C530 200 570 150 620 130"/>
+<circle cx="270" cy="300" r="55"/><circle cx="730" cy="300" r="55"/>
+<circle cx="340" cy="660" r="40"/><circle cx="660" cy="660" r="40"/>
+</svg>

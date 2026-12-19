@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>La voiture</title>
+<path d="M100 650 V520 C100 490 120 470 150 465 L280 450 L370 320 C385 300 405 290 430 290 H640 C665 290 685 300 700 320 L800 450 L870 470 C895 478 905 495 905 520 V650 Z"/>
+<path d="M310 450 L395 340 H495 V450 Z"/>
+<path d="M535 450 V340 H640 L720 450 Z"/>
+<circle cx="270" cy="660" r="95"/><circle cx="270" cy="660" r="40"/>
+<circle cx="730" cy="660" r="95"/><circle cx="730" cy="660" r="40"/>
+<path d="M515 470 V640"/>
+<rect x="840" y="500" width="50" height="40" rx="10"/>
+<path d="M50 760 H950"/>
+</svg>

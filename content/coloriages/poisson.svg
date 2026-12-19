@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><title>Le poisson</title>
+<path d="M150 500 C250 300 550 280 700 500 C550 720 250 700 150 500 Z"/>
+<path d="M700 500 L880 360 C850 450 850 550 880 640 Z"/>
+<path d="M380 330 C420 230 520 230 560 320"/>
+<path d="M400 670 C430 740 500 740 520 680"/>
+<circle cx="270" cy="470" r="30"/>
+<path d="M210 560 Q240 580 270 560"/>
+<path d="M430 360 C470 430 470 570 430 640"/>
+<path d="M530 370 C565 440 565 560 530 630"/>
+<circle cx="130" cy="300" r="35"/><circle cx="90" cy="190" r="25"/><circle cx="150" cy="110" r="18"/>
+</svg>

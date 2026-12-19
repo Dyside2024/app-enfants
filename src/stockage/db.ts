@@ -20,6 +20,18 @@ export interface Reglages {
   voix: boolean
 }
 
+/** Un dessin de la galerie d'un enfant. */
+export interface Dessin {
+  id: string
+  profilId: string
+  /** Coloriage utilisé (nom du fichier dans content/coloriages), absent pour une page blanche. */
+  coloriage?: string
+  /** La peinture de l'enfant (image PNG transparente, en texte « data URL »). */
+  peinture: string
+  cree: number
+  modifie: number
+}
+
 export const PROFILS_DE_DEPART: Profil[] = [
   { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
   { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
@@ -35,6 +47,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = { id: 'app', voix: true }
 class BaseApp extends Dexie {
   profils!: Table<Profil, string>
   reglages!: Table<Reglages, string>
+  dessins!: Table<Dessin, string>
 
   constructor() {
     super('app-enfants')
@@ -44,6 +57,11 @@ class BaseApp extends Dexie {
     this.version(2).stores({
       profils: 'id',
       reglages: 'id',
+    })
+    this.version(3).stores({
+      profils: 'id',
+      reglages: 'id',
+      dessins: 'id, profilId',
     })
     // Premier lancement sur cet appareil : on crée les profils de départ.
     this.on('populate', (tx) => {
