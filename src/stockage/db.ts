@@ -15,7 +15,7 @@ export interface Profil {
   debloques?: string[]
   /** Étoiles déjà dépensées. */
   etoilesDepensees?: number
-  /** Verrouillage par étoiles (absent = actif en CP, inactif en maternelle). */
+  /** Verrouillage par étoiles (absent = actif). */
   verrouillage?: boolean
 }
 

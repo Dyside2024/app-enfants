@@ -3,6 +3,7 @@ import type { Profil, ResultatDevoir } from '../stockage/db'
 import { resultatsDe } from '../stockage/devoirs'
 import { SONS, sonsVusDe } from '../modules/devoirs/contenu'
 import { EXERCICES_GS } from '../modules/devoirs/exercicesGs'
+import { EXERCICES_MATHS } from '../modules/devoirs/exercicesMaths'
 
 interface Props {
   profil: Profil
@@ -16,6 +17,7 @@ const NOMS: Record<string, string> = {
   'lis-touche': 'Lis et touche',
   phrase: 'Phrase en désordre',
   ...Object.fromEntries(EXERCICES_GS.map((e) => [e.id, e.nom])),
+  ...Object.fromEntries(EXERCICES_MATHS.map((e) => [e.id, `Maths : ${e.nom}`])),
 }
 
 /** Espace parent : les sons vus à l'école, et les résultats des devoirs. */

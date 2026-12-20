@@ -1,0 +1,61 @@
+{
+  "_aide": "Petits problèmes de maths du CP. {a} et {b} sont remplacés par des nombres. « b1 » remplace la phrase qui contient {b} quand b vaut 1. type : plus, moins ou complement (combien pour aller à 10). Après un changement, relancer scripts/voix/generer.py.",
+  "problemes": [
+    {
+      "id": "lapin",
+      "type": "plus",
+      "decor": "🐰",
+      "objet": "🥕",
+      "phrases": ["Le lapin a {a} carottes.", "On lui en donne {b}.", "Combien de carottes a-t-il maintenant ?"],
+      "b1": "On lui en donne une."
+    },
+    {
+      "id": "oiseaux",
+      "type": "moins",
+      "decor": "🌳",
+      "objet": "🐦",
+      "phrases": ["Il y a {a} oiseaux sur l’arbre.", "{b} oiseaux s’envolent.", "Combien d’oiseaux reste-t-il sur l’arbre ?"],
+      "b1": "Un oiseau s’envole."
+    },
+    {
+      "id": "pommes",
+      "type": "plus",
+      "decor": "🧺",
+      "objet": "🍎",
+      "objet2": "🍏",
+      "phrases": ["Dans le panier, il y a {a} pommes rouges.", "Il y a aussi {b} pommes vertes.", "Combien de pommes y a-t-il en tout ?"],
+      "b1": "Il y a aussi une pomme verte."
+    },
+    {
+      "id": "chat",
+      "type": "moins",
+      "decor": "🐱",
+      "objet": "🐟",
+      "phrases": ["Le chat a {a} poissons.", "Il en mange {b}.", "Combien de poissons lui reste-t-il ?"],
+      "b1": "Il en mange un."
+    },
+    {
+      "id": "bus",
+      "type": "plus",
+      "decor": "🚌",
+      "objet": "🧒",
+      "phrases": ["Il y a {a} enfants dans le bus.", "{b} enfants montent.", "Combien d’enfants y a-t-il dans le bus maintenant ?"],
+      "b1": "Un enfant monte."
+    },
+    {
+      "id": "ballons",
+      "type": "moins",
+      "decor": "🧸",
+      "objet": "🎈",
+      "phrases": ["L’ourson a {a} ballons.", "{b} ballons s’envolent.", "Combien de ballons lui reste-t-il ?"],
+      "b1": "Un ballon s’envole."
+    },
+    {
+      "id": "oeufs",
+      "type": "complement",
+      "decor": "🐔",
+      "objet": "🥚",
+      "phrases": ["Il faut 10 œufs pour remplir la boîte.", "Il y a déjà {a} œufs dans la boîte.", "Combien d’œufs manque-t-il ?"]
+    }
+  ]
+}

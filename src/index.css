@@ -11,7 +11,10 @@
 
 html, body, #root { margin: 0; height: 100%; }
 
-body { overscroll-behavior: none; }
+/* La page ne bouge jamais : seul #root défile, et seulement si le contenu
+   dépasse vraiment de l'écran (voir aussi src/ui/verrouDefilement.ts). */
+html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
+#root { overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
 
 button {
   font: inherit;

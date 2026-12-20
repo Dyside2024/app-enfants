@@ -15,9 +15,9 @@ export async function soldeEtoiles(profil: Profil): Promise<number> {
   return Math.max(0, (await etoilesGagnees(profil.id)) - (profil.etoilesDepensees ?? 0))
 }
 
-/** Le verrouillage par étoiles est-il actif pour cet enfant ? (par défaut : oui en CP) */
+/** Le verrouillage par étoiles est-il actif pour cet enfant ? (par défaut : oui, pour tous les enfants) */
 export function verrouillageActif(profil: Profil): boolean {
-  return profil.verrouillage ?? profil.niveau === 'cp'
+  return profil.verrouillage ?? true
 }
 
 /**

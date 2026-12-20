@@ -1,0 +1,91 @@
+/* Maths du CP */
+.m-operation {
+  background: white;
+  border-radius: 28px;
+  padding: 10px 34px;
+  font-size: clamp(3rem, 11vmin, 5.5rem);
+  font-weight: 800;
+  font-family: 'Avenir Next', system-ui, sans-serif;
+  color: #2d2a3e;
+  box-shadow: 0 5px 0 #0002;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.m-operation .gs-mystere { min-width: 1.4em; padding: 0 0.15em; }
+
+.m-question { margin: 0; font-size: clamp(1.6rem, 5vmin, 2.4rem); font-weight: 800; }
+.m-grand-chiffre { min-width: clamp(140px, 24vmin, 200px); }
+
+.m-cubes {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(6px, 1.4vmin, 12px);
+  background: white;
+  border-radius: 28px;
+  padding: 18px 22px;
+  box-shadow: 0 5px 0 #0002;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 95%;
+}
+.m-barre, .m-unites { display: flex; flex-direction: column-reverse; gap: 2px; }
+.m-unites { flex-direction: row; flex-wrap: wrap; max-width: calc(5 * (clamp(14px, 3vmin, 24px) + 2px)); gap: 2px; align-self: flex-end; }
+.m-barre span, .m-unites span {
+  display: block;
+  width: clamp(14px, 3vmin, 24px);
+  height: clamp(14px, 3vmin, 24px);
+  background: #3a8ee6;
+  border-radius: 3px;
+  box-shadow: inset 0 -3px 0 #0003;
+}
+.m-unites span { background: #f0803c; }
+
+.m-boite {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  background: #2d2a3e;
+  border-radius: 18px;
+  padding: 8px;
+}
+.m-boite span {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 10vmin, 80px);
+  height: clamp(48px, 10vmin, 80px);
+  background: white;
+  border-radius: 10px;
+  font-size: clamp(1.8rem, 6vmin, 3rem);
+  line-height: 1;
+}
+
+.m-tas { grid-template-columns: repeat(5, auto); }
+.m-efface { opacity: 0.2; position: relative; }
+.m-efface::after { content: '✖'; position: absolute; inset: 0; display: grid; place-items: center; color: #e74c3c; font-size: 0.8em; }
+
+.m-file { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.m-file > span {
+  background: white;
+  border-radius: 18px;
+  min-width: 1.8em;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: clamp(2.4rem, 8vmin, 4rem);
+  font-weight: 800;
+  box-shadow: 0 4px 0 #0002;
+}
+.m-file > .gs-mystere { background: white; }
+
+.m-enonce {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  border-radius: 24px;
+  padding: 12px 22px;
+  max-width: 900px;
+  box-shadow: 0 5px 0 #0002;
+}
+.m-enonce p { margin: 0; font-size: clamp(1.3rem, 3.6vmin, 1.9rem); font-weight: 700; line-height: 1.35; }
+.m-decor { font-size: clamp(3rem, 9vmin, 4.5rem); line-height: 1; }

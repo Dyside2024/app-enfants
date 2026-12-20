@@ -16,7 +16,7 @@ type Props = { profil: Profil; onRetour: () => void }
 const N = 6
 
 /** Une question : une consigne dite, une image à écouter, des réponses à toucher. */
-function useReponse(terminer: (ok: boolean) => void) {
+export function useReponse(terminer: (ok: boolean) => void) {
   const [rates, setRates] = useState<number[]>([])
   const [verdict, setVerdict] = useState<boolean | null>(null)
   const premier = useRef(true)
@@ -35,7 +35,7 @@ function useReponse(terminer: (ok: boolean) => void) {
   return { rates, verdict, repondre }
 }
 
-function Consigne({ texte }: { texte: string }) {
+export function Consigne({ texte }: { texte: string }) {
   useEffect(() => {
     parler(texte)
   }, [texte])

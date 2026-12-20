@@ -110,6 +110,21 @@ def depuis_devoirs(textes: set[str]) -> None:
             textes.add(q['question'])
             for c in q.get('choix', []):
                 textes.add(c['texte'])
+    # Petits problèmes de maths : chaque phrase avec tous les nombres possibles (mêmes limites que Maths.tsx).
+    for p in charger('problemes.json').get('problemes', []):
+        if p.get('b1'):
+            textes.add(p['b1'])
+        for ph in p.get('phrases', []):
+            if '{b}' in ph:
+                textes.update(ph.replace('{b}', str(b)) for b in range(2, 10))
+            elif '{a}' in ph:
+                textes.update(ph.replace('{a}', str(a)) for a in range(2, 16))
+            else:
+                textes.add(ph)
+    # Doubles et moitiés (Maths.tsx).
+    for n in range(1, 11):
+        textes.add(f'Le double de {n}, c’est combien ?')
+        textes.add(f'La moitié de {2 * n}, c’est combien ?')
 
 
 CHAINE = r"""'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`"""
