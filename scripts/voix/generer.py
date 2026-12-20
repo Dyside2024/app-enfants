@@ -77,6 +77,8 @@ def mot_propre(mot: str) -> str:
 def depuis_histoires(textes: set[str]) -> None:
     for f in glob.glob(os.path.join(RACINE, 'content', 'histoires', '*', 'histoire.json')):
         h = json.load(open(f, encoding='utf-8'))
+        if h.get('titre'):
+            textes.add(h['titre'])  # dit par le puzzle des histoires
         for p in h.get('pages', []):
             # Le lecteur lit chaque mot touché.
             for mot in (p.get('syllabes') or p.get('texte') or '').split():
@@ -99,6 +101,7 @@ def depuis_devoirs(textes: set[str]) -> None:
     for m in mots.get('mots', []) if isinstance(mots, dict) else []:
         if m.get('syl'):
             textes.add(ecrit(m['syl']))
+            textes.add(ecrit(m['syl'].split('|')[0]))  # « Écoute le début : vé. »
     for ph in charger('phrases.json').get('phrases', []):
         textes.add(ecrit(ph))
     for h in charger('petites-histoires.json').get('histoires', []):
@@ -121,6 +124,11 @@ def depuis_devoirs(textes: set[str]) -> None:
                 textes.update(ph.replace('{a}', str(a)) for a in range(2, 16))
             else:
                 textes.add(ph)
+    # Le son caché : chaque son et sa consigne.
+    for son in charger('sons.json').get('sons', []):
+        for champ in ('id', 'consigne'):
+            if son.get(champ):
+                textes.add(son[champ])
     # Doubles et moitiés (Maths.tsx).
     for n in range(1, 11):
         textes.add(f'Le double de {n}, c’est combien ?')
@@ -159,27 +167,75 @@ def ajouter_litteral(lit: str, textes: set[str]) -> None:
             for ph in phrases:
                 if re.search(r'[.!?…]$', ph) and not (b < len(bouts) - 1 and bout.rstrip().endswith(ph) and not bout.endswith((' ', ' '))):
                     textes.add(ph)
+        # Et chaque morceau fixe tout seul (« Tu as gagné », « étoiles ») : l'app dit les phrases
+        # qui changent morceau par morceau, sans jamais passer par la voix de l'appareil.
+        for bout in bouts:
+            for morceau in re.split(r'(?<=[.!?…])\s+|\s*[,:;]\s*', bout):
+                morceau = re.sub(r'^[\s.!?…«»"“”()—–-]+|[\s«»"“”()—–-]+$', '', morceau)
+                morceau = re.sub(r'\s+[.!?…]+$', '', morceau)
+                if re.search(r'[A-Za-zÀ-ÿ]', morceau) and len(morceau) > 1:
+                    textes.add(morceau)
         return
     if re.search(r'[A-Za-zÀ-ÿ]', corps):
         textes.add(corps)
 
 
+def sans_commentaires(source: str) -> str:
+    """Enlève les commentaires du code (en gardant les chaînes, qui peuvent contenir // ou /*)."""
+    motif = re.compile(CHAINE + r'|/\*.*?\*/|//[^\n]*', re.S)
+    return motif.sub(lambda m: m.group(0) if m.group(0)[0] in '\'"`' else ' ', source)
+
+
 def depuis_code(textes: set[str]) -> None:
     for f in glob.glob(os.path.join(RACINE, 'src', '**', '*.ts*'), recursive=True):
-        source = open(f, encoding='utf-8').read()
+        source = sans_commentaires(open(f, encoding='utf-8').read())
         for m in APPELS.finditer(source):
             for lit in re.findall(CHAINE, extraire_appel(source, m.end())):
                 ajouter_litteral(lit, textes)
         for m in CHAMPS.finditer(source):
             ajouter_litteral(m.group(1), textes)
+        # Toute autre phrase écrite dans le code (passée à repondre(), rangée dans une variable…).
+        for m in re.finditer(CHAINE, source):
+            lit = m.group(0)
+            if ' ' in lit and not re.search(r'Emoji|\dpx|textarea|[a-z][A-Z]', lit) and re.search(r'[A-Za-zÀ-ÿ]{2}', lit) and re.search(r'[.!?…,:](?:\s|\$|.$)', lit[1:]):
+                ajouter_litteral(lit, textes)
+
+
+def depuis_coloriages(textes: set[str]) -> None:
+    """Le nom de chaque coloriage (balise <title>), dit quand on veut le débloquer avec des étoiles."""
+    for f in glob.glob(os.path.join(RACINE, 'content', 'coloriages', '*.svg')):
+        m = re.search(r'<title>([^<]*)</title>', open(f, encoding='utf-8').read())
+        if m and m.group(1).strip():
+            nom = m.group(1).strip()
+            textes.add(nom)
+            textes.add(nom[0].lower() + nom[1:])
 
 
 def depuis_extras(textes: set[str]) -> None:
+    """liste-extras.txt : une phrase par ligne, avec des modèles.
+    {prenom} est remplacé par chaque prénom de la ligne « @prenoms », {n:2-20} par chaque nombre de 2 à 20
+    (on peut en mettre plusieurs : {a:1-9} plus {b:1-9})."""
     chemin = os.path.join(os.path.dirname(__file__), 'liste-extras.txt')
-    for ligne in open(chemin, encoding='utf-8'):
-        ligne = ligne.strip()
-        if ligne and not ligne.startswith('#'):
-            textes.add(ligne)
+    lignes = [l.strip() for l in open(chemin, encoding='utf-8')]
+    prenoms = [p.strip() for l in lignes if l.startswith('@prenoms') for p in l[len('@prenoms'):].split(',') if p.strip()]
+    textes.update(prenoms)
+    # Les nombres tout seuls, pour les scores et les calculs.
+    textes.update(str(n) for n in range(0, 101))
+    for ligne in lignes:
+        if not ligne or ligne.startswith(('#', '@')):
+            continue
+        faits = [ligne]
+        while any('{' in f for f in faits):
+            suite = []
+            for f in faits:
+                m = re.search(r'\{(\w+)(?::(\d+)-(\d+))?\}', f)
+                if not m:
+                    suite.append(f.replace('{', '').replace('}', ''))
+                    continue
+                valeurs = prenoms if m.group(1) == 'prenom' else [str(n) for n in range(int(m.group(2)), int(m.group(3)) + 1)]
+                suite.extend(f[:m.start()] + v + f[m.end():] for v in valeurs)
+            faits = suite
+        textes.update(faits)
 
 
 def tous_les_textes() -> dict[str, str]:
@@ -187,10 +243,11 @@ def tous_les_textes() -> dict[str, str]:
     depuis_histoires(textes)
     depuis_devoirs(textes)
     depuis_code(textes)
+    depuis_coloriages(textes)
     depuis_extras(textes)
     # On ne garde que ce qui contient une lettre, et pas les noms de fichiers ou de classes.
     propres = {normaliser(t) for t in textes}
-    propres = {t for t in propres if re.search(r'[A-Za-zÀ-ÿ]', t) and not re.search(r'[/\\<>{}=_#@]|\.(svg|png|mp3|json|css)$', t)}
+    propres = {t for t in propres if (re.search(r'[A-Za-zÀ-ÿ]', t) or re.fullmatch(r'\d+', t)) and not re.search(r'[/\\<>{}=_#@]|\.(svg|png|mp3|json|css)$', t)}
     propres = {t for t in propres if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)+', t)}
     return {cle(t): t for t in sorted(propres)}
 
@@ -212,6 +269,8 @@ class Controleur:
 
     def note(self, texte: str, audio16k) -> float:
         import difflib
+        if not lettres(texte):
+            return 1.0  # un nombre écrit en chiffres : on ne peut pas comparer les lettres
         segments, _ = self.modele.transcribe(audio16k, language='fr', beam_size=1)
         entendu = ' '.join(s.text for s in segments)
         return difflib.SequenceMatcher(None, lettres(texte), lettres(entendu)).ratio()

@@ -4,7 +4,8 @@
  *
  * Chaque fichier porte l'empreinte de son texte (fonction `cle`, même règle que dans le script).
  * Un texte est joué s'il a son fichier, ou s'il se découpe en phrases qui en ont toutes un
- * (« Le chat dort. Bravo ! » = « Le chat dort. » + « Bravo ! »). Sinon, la voix de l'appareil prend le relais.
+ * (« Le chat dort. Bravo ! » = « Le chat dort. » + « Bravo ! »), sinon il est dit par morceaux enregistrés.
+ * La voix de synthèse de l'appareil n'est jamais utilisée.
  */
 
 // « no-inline » : chaque son reste un fichier à part (sinon les petits sons gonfleraient le code de l'app).
@@ -33,7 +34,48 @@ export function cle(texte: string): string {
   return h.toString(16).padStart(8, '0')
 }
 
-/** Les fichiers à jouer pour dire ce texte, ou null s'il en manque. */
+// Ponctuation et signes qu'on peut enlever au bord d'un morceau pour lui trouver un son.
+const BORDS = /^[\s,;:.!?…«»"“”()—–-]+|[\s,;:.!?…«»"“”()—–-]+$/gu
+
+/** Le son de ce morceau de texte, en essayant aussi sans la ponctuation du bord et sans la majuscule. */
+function sonDe(morceau: string): string | undefined {
+  const exact = SONS.get(cle(morceau))
+  if (exact) return exact
+  const nu = morceau.replace(BORDS, '')
+  if (!nu) return undefined
+  const autres = [nu, nu.charAt(0).toLowerCase() + nu.slice(1), nu.charAt(0).toUpperCase() + nu.slice(1)]
+  for (const t of new Set(autres)) {
+    for (const fin of ['', '.', ' !', ' ?']) {
+      const url = SONS.get(cle(t + fin))
+      if (url) return url
+    }
+  }
+  return undefined
+}
+
+/**
+ * Une phrase sans son à elle : on la dit par morceaux enregistrés (le plus long morceau
+ * possible à chaque fois, par exemple « Bravo » + « Chloé » + « Tu as gagné » + « 3 » + « étoiles »).
+ * Un mot sans enregistrement est sauté.
+ */
+function parMorceaux(phrase: string, urls: string[]) {
+  const mots = phrase.split(' ')
+  let i = 0
+  while (i < mots.length) {
+    let pris = 1
+    for (let j = mots.length; j > i; j--) {
+      const url = sonDe(mots.slice(i, j).join(' '))
+      if (url) {
+        urls.push(url)
+        pris = j - i
+        break
+      }
+    }
+    i += pris
+  }
+}
+
+/** Les fichiers à jouer pour dire ce texte, ou null s'il n'y a rien d'enregistré. */
 export function fichiersPour(texte: string): string[] | null {
   const phrases = normaliser(texte).replace(/([.!?…])\s+/g, '$1\u0000').split('\u0000').filter(Boolean)
   const urls: string[] = []
@@ -50,7 +92,10 @@ export function fichiersPour(texte: string): string[] | null {
         break
       }
     }
-    if (!trouve) return null
+    if (!trouve) {
+      parMorceaux(phrases[i], urls)
+      i++
+    }
   }
   return urls.length ? urls : null
 }
@@ -68,7 +113,7 @@ function ctx(): AudioContext | null {
 }
 
 // Sur iPhone/iPad, le son ne peut démarrer qu'après un premier toucher : on « débloque » à ce moment-là.
-// On demande aussi à jouer même quand l'iPhone est en mode silencieux (comme la voix de l'appareil).
+// On demande aussi à jouer même quand l'iPhone est en mode silencieux.
 if (typeof window !== 'undefined') {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
   if (session) {
@@ -119,7 +164,7 @@ export function arreterEnregistree() {
 /**
  * Joue les fichiers l'un après l'autre.
  * `debut(duree)` est appelé quand le son démarre (durée totale en secondes),
- * `fin` quand il est terminé, `echec` si on n'a pas pu le jouer (la voix de l'appareil prend alors le relais).
+ * `fin` quand il est terminé, `echec` si on n'a pas pu le jouer.
  */
 export function jouerEnregistree(
   urls: string[],
@@ -154,18 +199,4 @@ export function jouerEnregistree(
     .catch(() => {
       if (moi === jeton) echec()
     })
-}
-
-// ---------- Choix des parents : voix enregistrée (par défaut) ou voix de l'appareil ----------
-
-const CLE_REGLAGE = 'app-enfants-voix-enregistree'
-let active: boolean = (() => {
-  try { return localStorage.getItem(CLE_REGLAGE) !== 'non' } catch { return true }
-})()
-
-export function voixEnregistreeActive() { return active }
-
-export function choisirVoixEnregistree(oui: boolean) {
-  active = oui
-  try { localStorage.setItem(CLE_REGLAGE, oui ? 'oui' : 'non') } catch { /* vaut pour cette visite */ }
 }

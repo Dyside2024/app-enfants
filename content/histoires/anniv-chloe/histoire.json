@@ -1,0 +1,120 @@
+{
+  "titre": "L’anniversaire de Chloé",
+  "couverture": "page-9.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Aujourd’hui, Chloé a sept ans !",
+      "syllabes": "Au|jour|d’hui, Chlo|é a sept an{s} !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Maman accroche des ballons dans le salon.",
+      "syllabes": "Ma|man ac|cro|che des bal|lon{s} dan{s} le sa|lon.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Les copines de Chloé arrivent pour la fête.",
+      "syllabes": "Les co|pi|ne{s} de Chlo|é ar|ri|ve{nt} pour la fê|te.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Papa apporte le gâteau. Il y a sept bougies.",
+      "syllabes": "Pa|pa ap|por|te le gâ|teau. Il y a sept bou|gie{s}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Chloé souffle très fort. Toutes les bougies s’éteignent !",
+      "syllabes": "Chlo|é souf|fle trè{s} for{t}. Tou|te{s} les bou|gie{s} s’é|tei|gne{nt} !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "À quoi jouer ?",
+      "syllabes": "À quoi jou|er ?",
+      "voix": "À quoi jouer ? À cache-cache, ou aux statues musicales ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "À cache-cache !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Aux statues musicales !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "On joue à cache-cache. Liam se cache derrière le rideau. On voit ses pieds !",
+      "syllabes": "On jou|e à ca|che-ca|che. Li|am se ca|che der|riè|re le ri|deau. On voi{t} ses pie{ds} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "On danse dans le salon. Quand la musique s’arrête, tout le monde fait la statue !",
+      "syllabes": "On dan|se dan{s} le sa|lon. Quan{d} la mu|si|que s’ar|rê|te, tou{t} le mon|de fai{t} la sta|tu|e !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "C’est l’heure des cadeaux. Chloé ouvre un gros paquet.",
+      "syllabes": "C’est l’heu|re des ca|deau{x}. Chlo|é ou|vre un gro{s} pa|que{t}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "C’est un vélo rose ! Chloé saute de joie.",
+      "syllabes": "C’est un vé|lo ro|se ! Chlo|é sau|te de joi|e.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Liam donne un dessin à sa sœur. Il a dessiné Alma.",
+      "syllabes": "Li|am don|ne un des|sin à sa sœur. Il a des|si|né Al|ma.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "– Merci, Liam ! C’est un très beau cadeau, dit Chloé.",
+      "syllabes": "– Mer|ci, Li|am ! C’est un trè{s} beau ca|deau, di{t} Chlo|é.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Chloé est fatiguée, mais très contente. Fin.",
+      "syllabes": "Le soir, Chlo|é est fa|ti|gué|e, mai{s} trè{s} con|ten|te. Fin.",
+      "fin": true
+    }
+  ]
+}

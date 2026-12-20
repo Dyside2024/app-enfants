@@ -1,0 +1,120 @@
+{
+  "titre": "L’anniversaire de Liam",
+  "couverture": "page-3.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Aujourd’hui, Liam a cinq ans ! Il compte sur ses doigts : un, deux, trois, quatre, cinq.",
+      "syllabes": "Au|jour|d’hui, Li|am a cinq an{s} ! Il comp|te sur ses doi{gts} : un, deu{x}, troi{s}, qua|tre, cinq.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Liam veut une fête de dinosaures.",
+      "syllabes": "Li|am veu{t} u|ne fê|te de di|no|sau|re{s}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Chloé l’aide à décorer. Il y a des dinosaures partout !",
+      "syllabes": "Chlo|é l’ai|de à dé|co|rer. Il y a des di|no|sau|re{s} par|tou{t} !",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Papi Guy et Mami Cathy arrivent. Papi Guy porte un chapeau de dinosaure.",
+      "syllabes": "Pa|pi Guy et Ma|mi Ca|thy ar|ri|ve{nt}. Pa|pi Guy por|te un cha|peau de di|no|sau|re.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Maman apporte un gâteau vert en forme de dinosaure.",
+      "syllabes": "Ma|man ap|por|te un gâ|teau ver{t} en for|me de di|no|sau|re.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Quel cadeau ouvrir en premier ?",
+      "syllabes": "Quel ca|deau ou|vrir en pre|mier ?",
+      "voix": "Quel cadeau ouvrir en premier ? Le gros paquet, ou le petit paquet ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le gros paquet !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le petit paquet !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Dans le gros paquet, il y a un dinosaure qui rugit. Grr !",
+      "syllabes": "Dan{s} le gro{s} pa|que{t}, il y a un di|no|sau|re qui ru|gi{t}. Grr !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Dans le petit paquet, il y a un œuf de dinosaure en chocolat.",
+      "syllabes": "Dan{s} le pe|ti{t} pa|que{t}, il y a un œuf de di|no|sau|re en cho|co|la{t}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Liam souffle ses cinq bougies. Il fait un vœu.",
+      "syllabes": "Li|am souf|fle ses cinq bou|gie{s}. Il fai{t} un vœu.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Tout le monde chante : – Joyeux anniversaire, Liam !",
+      "syllabes": "Tou{t} le mon|de chan|te : – Jo|yeu{x} an|ni|ver|sai|re, Li|am !",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Alma vole un morceau de gâteau ! Tout le monde rit.",
+      "syllabes": "Al|ma vo|le un mor|ceau de gâ|teau ! Tou{t} le mon|de ri{t}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Liam fait un câlin à tout le monde.",
+      "syllabes": "Li|am fai{t} un câ|lin à tou{t} le mon|de.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam s’endort. Il rêve de dinosaures. Fin.",
+      "syllabes": "Le soir, Li|am s’en|dor{t}. Il rê|ve de di|no|sau|re{s}. Fin.",
+      "fin": true
+    }
+  ]
+}

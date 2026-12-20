@@ -1,21 +1,50 @@
 # Phrases à enregistrer en plus de celles trouvées automatiquement.
-# Une phrase par ligne. Utile pour les morceaux de phrases fabriquées par le code
-# (par exemple « Bravo Chloé ! » au début de « Bravo Chloé ! Tout est juste ! »).
-Chloé
-Liam
+# Une phrase par ligne. Sert aux phrases fabriquées par le code (prénoms, scores, nombres) :
+# l'app n'utilise jamais la voix de l'iPad, donc tout ce qu'elle dit doit être enregistré ici ou ailleurs.
+#
+# Modèles : {prenom} = chaque prénom de la ligne @prenoms ; {n:2-20} = chaque nombre de 2 à 20.
+# Après avoir ajouté un enfant dans l'app, ajouter son prénom ici puis relancer generer.py.
+# Les nombres de 0 à 100 tout seuls sont toujours enregistrés.
+@prenoms Chloé, Liam
+
 Bravo !
-Bravo Chloé !
-Bravo Liam !
 Oui !
 Non.
 Essaie encore.
 Tout est juste !
 Nouveau record !
-À toi, Chloé !
-À toi, Liam !
-Bravo Chloé ! Un point ! Tu rejoues.
-Bravo Liam ! Un point ! Tu rejoues.
-Bravo Chloé, tu as gagné ! Bien joué tous les deux !
-Bravo Liam, tu as gagné ! Bien joué tous les deux !
-Revanche ! On commence par Chloé.
-Revanche ! On commence par Liam.
+Bravo {prenom} !
+À toi, {prenom} !
+Bravo {prenom} ! Un point ! Tu rejoues.
+Bravo {prenom}, tu as gagné ! Bien joué tous les deux !
+Revanche ! On commence par {prenom}.
+Chacun son tour ! On commence par {prenom}.
+
+# Devoirs : fin de séance et défi une minute
+Tu as gagné 1 étoile.
+Tu as gagné {n:2-30} étoiles.
+Tu as lu {n:2-80} mots en une minute !
+Tu as lu {n:2-80} syllabes en une minute !
+
+# Jeux : fins de partie
+Tu as trouvé 1 ballon du premier coup.
+Tu as trouvé {n:2-12} ballons du premier coup.
+Tu as trouvé toutes les paires en {n:4-40} coups.
+Tu as fini le puzzle en {n:5-100} secondes.
+
+# Ballons à compter
+Éclate le ballon avec 1 point.
+Éclate le ballon avec {n:2-5} points.
+Celui-là a 1 point.
+Celui-là a {n:2-5} points.
+Celui-là, c’est {n:1-20}.
+{a:1-9} plus {b:1-9}, ça fait combien ?
+
+# Maths
+{n:0-10} plus combien font 10 ?
+
+# Étoiles (déblocages)
+Tu as {n:0-50} étoiles.
+Tu en as {n:0-50}.
+Tu as 1 étoile.
+moins

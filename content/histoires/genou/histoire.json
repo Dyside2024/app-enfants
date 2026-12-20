@@ -1,0 +1,120 @@
+{
+  "titre": "Le genou de Maman",
+  "couverture": "page-7A.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Ce matin, Maman part au travail à vélo.",
+      "syllabes": "Ce ma|tin, Ma|man par{t} au tra|vail à vé|lo.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Dans la rue, il pleut. Le vélo glisse. Aïe ! Maman tombe.",
+      "syllabes": "Dan{s} la ru|e, il pleu{t}. Le vé|lo glis|se. Aïe ! Ma|man tom|be.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Maman a très mal au genou. Papa vient la chercher.",
+      "syllabes": "Ma|man a trè{s} mal au ge|nou. Pa|pa vien{t} la cher|cher.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "À l’hôpital, le docteur regarde le genou. Il est cassé.",
+      "syllabes": "À l’hô|pi|tal, le doc|teur re|gar|de le ge|nou. Il est cas|sé.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Maman a un gros plâtre blanc et des béquilles.",
+      "syllabes": "Ma|man a un gro{s} plâ|tre blan{c} et des bé|quil|le{s}.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Comment aider Maman ?",
+      "syllabes": "Com|men{t} ai|der Ma|man ?",
+      "voix": "Comment aider Maman ? Dessiner sur le plâtre, ou apporter un coussin ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Dessiner sur le plâtre !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Apporter un coussin !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé et Liam dessinent des fleurs et des cœurs sur le plâtre.",
+      "syllabes": "Chlo|é et Li|am des|si|ne{nt} des fleur{s} et des cœur{s} sur le plâ|tre.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam apporte un coussin. Chloé pose la jambe de Maman dessus, tout doucement.",
+      "syllabes": "Li|am ap|por|te un cous|sin. Chlo|é po|se la jam|be de Ma|man des|su{s}, tou{t} dou|ce|men{t}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Maman ne peut pas beaucoup marcher. Papa fait la cuisine.",
+      "syllabes": "Ma|man ne peu{t} pa{s} beau|cou{p} mar|cher. Pa|pa fai{t} la cui|si|ne.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Chloé et Liam rangent leur chambre tout seuls. Maman est fière d’eux.",
+      "syllabes": "Chlo|é et Li|am ran|ge{nt} leur cham|bre tou{t} seul{s}. Ma|man est fiè|re d’eu{x}.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Le soir, Maman lit une histoire. Les enfants sont serrés contre elle.",
+      "syllabes": "Le soir, Ma|man li{t} u|ne his|toi|re. Les en|fan{ts} son{t} ser|ré{s} con|tre el|le.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Quelques semaines plus tard, le docteur enlève le plâtre.",
+      "syllabes": "Quel|que{s} se|mai|ne{s} plu{s} tar{d}, le doc|teur en|lè|ve le plâ|tre.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Maman marche de nouveau ! Tout le monde applaudit. Fin.",
+      "syllabes": "Ma|man mar|che de nou|veau ! Tou{t} le mon|de ap|plau|di{t}. Fin.",
+      "fin": true
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "titre": "Papa fait un concert de métal",
+  "couverture": "page-5.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Ce soir, Papa joue de la guitare dans un concert de métal !",
+      "syllabes": "Ce soir, Pa|pa jou|e de la gui|ta|re dan{s} un con|cer{t} de mé|tal !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Papa prend sa guitare noire. Elle est accrochée au mur du salon.",
+      "syllabes": "Pa|pa pren{d} sa gui|ta|re noi|re. El|le est ac|cro|ché|e au mur du sa|lon.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Dans la salle, il y a beaucoup de monde. La musique est très forte.",
+      "syllabes": "Dan{s} la sal|le, il y a beau|cou{p} de mon|de. La mu|si|que est trè{s} for|te.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Maman donne un casque aux enfants pour protéger leurs oreilles.",
+      "syllabes": "Ma|man don|ne un cas|que aux en|fan{ts} pour pro|té|ger leur{s} o|reil|le{s}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Papa monte sur la scène avec ses amis. Boum ! La batterie commence.",
+      "syllabes": "Pa|pa mon|te sur la scè|ne a|vec ses a|mi{s}. Boum ! La bat|te|rie com|men|ce.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que font Chloé et Liam ?",
+      "syllabes": "Que fon{t} Chlo|é et Li|am ?",
+      "voix": "Que font Chloé et Liam ? Ils sautent, ou ils secouent la tête ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Ils sautent !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Ils secouent la tête !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé et Liam sautent très haut, comme des kangourous !",
+      "syllabes": "Chlo|é et Li|am sau|te{nt} trè{s} hau{t}, com|me des kan|gou|rou{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé et Liam secouent la tête, comme Papa. Leurs cheveux volent !",
+      "syllabes": "Chlo|é et Li|am se|cou|e{nt} la tê|te, com|me Pa|pa. Leur{s} che|veu{x} vo|le{nt} !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Papa joue un solo. Ses doigts vont très vite.",
+      "syllabes": "Pa|pa jou|e un so|lo. Ses doi{gts} von{t} trè{s} vi|te.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Papa voit les enfants. Il leur fait un clin d’œil.",
+      "syllabes": "Pa|pa voi{t} les en|fan{ts}. Il leur fai{t} un clin d’œil.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "À la fin, tout le monde crie : – Bravo ! Encore !",
+      "syllabes": "À la fin, tou{t} le mon|de cri|e : – Bra|vo ! En|co|re !",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Papa descend de la scène et fait un câlin aux enfants.",
+      "syllabes": "Pa|pa des|cen{d} de la scè|ne et fai{t} un câ|lin aux en|fan{ts}.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "– Papa, tu es le plus fort ! dit Liam. Fin.",
+      "syllabes": "– Pa|pa, tu e{s} le plu{s} for{t} ! di{t} Li|am. Fin.",
+      "fin": true
+    }
+  ]
+}
