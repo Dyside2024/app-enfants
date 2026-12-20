@@ -11,6 +11,12 @@ export interface Profil {
   niveau: Niveau
   /** Devoirs : sons vus à l'école, cochés par les parents (absent = sons des périodes 1 et 2). */
   sonsVus?: string[]
+  /** Étoiles : ce qui a été débloqué (« histoire:volcan », « jeu:ballons »…). */
+  debloques?: string[]
+  /** Étoiles déjà dépensées. */
+  etoilesDepensees?: number
+  /** Verrouillage par étoiles (absent = actif en CP, inactif en maternelle). */
+  verrouillage?: boolean
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */
@@ -45,6 +51,20 @@ export interface ResultatDevoir {
   total: number
 }
 
+/** Le record d'un enfant à un jeu, pour un niveau donné. */
+export interface RecordJeu {
+  /** profilId:jeu:niveau */
+  id: string
+  profilId: string
+  /** Nom du jeu (paires, ballons, puzzle). */
+  jeu: string
+  niveau: number
+  /** Meilleur score (selon le jeu : le plus petit ou le plus grand). */
+  meilleur: number
+  parties: number
+  date: number
+}
+
 export const PROFILS_DE_DEPART: Profil[] = [
   { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
   { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
@@ -62,6 +82,7 @@ class BaseApp extends Dexie {
   reglages!: Table<Reglages, string>
   dessins!: Table<Dessin, string>
   devoirs!: Table<ResultatDevoir, string>
+  jeux!: Table<RecordJeu, string>
 
   constructor() {
     super('app-enfants')
@@ -82,6 +103,13 @@ class BaseApp extends Dexie {
       reglages: 'id',
       dessins: 'id, profilId',
       devoirs: 'id, profilId',
+    })
+    this.version(5).stores({
+      profils: 'id',
+      reglages: 'id',
+      dessins: 'id, profilId',
+      devoirs: 'id, profilId',
+      jeux: 'id, profilId',
     })
     // Premier lancement sur cet appareil : on crée les profils de départ.
     this.on('populate', (tx) => {

@@ -1,5 +1,57 @@
 let voixActive = true
 
+// Voix choisie par les parents (identifiant de la voix de l'appareil), gardée sur l'appareil.
+const CLE_VOIX = 'app-enfants-voix'
+let voixChoisie: string | null = (() => {
+  try { return localStorage.getItem(CLE_VOIX) } catch { return null }
+})()
+
+/** Les voix françaises installées sur l'appareil. */
+export function voixFrancaises(): SpeechSynthesisVoice[] {
+  if (!('speechSynthesis' in window)) return []
+  return window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('fr'))
+}
+
+/** Appelle `fn` maintenant et quand l'appareil a chargé sa liste de voix (Safari la charge en retard). */
+export function quandVoixPretes(fn: () => void): () => void {
+  if (!('speechSynthesis' in window)) return () => {}
+  fn()
+  const s = window.speechSynthesis
+  s.addEventListener('voiceschanged', fn)
+  const t = setTimeout(fn, 800)
+  return () => { s.removeEventListener('voiceschanged', fn); clearTimeout(t) }
+}
+
+export function voixChoisieId() { return voixChoisie }
+
+/** Choisit la voix (null = voix française par défaut de l'appareil). */
+export function choisirVoix(id: string | null) {
+  voixChoisie = id
+  try {
+    if (id) localStorage.setItem(CLE_VOIX, id)
+    else localStorage.removeItem(CLE_VOIX)
+  } catch { /* stockage indisponible : la voix vaut pour cette visite */ }
+}
+
+function preparer(phrase: SpeechSynthesisUtterance) {
+  phrase.lang = 'fr-FR'
+  if (voixChoisie) {
+    const v = voixFrancaises().find((x) => x.voiceURI === voixChoisie)
+    if (v) phrase.voice = v
+  }
+}
+
+/** Fait entendre une voix précise, même si la lecture est coupée (pour l'essayer). */
+export function essayerVoix(texte: string, voix: SpeechSynthesisVoice | null) {
+  if (!('speechSynthesis' in window)) return
+  window.speechSynthesis.cancel()
+  const phrase = new SpeechSynthesisUtterance(texte)
+  phrase.lang = 'fr-FR'
+  if (voix) phrase.voice = voix
+  phrase.rate = 0.9
+  window.speechSynthesis.speak(phrase)
+}
+
 /** Active ou coupe la voix (réglage de l'espace parent). */
 export function reglerVoix(active: boolean) {
   voixActive = active
@@ -11,7 +63,7 @@ export function parler(texte: string) {
   if (!voixActive || !('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
   const phrase = new SpeechSynthesisUtterance(texte)
-  phrase.lang = 'fr-FR'
+  preparer(phrase)
   phrase.rate = 0.95
   window.speechSynthesis.speak(phrase)
 }
@@ -43,7 +95,7 @@ export function parlerPuis(texte: string, fin: () => void): () => void {
   if (voixDisponible()) {
     window.speechSynthesis.cancel()
     const phrase = new SpeechSynthesisUtterance(texte)
-    phrase.lang = 'fr-FR'
+    preparer(phrase)
     phrase.rate = 0.9
     phrase.onend = terminer
     phrase.onerror = terminer

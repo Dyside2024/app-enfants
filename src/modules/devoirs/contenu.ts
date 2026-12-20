@@ -205,8 +205,6 @@ export function syllabesPossibles(vus: Set<string>): { consonne: Son; voyelle: S
     for (const v of voyelles) {
       // ci, gi, ce… ne se lisent pas comme ca, ga : on les laisse de côté ici.
       if ((c.id === 'c' || c.id === 'g') && ['i', 'e', 'é', 'in'].includes(v.id)) continue
-      // « pe », « be »… sont mal lus par la voix de l'appareil.
-      if (v.id === 'e' && !['l', 'm', 'n', 'd', 't', 's', 'j', 'ch', 'r'].includes(c.id)) continue
       liste.push({ consonne: c, voyelle: v })
     }
   }

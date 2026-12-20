@@ -1,14 +1,19 @@
 import { useState } from 'react'
 import type { Dessin as FicheDessin, Profil } from '../../stockage/db'
+import { estDebloque } from '../../stockage/etoiles'
+import { Debloquer } from '../../ui/Debloquer'
 import { parler } from '../../ui/parler'
 import { Atelier } from './Atelier'
 import { COLORIAGES, trouverColoriage, type Coloriage } from './coloriages'
 import { Galerie } from './Galerie'
+import type { Achat } from './outils'
 import './dessin.css'
 
 interface Props {
   profil: Profil
   onRetour: () => void
+  /** Le profil change quand l'enfant débloque un outil avec ses étoiles. */
+  onModifierProfil: (profil: Profil) => void
 }
 
 type Ecran =
@@ -17,18 +22,38 @@ type Ecran =
   | { nom: 'atelier'; coloriage?: Coloriage; dessin?: FicheDessin; cle: number }
 
 /** Espace Dessin : choisir une page blanche ou un coloriage, ou ouvrir sa galerie. */
-export function Dessin({ profil, onRetour }: Props) {
+export function Dessin({ profil, onRetour, onModifierProfil }: Props) {
   const [ecran, setEcran] = useState<Ecran>({ nom: 'choix' })
+  // Outil que l'enfant veut débloquer (fenêtre ouverte par-dessus l'atelier).
+  const [achat, setAchat] = useState<Achat | null>(null)
 
   if (ecran.nom === 'atelier') {
     return (
-      <Atelier
-        key={ecran.cle}
-        profil={profil}
-        coloriage={ecran.coloriage}
-        dessin={ecran.dessin}
-        onFini={() => setEcran({ nom: 'galerie' })}
-      />
+      <>
+        <Atelier
+          key={ecran.cle}
+          profil={profil}
+          coloriage={ecran.coloriage}
+          dessin={ecran.dessin}
+          onFini={() => setEcran({ nom: 'galerie' })}
+          estDebloque={(a) => a.prix === 0 || estDebloque(profil, `dessin:${a.id}`, a.prix)}
+          onDemanderDeblocage={setAchat}
+        />
+        {achat && (
+          <Debloquer
+            profil={profil}
+            cle={`dessin:${achat.id}`}
+            prix={achat.prix}
+            icone={achat.icone}
+            nom={achat.nom.charAt(0).toLowerCase() + achat.nom.slice(1)}
+            onDebloque={(p: Profil) => {
+              onModifierProfil(p)
+              setAchat(null)
+            }}
+            onAnnuler={() => setAchat(null)}
+          />
+        )}
+      </>
     )
   }
   if (ecran.nom === 'galerie') {

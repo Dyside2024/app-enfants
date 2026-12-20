@@ -1,0 +1,75 @@
+import type { Profil } from '../../stockage/db'
+
+export type JeuId = 'paires' | 'ballons' | 'puzzle'
+
+export interface Jeu {
+  /** Identifiant stable (records, déblocage par étoiles). */
+  id: JeuId
+  nom: string
+  icone: string
+  couleur: string
+  /** Ce que la voix dit quand on touche la tuile. */
+  dit: string
+  /** Le record : nombre de coups ou temps (plus petit = mieux), ou nombre de bonnes réponses. */
+  plusPetitEstMieux: boolean
+  /** Affichage d'un record (ex. « 12 coups »). */
+  unite: (score: number) => string
+  /** Prix en étoiles pour débloquer le jeu (absent = toujours ouvert). */
+  prixEtoiles?: number
+}
+
+export const JEUX: Jeu[] = [
+  {
+    id: 'paires',
+    nom: "Paires d'animaux",
+    icone: '🐾',
+    couleur: '#2fb380',
+    dit: "Paires d'animaux",
+    plusPetitEstMieux: true,
+    unite: (n) => `${n} coups`,
+  },
+  {
+    id: 'ballons',
+    nom: 'Ballons à compter',
+    icone: '🎈',
+    couleur: '#e8506a',
+    dit: 'Ballons à compter',
+    plusPetitEstMieux: false,
+    unite: (n) => `${n} / 10`,
+    prixEtoiles: 10,
+  },
+  {
+    id: 'puzzle',
+    nom: 'Puzzle des histoires',
+    icone: '🧩',
+    couleur: '#8e6cef',
+    dit: 'Puzzle des histoires',
+    plusPetitEstMieux: true,
+    unite: (n) => formaterTemps(n),
+    prixEtoiles: 12,
+  },
+]
+
+/** 3 niveaux par jeu. On propose d'abord le 1 en maternelle et le 2 au CP. */
+export const NIVEAUX = [1, 2, 3] as const
+export type Niveau = (typeof NIVEAUX)[number]
+
+export function niveauConseille(profil: Profil): Niveau {
+  return profil.niveau === 'maternelle' ? 1 : 2
+}
+
+export function formaterTemps(secondes: number): string {
+  const m = Math.floor(secondes / 60)
+  const s = secondes % 60
+  return m > 0 ? `${m} min ${s.toString().padStart(2, '0')}` : `${s} s`
+}
+
+/** Mélange une liste (sans la modifier). */
+export function melanger<T>(liste: T[]): T[] {
+  const copie = [...liste]
+  for (let i = copie.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copie[i], copie[j]] = [copie[j], copie[i]]
+  }
+  return copie
+}

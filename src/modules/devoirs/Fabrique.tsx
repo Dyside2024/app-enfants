@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import { parler } from '../../ui/parler'
+import { dire } from './sonsSyllabes'
 import { auHasard, syllabesPossibles, type Son } from './contenu'
 import { Seance, Verdict } from './Seance'
 
@@ -25,9 +25,7 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
   const premierEssai = useRef(true)
   const cible = q.consonne.id + q.voyelle.id
 
-  useEffect(() => {
-    parler(`Fabrique la syllabe : ${cible}`)
-  }, [cible])
+  useEffect(() => dire(['Fabrique la syllabe :', { syllabe: cible }]), [cible])
 
   const choisir = (son: Son, type: 'consonne' | 'voyelle') => {
     if (verdict === true) return
@@ -36,18 +34,19 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
     setC(nc)
     setV(nv)
     if (!nc || !nv) {
-      parler(son.id)
+      // Une voyelle toute seule se dit bien ; une consonne seule, non.
+      if (type === 'voyelle') dire([{ syllabe: son.id }])
       return
     }
     const faite = nc.id + nv.id
     if (faite === cible) {
       setVerdict(true)
-      parler(`${faite} ! Bravo !`)
+      dire([{ syllabe: faite }, 'Bravo !'])
       terminer(premierEssai.current)
     } else {
       premierEssai.current = false
       setVerdict(false)
-      parler(`Tu as fabriqué ${faite}. Écoute encore : ${cible}`)
+      dire(['Tu as fabriqué', { syllabe: faite }, 'Écoute encore :', { syllabe: cible }])
       setTimeout(() => {
         setC(null)
         setV(null)
@@ -58,7 +57,7 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
 
   return (
     <div className="dv-fabrique">
-      <button className="dv-ecouter" onClick={() => parler(cible)}>🔊 Écoute</button>
+      <button className="dv-ecouter" onClick={() => dire([{ syllabe: cible }])}>🔊 Écoute</button>
       <div className="dv-cases">
         <span className={'dv-case' + (c ? ' pleine' : '')}>{c?.id ?? ''}</span>
         <span className={'dv-case voyelle' + (v ? ' pleine' : '')}>{v?.id ?? ''}</span>

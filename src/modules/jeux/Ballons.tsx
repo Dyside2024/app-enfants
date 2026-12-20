@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react'
+import type { Profil } from '../../stockage/db'
+import { parler } from '../../ui/parler'
+import { melanger, type Jeu, type Niveau } from './jeux'
+import { BarreJeu, FinPartie } from './FinPartie'
+
+const NB_QUESTIONS = 10
+const COULEURS = ['#e8506a', '#3a8ee6', '#f5c518', '#2fb380', '#8e6cef', '#f0803c']
+const FRUITS = ['🍎', '🍓', '🍌', '🍐', '🍊', '🍒']
+
+interface Question {
+  /** Ce qui est montré en haut (un nombre, des fruits ou un calcul). */
+  montre: string
+  /** Ce que la voix demande. */
+  dit: string
+  reponse: number
+  /** Les nombres écrits sur les ballons (la réponse comprise). */
+  ballons: number[]
+  /** Niveau 1 : les ballons montrent des points au lieu de chiffres. */
+  points: boolean
+}
+
+const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1))
+
+function proposer(reponse: number, min: number, max: number): number[] {
+  const autres = new Set<number>()
+  while (autres.size < 3) {
+    const n = hasard(min, max)
+    if (n !== reponse) autres.add(n)
+  }
+  return melanger([reponse, ...autres])
+}
+
+function creerQuestion(niveau: Niveau): Question {
+  if (niveau === 1) {
+    const n = hasard(1, 5)
+    return { montre: String(n), dit: `Éclate le ballon avec ${n} point${n > 1 ? 's' : ''}.`, reponse: n, ballons: proposer(n, 1, 5), points: true }
+  }
+  if (niveau === 2) {
+    const n = hasard(1, 10)
+    const fruit = FRUITS[hasard(0, FRUITS.length - 1)]
+    return { montre: fruit.repeat(n), dit: 'Combien y en a-t-il ? Éclate le bon ballon.', reponse: n, ballons: proposer(n, 1, 10), points: false }
+  }
+  const a = hasard(1, 9)
+  const b = hasard(1, 10 - a)
+  return { montre: `${a} + ${b}`, dit: `${a} plus ${b}, ça fait combien ?`, reponse: a + b, ballons: proposer(a + b, 2, 10), points: false }
+}
+
+function creerPartie(niveau: Niveau): Question[] {
+  return Array.from({ length: NB_QUESTIONS }, () => creerQuestion(niveau))
+}
+
+interface Props {
+  profil: Profil
+  jeu: Jeu
+  niveau: Niveau
+  onRetour: () => void
+}
+
+/** Des ballons montent : il faut éclater celui qui porte la bonne réponse. */
+export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
+  const [questions, setQuestions] = useState(() => creerPartie(niveau))
+  const [index, setIndex] = useState(0)
+  const [reussis, setReussis] = useState(0)
+  const [erreur, setErreur] = useState(false)
+  const [eclate, setEclate] = useState<number | null>(null)
+  const [secoue, setSecoue] = useState<number | null>(null)
+
+  const fini = index >= questions.length
+  const q = questions[index]
+
+  useEffect(() => {
+    if (!fini) parler(questions[index].dit)
+  }, [index, questions, fini])
+
+  // Après un bon ballon : on laisse voir l'explosion puis question suivante.
+  useEffect(() => {
+    if (eclate === null) return
+    const t = setTimeout(() => {
+      setEclate(null)
+      setErreur(false)
+      setIndex((i) => i + 1)
+    }, 1000)
+    return () => clearTimeout(t)
+  }, [eclate])
+
+  const toucher = (i: number) => {
+    if (eclate !== null) return
+    if (q.ballons[i] === q.reponse) {
+      setEclate(i)
+      if (!erreur) setReussis((r) => r + 1)
+      parler('Bravo !')
+    } else {
+      setErreur(true)
+      setSecoue(i)
+      parler(niveau === 1 ? `Celui-là a ${q.ballons[i]} point${q.ballons[i] > 1 ? 's' : ''}.` : `Celui-là, c'est ${q.ballons[i]}.`)
+      setTimeout(() => setSecoue(null), 500)
+    }
+  }
+
+  const recommencer = () => {
+    setQuestions(creerPartie(niveau))
+    setIndex(0)
+    setReussis(0)
+    setErreur(false)
+  }
+
+  // Plus lent pour les petits.
+  const duree = niveau === 1 ? 11 : 8
+
+  return (
+    <main className="ecran jeux jx-ciel" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
+      <BarreJeu jeu={jeu} onRetour={onRetour}>🎈 {Math.min(index + 1, NB_QUESTIONS)} / {NB_QUESTIONS}</BarreJeu>
+      {fini ? (
+        <FinPartie
+          profil={profil}
+          jeu={jeu}
+          niveau={niveau}
+          score={reussis}
+          message={`Tu as trouvé ${reussis} ballon${reussis > 1 ? 's' : ''} du premier coup.`}
+          onEncore={recommencer}
+          onRetour={onRetour}
+        />
+      ) : (
+        <>
+          <button className={'jx-question' + (q.montre.length > 12 ? ' longue' : '')} onClick={() => parler(q.dit)} aria-label={q.dit}>
+            <span>{q.montre}</span> <span className="jx-reecouter" aria-hidden>🔊</span>
+          </button>
+          <div className="jx-zone-ballons" key={index}>
+            {q.ballons.map((n, i) => (
+              <button
+                key={i}
+                className={'jx-ballon' + (eclate === i ? ' eclate' : '') + (secoue === i ? ' secoue' : '')}
+                style={{
+                  '--couleur-ballon': COULEURS[(index + i) % COULEURS.length],
+                  left: `${4 + i * 24}%`,
+                  animationDuration: `${duree + (i % 2) * 1.5}s`,
+                  animationDelay: `${-((i * 0.37 + 0.15) % 1) * duree * 0.6}s`,
+                } as React.CSSProperties}
+                onClick={() => toucher(i)}
+                aria-label={String(n)}
+              >
+                {q.points ? <Points n={n} /> : <span className="jx-ballon-nombre">{n}</span>}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </main>
+  )
+}
+
+/** Les points d'un dé (1 à 5). */
+function Points({ n }: { n: number }) {
+  const places: Record<number, [number, number][]> = {
+    1: [[50, 50]],
+    2: [[30, 30], [70, 70]],
+    3: [[28, 28], [50, 50], [72, 72]],
+    4: [[30, 30], [70, 30], [30, 70], [70, 70]],
+    5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+  }
+  return (
+    <svg className="jx-points" viewBox="0 0 100 100" aria-hidden>
+      {places[n].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="11" fill="white" />
+      ))}
+    </svg>
+  )
+}

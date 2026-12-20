@@ -4,6 +4,7 @@ import { ajouterProfil, supprimerProfil } from '../stockage/profils'
 import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
 import { AVATARS, COULEURS } from './avatars'
 import { SonsVus } from './SonsVus'
+import { ChoixVoix } from './ChoixVoix'
 import { sonsVusDe } from '../modules/devoirs/contenu'
 
 interface Props {
@@ -147,6 +148,14 @@ export function EspaceParent(props: Props) {
                     ))}
                   </div>
                 </div>
+                <label className="ligne-reglage">
+                  <span>Débloquer certaines histoires et certains jeux avec les étoiles des devoirs</span>
+                  <input
+                    type="checkbox"
+                    checked={p.verrouillage ?? p.niveau === 'cp'}
+                    onChange={(e) => modifier({ ...p, verrouillage: e.target.checked })}
+                  />
+                </label>
                 {p.niveau === 'cp' && (
                   <div className="champ">
                     Devoirs
@@ -171,6 +180,7 @@ export function EspaceParent(props: Props) {
           <span>Lire les boutons à voix haute</span>
           <input type="checkbox" checked={reglages.voix} onChange={(e) => onReglages({ voix: e.target.checked })} />
         </label>
+        <ChoixVoix />
         <button className="bouton-secondaire" onClick={onChangerCode}>Changer le code parent</button>
       </section>
 

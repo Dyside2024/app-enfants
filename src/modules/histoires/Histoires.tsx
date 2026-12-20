@@ -3,16 +3,21 @@ import type { Profil } from '../../stockage/db'
 import { HISTOIRES } from './histoires'
 import type { Histoire } from './histoires'
 import { Lecteur } from './Lecteur'
+import { estDebloque } from '../../stockage/etoiles'
+import { prixHistoire } from '../prix'
+import { Debloquer } from '../../ui/Debloquer'
 import './histoires.css'
 
 interface Props {
   profil: Profil
+  onModifierProfil: (profil: Profil) => void
   onRetour: () => void
 }
 
 /** L'espace Histoires : l'étagère des histoires, puis le lecteur. */
-export function Histoires({ onRetour }: Props) {
+export function Histoires({ profil, onModifierProfil, onRetour }: Props) {
   const [histoire, setHistoire] = useState<Histoire | null>(null)
+  const [aDebloquer, setADebloquer] = useState<Histoire | null>(null)
 
   if (histoire) {
     return <Lecteur histoire={histoire} onFermer={() => setHistoire(null)} />
@@ -27,14 +32,30 @@ export function Histoires({ onRetour }: Props) {
         {HISTOIRES.map((h) => (
           <button
             key={h.id}
-            className="livre"
-            onClick={() => setHistoire(h)}
+            className={'livre' + (estDebloque(profil, `histoire:${h.id}`, prixHistoire(h.id)) ? '' : ' verrouille')}
+            onClick={() => (estDebloque(profil, `histoire:${h.id}`, prixHistoire(h.id)) ? setHistoire(h) : setADebloquer(h))}
           >
             <img src={h.images[h.couverture]} alt="" />
             <span>{h.titre}</span>
+            {!estDebloque(profil, `histoire:${h.id}`, prixHistoire(h.id)) && <b className="cadenas">🔒 {prixHistoire(h.id)} ⭐</b>}
           </button>
         ))}
       </div>
+      {aDebloquer && (
+        <Debloquer
+          profil={profil}
+          cle={`histoire:${aDebloquer.id}`}
+          prix={prixHistoire(aDebloquer.id)}
+          icone="📖"
+          nom="cette histoire"
+          onAnnuler={() => setADebloquer(null)}
+          onDebloque={(p) => {
+            onModifierProfil(p)
+            setADebloquer(null)
+            setHistoire(aDebloquer)
+          }}
+        />
+      )}
     </main>
   )
 }

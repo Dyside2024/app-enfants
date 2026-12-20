@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><title>Le train</title>
+<path d="M40 800 H960 M40 840 H960"/>
+<path d="M70 800 V840"/>
+<path d="M130 800 V840"/>
+<path d="M190 800 V840"/>
+<path d="M250 800 V840"/>
+<path d="M310 800 V840"/>
+<path d="M370 800 V840"/>
+<path d="M430 800 V840"/>
+<path d="M490 800 V840"/>
+<path d="M550 800 V840"/>
+<path d="M610 800 V840"/>
+<path d="M670 800 V840"/>
+<path d="M730 800 V840"/>
+<path d="M790 800 V840"/>
+<path d="M850 800 V840"/>
+<path d="M910 800 V840"/>
+<path d="M620 760 V520 H760 V430 H880 V520 H900 V760 Z"/>
+<rect x="780" y="455" width="75" height="60" rx="8"/>
+<path d="M640 520 V400 H700 V520"/><path d="M620 400 H720 L700 360 H640 Z"/>
+<path d="M900 640 L950 760 H900"/>
+<circle cx="880" cy="580" r="18"/>
+<path d="M610 312 C590 312 594 280 618 286 C622 256 666 256 668 282 C702 272 710 312 690 312 Z"/>
+<path d="M505 226 C478 226 483 182 516 191 C522 150 582 150 585 185 C632 172 642 226 615 226 Z"/>
+<path d="M355 160 C322 160 329 108 368 117 C374 68 446 68 449 111 C504 94 518 160 485 160 Z"/>
+<path d="M340 760 V560 H590 V760 Z"/>
+<path d="M330 560 H600 V530 H330 Z"/>
+<rect x="360" y="590" width="60" height="70" rx="8"/>
+<rect x="440" y="590" width="60" height="70" rx="8"/>
+<rect x="520" y="590" width="60" height="70" rx="8"/>
+<path d="M590 720 H620"/>
+<path d="M60 760 V560 H310 V760 Z"/>
+<path d="M50 560 H320 V530 H50 Z"/>
+<rect x="80" y="590" width="60" height="70" rx="8"/>
+<rect x="160" y="590" width="60" height="70" rx="8"/>
+<rect x="240" y="590" width="60" height="70" rx="8"/>
+<path d="M310 720 H340"/>
+<circle cx="110" cy="760" r="42"/>
+<circle cx="110" cy="760" r="12"/>
+<path d="M122 760 152 760"/>
+<path d="M110 772 110 802"/>
+<path d="M98 760 68 760"/>
+<path d="M110 748 110 718"/>
+<circle cx="220" cy="760" r="42"/>
+<circle cx="220" cy="760" r="12"/>
+<path d="M232 760 262 760"/>
+<path d="M220 772 220 802"/>
+<path d="M208 760 178 760"/>
+<path d="M220 748 220 718"/>
+<circle cx="390" cy="760" r="42"/>
+<circle cx="390" cy="760" r="12"/>
+<path d="M402 760 432 760"/>
+<path d="M390 772 390 802"/>
+<path d="M378 760 348 760"/>
+<path d="M390 748 390 718"/>
+<circle cx="500" cy="760" r="42"/>
+<circle cx="500" cy="760" r="12"/>
+<path d="M512 760 542 760"/>
+<path d="M500 772 500 802"/>
+<path d="M488 760 458 760"/>
+<path d="M500 748 500 718"/>
+<circle cx="690" cy="760" r="42"/>
+<circle cx="690" cy="760" r="12"/>
+<path d="M702 760 732 760"/>
+<path d="M690 772 690 802"/>
+<path d="M678 760 648 760"/>
+<path d="M690 748 690 718"/>
+<circle cx="820" cy="760" r="42"/>
+<circle cx="820" cy="760" r="12"/>
+<path d="M832 760 862 760"/>
+<path d="M820 772 820 802"/>
+<path d="M808 760 778 760"/>
+<path d="M820 748 820 718"/>
+<path d="M690 760 H820"/>
+<circle cx="110" cy="625" r="18"/><circle cx="450" cy="625" r="18"/><circle cx="817" cy="487" r="18"/>
+<path d="M170 125 177 141 194 142 181 153 185 170 170 161 155 170 159 153 146 142 163 141 Z"/>
+<path d="M880 180 885 193 899 194 889 203 892 216 880 209 868 216 871 203 861 194 875 193 Z"/>
+</svg>

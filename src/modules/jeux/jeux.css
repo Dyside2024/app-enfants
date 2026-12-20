@@ -1,0 +1,117 @@
+/* Espace Jeux (préfixe jx-) */
+.jeux { background: color-mix(in srgb, var(--couleur, #2fb380) 12%, #fff8ec); position: relative; overflow: hidden; height: 100%; }
+.jx-barre { align-items: center; gap: 12px; }
+.jx-titre { font-size: clamp(1.3rem, 4.5vmin, 2.2rem); font-weight: 800; flex: 1; text-align: center; }
+.jx-compteur:not(:empty) { background: white; border-radius: 999px; padding: 10px 20px; font-size: 1.4rem; font-weight: 800; box-shadow: 0 4px 0 #0002; white-space: nowrap; }
+
+/* Menu des jeux et niveaux */
+.jx-grille, .jx-niveaux {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(200px, 38vmin, 320px), 1fr));
+  gap: clamp(16px, 3vmin, 32px);
+  align-content: center;
+}
+.jx-tuile, .jx-niveau {
+  background: white;
+  border-radius: 36px;
+  border: 6px solid var(--couleur);
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--couleur) 60%, black);
+  min-height: clamp(180px, 34vmin, 300px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  transition: transform 0.1s;
+}
+.jx-tuile:active, .jx-niveau:active, .jx-gros-bouton:active, .jx-image:active { transform: translateY(6px); box-shadow: none; }
+.jx-tuile-icone, .jx-niveau-icone { font-size: clamp(4rem, 14vmin, 7rem); line-height: 1; }
+.jx-tuile-nom { font-size: clamp(1.3rem, 4vmin, 2rem); font-weight: 800; text-align: center; }
+.jx-niveau-points { font-size: clamp(1.4rem, 4vmin, 2rem); color: var(--couleur); letter-spacing: 6px; }
+.jx-niveau.conseille { background: color-mix(in srgb, var(--couleur) 18%, white); }
+.jx-record { font-size: clamp(1rem, 3vmin, 1.4rem); font-weight: 700; background: #fff3c4; border-radius: 999px; padding: 4px 14px; }
+
+/* Fin de partie */
+.jx-fin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; position: relative; z-index: 1; }
+.jx-fin h1 { font-size: clamp(2.4rem, 8vmin, 4rem); margin: 0; }
+.jx-fin-message { font-size: clamp(1.2rem, 4vmin, 1.8rem); font-weight: 700; margin: 0; }
+.jx-nouveau-record { font-size: clamp(1.6rem, 6vmin, 2.6rem); font-weight: 800; margin: 0; animation: jx-pop 0.6s both; }
+.jx-fin-boutons { display: flex; gap: clamp(16px, 4vmin, 40px); flex-wrap: wrap; justify-content: center; }
+.jx-gros-bouton {
+  min-height: 80px; min-width: 180px; padding: 10px 32px; border-radius: 999px; background: white;
+  font-size: clamp(1.4rem, 4vmin, 2rem); font-weight: 800; box-shadow: 0 6px 0 #0003;
+}
+.jx-gros-bouton.vert { background: #2fb380; color: white; box-shadow: 0 6px 0 #1d7a56; }
+.jx-confettis { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+.jx-confettis span { position: absolute; top: -20px; width: 14px; height: 22px; border-radius: 4px; animation: jx-tombe 2.6s ease-in both; }
+@keyframes jx-tombe { to { transform: translateY(110vh) rotate(720deg); } }
+@keyframes jx-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* Paires */
+.jx-paires {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes), 1fr);
+  grid-template-rows: repeat(var(--lignes), 1fr);
+  gap: clamp(10px, 2vmin, 20px);
+  width: min(100%, calc((100vh - 140px) * var(--colonnes) / var(--lignes) * 0.8));
+  margin: 0 auto;
+  min-height: 0;
+}
+.jx-carte { position: relative; border-radius: 22px; background: none; padding: 0; perspective: 800px; min-height: 0; }
+.jx-carte-dos, .jx-carte-face {
+  position: absolute; inset: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 0.35s;
+  box-shadow: 0 5px 0 #0002;
+}
+.jx-carte-dos { background: var(--couleur); font-size: clamp(2rem, 7vmin, 3.5rem); }
+.jx-carte-face { background: white; font-size: clamp(2.8rem, 11vmin, 6rem); transform: rotateY(180deg); }
+.jx-carte.visible .jx-carte-dos { transform: rotateY(180deg); }
+.jx-carte.visible .jx-carte-face { transform: rotateY(0); }
+.jx-carte.trouvee .jx-carte-face { background: #e3f8ee; outline: 5px solid #2fb380; }
+
+/* Ballons */
+.jx-ciel { background: linear-gradient(#bfe6ff, #fff8ec); }
+.jx-question {
+  align-self: center; background: white; border-radius: 28px; padding: 10px 28px; box-shadow: 0 5px 0 #0002;
+  font-size: clamp(2.4rem, 9vmin, 4.5rem); font-weight: 800; display: flex; align-items: center; gap: 16px; z-index: 2;
+  max-width: 100%;
+}
+.jx-question.longue { font-size: clamp(1.6rem, 5vmin, 2.6rem); flex-wrap: wrap; justify-content: center; }
+.jx-reecouter { font-size: 0.6em; }
+.jx-zone-ballons { flex: 1; position: relative; overflow: hidden; }
+.jx-ballon {
+  position: absolute; bottom: 0; width: 20%; max-width: 170px; aspect-ratio: 0.82; padding: 0;
+  border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
+  background: radial-gradient(circle at 32% 28%, #fff8 0 10%, transparent 30%), var(--couleur-ballon);
+  box-shadow: inset -8px -12px 0 #0002;
+  animation-name: jx-monte; animation-timing-function: linear; animation-iteration-count: infinite;
+  display: flex; align-items: center; justify-content: center;
+}
+.jx-ballon::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: 60px; background: #0004; }
+.jx-ballon-nombre { font-size: clamp(2.2rem, 8vmin, 4.2rem); font-weight: 800; color: white; text-shadow: 0 3px 0 #0003; }
+.jx-points { width: 78%; }
+.jx-ballon.secoue { animation-play-state: paused; }
+.jx-ballon.secoue > * { animation: jx-secoue 0.4s; }
+.jx-ballon.eclate { animation-play-state: paused; pointer-events: none; }
+.jx-ballon.eclate { opacity: 0; transform: scale(1.6); transition: opacity 0.3s, transform 0.3s; }
+@keyframes jx-monte { from { transform: translateY(30%); } to { transform: translateY(calc(-100vh + 100px)); } }
+@keyframes jx-secoue { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+
+/* Puzzle */
+.jx-images { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(160px, 28vmin, 260px), 1fr)); gap: 16px; align-content: start; overflow-y: auto; }
+.jx-image { padding: 0; border-radius: 20px; overflow: hidden; border: 5px solid white; box-shadow: 0 6px 0 #0002; aspect-ratio: 3 / 2; background: white; }
+.jx-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jx-puzzle-zone { flex: 1; display: flex; align-items: center; justify-content: center; gap: 20px; min-height: 0; flex-wrap: wrap; }
+.jx-puzzle {
+  display: grid; grid-template-columns: repeat(var(--cote), 1fr); grid-template-rows: repeat(var(--cote), 1fr);
+  gap: 3px; background: #0002; border-radius: 12px; padding: 3px;
+  width: min(100%, calc((100vh - 200px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none;
+}
+.jx-piece { border-radius: 6px; background-color: white; background-repeat: no-repeat; transition: transform 0.15s, box-shadow 0.15s; }
+.jx-piece.choisie { transform: scale(0.92); box-shadow: 0 0 0 5px #f5c518; z-index: 1; }
+.jx-piece.placee { box-shadow: inset 0 0 0 3px #2fb38088; }
+.jx-modele { width: clamp(120px, 22vmin, 220px); aspect-ratio: 3 / 2; border-radius: 12px; border: 4px solid white; box-shadow: 0 4px 0 #0002; opacity: 0.9; }
+.jx-puzzle-fini { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; }

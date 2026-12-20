@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import { resultatsDe } from '../../stockage/devoirs'
+import { soldeEtoiles } from '../../stockage/etoiles'
 import { parler } from '../../ui/parler'
 import { sonsVusDe } from './contenu'
 import { SonCache } from './SonCache'
@@ -40,10 +40,8 @@ export function Devoirs({ profil, onRetour }: Props) {
 
   useEffect(() => {
     if (exercice) return
-    void resultatsDe(profil.id).then((r) => {
-      setEtoiles(r.filter((x) => !x.exercice.startsWith('fluence-')).reduce((n, x) => n + x.reussis, 0))
-    })
-  }, [profil.id, exercice])
+    void soldeEtoiles(profil).then(setEtoiles)
+  }, [profil, exercice])
 
   const fermer = () => setExercice(null)
   const props = { profil, vus, onRetour: fermer }

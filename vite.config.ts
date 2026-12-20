@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       // Garde aussi les dessins des histoires pour que l'app marche sans internet.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,mp3}'] },
       manifest: {
         name: 'Le monde de Chloé et Liam',
         short_name: 'Chloé & Liam',

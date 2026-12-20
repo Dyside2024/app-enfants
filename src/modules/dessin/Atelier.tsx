@@ -8,9 +8,12 @@ import {
   COULEURS_DESSIN,
   EPAISSEURS,
   OUTILS,
+  PACKS_TAMPONS,
+  PINCEAUX,
   TAILLE_FEUILLE,
-  TAMPONS,
+  type Achat,
   type Outil,
+  type Pinceau,
 } from './outils'
 import { couleurRvb, remplir } from './remplissage'
 
@@ -20,7 +23,13 @@ interface Props {
   dessin?: Dessin
   coloriage?: Coloriage
   onFini: () => void
+  /** Vrai si l'enfant possède cet outil (pinceau magique, pack de tampons). Tout est ouvert par défaut. */
+  estDebloque?: (achat: Achat) => boolean
+  /** L'enfant touche un outil fermé par un cadenas : proposer de le débloquer avec ses étoiles. */
+  onDemanderDeblocage?: (achat: Achat) => void
 }
+
+const OUVERT = () => true
 
 interface Point {
   x: number
@@ -28,19 +37,21 @@ interface Point {
 }
 
 /** L'atelier : une feuille carrée, des outils et des couleurs, tout au doigt ou à l'Apple Pencil. */
-export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
+export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVERT, onDemanderDeblocage }: Props) {
   const [outil, setOutil] = useState<Outil>(coloriage ? 'pot' : 'crayon')
   const [couleur, setCouleur] = useState(COULEURS_DESSIN[0].valeur)
   // Image du dessin montrée dans la question « Tout jeter ? » (null = pas de question).
   const [apercuPoubelle, setApercuPoubelle] = useState<string | null>(null)
   const [epaisseur, setEpaisseur] = useState(EPAISSEURS[1].valeur)
-  const [tampon, setTampon] = useState(TAMPONS[0].emoji)
+  const [pinceau, setPinceau] = useState<Pinceau>(PINCEAUX[0].id)
+  const [packId, setPackId] = useState(PACKS_TAMPONS[0].id)
+  const [tampon, setTampon] = useState(PACKS_TAMPONS[0].tampons[0].emoji)
   const [nbAnnulations, setNbAnnulations] = useState(0)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const traits = useRef<Uint8Array | null>(null)
   const annulations = useRef<ImageData[]>([])
-  const trace = useRef<{ id: number; dernier: Point } | null>(null)
+  const trace = useRef<{ id: number; dernier: Point; avant: Point; teinte: number } | null>(null)
   const crayonVu = useRef(false)
 
   // Enregistrement automatique dans la galerie, un instant après chaque geste.
@@ -139,18 +150,27 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const segment = (de: Point, a: Point, l: number) => {
     const cx = contexte()
     cx.globalCompositeOperation = outil === 'gomme' ? 'destination-out' : 'source-over'
-    cx.strokeStyle = cx.fillStyle = couleur
-    cx.lineWidth = l
     cx.lineCap = cx.lineJoin = 'round'
-    cx.beginPath()
-    if (de.x === a.x && de.y === a.y) {
-      cx.arc(a.x, a.y, l / 2, 0, Math.PI * 2)
-      cx.fill()
-    } else {
-      cx.moveTo(de.x, de.y)
-      cx.lineTo(a.x, a.y)
-      cx.stroke()
+    const t = trace.current
+    if (outil === 'magie' && t && estDebloque(PINCEAUX.find((x) => x.id === pinceau)!)) {
+      // Chaque pinceau magique change de couleur ou de forme le long du trait.
+      t.teinte = (t.teinte + Math.hypot(a.x - de.x, a.y - de.y) * 0.35) % 360
+      if (pinceau === 'arcenciel') {
+        trait(cx, de, a, l, `hsl(${t.teinte} 90% 55%)`)
+      } else if (pinceau === 'paillettes') {
+        paillettes(cx, a, l, couleur)
+      } else {
+        cx.shadowColor = couleur
+        cx.shadowBlur = l * 0.9
+        trait(cx, de, a, l * 0.8, couleur)
+        cx.shadowBlur = 0
+        // Le cœur blanc reprend aussi le morceau précédent, sinon il paraît en pointillés.
+        trait(cx, t.avant, de, l * 0.3, '#ffffff')
+        trait(cx, de, a, l * 0.3, '#ffffff')
+      }
+      return
     }
+    trait(cx, de, a, l, couleur)
     cx.globalCompositeOperation = 'source-over'
   }
 
@@ -189,7 +209,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     }
 
     e.currentTarget.setPointerCapture(e.pointerId)
-    trace.current = { id: e.pointerId, dernier: p }
+    trace.current = { id: e.pointerId, dernier: p, avant: p, teinte: Math.random() * 360 }
     segment(p, p, largeur(e))
   }
 
@@ -201,6 +221,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     for (const ev of evenements.length ? evenements : [e.nativeEvent]) {
       const p = position(ev)
       segment(t.dernier, p, largeur(ev))
+      t.avant = t.dernier
       t.dernier = p
     }
   }
@@ -239,7 +260,9 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             aria-pressed={o.id === outil}
             onClick={() => choisirOutil(o)}
           >
-            <span aria-hidden>{o.id === 'tampon' ? tampon : o.icone}</span>
+            <span aria-hidden>
+              {o.id === 'tampon' ? tampon : o.id === 'magie' ? PINCEAUX.find((x) => x.id === pinceau)!.icone : o.icone}
+            </span>
           </button>
         ))}
       </nav>
@@ -277,16 +300,34 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
         <button className="bouton-atelier" aria-label="Tout effacer" onClick={() => setApercuPoubelle(canvasRef.current!.toDataURL())}>
           🗑️
         </button>
+        {outil === 'magie' && (
+          <div className="sous-rangee">
+            {PINCEAUX.map((x) => (
+              <BoutonAchat key={x.id} achat={x} choisi={x.id === pinceau} ouvert={estDebloque(x)}
+                onChoisir={() => setPinceau(x.id)} onDemander={onDemanderDeblocage} />
+            ))}
+          </div>
+        )}
+        {outil === 'tampon' && (
+          <div className="sous-rangee">
+            {PACKS_TAMPONS.map((x) => (
+              <BoutonAchat key={x.id} achat={x} choisi={x.id === packId} ouvert={estDebloque(x)}
+                onChoisir={() => {
+                  setPackId(x.id)
+                  setTampon(x.tampons[0].emoji)
+                }}
+                onDemander={onDemanderDeblocage} />
+            ))}
+          </div>
+        )}
         {outil === 'tampon'
-          ? TAMPONS.map((t) => (
+          ? PACKS_TAMPONS.find((x) => x.id === packId)!.tampons.map((t) => (
               <button
                 key={t.emoji}
                 className={'bouton-atelier tampon' + (t.emoji === tampon ? ' choisi' : '')}
                 aria-label={t.nom}
                 aria-pressed={t.emoji === tampon}
-                onClick={() => {
-                  setTampon(t.emoji)
-                }}
+                onClick={() => setTampon(t.emoji)}
               >
                 {t.emoji}
               </button>
@@ -322,5 +363,62 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
         />
       )}
     </main>
+  )
+}
+
+function trait(cx: CanvasRenderingContext2D, de: Point, a: Point, l: number, couleur: string) {
+  cx.strokeStyle = cx.fillStyle = couleur
+  cx.lineWidth = l
+  cx.beginPath()
+  if (de.x === a.x && de.y === a.y) {
+    cx.arc(a.x, a.y, l / 2, 0, Math.PI * 2)
+    cx.fill()
+  } else {
+    cx.moveTo(de.x, de.y)
+    cx.lineTo(a.x, a.y)
+    cx.stroke()
+  }
+}
+
+/** Petites étoiles scintillantes semées autour du doigt. */
+function paillettes(cx: CanvasRenderingContext2D, p: Point, l: number, couleur: string) {
+  const nb = 2 + Math.round(l / 20)
+  for (let i = 0; i < nb; i++) {
+    const angle = Math.random() * Math.PI * 2
+    const r = Math.random() * l * 1.2
+    const x = p.x + Math.cos(angle) * r
+    const y = p.y + Math.sin(angle) * r
+    const t = 3 + Math.random() * (l / 5 + 4)
+    cx.fillStyle = Math.random() < 0.5 ? couleur : `hsl(${Math.random() * 360} 95% 65%)`
+    cx.beginPath()
+    cx.moveTo(x, y - t)
+    cx.quadraticCurveTo(x, y, x + t, y)
+    cx.quadraticCurveTo(x, y, x, y + t)
+    cx.quadraticCurveTo(x, y, x - t, y)
+    cx.quadraticCurveTo(x, y, x, y - t)
+    cx.fill()
+  }
+}
+
+interface BoutonAchatProps {
+  achat: Achat
+  choisi: boolean
+  ouvert: boolean
+  onChoisir: () => void
+  onDemander?: (achat: Achat) => void
+}
+
+/** Un pinceau ou un pack de tampons, avec un cadenas tant qu'il n'est pas débloqué. */
+function BoutonAchat({ achat, choisi, ouvert, onChoisir, onDemander }: BoutonAchatProps) {
+  return (
+    <button
+      className={'bouton-atelier achat' + (choisi && ouvert ? ' choisi' : '') + (ouvert ? '' : ' ferme')}
+      aria-label={ouvert ? achat.nom : `${achat.nom}, fermé`}
+      aria-pressed={choisi && ouvert}
+      onClick={() => (ouvert ? onChoisir() : onDemander?.(achat))}
+    >
+      <span aria-hidden>{achat.icone}</span>
+      {!ouvert && <span className="cadenas-dessin" aria-hidden>🔒</span>}
+    </button>
   )
 }
