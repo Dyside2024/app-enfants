@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none" stroke="#1a1a1a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><title>Le robot</title>
+<rect x="330" y="160" width="340" height="250" rx="40"/>
+<path d="M500 160 V90"/><circle cx="500" cy="70" r="22"/>
+<circle cx="420" cy="270" r="45"/><circle cx="580" cy="270" r="45"/><circle cx="420" cy="270" r="15"/><circle cx="580" cy="270" r="15"/>
+<rect x="410" y="340" width="180" height="40" rx="10"/><path d="M455 340 V380 M500 340 V380 M545 340 V380"/>
+<rect x="300" y="300" width="30" height="60" rx="8"/><rect x="670" y="300" width="30" height="60" rx="8"/>
+<rect x="460" y="410" width="80" height="40"/>
+<rect x="290" y="450" width="420" height="300" rx="30"/>
+<rect x="370" y="510" width="260" height="140" rx="16"/>
+<circle cx="420" cy="580" r="22"/>
+<circle cx="500" cy="580" r="22"/>
+<circle cx="580" cy="580" r="22"/>
+<path d="M380 700 H620"/>
+<path d="M290 500 L170 600 L200 630 L290 560"/><path d="M710 500 L830 600 L800 630 L710 560"/>
+<circle cx="165" cy="640" r="35"/><circle cx="835" cy="640" r="35"/>
+<rect x="350" y="750" width="100" height="120"/><rect x="550" y="750" width="100" height="120"/>
+<rect x="320" y="870" width="150" height="50" rx="20"/><rect x="530" y="870" width="150" height="50" rx="20"/>
+</svg>

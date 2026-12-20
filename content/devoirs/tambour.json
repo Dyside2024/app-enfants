@@ -1,0 +1,29 @@
+{
+  "_aide": "Mots du « Tambour » de grande section, découpés comme on les dit (« | » entre les syllabes ; le e final qu'on n'entend pas reste collé : di|no|saure).",
+  "mots": [
+    { "syl": "chat", "image": "🐱" }, { "syl": "pain", "image": "🍞" }, { "syl": "lit", "image": "🛏️" },
+    { "syl": "feu", "image": "🔥" }, { "syl": "nez", "image": "👃" }, { "syl": "clé", "image": "🔑" },
+    { "syl": "main", "image": "✋" }, { "syl": "train", "image": "🚂" }, { "syl": "loup", "image": "🐺" },
+    { "syl": "ours", "image": "🐻" }, { "syl": "seau", "image": "🪣" }, { "syl": "dé", "image": "🎲" },
+    { "syl": "lait", "image": "🥛" }, { "syl": "rat", "image": "🐀" }, { "syl": "lune", "image": "🌙" },
+    { "syl": "pomme", "image": "🍎" }, { "syl": "vache", "image": "🐄" },
+
+    { "syl": "la|pin", "image": "🐰" }, { "syl": "ba|llon", "image": "🎈" }, { "syl": "mou|ton", "image": "🐑" },
+    { "syl": "co|chon", "image": "🐷" }, { "syl": "a|vion", "image": "✈️" }, { "syl": "gâ|teau", "image": "🎂" },
+    { "syl": "ba|teau", "image": "⛵" }, { "syl": "cha|peau", "image": "🎩" }, { "syl": "ro|bot", "image": "🤖" },
+    { "syl": "sa|pin", "image": "🎄" }, { "syl": "dau|phin", "image": "🐬" }, { "syl": "pan|da", "image": "🐼" },
+    { "syl": "poi|sson", "image": "🐟" }, { "syl": "mai|son", "image": "🏠" }, { "syl": "vé|lo", "image": "🚲" },
+    { "syl": "la|ma", "image": "🦙" }, { "syl": "to|mate", "image": "🍅" }, { "syl": "gi|rafe", "image": "🦒" },
+
+    { "syl": "cho|co|lat", "image": "🍫" }, { "syl": "ca|na|pé", "image": "🛋️" }, { "syl": "ko|a|la", "image": "🐨" },
+    { "syl": "pa|pi|llon", "image": "🦋" }, { "syl": "cham|pi|gnon", "image": "🍄" }, { "syl": "kan|gou|rou", "image": "🦘" },
+    { "syl": "é|lé|phant", "image": "🐘" }, { "syl": "a|na|nas", "image": "🍍" }, { "syl": "pa|ra|pluie", "image": "☂️" },
+    { "syl": "di|no|saure", "image": "🦕" }, { "syl": "cro|co|dile", "image": "🐊" }, { "syl": "pan|ta|lon", "image": "👖" },
+    { "syl": "es|car|got", "image": "🐌" }, { "syl": "é|cu|reuil", "image": "🐿️" }, { "syl": "coc|ci|nelle", "image": "🐞" },
+    { "syl": "tro|tti|nette", "image": "🛴" }, { "syl": "sa|xo|phone", "image": "🎷" }, { "syl": "ba|na|ne", "image": "🍌" },
+
+    { "syl": "hé|li|cop|tère", "image": "🚁" }, { "syl": "or|di|na|teur", "image": "💻" }, { "syl": "hi|ppo|po|tame", "image": "🦛" },
+    { "syl": "té|lé|vi|sion", "image": "📺" }, { "syl": "a|ccor|dé|on", "image": "🪗" }, { "syl": "bi|bli|o|thèque", "image": "📚" },
+    { "syl": "pa|ra|chu|tiste", "image": "🪂" }, { "syl": "cal|cu|la|trice", "image": "🧮" }
+  ]
+}

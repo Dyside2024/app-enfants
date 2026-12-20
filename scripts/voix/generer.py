@@ -1,0 +1,317 @@
+"""
+Fabrique les voix enregistrées de l'app (content/voix/*.mp3).
+
+L'app ne fait plus parler la voix de l'iPad quand une phrase a déjà son MP3 :
+ce script repère toutes les phrases connues d'avance (histoires, devoirs,
+consignes écrites dans le code, liste-extras.txt) et fabrique celles qui
+n'ont pas encore de fichier. Il ne refait jamais un fichier déjà présent.
+
+Voix : Kyutai Pocket TTS, modèle « french_24l » (libre, gratuit, sans compte).
+
+Installation (une fois) :
+    python3 -m venv .venv-voix
+    .venv-voix/bin/pip install pocket-tts "tokenizers<1" scipy faster-whisper
+Utilisation, depuis la racine du projet (ffmpeg doit être installé) :
+    .venv-voix/bin/python scripts/voix/generer.py            # fabrique ce qui manque
+    .venv-voix/bin/python scripts/voix/generer.py --liste    # montre seulement ce qui manque
+    .venv-voix/bin/python scripts/voix/generer.py --nettoyer # range aussi les MP3 devenus inutiles
+    .venv-voix/bin/python scripts/voix/generer.py --controler # réécoute les MP3 existants et refait les ratés
+    (ajouter --phrases pour ne réécouter que les phrases : la reconnaissance vocale juge mal les mots isolés)
+
+Chaque son est réécouté par une reconnaissance vocale (Whisper) : si la voix a bafouillé,
+le script recommence (jusqu'à 6 fois) et garde la meilleure prise. --sans-controle pour s'en passer.
+
+Le nom de chaque fichier est une empreinte du texte : la même règle est écrite
+dans src/ui/voixEnregistrees.ts (fonction cle). Les deux doivent rester identiques.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unicodedata
+
+RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+DOSSIER = os.path.join(RACINE, 'content', 'voix')
+LANGUE = 'french_24l'
+# Un peu plus lent que la voix normale, pour des enfants (1 = vitesse normale).
+TEMPO = 0.9
+
+
+# ---------- Règle commune avec l'app (src/ui/voixEnregistrees.ts) ----------
+
+def normaliser(texte: str) -> str:
+    t = unicodedata.normalize('NFC', texte).replace("'", '’')
+    return re.sub(r'\s+', ' ', t).strip()
+
+
+def cle(texte: str) -> str:
+    """Empreinte FNV-1a 32 bits du texte normalisé, en hexadécimal (8 caractères)."""
+    h = 0x811C9DC5
+    for octet in normaliser(texte).encode('utf-8'):
+        h ^= octet
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return f'{h:08x}'
+
+
+def phrases_de(texte: str) -> list[str]:
+    """Découpe en phrases, comme l'app : après . ! ? … suivis d'un espace."""
+    return [p for p in re.split(r'(?<=[.!?…])\s+', normaliser(texte)) if p]
+
+
+# ---------- Collecte des textes ----------
+
+def ecrit(syl: str) -> str:
+    return re.sub(r'[|{}]', '', syl)
+
+
+def mot_propre(mot: str) -> str:
+    """Comme le lecteur d'histoires : on enlève ce qui n'est pas une lettre au début et à la fin."""
+    return re.sub(r'^[\W\d_]+|[\W\d_]+$', '', mot)
+
+
+def depuis_histoires(textes: set[str]) -> None:
+    for f in glob.glob(os.path.join(RACINE, 'content', 'histoires', '*', 'histoire.json')):
+        h = json.load(open(f, encoding='utf-8'))
+        for p in h.get('pages', []):
+            # Le lecteur lit chaque mot touché.
+            for mot in (p.get('syllabes') or p.get('texte') or '').split():
+                m = mot_propre(ecrit(mot))
+                if m:
+                    textes.add(m)
+            for c in p.get('choix', []) or []:
+                if c.get('dit'):
+                    textes.add(c['dit'])
+
+
+def depuis_devoirs(textes: set[str]) -> None:
+    d = os.path.join(RACINE, 'content', 'devoirs')
+
+    def charger(nom):
+        chemin = os.path.join(d, nom)
+        return json.load(open(chemin, encoding='utf-8')) if os.path.exists(chemin) else {}
+
+    mots = charger('mots.json')
+    for m in mots.get('mots', []) if isinstance(mots, dict) else []:
+        if m.get('syl'):
+            textes.add(ecrit(m['syl']))
+    for ph in charger('phrases.json').get('phrases', []):
+        textes.add(ecrit(ph))
+    for h in charger('petites-histoires.json').get('histoires', []):
+        if h.get('titre'):
+            textes.add(ecrit(h['titre']))
+        for ph in h.get('phrases', []):
+            textes.add(ecrit(ph))
+        for q in h.get('questions', []):
+            textes.add(q['question'])
+            for c in q.get('choix', []):
+                textes.add(c['texte'])
+
+
+CHAINE = r"""'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`"""
+APPELS = re.compile(r'\b(?:parler|parlerPuis|dire)\(')
+CHAMPS = re.compile(r'\b(?:dit|nom|titre|message|consigne|explication|question|texte)\s*[:=]\s*\{?\s*(' + CHAINE + ')')
+
+
+def extraire_appel(source: str, debut: int) -> str:
+    """Le contenu entre parenthèses d'un appel, en sautant les chaînes."""
+    niveau, i = 1, debut
+    while i < len(source) and niveau:
+        c = source[i]
+        if c in '\'"`':
+            m = re.compile(CHAINE).match(source, i)
+            i = m.end() if m else i + 1
+            continue
+        niveau += c == '('
+        niveau -= c == ')'
+        i += 1
+    return source[debut:i - 1]
+
+
+def ajouter_litteral(lit: str, textes: set[str]) -> None:
+    corps = lit[1:-1].replace("\\'", "'").replace('\\"', '"')
+    if '${' in corps:
+        # Morceau variable : on garde seulement les phrases entières autour.
+        bouts = re.split(r'\$\{[^}]*\}', corps)
+        for b, bout in enumerate(bouts):
+            phrases = phrases_de(bout)
+            if b > 0 and phrases:
+                phrases = phrases[1:]  # suite d'un morceau variable
+            for ph in phrases:
+                if re.search(r'[.!?…]$', ph) and not (b < len(bouts) - 1 and bout.rstrip().endswith(ph) and not bout.endswith((' ', ' '))):
+                    textes.add(ph)
+        return
+    if re.search(r'[A-Za-zÀ-ÿ]', corps):
+        textes.add(corps)
+
+
+def depuis_code(textes: set[str]) -> None:
+    for f in glob.glob(os.path.join(RACINE, 'src', '**', '*.ts*'), recursive=True):
+        source = open(f, encoding='utf-8').read()
+        for m in APPELS.finditer(source):
+            for lit in re.findall(CHAINE, extraire_appel(source, m.end())):
+                ajouter_litteral(lit, textes)
+        for m in CHAMPS.finditer(source):
+            ajouter_litteral(m.group(1), textes)
+
+
+def depuis_extras(textes: set[str]) -> None:
+    chemin = os.path.join(os.path.dirname(__file__), 'liste-extras.txt')
+    for ligne in open(chemin, encoding='utf-8'):
+        ligne = ligne.strip()
+        if ligne and not ligne.startswith('#'):
+            textes.add(ligne)
+
+
+def tous_les_textes() -> dict[str, str]:
+    textes: set[str] = set()
+    depuis_histoires(textes)
+    depuis_devoirs(textes)
+    depuis_code(textes)
+    depuis_extras(textes)
+    # On ne garde que ce qui contient une lettre, et pas les noms de fichiers ou de classes.
+    propres = {normaliser(t) for t in textes}
+    propres = {t for t in propres if re.search(r'[A-Za-zÀ-ÿ]', t) and not re.search(r'[/\\<>{}=_#@]|\.(svg|png|mp3|json|css)$', t)}
+    propres = {t for t in propres if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)+', t)}
+    return {cle(t): t for t in sorted(propres)}
+
+
+# ---------- Fabrication ----------
+
+def lettres(texte: str) -> str:
+    """Seulement les lettres, sans accents ni espaces : « Le chat dort » et « Le Chador » se ressemblent."""
+    t = unicodedata.normalize('NFKD', texte.lower())
+    return re.sub(r'[^a-z]', '', ''.join(c for c in t if not unicodedata.combining(c)))
+
+
+class Controleur:
+    """Réécoute un son avec une reconnaissance vocale (Whisper) et note sa ressemblance avec le texte (0 à 1)."""
+
+    def __init__(self):
+        from faster_whisper import WhisperModel
+        self.modele = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=1 if os.environ.get('PART') else 0)
+
+    def note(self, texte: str, audio16k) -> float:
+        import difflib
+        segments, _ = self.modele.transcribe(audio16k, language='fr', beam_size=1)
+        entendu = ' '.join(s.text for s in segments)
+        return difflib.SequenceMatcher(None, lettres(texte), lettres(entendu)).ratio()
+
+
+def mp3_en_16k(chemin: str):
+    import numpy as np
+    brut = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', chemin, '-f', 'f32le', '-ac', '1', '-ar', '16000', '-'],
+                          capture_output=True, check=True).stdout
+    return np.frombuffer(brut, dtype=np.float32)
+
+
+# Une voix neuronale peut bafouiller : on refait jusqu'à ESSAIS fois et on garde la meilleure prise.
+ESSAIS = 6
+BONNE_NOTE = 0.85
+
+
+def fabriquer(manquants: dict[str, str], controleur: Controleur | None) -> dict[str, float]:
+    os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+    import numpy as np
+    import scipy.io.wavfile as wav
+    from pocket_tts.main import get_default_voice_for_language
+    from pocket_tts.models.tts_model import TTSModel
+
+    modele = TTSModel.load_model(language=LANGUE)
+    etat = modele.get_state_for_audio_prompt(get_default_voice_for_language(LANGUE, None, None))
+    taux = modele.config.mimi.sample_rate
+    notes: dict[str, float] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for n, (k, texte) in enumerate(manquants.items(), 1):
+            meilleure, meilleure_note = None, -1.0
+            for essai in range(ESSAIS if controleur else 1):
+                audio = modele.generate_audio(etat, texte).numpy().astype(np.float32)
+                crete = float(np.abs(audio).max()) or 1.0
+                pcm = (audio / crete * 0.9 * 32767).astype(np.int16)
+                w = os.path.join(tmp, f'{k}.wav')
+                wav.write(w, taux, pcm)
+                # Coupe les silences du début et de la fin, ralentit un peu, MP3 mono léger.
+                filtre = (
+                    'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+                    'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+                    f'atempo={TEMPO},apad=pad_dur=0.08'
+                )
+                sortie = os.path.join(tmp, f'{k}-{essai}.mp3')
+                subprocess.run(
+                    ['ffmpeg', '-loglevel', 'error', '-y', '-i', w, '-af', filtre, '-ac', '1', '-ar', '24000',
+                     '-b:a', '40k', sortie],
+                    check=True,
+                )
+                note = controleur.note(texte, mp3_en_16k(sortie)) if controleur else 1.0
+                if note > meilleure_note:
+                    meilleure, meilleure_note = sortie, note
+                if note >= BONNE_NOTE:
+                    break
+            os.replace(meilleure, os.path.join(DOSSIER, k + '.mp3'))
+            notes[k] = round(meilleure_note, 2)
+            print(f'[{n}/{len(manquants)}] {meilleure_note:.2f} {texte}', flush=True)
+    return notes
+
+
+def main() -> None:
+    os.makedirs(DOSSIER, exist_ok=True)
+    textes = tous_les_textes()
+    presents = {os.path.basename(f)[:-4] for f in glob.glob(os.path.join(DOSSIER, '*.mp3'))}
+    manquants = {k: t for k, t in textes.items() if k not in presents}
+    inutiles = sorted(presents - set(textes))
+    print(f'{len(textes)} textes connus, {len(presents)} déjà enregistrés, {len(manquants)} à fabriquer, {len(inutiles)} inutiles.')
+
+    # Liste lisible de ce que contient chaque fichier (pratique pour vérifier).
+    ancien = {}
+    liste = os.path.join(DOSSIER, 'textes.json')
+    if os.path.exists(liste):
+        ancien = json.load(open(liste, encoding='utf-8'))
+
+    if '--liste' in sys.argv:
+        for t in manquants.values():
+            print('  ', t)
+        return
+    if '--nettoyer' in sys.argv:
+        for k in inutiles:
+            os.remove(os.path.join(DOSSIER, k + '.mp3'))
+        print(f'{len(inutiles)} fichiers inutiles retirés.')
+    # Pour aller plus vite sur une machine à plusieurs cœurs : PART=1/4, PART=2/4… dans 4 fenêtres.
+    if os.environ.get('PART'):
+        i, n = (int(x) for x in os.environ['PART'].split('/'))
+        manquants = dict(list(manquants.items())[i - 1::n])
+        ordre = sorted(textes)
+        PART_OK = lambda k: ordre.index(k) % n == i - 1  # noqa: E731
+    else:
+        PART_OK = lambda k: True  # noqa: E731
+    if os.environ.get('PART'):
+        import torch
+        torch.set_num_threads(1)
+    controleur = None if '--sans-controle' in sys.argv else Controleur()
+    if '--controler' in sys.argv:
+        # Réécoute les sons déjà faits et refait ceux qui semblent ratés.
+        a_refaire = {}
+        for k in sorted(presents & set(textes)):
+            if '--phrases' in sys.argv and ' ' not in textes[k]:
+                continue  # la reconnaissance vocale juge mal les mots isolés
+            if PART_OK(k) and controleur.note(textes[k], mp3_en_16k(os.path.join(DOSSIER, k + '.mp3'))) < BONNE_NOTE:
+                a_refaire[k] = textes[k]
+        print(f'{len(a_refaire)} sons à refaire.', flush=True)
+        manquants = {**manquants, **a_refaire}
+    if manquants:
+        notes = fabriquer(manquants, controleur)
+        douteux = {textes[k]: v for k, v in notes.items() if v < 0.6}
+        if douteux:
+            print('Sons encore douteux (à écouter) :', json.dumps(douteux, ensure_ascii=False, indent=1))
+
+    presents = {os.path.basename(f)[:-4] for f in glob.glob(os.path.join(DOSSIER, '*.mp3'))}
+    tout = {**ancien, **textes}
+    with open(liste, 'w', encoding='utf-8') as f:
+        json.dump({k: tout[k] for k in sorted(presents) if k in tout}, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()

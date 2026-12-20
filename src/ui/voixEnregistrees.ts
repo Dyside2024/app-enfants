@@ -1,0 +1,171 @@
+/**
+ * Voix enregistrées d'avance (content/voix/*.mp3), bien plus naturelles que la voix de l'appareil.
+ * Fabriquées par scripts/voix/generer.py avec la voix libre Kyutai Pocket TTS.
+ *
+ * Chaque fichier porte l'empreinte de son texte (fonction `cle`, même règle que dans le script).
+ * Un texte est joué s'il a son fichier, ou s'il se découpe en phrases qui en ont toutes un
+ * (« Le chat dort. Bravo ! » = « Le chat dort. » + « Bravo ! »). Sinon, la voix de l'appareil prend le relais.
+ */
+
+// « no-inline » : chaque son reste un fichier à part (sinon les petits sons gonfleraient le code de l'app).
+const fichiers = import.meta.glob('../../content/voix/*.mp3', {
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+const SONS = new Map<string, string>()
+for (const [chemin, url] of Object.entries(fichiers)) {
+  SONS.set(chemin.split('/').pop()!.replace(/\.mp3$/, ''), url)
+}
+
+function normaliser(texte: string) {
+  return texte.normalize('NFC').replace(/'/g, '’').replace(/\s+/g, ' ').trim()
+}
+
+/** Empreinte FNV-1a 32 bits du texte normalisé (8 caractères hexadécimaux). */
+export function cle(texte: string): string {
+  let h = 0x811c9dc5
+  for (const octet of new TextEncoder().encode(normaliser(texte))) {
+    h ^= octet
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
+}
+
+/** Les fichiers à jouer pour dire ce texte, ou null s'il en manque. */
+export function fichiersPour(texte: string): string[] | null {
+  const phrases = normaliser(texte).replace(/([.!?…])\s+/g, '$1\u0000').split('\u0000').filter(Boolean)
+  const urls: string[] = []
+  let i = 0
+  while (i < phrases.length) {
+    // On prend le plus long groupe de phrases qui a son fichier.
+    let trouve = false
+    for (let j = phrases.length; j > i; j--) {
+      const url = SONS.get(cle(phrases.slice(i, j).join(' ')))
+      if (url) {
+        urls.push(url)
+        i = j
+        trouve = true
+        break
+      }
+    }
+    if (!trouve) return null
+  }
+  return urls.length ? urls : null
+}
+
+// ---------- Lecture (Web Audio : fonctionne aussi hors d'un toucher sur iPad) ----------
+
+let contexte: AudioContext | null = null
+
+function ctx(): AudioContext | null {
+  if (contexte) return contexte
+  const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!C) return null
+  contexte = new C()
+  return contexte
+}
+
+// Sur iPhone/iPad, le son ne peut démarrer qu'après un premier toucher : on « débloque » à ce moment-là.
+// On demande aussi à jouer même quand l'iPhone est en mode silencieux (comme la voix de l'appareil).
+if (typeof window !== 'undefined') {
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+  if (session) {
+    try { session.type = 'playback' } catch { /* pas grave */ }
+  }
+  const debloquer = () => {
+    const c = ctx()
+    if (!c) return
+    if (c.state !== 'running') void c.resume()
+    const vide = c.createBufferSource()
+    vide.buffer = c.createBuffer(1, 1, 22050)
+    vide.connect(c.destination)
+    vide.start()
+  }
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, debloquer, { capture: true, passive: true })
+}
+
+const tampons = new Map<string, Promise<AudioBuffer>>()
+
+function charger(c: AudioContext, url: string): Promise<AudioBuffer> {
+  let p = tampons.get(url)
+  if (!p) {
+    p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error('son introuvable')
+        return r.arrayBuffer()
+      })
+      .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
+    p.catch(() => tampons.delete(url))
+    tampons.set(url, p)
+  }
+  return p
+}
+
+let jeton = 0
+let sourceEnCours: AudioBufferSourceNode | null = null
+
+/** Arrête la voix enregistrée en cours. */
+export function arreterEnregistree() {
+  jeton++
+  if (sourceEnCours) {
+    sourceEnCours.onended = null
+    try { sourceEnCours.stop() } catch { /* déjà fini */ }
+    sourceEnCours = null
+  }
+}
+
+/**
+ * Joue les fichiers l'un après l'autre.
+ * `debut(duree)` est appelé quand le son démarre (durée totale en secondes),
+ * `fin` quand il est terminé, `echec` si on n'a pas pu le jouer (la voix de l'appareil prend alors le relais).
+ */
+export function jouerEnregistree(
+  urls: string[],
+  { debut, fin, echec }: { debut?: (duree: number) => void; fin?: () => void; echec: () => void },
+) {
+  arreterEnregistree()
+  const moi = jeton
+  const c = ctx()
+  if (!c) return echec()
+  if (c.state !== 'running') void c.resume()
+  Promise.all(urls.map((u) => charger(c, u)))
+    .then((sons) => {
+      if (moi !== jeton) return
+      if (c.state !== 'running') return echec()
+      debut?.(sons.reduce((t, s) => t + s.duration, 0))
+      const suivant = (i: number) => {
+        if (moi !== jeton) return
+        if (i >= sons.length) {
+          sourceEnCours = null
+          fin?.()
+          return
+        }
+        const s = c.createBufferSource()
+        s.buffer = sons[i]
+        s.connect(c.destination)
+        s.onended = () => suivant(i + 1)
+        sourceEnCours = s
+        s.start()
+      }
+      suivant(0)
+    })
+    .catch(() => {
+      if (moi === jeton) echec()
+    })
+}
+
+// ---------- Choix des parents : voix enregistrée (par défaut) ou voix de l'appareil ----------
+
+const CLE_REGLAGE = 'app-enfants-voix-enregistree'
+let active: boolean = (() => {
+  try { return localStorage.getItem(CLE_REGLAGE) !== 'non' } catch { return true }
+})()
+
+export function voixEnregistreeActive() { return active }
+
+export function choisirVoixEnregistree(oui: boolean) {
+  active = oui
+  try { localStorage.setItem(CLE_REGLAGE, oui ? 'oui' : 'non') } catch { /* vaut pour cette visite */ }
+}

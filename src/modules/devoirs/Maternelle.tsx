@@ -6,8 +6,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
-import { auHasard, ecrit, melanger, MOTS, premierSon, rime, syllabesOrales, type MotImage } from './contenu'
+import { auHasard, ecrit, melanger, MOTS, rime, sonsEntendus, type MotImage } from './contenu'
 import { Seance, Verdict } from './Seance'
+import tambourJson from '../../../content/devoirs/tambour.json'
+
+const MOTS_TAMBOUR: MotImage[] = tambourJson.mots
 
 type Props = { profil: Profil; onRetour: () => void }
 const N = 6
@@ -45,11 +48,17 @@ const dit = (m: MotImage) => ecrit(m.syl)
 
 // 1. Le tambour des syllabes ------------------------------------------------
 
+/** 6 mots de 1, 2, 3 et 4 syllabes, mélangés (jamais deux fois le même mot). */
+function motsTambour(): MotImage[] {
+  const parNombre = [1, 2, 3, 4].map((n) => melanger(MOTS_TAMBOUR.filter((m) => m.syl.split('|').length === n)))
+  const nombres = melanger([1, 2, 3, 4, 1 + Math.floor(Math.random() * 4), 1 + Math.floor(Math.random() * 4)])
+  return nombres.map((n) => parNombre[n - 1].pop()!).filter(Boolean)
+}
+
 function Tambour({ profil, onRetour }: Props) {
-  const mots = MOTS.filter((m) => syllabesOrales(m.syl) !== null)
   return (
     <Seance profil={profil} exercice="gs-syllabes" titre="Le tambour" icone="🥁" onRetour={onRetour}
-      creerQuestions={() => melanger(mots).slice(0, N)}
+      creerQuestions={motsTambour}
       rendre={(m, terminer) => <QuestionTambour mot={m} terminer={terminer} />}
     />
   )
@@ -57,8 +66,8 @@ function Tambour({ profil, onRetour }: Props) {
 
 function QuestionTambour({ mot, terminer }: { mot: MotImage; terminer: (ok: boolean) => void }) {
   const { rates, verdict, repondre } = useReponse(terminer)
-  const bon = syllabesOrales(mot.syl)!
-  const decoupe = mot.syl.replace(/\{[^}]*\}/g, '').split('|').join(', ')
+  const bon = mot.syl.split('|').length
+  const decoupe = mot.syl.split('|').join(', ')
   return (
     <div className="dv-son-cache">
       <Consigne texte={`${dit(mot)}. Tape dans tes mains : combien de syllabes ?`} />
@@ -80,9 +89,9 @@ function QuestionTambour({ mot, terminer }: { mot: MotImage; terminer: (ok: bool
 
 interface QuestionMots { modele: MotImage; choix: MotImage[]; bonne: MotImage }
 
-function questionsParSon(cle: (syl: string) => string, accepter: (c: string) => boolean): QuestionMots[] {
+function questionsParSon(cle: (syl: string) => string, accepter: (c: string) => boolean, mots: MotImage[] = MOTS): QuestionMots[] {
   const groupes = new Map<string, MotImage[]>()
-  for (const m of MOTS) {
+  for (const m of mots) {
     const c = cle(m.syl)
     if (!accepter(c)) continue
     groupes.set(c, [...(groupes.get(c) ?? []), m])
@@ -90,7 +99,7 @@ function questionsParSon(cle: (syl: string) => string, accepter: (c: string) => 
   const utiles = [...groupes.entries()].filter(([, l]) => l.length >= 2)
   return melanger(utiles).slice(0, N).map(([c, liste]) => {
     const [modele, bonne] = melanger(liste)
-    const autres = melanger(MOTS.filter((m) => cle(m.syl) !== c && accepter(cle(m.syl)))).slice(0, 2)
+    const autres = melanger(mots.filter((m) => cle(m.syl) !== c && accepter(cle(m.syl)))).slice(0, 2)
     return { modele, bonne, choix: melanger([bonne, ...autres]) }
   })
 }
@@ -123,13 +132,26 @@ function Rimes({ profil, onRetour }: Props) {
   )
 }
 
-const CONSONNES_CLAIRES = new Set(['l', 'r', 'm', 's', 'f', 'v', 'ch', 'j', 'p', 't', 'n', 'd', 'b', 'c', 'g', 'z'])
+/** Tous les mots à image (ceux de la lecture et ceux du tambour), sans doublon. */
+const MOTS_IMAGES: MotImage[] = [...MOTS, ...MOTS_TAMBOUR.filter((t) => !MOTS.some((m) => m.image === t.image))]
+
+/** La première syllabe telle qu'on l'entend (ca|deau → « c-a »), vide pour un mot d'une syllabe. */
+function premiereSyllabe(syl: string): string {
+  const parties = syl.split('|')
+  return parties.length < 2 ? '' : sonsEntendus(parties[0]).join('-')
+}
 
 function PremierSon({ profil, onRetour }: Props) {
   return (
     <Seance profil={profil} exercice="gs-premier-son" titre="Ça commence pareil" icone="👂" onRetour={onRetour}
-      creerQuestions={() => questionsParSon(premierSon, (c) => CONSONNES_CLAIRES.has(c))}
-      rendre={(q, terminer) => <QuestionSon q={q} consigne={`Quel mot commence comme ${dit(q.modele)} ?`} terminer={terminer} />}
+      creerQuestions={() => questionsParSon(premiereSyllabe, (c) => c !== '', MOTS_IMAGES)}
+      rendre={(q, terminer) => (
+        <QuestionSon
+          q={q}
+          consigne={`Quel mot commence comme ${dit(q.modele)} ? Écoute le début : ${ecrit(q.modele.syl.split('|')[0])}.`}
+          terminer={terminer}
+        />
+      )}
     />
   )
 }

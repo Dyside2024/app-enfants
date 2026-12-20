@@ -147,3 +147,8 @@
   background: white; border-radius: 50%; padding: 2px;
   box-shadow: 0 1px 3px #0003;
 }
+
+/* Coloriage à débloquer : image grisée et badge du prix */
+.case-coloriage.verrouille { position: relative; }
+.case-coloriage.verrouille img { opacity: 0.45; }
+.case-coloriage .cadenas { font-size: clamp(0.9rem, 2.6vmin, 1.3rem); top: 6px; right: 6px; padding: 4px 10px; }

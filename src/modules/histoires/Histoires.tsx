@@ -3,6 +3,7 @@ import type { Profil } from '../../stockage/db'
 import { HISTOIRES } from './histoires'
 import type { Histoire } from './histoires'
 import { Lecteur } from './Lecteur'
+import { histoiresLues, marquerLue } from './lues'
 import { estDebloque } from '../../stockage/etoiles'
 import { prixHistoire } from '../prix'
 import { Debloquer } from '../../ui/Debloquer'
@@ -18,9 +19,16 @@ interface Props {
 export function Histoires({ profil, onModifierProfil, onRetour }: Props) {
   const [histoire, setHistoire] = useState<Histoire | null>(null)
   const [aDebloquer, setADebloquer] = useState<Histoire | null>(null)
+  const [lues, setLues] = useState(() => histoiresLues(profil.id))
 
   if (histoire) {
-    return <Lecteur histoire={histoire} onFermer={() => setHistoire(null)} />
+    return (
+      <Lecteur
+        histoire={histoire}
+        onFermer={() => setHistoire(null)}
+        onFinie={() => setLues(marquerLue(profil.id, histoire.id))}
+      />
+    )
   }
   return (
     <main className="ecran histoires">
@@ -37,6 +45,7 @@ export function Histoires({ profil, onModifierProfil, onRetour }: Props) {
           >
             <img src={h.images[h.couverture]} alt="" />
             <span>{h.titre}</span>
+            {lues.has(h.id) && <b className="deja-lu" aria-label="Déjà lue">✓</b>}
             {!estDebloque(profil, `histoire:${h.id}`, prixHistoire(h.id)) && <b className="cadenas">🔒 {prixHistoire(h.id)} ⭐</b>}
           </button>
         ))}

@@ -8,7 +8,17 @@ export interface Coloriage {
   nom: string
   /** Image utilisable dans <img src> ou pour dessiner sur un canvas. */
   url: string
+  /** Prix en étoiles (0 = gratuit), voir PRIX ci-dessous. */
+  prix: number
 }
+
+/**
+ * Les 5 coloriages gratuits. Tous les autres s'achètent avec les étoiles des devoirs :
+ * 5 étoiles pour les simples, 8 pour les plus détaillés (prix par défaut d'un nouveau fichier).
+ */
+const GRATUITS = ['chat', 'fleur', 'maison', 'poisson', 'soleil']
+const SIMPLES = ['fusee', 'papillon', 'voiture', 'lapin', 'arc-en-ciel']
+const prixDe = (id: string) => (GRATUITS.includes(id) ? 0 : SIMPLES.includes(id) ? 5 : 8)
 
 const fichiers = import.meta.glob('../../../content/coloriages/*.svg', {
   query: '?raw',
@@ -20,9 +30,10 @@ export const COLORIAGES: Coloriage[] = Object.entries(fichiers)
   .map(([chemin, svg]) => {
     const id = chemin.split('/').pop()!.replace(/\.svg$/, '')
     const nom = svg.match(/<title>([^<]*)<\/title>/)?.[1] ?? id
-    return { id, nom, url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) }
+    return { id, nom, prix: prixDe(id), url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) }
   })
-  .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  // Les gratuits d'abord, puis du moins cher au plus cher.
+  .sort((a, b) => a.prix - b.prix || a.nom.localeCompare(b.nom, 'fr'))
 
 export function trouverColoriage(id: string | undefined): Coloriage | undefined {
   return COLORIAGES.find((c) => c.id === id)

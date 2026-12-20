@@ -7,6 +7,8 @@ import { TexteSyllabes } from './TexteSyllabes'
 interface Props {
   histoire: Histoire
   onFermer: () => void
+  /** Appelé quand l'enfant arrive au bout de l'histoire. */
+  onFinie?: () => void
 }
 
 /** Distance (en pixels) à glisser pour tourner la page. */
@@ -20,7 +22,7 @@ const pct = (v: number, total: number) => `${(v / total) * 100}%`
  * Le lecteur d'histoire. Rien n'est lu automatiquement (seul un mot touché est lu) :
  * l'enfant lit, puis glisse le doigt pour tourner la page.
  */
-export function Lecteur({ histoire, onFermer }: Props) {
+export function Lecteur({ histoire, onFermer, onFinie }: Props) {
   const pages = useMemo(() => new Map(histoire.pages.map((p) => [p.id, p])), [histoire])
   const [pageId, setPageId] = useState(histoire.debut)
   const [historique, setHistorique] = useState<string[]>([])
@@ -104,6 +106,7 @@ export function Lecteur({ histoire, onFermer }: Props) {
     if (page.fin) {
       stopper()
       setFini(true)
+      onFinie?.()
     } else if (page.suite) aller(page.suite)
   }
 

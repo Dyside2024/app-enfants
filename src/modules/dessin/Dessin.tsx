@@ -24,8 +24,24 @@ type Ecran =
 /** Espace Dessin : choisir une page blanche ou un coloriage, ou ouvrir sa galerie. */
 export function Dessin({ profil, onRetour, onModifierProfil }: Props) {
   const [ecran, setEcran] = useState<Ecran>({ nom: 'choix' })
-  // Outil que l'enfant veut débloquer (fenêtre ouverte par-dessus l'atelier).
+  // Outil ou coloriage que l'enfant veut débloquer (fenêtre ouverte par-dessus l'écran).
   const [achat, setAchat] = useState<Achat | null>(null)
+  const ouvert = (a: Achat) => a.prix === 0 || estDebloque(profil, `dessin:${a.id}`, a.prix)
+
+  const fenetre = achat && (
+    <Debloquer
+      profil={profil}
+      cle={`dessin:${achat.id}`}
+      prix={achat.prix}
+      icone={achat.icone}
+      nom={achat.nom.charAt(0).toLowerCase() + achat.nom.slice(1)}
+      onDebloque={(p: Profil) => {
+        onModifierProfil(p)
+        setAchat(null)
+      }}
+      onAnnuler={() => setAchat(null)}
+    />
+  )
 
   if (ecran.nom === 'atelier') {
     return (
@@ -36,23 +52,10 @@ export function Dessin({ profil, onRetour, onModifierProfil }: Props) {
           coloriage={ecran.coloriage}
           dessin={ecran.dessin}
           onFini={() => setEcran({ nom: 'galerie' })}
-          estDebloque={(a) => a.prix === 0 || estDebloque(profil, `dessin:${a.id}`, a.prix)}
+          estDebloque={ouvert}
           onDemanderDeblocage={setAchat}
         />
-        {achat && (
-          <Debloquer
-            profil={profil}
-            cle={`dessin:${achat.id}`}
-            prix={achat.prix}
-            icone={achat.icone}
-            nom={achat.nom.charAt(0).toLowerCase() + achat.nom.slice(1)}
-            onDebloque={(p: Profil) => {
-              onModifierProfil(p)
-              setAchat(null)
-            }}
-            onAnnuler={() => setAchat(null)}
-          />
-        )}
+        {fenetre}
       </>
     )
   }
@@ -69,6 +72,7 @@ export function Dessin({ profil, onRetour, onModifierProfil }: Props) {
   }
 
   return (
+    <>
     <main className="ecran choix-dessin" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre">
         <button className="bouton-retour" aria-label="Retour" onClick={onRetour}>⬅️</button>
@@ -98,19 +102,25 @@ export function Dessin({ profil, onRetour, onModifierProfil }: Props) {
         >
           <span aria-hidden>🖍️</span>
         </button>
-        {COLORIAGES.map((c) => (
-          <button
-            key={c.id}
-            className="case-coloriage"
-            aria-label={c.nom}
-            onClick={() => {
-              setEcran({ nom: 'atelier', coloriage: c, cle: Date.now() })
-            }}
-          >
-            <img src={c.url} alt="" draggable={false} />
-          </button>
-        ))}
+        {COLORIAGES.map((c) => {
+          // Un coloriage payant est un « achat » comme les pinceaux, avec la clé dessin:coloriage-<id>.
+          const a: Achat = { id: `coloriage-${c.id}`, nom: c.nom, icone: '🖍️', prix: c.prix }
+          const libre = ouvert(a)
+          return (
+            <button
+              key={c.id}
+              className={'case-coloriage' + (libre ? '' : ' verrouille')}
+              aria-label={libre ? c.nom : `${c.nom}, ${c.prix} étoiles`}
+              onClick={() => (libre ? setEcran({ nom: 'atelier', coloriage: c, cle: Date.now() }) : setAchat(a))}
+            >
+              <img src={c.url} alt="" draggable={false} />
+              {!libre && <span className="cadenas">🔒 {c.prix} ⭐</span>}
+            </button>
+          )
+        })}
       </div>
     </main>
+    {fenetre}
+    </>
   )
 }

@@ -21,6 +21,12 @@ interface Question {
   points: boolean
 }
 
+const CONSIGNES: Record<Niveau, string> = {
+  1: 'Regarde le chiffre en haut, et éclate le ballon qui a le même nombre de points.',
+  2: 'Compte les fruits en haut, et éclate le ballon avec le bon nombre.',
+  3: 'Calcule, et éclate le ballon avec le bon résultat.',
+}
+
 const hasard = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1))
 
 function proposer(reponse: number, min: number, max: number): number[] {
@@ -70,9 +76,11 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
   const fini = index >= questions.length
   const q = questions[index]
 
+  // La consigne n'est dite qu'une fois, au début de la partie.
+  // Le bouton 🔊 permet de réentendre la question en cours.
   useEffect(() => {
-    if (!fini) parler(questions[index].dit)
-  }, [index, questions, fini])
+    parler(CONSIGNES[niveau])
+  }, [questions, niveau])
 
   // Après un bon ballon : on laisse voir l'explosion puis question suivante.
   useEffect(() => {

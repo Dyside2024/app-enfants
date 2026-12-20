@@ -1,3 +1,5 @@
+import { arreterEnregistree, fichiersPour, jouerEnregistree, voixEnregistreeActive } from './voixEnregistrees'
+
 let voixActive = true
 
 // Voix choisie par les parents (identifiant de la voix de l'appareil), gardée sur l'appareil.
@@ -69,17 +71,34 @@ export function essayerVoix(texte: string, voix: SpeechSynthesisVoice | null) {
 /** Active ou coupe la voix (réglage de l'espace parent). */
 export function reglerVoix(active: boolean) {
   voixActive = active
-  if (!active && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+  if (!active) taire()
 }
 
-/** Lit un texte à voix haute en français (voix de synthèse de l'appareil). */
-export function parler(texte: string) {
-  if (!voixActive || !('speechSynthesis' in window)) return
+/** Lit un texte avec la voix de synthèse de l'appareil. */
+function parlerAppareil(texte: string) {
+  if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
   const phrase = new SpeechSynthesisUtterance(pourLaVoix(texte))
   preparer(phrase)
   phrase.rate = VITESSE
   window.speechSynthesis.speak(phrase)
+}
+
+/** Les fichiers enregistrés pour ce texte, si les parents ont gardé la voix enregistrée. */
+function enregistres(texte: string) {
+  return voixEnregistreeActive() ? fichiersPour(texte) : null
+}
+
+/**
+ * Lit un texte à voix haute en français : voix enregistrée s'il y en a une,
+ * sinon voix de synthèse de l'appareil.
+ */
+export function parler(texte: string) {
+  if (!voixActive) return
+  taire()
+  const urls = enregistres(texte)
+  if (urls) jouerEnregistree(urls, { echec: () => parlerAppareil(texte) })
+  else parlerAppareil(texte)
 }
 
 /** La voix est-elle disponible et activée par les parents ? */
@@ -105,8 +124,10 @@ export function parlerPuis(texte: string, fin: () => void): () => void {
     fin()
   }
   // Filet de sécurité si l'appareil ne signale pas la fin de la phrase.
-  const secours = setTimeout(terminer, 2500 + texte.length * 110)
-  if (voixDisponible()) {
+  let secours = setTimeout(terminer, 2500 + texte.length * 110)
+  let annulerAppareil = () => {}
+  const direAppareil = () => {
+    if (!voixDisponible()) return () => {}
     window.speechSynthesis.cancel()
     const phrase = new SpeechSynthesisUtterance(pourLaVoix(texte))
     preparer(phrase)
@@ -115,16 +136,42 @@ export function parlerPuis(texte: string, fin: () => void): () => void {
     phrase.onerror = terminer
     phraseEnCours = phrase
     window.speechSynthesis.speak(phrase)
+    return () => {
+      if (phraseEnCours && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+      phraseEnCours = null
+    }
   }
+  const urls = voixActive ? enregistres(texte) : null
+  if (urls) {
+    taire()
+    jouerEnregistree(urls, {
+      // Le son se charge : on recale le filet de sécurité sur sa vraie durée.
+      debut: (duree) => {
+        clearTimeout(secours)
+        secours = setTimeout(terminer, duree * 1000 + 1500)
+      },
+      fin: terminer,
+      echec: () => {
+        if (!fini) annulerAppareil = direAppareil()
+      },
+    })
+    return () => {
+      fini = true
+      clearTimeout(secours)
+      arreterEnregistree()
+      annulerAppareil()
+    }
+  }
+  annulerAppareil = direAppareil()
   return () => {
     fini = true
     clearTimeout(secours)
-    if (phraseEnCours && 'speechSynthesis' in window) window.speechSynthesis.cancel()
-    phraseEnCours = null
+    annulerAppareil()
   }
 }
 
 /** Fait taire la voix. */
 export function taire() {
+  arreterEnregistree()
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 }

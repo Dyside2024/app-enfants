@@ -1,0 +1,21 @@
+# Phrases à enregistrer en plus de celles trouvées automatiquement.
+# Une phrase par ligne. Utile pour les morceaux de phrases fabriquées par le code
+# (par exemple « Bravo Chloé ! » au début de « Bravo Chloé ! Tout est juste ! »).
+Chloé
+Liam
+Bravo !
+Bravo Chloé !
+Bravo Liam !
+Oui !
+Non.
+Essaie encore.
+Tout est juste !
+Nouveau record !
+À toi, Chloé !
+À toi, Liam !
+Bravo Chloé ! Un point ! Tu rejoues.
+Bravo Liam ! Un point ! Tu rejoues.
+Bravo Chloé, tu as gagné ! Bien joué tous les deux !
+Bravo Liam, tu as gagné ! Bien joué tous les deux !
+Revanche ! On commence par Chloé.
+Revanche ! On commence par Liam.
