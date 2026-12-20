@@ -1,0 +1,120 @@
+{
+  "titre": "Liam fait du tir à l’arc",
+  "couverture": "page-10.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Aujourd’hui, Papa emmène Liam au tir à l’arc.",
+      "syllabes": "Au|jour|d’hui, Pa|pa em|mè|ne Li|am au tir à l’arc.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Le moniteur donne un petit arc à Liam. Les flèches ont des plumes.",
+      "syllabes": "Le mo|ni|teur don|ne un pe|ti{t} arc à Li|am. Les flè|che{s} on{t} des plu|me{s}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Au bout du terrain, il y a une grande cible ronde, avec des couleurs.",
+      "syllabes": "Au bou{t} du ter|rain, il y a u|ne gran|de ci|ble ron|de, a|vec des cou|leur{s}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "– Il faut viser le jaune, au milieu, dit le moniteur.",
+      "syllabes": "– Il fau{t} vi|ser le jau|ne, au mi|lieu, di{t} le mo|ni|teur.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Liam tire sa première flèche. Elle tombe dans l’herbe.",
+      "syllabes": "Li|am ti|re sa pre|miè|re flè|che. El|le tom|be dan{s} l’her|be.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que faire ?",
+      "syllabes": "Que fai|re ?",
+      "voix": "Que faire ? Réessayer, ou regarder Papa ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Réessayer !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Regarder Papa !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Liam réessaie. Il tire plus fort. La flèche touche le bord de la cible !",
+      "syllabes": "Li|am ré|es|sai{e}. Il ti|re plu{s} for{t}. La flè|che tou|che le bor{d} de la ci|ble !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam regarde Papa. Papa tire doucement, sans se presser. Liam a compris.",
+      "syllabes": "Li|am re|gar|de Pa|pa. Pa|pa ti|re dou|ce|men{t}, san{s} se pres|ser. Li|am a com|pri{s}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Liam se concentre. Il tend l’arc et vise le jaune.",
+      "syllabes": "Li|am se con|cen|tre. Il ten{d} l’arc et vi|se le jau|ne.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Zip ! La flèche vole…",
+      "syllabes": "Zip ! La flè|che vo|le…",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "En plein dans le jaune ! Liam crie de joie.",
+      "syllabes": "En plein dan{s} le jau|ne ! Li|am cri{e} de joi{e}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Le moniteur donne une médaille à Liam.",
+      "syllabes": "Le mo|ni|teur don|ne u|ne mé|dail|le à Li|am.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam montre sa médaille à Chloé. – Je suis un archer ! Fin.",
+      "syllabes": "Le soir, Li|am mon|tre sa mé|dail|le à Chlo|é. – Je sui{s} un ar|cher ! Fin.",
+      "fin": true
+    }
+  ]
+}

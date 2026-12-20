@@ -1,0 +1,120 @@
+{
+  "titre": "Tonton et l’heure",
+  "couverture": "page-10.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Aujourd’hui, Tonton Tristan garde Chloé et Liam.",
+      "syllabes": "Au|jour|d’hui, Ton|ton Tris|tan gar|de Chlo|é et Li|am.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Liam demande : – Tonton, c’est quand, le goûter ?",
+      "syllabes": "Li|am de|man|de : – Ton|ton, c’est quan{d}, le goû|ter ?",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Tonton prend un grand réveil. – Je vais vous apprendre à lire l’heure !",
+      "syllabes": "Ton|ton pren{d} un gran{d} ré|veil. – Je vai{s} vou{s} ap|pren|dre à li|re l’heu|re !",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "– La petite aiguille montre l’heure. La grande aiguille montre les minutes.",
+      "syllabes": "– La pe|ti|te ai|guil|le mon|tre l’heu|re. La gran|de ai|guil|le mon|tre les mi|nu|te{s}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "– Quand la grande aiguille est sur le douze, c’est une heure pile.",
+      "syllabes": "– Quan{d} la gran|de ai|guil|le est sur le dou|ze, c’est u|ne heu|re pi|le.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Qui essaie en premier ?",
+      "syllabes": "Qui es|sai{e} en pre|mier ?",
+      "voix": "Qui essaie en premier ? Chloé, ou Liam ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Chloé !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Liam !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé regarde. La petite aiguille est sur le trois. – Il est trois heures !",
+      "syllabes": "Chlo|é re|gar|de. La pe|ti|te ai|guil|le est sur le troi{s}. – Il est troi{s} heu|re{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam montre le trois avec son doigt. – Il est trois heures !",
+      "syllabes": "Li|am mon|tre le troi{s} a|vec son doig{t}. – Il est troi{s} heu|re{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "– Bravo ! dit Tonton. Encore un peu de patience.",
+      "syllabes": "– Bra|vo ! di{t} Ton|ton. En|co|re un peu de pa|tien|ce.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Ils regardent la grande aiguille tourner. Tic, tac, tic, tac.",
+      "syllabes": "Il{s} re|gar|den{t} la gran|de ai|guil|le tour|ner. Tic, tac, tic, tac.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "La petite aiguille arrive sur le quatre. – Il est quatre heures ! crient les enfants.",
+      "syllabes": "La pe|ti|te ai|guil|le ar|ri|ve sur le qua|tre. – Il est qua|tre heu|re{s} ! crien{t} les en|fan{ts}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "– Quatre heures, c’est l’heure du goûter ! dit Tonton.",
+      "syllabes": "– Qua|tre heu|re{s}, c’est l’heu|re du goû|ter ! di{t} Ton|ton.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Ils mangent des crêpes. – Maintenant, je sais lire l’heure ! dit Liam. Fin.",
+      "syllabes": "Il{s} man|gen{t} des crê|pe{s}. – Main|te|nan{t}, je sai{s} li|re l’heu|re ! di{t} Li|am. Fin.",
+      "fin": true
+    }
+  ]
+}

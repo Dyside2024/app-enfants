@@ -222,3 +222,8 @@
   background: #5f9a6e; color: #fff; font-size: 1.5rem; font-weight: 900;
   border: 3px solid #fff; box-shadow: 0 3px 8px #0003;
 }
+
+/* Histoires qui sortent vendredi prochain : grisées, on ne peut pas les ouvrir. */
+.livre.bientot { opacity: 0.55; cursor: default; }
+.livre.bientot img { filter: grayscale(1); }
+.livre.bientot:active { transform: none; box-shadow: 0 8px 0 #8e6cef55; }

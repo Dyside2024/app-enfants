@@ -1,0 +1,120 @@
+{
+  "titre": "Chloé rêve qu’elle est vétérinaire",
+  "couverture": "page-2.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Le soir, Chloé s’endort avec Alma. Elle fait un drôle de rêve.",
+      "syllabes": "Le soir, Chlo|é s’en|dor{t} a|vec Al|ma. El|le fai{t} un drô|le de rê|ve.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Dans son rêve, Chloé est vétérinaire ! Elle a une blouse blanche.",
+      "syllabes": "Dan{s} son rê|ve, Chlo|é est vé|té|ri|nai|re ! El|le a u|ne blou|se blan|che.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Le premier patient, c’est Rosyla. Le poney a mal à la patte.",
+      "syllabes": "Le pre|mier pa|tien{t}, c’est Ro|sy|la. Le po|ney a mal à la pat|te.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Chloé met un pansement. Rosyla hennit pour dire merci.",
+      "syllabes": "Chlo|é me{t} un pan|se|men{t}. Ro|sy|la hen|ni{t} pour di|re mer|ci.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Ensuite, la salle d’attente est pleine d’animaux.",
+      "syllabes": "En|sui|te, la sal|le d’at|ten|te est plei|ne d’a|ni|mau{x}.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Qui soigner maintenant ?",
+      "syllabes": "Qui soi|gner main|te|nan{t} ?",
+      "voix": "Qui soigner maintenant ? La girafe, ou le pingouin ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "La girafe !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le pingouin !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "La girafe a mal à la gorge. Chloé monte sur une échelle pour regarder !",
+      "syllabes": "La gi|ra|fe a mal à la gor|ge. Chlo|é mon|te sur u|ne é|chel|le pour re|gar|der !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Le pingouin a froid aux pieds. Chloé lui met des chaussettes.",
+      "syllabes": "Le pin|gouin a froi{d} aux pie{ds}. Chlo|é lui me{t} des chaus|set|te{s}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Puis un petit chat roux arrive. C’est Alma !",
+      "syllabes": "Pui{s} un pe|ti{t} cha{t} rou{x} ar|ri|ve. C’est Al|ma !",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "– Miaou, je veux un câlin, dit Alma.",
+      "syllabes": "– Mi|aou, je veu{x} un câ|lin, di{t} Al|ma.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Chloé fait un gros câlin à Alma. Ron-ron.",
+      "syllabes": "Chlo|é fai{t} un gro{s} câ|lin à Al|ma. Ron-ron.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Le matin, Chloé se réveille. Alma est sur son lit.",
+      "syllabes": "Le ma|tin, Chlo|é se ré|veil|le. Al|ma est sur son li{t}.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "– Plus tard, je serai vétérinaire ! dit Chloé. Fin.",
+      "syllabes": "– Plu{s} tar{d}, je se|rai vé|té|ri|nai|re ! di{t} Chlo|é. Fin.",
+      "fin": true
+    }
+  ]
+}

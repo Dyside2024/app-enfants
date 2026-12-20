@@ -1,0 +1,120 @@
+{
+  "titre": "Liam part dans l’espace",
+  "couverture": "page-4.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Liam construit une fusée avec un grand carton.",
+      "syllabes": "Li|am cons|trui{t} u|ne fu|sé{e} a|vec un gran{d} car|ton.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Il met son casque et compte : – Trois, deux, un… Décollage !",
+      "syllabes": "Il me{t} son cas|que et comp|te : – Troi{s}, deu{x}, un… Dé|col|la|ge !",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Vroum ! La fusée monte dans le ciel, au-dessus des toits de Paris.",
+      "syllabes": "Vroum ! La fu|sé{e} mon|te dan{s} le ciel, au-des|su{s} des toi{ts} de Pa|ri{s}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Liam voit la Terre toute ronde. Elle est bleue et verte.",
+      "syllabes": "Li|am voi{t} la Ter|re tou|te ron|de. El|le est bleu{e} et ver|te.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Les étoiles brillent partout. Liam flotte dans sa fusée !",
+      "syllabes": "Les é|toi|le{s} bril|len{t} par|tou{t}. Li|am flot|te dan{s} sa fu|sé{e} !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Où aller ?",
+      "syllabes": "Où al|ler ?",
+      "voix": "Où aller ? Sur la Lune, ou sur Mars ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Sur la Lune !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Sur Mars !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Liam se pose sur la Lune. Il saute très haut, tout doucement.",
+      "syllabes": "Li|am se po|se sur la Lu|ne. Il sau|te trè{s} hau{t}, tou{t} dou|ce|men{t}.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam se pose sur Mars. Le sol est tout rouge.",
+      "syllabes": "Li|am se po|se sur Mars. Le sol est tou{t} rou|ge.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Un petit extraterrestre vert arrive. Il fait coucou à Liam.",
+      "syllabes": "Un pe|ti{t} ex|tra|ter|res|tre ver{t} ar|ri|ve. Il fai{t} cou|cou à Li|am.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Liam lui donne un biscuit. L’extraterrestre adore ça !",
+      "syllabes": "Li|am lui don|ne un bis|cui{t}. L’ex|tra|ter|res|tre a|do|re ça !",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Mais Maman appelle : – Liam ! C’est l’heure du dîner !",
+      "syllabes": "Mai{s} Ma|man ap|pel|le : – Li|am ! C’est l’heu|re du dî|ner !",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Liam rentre vite. La fusée se pose dans la chambre.",
+      "syllabes": "Li|am ren|tre vi|te. La fu|sé{e} se po|se dan{s} la cham|bre.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "– Maman, je suis allé dans l’espace ! dit Liam. Maman sourit. Fin.",
+      "syllabes": "– Ma|man, je sui{s} al|lé dan{s} l’es|pa|ce ! di{t} Li|am. Ma|man sou|ri{t}. Fin.",
+      "fin": true
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { Lecteur } from './Lecteur'
 import { histoiresLues, marquerLue } from './lues'
 import { estDebloque } from '../../stockage/etoiles'
 import { prixHistoire } from '../prix'
+import { etatSortie, rangSortie } from './sorties'
 import { Debloquer } from '../../ui/Debloquer'
 import './histoires.css'
 
@@ -37,7 +38,16 @@ export function Histoires({ profil, onModifierProfil, onRetour }: Props) {
       </header>
       <h1 className="histoires-titre">📖 Histoires</h1>
       <div className="etagere">
-        {HISTOIRES.map((h) => (
+        {HISTOIRES.map((h) => ({ h, etat: etatSortie(h.id, (profil.debloques ?? []).includes(`histoire:${h.id}`)) }))
+          .filter(({ etat }) => etat !== 'cachee')
+          .sort((a, b) => rangSortie(a.h.id) - rangSortie(b.h.id))
+          .map(({ h, etat }) => etat === 'bientot' ? (
+          <button key={h.id} className="livre bientot" disabled aria-label={`${h.titre} : vendredi`}>
+            <img src={h.images[h.couverture]} alt="" />
+            <span>{h.titre}</span>
+            <b className="cadenas">🕕 Vendredi</b>
+          </button>
+        ) : (
           <button
             key={h.id}
             className={'livre' + (estDebloque(profil, `histoire:${h.id}`, prixHistoire(h.id)) ? '' : ' verrouille')}
