@@ -6,15 +6,15 @@
     {
       "id": "1",
       "image": "page-1.svg",
-      "texte": "C’est samedi. Maman emmène Chloé et Liam au poney club.",
-      "syllabes": "C’est sa|me|di. Ma|man em|mè|ne Chlo|é et Li|am au po|ney club.",
+      "texte": "C’est samedi. Maman emmène Chloé et Liam à l’équitation.",
+      "syllabes": "C’est sa|me|di. Ma|man em|mè|ne Chlo|é et Li|am à l’é|qui|ta|tion.",
       "suite": "2"
     },
     {
       "id": "2",
       "image": "page-2.svg",
-      "texte": "Au club, il y a des poneys dans le pré.",
-      "syllabes": "Au club, il y a des po|ney{s} dan{s} le pré.",
+      "texte": "Au centre d’équitation, il y a des poneys dans le pré.",
+      "syllabes": "Au cen|tre d’é|qui|ta|tion, il y a des po|ney{s} dan{s} le pré.",
       "suite": "3"
     },
     {
@@ -34,8 +34,8 @@
     {
       "id": "5",
       "image": "page-5.svg",
-      "texte": "Maylis arrive. – Aujourd’hui, c’est le dernier jour de Rosyla au club.",
-      "syllabes": "May|lis ar|ri|ve. – Au|jour|d’hui, c’est le der|nier jour de Ro|sy|la au club.",
+      "texte": "Maylis arrive. – Aujourd’hui, c’est le dernier jour de Rosyla à l’équitation.",
+      "syllabes": "May|lis ar|ri|ve. – Au|jour|d’hui, c’est le der|nier jour de Ro|sy|la à l’é|qui|ta|tion.",
       "suite": "6"
     },
     {
@@ -120,7 +120,7 @@
       "id": "13",
       "image": "page-13.svg",
       "texte": "Rosyla arrive dans un grand pré. Il y a de l’herbe et des amis.",
-      "syllabes": "Ro|sy|la ar|ri|ve dan{s} un gran{d} pré. Il y a de l’her|be et des a|mi{s}.",
+      "syllabes": "Ro|sy|la ar|ri|ve dans un gran{d} pré. Il y a de l’her|be et des a|mi{s}.",
       "suite": "14"
     },
     {

@@ -14,7 +14,7 @@
       "id": "2",
       "image": "page-2.svg",
       "texte": "Mami Cathy met son grand tablier. – On va faire des beignets, dit-elle.",
-      "syllabes": "Ma|mi Ca|thy me{t} son gran{d} ta|blier. – On va fai|re des bei|gne{ts}, di{t}-el|le.",
+      "syllabes": "Ma|mi Ca|thy me{t} son gran{d} ta|blier. – On va fai|re des bei|gne{ts}, dit-el|le.",
       "suite": "3"
     },
     {
@@ -42,7 +42,7 @@
       "id": "6",
       "image": "page-6.svg",
       "texte": "Les beignets sont tout dorés. Que met-on dessus ?",
-      "syllabes": "Les bei|gne{ts} son{t} tou{t} do|ré{s}. Que me{t}-on des|su{s} ?",
+      "syllabes": "Les bei|gne{ts} son{t} tou{t} do|ré{s}. Que met-on des|su{s} ?",
       "voix": "Que met-on dessus ? Du sucre, ou du chocolat ?",
       "choix": [
         {
@@ -85,7 +85,7 @@
       "id": "8",
       "image": "page-8.svg",
       "texte": "Chloé pose les beignets dans une grande assiette.",
-      "syllabes": "Chlo|é po|se les bei|gne{ts} dan{s} u|ne gran|de as|siet|te.",
+      "syllabes": "Chlo|é po|se les bei|gne{ts} dans u|ne gran|de as|siet|te.",
       "suite": "9"
     },
     {

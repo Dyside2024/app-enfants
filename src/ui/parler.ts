@@ -33,6 +33,20 @@ export function choisirVoix(id: string | null) {
   } catch { /* stockage indisponible : la voix vaut pour cette visite */ }
 }
 
+/** Vitesse de lecture : plus lente que la voix normale (1), pour des enfants qui apprennent à lire. */
+export const VITESSE = 0.78
+
+/**
+ * Corrige les mots que la voix de synthèse lit mal :
+ * « y » tout seul est lu « i grec », « but » est lu « bu ».
+ */
+export function pourLaVoix(texte: string) {
+  return texte
+    .replace(/(^|[^\p{L}’'])y(?=$|[^\p{L}])/gu, '$1i')
+    .replace(/(^|[^\p{L}’'])Y(?=$|[^\p{L}])/gu, '$1I')
+    .replace(/(^|[^\p{L}’'])([Bb])ut(?=$|[^\p{L}])/gu, '$1$2utte')
+}
+
 function preparer(phrase: SpeechSynthesisUtterance) {
   phrase.lang = 'fr-FR'
   if (voixChoisie) {
@@ -45,10 +59,10 @@ function preparer(phrase: SpeechSynthesisUtterance) {
 export function essayerVoix(texte: string, voix: SpeechSynthesisVoice | null) {
   if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
-  const phrase = new SpeechSynthesisUtterance(texte)
+  const phrase = new SpeechSynthesisUtterance(pourLaVoix(texte))
   phrase.lang = 'fr-FR'
   if (voix) phrase.voice = voix
-  phrase.rate = 0.9
+  phrase.rate = VITESSE
   window.speechSynthesis.speak(phrase)
 }
 
@@ -62,9 +76,9 @@ export function reglerVoix(active: boolean) {
 export function parler(texte: string) {
   if (!voixActive || !('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
-  const phrase = new SpeechSynthesisUtterance(texte)
+  const phrase = new SpeechSynthesisUtterance(pourLaVoix(texte))
   preparer(phrase)
-  phrase.rate = 0.95
+  phrase.rate = VITESSE
   window.speechSynthesis.speak(phrase)
 }
 
@@ -94,9 +108,9 @@ export function parlerPuis(texte: string, fin: () => void): () => void {
   const secours = setTimeout(terminer, 2500 + texte.length * 110)
   if (voixDisponible()) {
     window.speechSynthesis.cancel()
-    const phrase = new SpeechSynthesisUtterance(texte)
+    const phrase = new SpeechSynthesisUtterance(pourLaVoix(texte))
     preparer(phrase)
-    phrase.rate = 0.9
+    phrase.rate = VITESSE
     phrase.onend = terminer
     phrase.onerror = terminer
     phraseEnCours = phrase

@@ -15,6 +15,7 @@ import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
 import { Jeux } from '../modules/jeux/Jeux'
+import { ChangerEnfant } from '../ui/ChangerEnfant'
 
 /** Écrans hors profil : l'accueil, ou l'espace parent (code puis réglages). */
 type EcranParent = 'aucun' | 'code' | 'nouveau-code' | 'reglages'
@@ -106,17 +107,36 @@ export function App() {
       />
     )
   }
-  if (espace.id === 'dessin') {
-    return <Dessin key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+  const ecranEspace = (espace: Espace) => {
+    if (espace.id === 'dessin') {
+      return <Dessin key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+    }
+    if (espace.id === 'histoires') {
+      return <Histoires key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+    }
+    if (espace.id === 'devoirs') {
+      return <Devoirs key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
+    }
+    if (espace.id === 'jeux') {
+      return <Jeux key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+    }
+    return <EspaceBientot espace={espace} onRetour={() => setEspace(null)} />
   }
-  if (espace.id === 'histoires') {
-    return <Histoires key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
-  }
-  if (espace.id === 'devoirs') {
-    return <Devoirs key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
-  }
-  if (espace.id === 'jeux') {
-    return <Jeux key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
-  }
-  return <EspaceBientot espace={espace} onRetour={() => setEspace(null)} />
+
+  const changerEnfant = (
+    <ChangerEnfant
+      profils={profils}
+      profil={profil}
+      onChoisir={(p) => {
+        setEspace(null)
+        setProfilId(p.id)
+      }}
+    />
+  )
+  return (
+    <>
+      {ecranEspace(espace)}
+      {changerEnfant}
+    </>
+  )
 }

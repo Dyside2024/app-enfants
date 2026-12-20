@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Profil } from '../../stockage/db'
+import { chargerProfils } from '../../stockage/profils'
 import { parler } from '../../ui/parler'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
@@ -47,23 +48,116 @@ interface Props {
   onRetour: () => void
 }
 
+/** Partie à deux : chacun son tour, un point par paire trouvée. */
+interface Duo {
+  joueurs: [Profil, Profil]
+  tour: 0 | 1
+  points: [number, number]
+}
+
+/** Choix solo / à deux, puis la partie. */
+export function Paires(props: Props) {
+  const { profil, jeu, onRetour } = props
+  const [mode, setMode] = useState<'choix' | 'solo' | 'partenaire' | [Profil, Profil]>('choix')
+  const [autres, setAutres] = useState<Profil[]>([])
+
+  useEffect(() => {
+    void chargerProfils().then((liste) => setAutres(liste.filter((p) => p.id !== profil.id)))
+    parler('Tu joues tout seul, ou à deux ?')
+  }, [profil.id])
+
+  if (mode === 'solo') return <PartiePaires {...props} />
+  if (Array.isArray(mode)) return <PartiePaires {...props} joueurs={mode} />
+
+  const choisirDuo = () => {
+    if (autres.length === 1) {
+      setMode([profil, autres[0]])
+    } else {
+      parler('Avec qui ?')
+      setMode('partenaire')
+    }
+  }
+
+  return (
+    <main className="ecran jeux" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
+      <BarreJeu jeu={jeu} onRetour={mode === 'partenaire' ? () => setMode('choix') : onRetour} />
+      <div className="jx-niveaux">
+        {mode === 'choix' ? (
+          <>
+            <button
+              className="jx-niveau"
+              onClick={() => {
+                parler('Tout seul')
+                setMode('solo')
+              }}
+            >
+              <span className="jx-niveau-icone" aria-hidden>{profil.avatar}</span>
+              <span className="jx-tuile-nom">Tout seul</span>
+            </button>
+            {autres.length > 0 && (
+              <button
+                className="jx-niveau"
+                onClick={() => {
+                  parler('À deux')
+                  choisirDuo()
+                }}
+              >
+                <span className="jx-niveau-icone" aria-hidden>{profil.avatar}{autres.length === 1 ? autres[0].avatar : '👫'}</span>
+                <span className="jx-tuile-nom">À deux</span>
+              </button>
+            )}
+          </>
+        ) : (
+          autres.map((a) => (
+            <button
+              key={a.id}
+              className="jx-niveau"
+              style={{ '--couleur': a.couleur } as React.CSSProperties}
+              onClick={() => {
+                parler(a.prenom)
+                setMode([profil, a])
+              }}
+            >
+              <span className="jx-niveau-icone" aria-hidden>{a.avatar}</span>
+              <span className="jx-tuile-nom">{a.prenom}</span>
+            </button>
+          ))
+        )}
+      </div>
+    </main>
+  )
+}
+
 /** Jeu de mémoire : retourner deux cartes, garder les paires d'animaux identiques. */
-export function Paires({ profil, jeu, niveau, onRetour }: Props) {
+function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joueurs?: [Profil, Profil] }) {
   const [cartes, setCartes] = useState(() => distribuer(niveau))
   const [retournees, setRetournees] = useState<number[]>([])
   const [trouvees, setTrouvees] = useState<Set<string>>(new Set())
   const [coups, setCoups] = useState(0)
+  const [duo, setDuo] = useState<Duo | null>(() => (joueurs ? { joueurs, tour: 0, points: [0, 0] } : null))
 
   useEffect(() => {
-    parler('Retourne deux cartes pour trouver les animaux pareils.')
-  }, [])
+    parler(
+      joueurs
+        ? `Chacun son tour ! On commence par ${joueurs[0].prenom}.`
+        : 'Retourne deux cartes pour trouver les animaux pareils.',
+    )
+  }, [joueurs])
 
   // Deux cartes différentes : on les laisse visibles un moment, puis on les recache.
+  // À deux, c'est ensuite au tour de l'autre joueur.
   useEffect(() => {
     if (retournees.length !== 2) return
-    const t = setTimeout(() => setRetournees([]), 1100)
+    const t = setTimeout(() => {
+      setRetournees([])
+      if (duo) {
+        const tour = duo.tour === 0 ? 1 : 0
+        setDuo({ ...duo, tour })
+        parler(`À toi, ${duo.joueurs[tour].prenom} !`)
+      }
+    }, 1300)
     return () => clearTimeout(t)
-  }, [retournees])
+  }, [retournees, duo])
 
   const toucher = (i: number) => {
     if (retournees.length >= 2 || retournees.includes(i) || trouvees.has(cartes[i].animal.e)) return
@@ -76,7 +170,14 @@ export function Paires({ profil, jeu, niveau, onRetour }: Props) {
     if (cartes[retournees[0]].animal.e === cartes[i].animal.e) {
       setTrouvees((t) => new Set(t).add(cartes[i].animal.e))
       setRetournees([])
-      parler(`Bravo ! Deux fois ${cartes[i].animal.nom} !`)
+      if (duo) {
+        const points: [number, number] = [...duo.points]
+        points[duo.tour] += 1
+        setDuo({ ...duo, points })
+        parler(`Bravo ${duo.joueurs[duo.tour].prenom} ! Un point ! Tu rejoues.`)
+      } else {
+        parler(`Bravo ! Deux fois ${cartes[i].animal.nom} !`)
+      }
     } else {
       setRetournees([...retournees, i])
       parler(cartes[i].animal.nom)
@@ -88,13 +189,39 @@ export function Paires({ profil, jeu, niveau, onRetour }: Props) {
     setRetournees([])
     setTrouvees(new Set())
     setCoups(0)
+    if (duo) {
+      // Celui qui n'a pas commencé commence la revanche.
+      const joueursRevanche: [Profil, Profil] = [duo.joueurs[1], duo.joueurs[0]]
+      setDuo({ joueurs: joueursRevanche, tour: 0, points: [0, 0] })
+      parler(`Revanche ! On commence par ${joueursRevanche[0].prenom}.`)
+    }
   }
 
   const fini = trouvees.size === TAILLES[niveau].paires
   return (
     <main className="ecran jeux" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>👆 {coups}</BarreJeu>
-      {fini ? (
+      {duo ? (
+        <header className="barre jx-barre">
+          <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
+          <div className="jx-duo">
+            {duo.joueurs.map((j, n) => (
+              <span
+                key={j.id}
+                className={'jx-joueur' + (!fini && duo.tour === n ? ' actif' : '')}
+                style={{ '--couleur': j.couleur } as React.CSSProperties}
+              >
+                <span aria-hidden>{j.avatar}</span> {j.prenom} <b>{duo.points[n]}</b>
+              </span>
+            ))}
+          </div>
+          <span />
+        </header>
+      ) : (
+        <BarreJeu jeu={jeu} onRetour={onRetour}>👆 {coups}</BarreJeu>
+      )}
+      {fini && duo ? (
+        <FinDuo duo={duo} onEncore={recommencer} onRetour={onRetour} />
+      ) : fini ? (
         <FinPartie
           key={cartes[0].cle + '-' + coups}
           profil={profil}
@@ -124,5 +251,32 @@ export function Paires({ profil, jeu, niveau, onRetour }: Props) {
         </div>
       )}
     </main>
+  )
+}
+
+/** Fin d'une partie à deux : les points de chacun et le gagnant. */
+function FinDuo({ duo, onEncore, onRetour }: { duo: Duo; onEncore: () => void; onRetour: () => void }) {
+  const [a, b] = duo.points
+  const gagnant = a === b ? null : duo.joueurs[a > b ? 0 : 1]
+  useEffect(() => {
+    parler(gagnant ? `Bravo ${gagnant.prenom}, tu as gagné ! Bien joué tous les deux !` : 'Égalité ! Bravo à tous les deux !')
+  }, [gagnant])
+  return (
+    <div className="jx-fin">
+      <h1>{gagnant ? `🏆 ${gagnant.prenom} gagne !` : '🤝 Égalité !'}</h1>
+      <div className="jx-duo-fin">
+        {duo.joueurs.map((j, n) => (
+          <div key={j.id} className={'jx-duo-score' + (gagnant?.id === j.id ? ' gagnant' : '')} style={{ '--couleur': j.couleur } as React.CSSProperties}>
+            <span className="jx-niveau-icone" aria-hidden>{j.avatar}</span>
+            <span className="jx-tuile-nom">{j.prenom}</span>
+            <span className="jx-duo-points">{duo.points[n]} 🐾</span>
+          </div>
+        ))}
+      </div>
+      <div className="jx-fin-boutons">
+        <button className="jx-gros-bouton vert" onClick={onEncore}>🔁 Revanche</button>
+        <button className="jx-gros-bouton" onClick={onRetour}>🏠 Retour</button>
+      </div>
+    </div>
   )
 }
