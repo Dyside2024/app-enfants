@@ -10,7 +10,7 @@ Voix : Kyutai Pocket TTS, modèle « french_24l » (libre, gratuit, sans compte)
 
 Installation (une fois) :
     python3 -m venv .venv-voix
-    .venv-voix/bin/pip install pocket-tts "tokenizers<1" scipy faster-whisper
+    .venv-voix/bin/pip install pocket-tts "tokenizers<1" scipy faster-whisper num2words
 Utilisation, depuis la racine du projet (ffmpeg doit être installé) :
     .venv-voix/bin/python scripts/voix/generer.py            # fabrique ce qui manque
     .venv-voix/bin/python scripts/voix/generer.py --liste    # montre seulement ce qui manque
@@ -254,6 +254,14 @@ def tous_les_textes() -> dict[str, str]:
 
 # ---------- Fabrication ----------
 
+def a_dire(texte: str) -> str:
+    """Le texte tel que la voix doit le lire : les nombres en toutes lettres (« 37 » → « trente-sept »),
+    car la voix Kyutai lit très mal les chiffres. Le nom du fichier reste celui du texte écrit."""
+    from num2words import num2words
+    texte = re.sub(r'(?<!\d)1 (?=(étoile|minute|seconde|syllabe|fois|barre|pomme|fleur|voiture|carte)\b)', 'une ', texte)
+    return re.sub(r'\d+', lambda m: num2words(int(m.group(0)), lang='fr'), texte)
+
+
 def lettres(texte: str) -> str:
     """Seulement les lettres, sans accents ni espaces : « Le chat dort » et « Le Chador » se ressemblent."""
     t = unicodedata.normalize('NFKD', texte.lower())
@@ -268,12 +276,17 @@ class Controleur:
         self.modele = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=1 if os.environ.get('PART') else 0)
 
     def note(self, texte: str, audio16k) -> float:
-        import difflib
-        if not lettres(texte):
-            return 1.0  # un nombre écrit en chiffres : on ne peut pas comparer les lettres
         segments, _ = self.modele.transcribe(audio16k, language='fr', beam_size=1)
-        entendu = ' '.join(s.text for s in segments)
-        return difflib.SequenceMatcher(None, lettres(texte), lettres(entendu)).ratio()
+        return self.ressemblance(texte, ' '.join(s.text for s in segments))
+
+    def ressemblance(self, texte: str, entendu: str) -> float:
+        import difflib
+        return difflib.SequenceMatcher(None, lettres(a_dire(texte)), lettres(a_dire(entendu))).ratio()
+
+    def mots(self, audio16k) -> list[tuple[str, float, float]]:
+        """Les mots entendus, avec leur début et leur fin en secondes."""
+        segments, _ = self.modele.transcribe(audio16k, language='fr', beam_size=1, word_timestamps=True)
+        return [(m.word, m.start, m.end) for s in segments for m in s.words]
 
 
 def mp3_en_16k(chemin: str):
@@ -281,6 +294,22 @@ def mp3_en_16k(chemin: str):
     brut = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', chemin, '-f', 'f32le', '-ac', '1', '-ar', '16000', '-'],
                           capture_output=True, check=True).stdout
     return np.frombuffer(brut, dtype=np.float32)
+
+
+def brut_en_16k(audio, taux: int):
+    import numpy as np
+    brut = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(taux), '-ac', '1', '-i', '-',
+                           '-f', 'f32le', '-ar', '16000', '-'], input=audio.tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(brut, dtype=np.float32)
+
+
+# Phrase dite avant un texte court, puis coupée (voir fabriquer).
+PORTEUR = 'Écoute bien. '
+
+
+def est_court(texte: str) -> bool:
+    """Un mot, un nombre, une syllabe, un bout de phrase : Kyutai bafouille souvent dessus."""
+    return len(texte.split()) <= 3 or len(lettres(a_dire(texte))) < 14
 
 
 # Une voix neuronale peut bafouiller : on refait jusqu'à ESSAIS fois et on garde la meilleure prise.
@@ -303,7 +332,19 @@ def fabriquer(manquants: dict[str, str], controleur: Controleur | None) -> dict[
         for n, (k, texte) in enumerate(manquants.items(), 1):
             meilleure, meilleure_note = None, -1.0
             for essai in range(ESSAIS if controleur else 1):
-                audio = modele.generate_audio(etat, texte).numpy().astype(np.float32)
+                note = None
+                if controleur and est_court(texte):
+                    # Texte court : Kyutai le dit mal tout seul. On lui fait dire « Écoute bien. <texte> »,
+                    # puis on coupe dans le silence entre les deux phrases.
+                    audio = modele.generate_audio(etat, PORTEUR + a_dire(texte)).numpy().astype(np.float32)
+                    mots = controleur.mots(brut_en_16k(audio, taux))
+                    if len(mots) < 3:
+                        continue
+                    coupe = (mots[1][2] + mots[2][1]) / 2
+                    audio = audio[int(coupe * taux):]
+                    note = controleur.ressemblance(texte, ' '.join(m[0] for m in mots[2:]))
+                else:
+                    audio = modele.generate_audio(etat, a_dire(texte)).numpy().astype(np.float32)
                 crete = float(np.abs(audio).max()) or 1.0
                 pcm = (audio / crete * 0.9 * 32767).astype(np.int16)
                 w = os.path.join(tmp, f'{k}.wav')
@@ -320,11 +361,15 @@ def fabriquer(manquants: dict[str, str], controleur: Controleur | None) -> dict[
                      '-b:a', '40k', sortie],
                     check=True,
                 )
-                note = controleur.note(texte, mp3_en_16k(sortie)) if controleur else 1.0
+                if note is None:
+                    note = controleur.note(texte, mp3_en_16k(sortie)) if controleur else 1.0
                 if note > meilleure_note:
                     meilleure, meilleure_note = sortie, note
                 if note >= BONNE_NOTE:
                     break
+            if meilleure is None:
+                print(f'[{n}/{len(manquants)}] RATÉ {texte}', flush=True)
+                continue
             os.replace(meilleure, os.path.join(DOSSIER, k + '.mp3'))
             notes[k] = round(meilleure_note, 2)
             print(f'[{n}/{len(manquants)}] {meilleure_note:.2f} {texte}', flush=True)

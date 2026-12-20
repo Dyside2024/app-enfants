@@ -48,3 +48,14 @@ Tu as {n:0-50} étoiles.
 Tu en as {n:0-50}.
 Tu as 1 étoile.
 moins
+
+# Le grand saut : fins de partie (8, 12 ou 16 obstacles selon le niveau)
+Tu as réussi {n:0-1} saut sur 8.
+Tu as réussi {n:0-1} saut sur 12.
+Tu as réussi {n:0-1} saut sur 16.
+Tu as réussi {n:2-8} sauts sur 8.
+Tu as réussi {n:2-12} sauts sur 12.
+Tu as réussi {n:2-16} sauts sur 16.
+
+# Course de voitures : fin de course
+Tu as fini la course en {n:20-90} secondes.

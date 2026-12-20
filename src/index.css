@@ -16,6 +16,11 @@ html, body, #root { margin: 0; height: 100%; }
 html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
 #root { overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
 
+/* Au lancement, l'app reste invisible tant que iOS ajuste la taille de
+   l'écran, puis apparaît en douceur (voir src/ui/ecranStable.ts). */
+html:not(.pret) #root { opacity: 0; }
+#root { transition: opacity 0.2s ease-out; }
+
 button {
   font: inherit;
   color: inherit;

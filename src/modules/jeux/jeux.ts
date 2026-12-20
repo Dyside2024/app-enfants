@@ -1,6 +1,6 @@
 import type { Profil } from '../../stockage/db'
 
-export type JeuId = 'paires' | 'ballons' | 'puzzle'
+export type JeuId = 'paires' | 'ballons' | 'puzzle' | 'sauts' | 'course'
 
 export interface Jeu {
   /** Identifiant stable (records, déblocage par étoiles). */
@@ -47,6 +47,26 @@ export const JEUX: Jeu[] = [
     plusPetitEstMieux: true,
     unite: (n) => formaterTemps(n),
     prixEtoiles: 12,
+  },
+  {
+    id: 'sauts',
+    nom: 'Le grand saut',
+    icone: '🦘',
+    couleur: '#f0803c',
+    dit: 'Le grand saut',
+    plusPetitEstMieux: false,
+    unite: (n) => `${n} sauts`,
+    prixEtoiles: 10,
+  },
+  {
+    id: 'course',
+    nom: 'Course de voitures',
+    icone: '🏎️',
+    couleur: '#3a8ee6',
+    dit: 'Course de voitures',
+    plusPetitEstMieux: true,
+    unite: (n) => formaterTemps(n),
+    prixEtoiles: 15,
   },
 ]
 

@@ -6,6 +6,8 @@ import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
 import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
+import { Sauts } from './Sauts'
+import { Course } from './Course'
 import { estDebloque } from '../../stockage/etoiles'
 import { Debloquer } from '../../ui/Debloquer'
 import './jeux.css'
@@ -41,6 +43,8 @@ export function Jeux({ profil, onModifierProfil, onRetour }: Props) {
     const props = { profil, jeu, niveau, onRetour: () => setNiveau(null) }
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') return <Ballons {...props} />
+    if (jeu.id === 'sauts') return <Sauts {...props} />
+    if (jeu.id === 'course') return <Course {...props} />
     return <Puzzle {...props} />
   }
 
