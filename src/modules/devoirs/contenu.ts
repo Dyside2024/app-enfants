@@ -167,6 +167,40 @@ const ENTENDU: Record<string, string[]> = {
   x: ['c', 's'], ill: ['i', 'ill'], h: [], muettes: [],
 }
 
+/** Les sons qu'on entend, dans l'ordre (sans le « e » muet de la fin). */
+export function sonsEntendus(syl: string): string[] {
+  const liste: string[] = []
+  for (const m of morceaux(syl)) {
+    const { sons } = sonsDuMorceau(m)
+    if (sons.length >= 3 && sons[sons.length - 1] === 'e') sons.pop()
+    for (const s of sons) liste.push(...(ENTENDU[s] ?? [s]))
+  }
+  return liste
+}
+
+const VOYELLES_ORALES = new Set(['a', 'i', 'o', 'u', 'e', 'é', 'è', 'ou', 'on', 'an', 'in', 'oi', 'eu'])
+
+/** La rime : le dernier son de voyelle et ce qui suit (lapin → in, bateau → o). */
+export function rime(syl: string): string {
+  const s = sonsEntendus(syl).map((x) => (x === 'oi' ? 'a' : x))
+  for (let i = s.length - 1; i >= 0; i--) if (VOYELLES_ORALES.has(s[i])) return s.slice(i).join('-')
+  return s.join('-')
+}
+
+/** Le premier son du mot (moto → m). */
+export function premierSon(syl: string): string {
+  return sonsEntendus(syl)[0] ?? ''
+}
+
+/** Nombre de syllabes qu'on dit (to|ma|te = 2 : la dernière « te » ne s'entend presque pas). */
+export function syllabesOrales(syl: string): number | null {
+  const parties = syl.replace(/\{[^}]*\}/g, '').split('|')
+  const derniere = parties[parties.length - 1]
+  // Mot qui finit par une consonne + e : on ne sait pas s'il faut compter « ne » ou pas.
+  if (parties.length > 1 && /[^aeiouyéèêàâîôûœ]e$/.test(derniere)) return null
+  return parties.length
+}
+
 export function entendDans(syl: string): Set<string> {
   const entendus = new Set<string>()
   for (const m of morceaux(syl)) {

@@ -9,6 +9,8 @@ import { LisTouche } from './LisTouche'
 import { PhraseDesordre } from './PhraseDesordre'
 import { Fluence } from './Fluence'
 import { PetitesHistoires } from './PetitesHistoires'
+import { ExerciceGs } from './Maternelle'
+import { EXERCICES_GS } from './exercicesGs'
 import './devoirs.css'
 
 type ExerciceId = 'son-cache' | 'fabrique' | 'lis-touche' | 'phrase' | 'fluence' | 'histoires'
@@ -35,13 +37,14 @@ interface Props {
 /** L'espace Devoirs : lecture (CP) pour l'instant, écriture et maths ensuite. */
 export function Devoirs({ profil, onRetour }: Props) {
   const [exercice, setExercice] = useState<ExerciceId | null>(null)
+  const [exerciceGs, setExerciceGs] = useState<string | null>(null)
   const [etoiles, setEtoiles] = useState(0)
   const vus = useMemo(() => sonsVusDe(profil), [profil])
 
   useEffect(() => {
     if (exercice) return
     void soldeEtoiles(profil).then(setEtoiles)
-  }, [profil, exercice])
+  }, [profil, exercice, exerciceGs])
 
   const fermer = () => setExercice(null)
   const props = { profil, vus, onRetour: fermer }
@@ -51,6 +54,7 @@ export function Devoirs({ profil, onRetour }: Props) {
   if (exercice === 'phrase') return <PhraseDesordre {...props} />
   if (exercice === 'fluence') return <Fluence {...props} />
   if (exercice === 'histoires') return <PetitesHistoires {...props} />
+  if (exerciceGs) return <ExerciceGs id={exerciceGs} profil={profil} onRetour={() => setExerciceGs(null)} />
 
   return (
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
@@ -61,9 +65,20 @@ export function Devoirs({ profil, onRetour }: Props) {
       </header>
 
       {profil.niveau === 'maternelle' ? (
-        <div className="dv-vide">
-          <span aria-hidden>🦁</span>
-          <p>Tes jeux pour apprendre arrivent bientôt !</p>
+        <div className="dv-grille">
+          {EXERCICES_GS.map((e) => (
+            <button
+              key={e.id}
+              className="dv-tuile"
+              onClick={() => {
+                parler(e.nom)
+                setExerciceGs(e.id)
+              }}
+            >
+              <span className="dv-tuile-icone" aria-hidden>{e.icone}</span>
+              <span className="dv-tuile-nom">{e.nom}</span>
+            </button>
+          ))}
         </div>
       ) : (
         <>

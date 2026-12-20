@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import { parler } from '../../ui/parler'
+import { parler, taire } from '../../ui/parler'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { jouerPop } from './sons'
 
 const NB_QUESTIONS = 10
 const COULEURS = ['#e8506a', '#3a8ee6', '#f5c518', '#2fb380', '#8e6cef', '#f0803c']
@@ -89,7 +90,8 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
     if (q.ballons[i] === q.reponse) {
       setEclate(i)
       if (!erreur) setReussis((r) => r + 1)
-      parler('Bravo !')
+      taire()
+      jouerPop()
     } else {
       setErreur(true)
       setSecoue(i)
@@ -140,13 +142,25 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
                 onClick={() => toucher(i)}
                 aria-label={String(n)}
               >
-                {q.points ? <Points n={n} /> : <span className="jx-ballon-nombre">{n}</span>}
+                {eclate === i ? <Eclats /> : q.points ? <Points n={n} /> : <span className="jx-ballon-nombre">{n}</span>}
               </button>
             ))}
           </div>
         </>
       )}
     </main>
+  )
+}
+
+/** Les morceaux de caoutchouc qui s'envolent quand le ballon éclate. */
+function Eclats() {
+  return (
+    <span className="jx-eclats" aria-hidden>
+      <span className="jx-eclair" />
+      {Array.from({ length: 10 }, (_, i) => (
+        <span key={i} className="jx-eclat" style={{ '--angle': `${i * 36 + (i % 3) * 9}deg`, '--distance': `${9 + (i % 4) * 3}vmin` } as React.CSSProperties} />
+      ))}
+    </span>
   )
 }
 

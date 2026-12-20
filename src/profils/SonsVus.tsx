@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Profil, ResultatDevoir } from '../stockage/db'
 import { resultatsDe } from '../stockage/devoirs'
 import { SONS, sonsVusDe } from '../modules/devoirs/contenu'
+import { EXERCICES_GS } from '../modules/devoirs/exercicesGs'
 
 interface Props {
   profil: Profil
@@ -14,6 +15,7 @@ const NOMS: Record<string, string> = {
   fabrique: 'Fabrique de syllabes',
   'lis-touche': 'Lis et touche',
   phrase: 'Phrase en désordre',
+  ...Object.fromEntries(EXERCICES_GS.map((e) => [e.id, e.nom])),
 }
 
 /** Espace parent : les sons vus à l'école, et les résultats des devoirs. */
@@ -55,6 +57,7 @@ export function SonsVus({ profil, onModifier, onFermer }: Props) {
         <button className="bouton-retour" onClick={onFermer}>Fermer</button>
       </header>
 
+      {profil.niveau === 'cp' && (
       <section>
         <h2>Sons vus à l’école ({vus.size})</h2>
         <p className="aide">
@@ -81,6 +84,7 @@ export function SonsVus({ profil, onModifier, onFermer }: Props) {
           </div>
         ))}
       </section>
+      )}
 
       <section>
         <h2>Résultats</h2>

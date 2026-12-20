@@ -95,8 +95,27 @@
 .jx-points { width: 78%; }
 .jx-ballon.secoue { animation-play-state: paused; }
 .jx-ballon.secoue > * { animation: jx-secoue 0.4s; }
-.jx-ballon.eclate { animation-play-state: paused; pointer-events: none; }
-.jx-ballon.eclate { opacity: 0; transform: scale(1.6); transition: opacity 0.3s, transform 0.3s; }
+.jx-ballon.eclate { animation-play-state: paused; pointer-events: none; background: none; box-shadow: none; overflow: visible; }
+.jx-ballon.eclate::after { display: none; }
+/* Éclatement : un flash blanc et des morceaux du ballon qui s'envolent */
+.jx-eclats { position: absolute; inset: 0; }
+.jx-eclair {
+  position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, color-mix(in srgb, var(--couleur-ballon) 50%, white) 45%, transparent 70%);
+  transform: translate(-50%, -50%) scale(0.3); animation: jx-flash 0.35s ease-out forwards;
+}
+.jx-eclat {
+  position: absolute; left: 50%; top: 45%; width: 26%; height: 16%; border-radius: 40% 60% 30% 70%;
+  background: var(--couleur-ballon);
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0);
+  animation: jx-eclat 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+@keyframes jx-flash { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
+@keyframes jx-eclat {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0) scale(1); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(-1 * var(--distance))) rotate(200deg) scale(0.6); }
+}
 @keyframes jx-monte { from { transform: translateY(30%); } to { transform: translateY(calc(-100vh + 100px)); } }
 @keyframes jx-secoue { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
 

@@ -156,14 +156,12 @@ export function EspaceParent(props: Props) {
                     onChange={(e) => modifier({ ...p, verrouillage: e.target.checked })}
                   />
                 </label>
-                {p.niveau === 'cp' && (
-                  <div className="champ">
-                    Devoirs
-                    <button className="bouton-secondaire" onClick={() => setDevoirsDe(p.id)}>
-                      Sons vus à l’école ({sonsVusDe(p).size}) et résultats ›
-                    </button>
-                  </div>
-                )}
+                <div className="champ">
+                  Devoirs
+                  <button className="bouton-secondaire" onClick={() => setDevoirsDe(p.id)}>
+                    {p.niveau === 'cp' ? `Sons vus à l’école (${sonsVusDe(p).size}) et résultats ›` : 'Résultats des devoirs ›'}
+                  </button>
+                </div>
                 {profils.length > 1 && (
                   <button className="bouton-danger" onClick={() => supprimer(p)}>Supprimer ce profil</button>
                 )}
