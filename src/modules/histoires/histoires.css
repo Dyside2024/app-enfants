@@ -227,3 +227,13 @@
 .livre.bientot { opacity: 0.55; cursor: default; }
 .livre.bientot img { filter: grayscale(1); }
 .livre.bientot:active { transform: none; box-shadow: 0 8px 0 #8e6cef55; }
+
+/* Le dossier des histoires déjà lues : une pile de couvertures */
+.livre.dossier { position: relative; background: #fff4d6; box-shadow: 0 8px 0 #e0b24a88; }
+.dossier-pile { position: relative; aspect-ratio: 4 / 3; }
+.dossier-pile img {
+  position: absolute; inset: 8% 12%; width: 76%; height: 84%; object-fit: cover;
+  border: 4px solid #fff; box-shadow: 0 4px 10px #0003;
+  transform: rotate(calc((var(--i) - 1) * 8deg)) translateX(calc((var(--i) - 1) * 10%));
+}
+.dossier-compte { left: auto; right: 10px; background: #e0a020; }

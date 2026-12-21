@@ -254,10 +254,19 @@ def tous_les_textes() -> dict[str, str]:
 
 # ---------- Fabrication ----------
 
+# Consignes du « Son caché » que la voix lirait lettre par lettre : on lui donne la prononciation.
+PRONONCE = {
+    'le son oi': 'le son oua',
+    'le son gn': 'le son gne',
+    'le son ill': 'le son ille',
+}
+
+
 def a_dire(texte: str) -> str:
     """Le texte tel que la voix doit le lire : les nombres en toutes lettres (« 37 » → « trente-sept »),
     car la voix Kyutai lit très mal les chiffres. Le nom du fichier reste celui du texte écrit."""
     from num2words import num2words
+    texte = PRONONCE.get(texte, texte)
     texte = re.sub(r'(?<!\d)1 (?=(étoile|minute|seconde|syllabe|fois|barre|pomme|fleur|voiture|carte)\b)', 'une ', texte)
     return re.sub(r'\d+', lambda m: num2words(int(m.group(0)), lang='fr'), texte)
 
