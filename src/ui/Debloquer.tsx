@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Profil } from '../stockage/db'
 import { debloquer, soldeEtoiles } from '../stockage/etoiles'
 import { parler } from './parler'
+import { jouerDebloque } from './bruitages'
 import './debloquer.css'
 
 interface Props {
@@ -34,6 +35,7 @@ export function Debloquer({ profil, cle, prix, icone, nom, onDebloque, onAnnuler
   const acheter = async () => {
     const p = await debloquer(profil, cle, prix)
     if (!p) return
+    jouerDebloque()
     parler('Bravo, c’est débloqué !')
     onDebloque(p)
   }

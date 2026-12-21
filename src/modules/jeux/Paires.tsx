@@ -4,6 +4,7 @@ import { chargerProfils } from '../../stockage/profils'
 import { parler } from '../../ui/parler'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { jouerCarte, jouerPaire } from './sons'
 
 const ANIMAUX = [
   { e: '🐶', nom: 'le chien' },
@@ -161,26 +162,24 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
 
   const toucher = (i: number) => {
     if (retournees.length >= 2 || retournees.includes(i) || trouvees.has(cartes[i].animal.e)) return
+    jouerCarte()
     if (retournees.length === 0) {
       setRetournees([i])
-      parler(cartes[i].animal.nom)
       return
     }
     setCoups((c) => c + 1)
     if (cartes[retournees[0]].animal.e === cartes[i].animal.e) {
       setTrouvees((t) => new Set(t).add(cartes[i].animal.e))
       setRetournees([])
+      setTimeout(jouerPaire, 180)
       if (duo) {
         const points: [number, number] = [...duo.points]
         points[duo.tour] += 1
         setDuo({ ...duo, points })
         parler(`Bravo ${duo.joueurs[duo.tour].prenom} ! Un point ! Tu rejoues.`)
-      } else {
-        parler(`Bravo ! Deux fois ${cartes[i].animal.nom} !`)
       }
     } else {
       setRetournees([...retournees, i])
-      parler(cartes[i].animal.nom)
     }
   }
 

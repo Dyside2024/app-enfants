@@ -1,0 +1,218 @@
+/**
+ * Bruitages de toute l'app (boutons, pages, cartes, étoiles…), fabriqués par le
+ * synthétiseur du navigateur : aucun fichier son, aucune voix.
+ * Ils passent par le même lecteur que les voix enregistrées, déjà « débloqué »
+ * au premier toucher sur iPad/iPhone.
+ */
+import { contexteAudio } from './voixEnregistrees'
+
+/** Volume général des bruitages : discret, la voix reste au premier plan. */
+const VOLUME = 0.55
+
+let sortie: GainNode | null = null
+
+function contexte(): AudioContext | null {
+  const c = contexteAudio()
+  if (!c) return null
+  if (c.state === 'suspended') void c.resume()
+  return c
+}
+
+function vers(c: AudioContext): AudioNode {
+  if (!sortie || sortie.context !== c) {
+    sortie = c.createGain()
+    sortie.gain.value = VOLUME
+    sortie.connect(c.destination)
+  }
+  return sortie
+}
+
+/** Une note (oscillateur) qui peut glisser d'une hauteur à une autre. */
+function note(type: OscillatorType, de: number, a: number, duree: number, volume = 0.35, retard = 0) {
+  const c = contexte()
+  if (!c) return
+  const t0 = c.currentTime + 0.01 + retard
+  const osc = c.createOscillator()
+  osc.type = type
+  osc.frequency.setValueAtTime(de, t0)
+  if (a !== de) osc.frequency.exponentialRampToValueAtTime(a, t0 + duree)
+  const vol = c.createGain()
+  vol.gain.setValueAtTime(0.0001, t0)
+  vol.gain.exponentialRampToValueAtTime(volume, t0 + 0.008)
+  vol.gain.exponentialRampToValueAtTime(0.0001, t0 + duree)
+  osc.connect(vol).connect(vers(c))
+  osc.start(t0)
+  osc.stop(t0 + duree + 0.02)
+}
+
+/** Un souffle de bruit filtré (papier, carte, claquement…). */
+function souffle(opts: {
+  duree: number
+  volume: number
+  type: BiquadFilterType
+  de: number
+  a?: number
+  q?: number
+  retard?: number
+  /** Forme du volume : 'sec' = attaque nette, 'bosse' = monte puis descend. */
+  forme?: 'sec' | 'bosse'
+}) {
+  const c = contexte()
+  if (!c) return
+  const { duree, volume, type, de, a = de, q = 1, retard = 0, forme = 'sec' } = opts
+  const t0 = c.currentTime + 0.01 + retard
+  const taille = Math.max(1, Math.floor(c.sampleRate * duree))
+  const tampon = c.createBuffer(1, taille, c.sampleRate)
+  const d = tampon.getChannelData(0)
+  for (let i = 0; i < taille; i++) {
+    const x = i / taille
+    const enveloppe = forme === 'bosse' ? Math.sin(Math.PI * x) * (1 - x * 0.4) : Math.pow(1 - x, 3)
+    d[i] = (Math.random() * 2 - 1) * enveloppe
+  }
+  const bruit = c.createBufferSource()
+  bruit.buffer = tampon
+  const filtre = c.createBiquadFilter()
+  filtre.type = type
+  filtre.Q.value = q
+  filtre.frequency.setValueAtTime(de, t0)
+  if (a !== de) filtre.frequency.exponentialRampToValueAtTime(a, t0 + duree)
+  const vol = c.createGain()
+  vol.gain.value = volume
+  bruit.connect(filtre).connect(vol).connect(vers(c))
+  bruit.start(t0)
+  bruit.stop(t0 + duree + 0.02)
+}
+
+// Pour ne pas empiler deux fois le même son au même instant (double toucher…).
+const derniers = new Map<string, number>()
+function pasTropSouvent(nom: string, ms: number): boolean {
+  const t = performance.now()
+  if (t - (derniers.get(nom) ?? -1e9) < ms) return false
+  derniers.set(nom, t)
+  return true
+}
+
+/** Tout petit « tic » doux quand on touche un bouton. */
+export function jouerTic() {
+  if (!pasTropSouvent('tic', 60)) return
+  note('sine', 1100, 700, 0.05, 0.16)
+}
+
+/** Une page qui se tourne : froissement de papier qui balaie. */
+export function jouerPage() {
+  if (!pasTropSouvent('page', 150)) return
+  souffle({ duree: 0.32, volume: 0.9, type: 'bandpass', de: 900, a: 3800, q: 0.9, forme: 'bosse' })
+  souffle({ duree: 0.06, volume: 0.35, type: 'highpass', de: 3000, retard: 0.27 })
+}
+
+/** Une carte qu'on retourne : petit « flip » de carton. */
+export function jouerCarte() {
+  souffle({ duree: 0.09, volume: 0.9, type: 'bandpass', de: 2600, a: 1200, q: 1.4, forme: 'bosse' })
+  souffle({ duree: 0.04, volume: 0.5, type: 'lowpass', de: 900, retard: 0.07 })
+}
+
+/** Deux cartes pareilles : petit « ding-ding » joyeux. */
+export function jouerPaire() {
+  note('triangle', 880, 880, 0.18, 0.3)
+  note('triangle', 1319, 1319, 0.35, 0.3, 0.1)
+  note('sine', 2637, 2637, 0.3, 0.06, 0.1)
+}
+
+/** Bonne réponse : « ding » clair qui monte. */
+export function jouerJuste() {
+  note('triangle', 784, 784, 0.14, 0.3)
+  note('triangle', 1175, 1175, 0.32, 0.3, 0.09)
+}
+
+/** Mauvaise réponse : « bwoum » grave et doux, pas grondeur. */
+export function jouerFaux() {
+  note('sine', 330, 250, 0.16, 0.3)
+  note('sine', 250, 185, 0.26, 0.3, 0.13)
+}
+
+/** Étoiles qui scintillent (une note par étoile, de plus en plus aiguë). */
+export function jouerEtoiles(nombre = 3, ecart = 0.15) {
+  const gamme = [1047, 1175, 1319, 1568, 1760, 2093]
+  for (let i = 0; i < Math.min(nombre, 12); i++) {
+    const f = gamme[i % gamme.length] * (i >= gamme.length ? 2 : 1)
+    note('sine', f, f, 0.25, 0.18, i * ecart)
+    note('triangle', f * 2, f * 2, 0.12, 0.05, i * ecart + 0.02)
+  }
+}
+
+/** Fin de partie réussie : petit arpège + scintillement. */
+export function jouerBravo() {
+  note('triangle', 523, 523, 0.14, 0.3, 0)
+  note('triangle', 659, 659, 0.14, 0.3, 0.12)
+  note('triangle', 784, 784, 0.14, 0.3, 0.24)
+  note('triangle', 1047, 1047, 0.45, 0.3, 0.36)
+  jouerEtoiles(4, 0.08)
+}
+
+/** Débloqué ! : arpège « magique » qui monte. */
+export function jouerDebloque() {
+  const notes = [523, 659, 784, 1047, 1319, 1568]
+  notes.forEach((f, i) => note('sine', f, f, 0.3, 0.22, i * 0.06))
+  souffle({ duree: 0.5, volume: 0.25, type: 'highpass', de: 5000, retard: 0.1, forme: 'bosse' })
+}
+
+/** Deux morceaux de puzzle qui s'échangent : petit glissement. */
+export function jouerEchange() {
+  souffle({ duree: 0.12, volume: 0.6, type: 'bandpass', de: 700, a: 1600, q: 1.2, forme: 'bosse' })
+}
+
+/** Un morceau qui tombe à sa place : « clic » mat. */
+export function jouerClic() {
+  note('sine', 600, 300, 0.07, 0.3)
+  souffle({ duree: 0.03, volume: 0.4, type: 'lowpass', de: 1500 })
+}
+
+/** Le « pop » d'un ballon qui éclate. */
+export function jouerPop() {
+  souffle({ duree: 0.12, volume: 1.2, type: 'bandpass', de: 1800, q: 0.7 })
+  note('sine', 420, 70, 0.1, 0.9)
+}
+
+/** « Hop ! » : le son d'un saut, qui monte. */
+export function jouerSaut() {
+  note('triangle', 300, 820, 0.18, 0.4)
+}
+
+/** « Bonk ! » : on a touché un obstacle. */
+export function jouerBonk() {
+  note('square', 220, 70, 0.22, 0.25)
+}
+
+/** Bip du compte à rebours (aigu = départ). */
+export function jouerBip(aigu = false) {
+  note('sine', aigu ? 1320 : 660, aigu ? 1320 : 660, aigu ? 0.45 : 0.2, 0.35)
+}
+
+/** Le turbo de la voiture : un « zioum » qui monte. */
+export function jouerTurbo() {
+  note('sawtooth', 180, 900, 0.35, 0.18)
+}
+
+/** Petite fanfare d'arrivée (trois notes). */
+export function jouerArrivee() {
+  note('triangle', 523, 523, 0.15, 0.35, 0)
+  note('triangle', 659, 659, 0.15, 0.35, 0.15)
+  note('triangle', 784, 784, 0.4, 0.35, 0.3)
+}
+
+/**
+ * Le « tic » sur tous les boutons de l'app, sauf ceux qui ont déjà leur propre son
+ * (cartes, ballons, morceaux de puzzle, zones des histoires) ou marqués data-muet.
+ */
+const SANS_TIC = ['.jx-carte', '.jx-ballon', '.jx-piece', '.zone-choix', '.zone-toucher', '[data-muet]'].join(',')
+export function activerTicBoutons() {
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.(['button', '[role=button]'].join(','))
+      if (!el || el.matches(SANS_TIC) || (el as HTMLButtonElement).disabled) return
+      jouerTic()
+    },
+    { capture: true, passive: true },
+  )
+}

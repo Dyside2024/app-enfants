@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Profil } from '../../stockage/db'
 import { ajouterResultat } from '../../stockage/devoirs'
 import { parler } from '../../ui/parler'
+import { jouerEtoiles, jouerFaux, jouerJuste } from '../../ui/bruitages'
 
 interface Props<Q> {
   profil: Profil
@@ -75,6 +76,10 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
 
 export function FinSeance({ prenom, etoiles, total, onEncore, onRetour }: { prenom: string; etoiles: number; total: number; onEncore: () => void; onRetour: () => void }) {
   useEffect(() => {
+    // Une petite note par étoile, au rythme de leur apparition.
+    if (etoiles > 0) jouerEtoiles(etoiles, 0.15)
+  }, [etoiles])
+  useEffect(() => {
     parler(etoiles === total ? `Bravo ${prenom} ! Tout est juste !` : `Bravo ${prenom} ! Tu as gagné ${etoiles} étoile${etoiles > 1 ? 's' : ''}.`)
   }, [prenom, etoiles, total])
   return (
@@ -105,6 +110,10 @@ export function PasAssezDeSons() {
 
 /** Gros signe ✅ / ❌ qui apparaît après une réponse. */
 export function Verdict({ bon }: { bon: boolean | null }) {
+  useEffect(() => {
+    if (bon === true) jouerJuste()
+    else if (bon === false) jouerFaux()
+  }, [bon])
   if (bon === null) return null
   return <div className={'dv-verdict' + (bon ? ' bon' : ' faux')} aria-hidden>{bon ? '✅' : '❌'}</div>
 }

@@ -3,7 +3,7 @@ import type { Profil } from '../../stockage/db'
 import { parler, taire } from '../../ui/parler'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
-import { jouerPop } from './sons'
+import { jouerFaux, jouerPop } from './sons'
 
 const NB_QUESTIONS = 10
 const COULEURS = ['#e8506a', '#3a8ee6', '#f5c518', '#2fb380', '#8e6cef', '#f0803c']
@@ -103,6 +103,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
     } else {
       setErreur(true)
       setSecoue(i)
+      jouerFaux()
       parler(niveau === 1 ? `Celui-là a ${q.ballons[i]} point${q.ballons[i] > 1 ? 's' : ''}.` : `Celui-là, c'est ${q.ballons[i]}.`)
       setTimeout(() => setSecoue(null), 500)
     }

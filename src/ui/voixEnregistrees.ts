@@ -131,6 +131,9 @@ if (typeof window !== 'undefined') {
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, debloquer, { capture: true, passive: true })
 }
 
+/** Le lecteur audio commun (voix et bruitages). */
+export const contexteAudio = ctx
+
 const tampons = new Map<string, Promise<AudioBuffer>>()
 
 function charger(c: AudioContext, url: string): Promise<AudioBuffer> {

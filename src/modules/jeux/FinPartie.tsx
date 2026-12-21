@@ -3,6 +3,7 @@ import type { Profil } from '../../stockage/db'
 import { enregistrerPartie } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
 import type { Jeu } from './jeux'
+import { jouerBravo, jouerEtoiles } from './sons'
 
 interface Props {
   profil: Profil
@@ -21,9 +22,11 @@ export function FinPartie({ profil, jeu, niveau, score, message, onEncore, onRet
 
   useEffect(() => {
     let annule = false
+    jouerBravo()
     void enregistrerPartie(profil.id, jeu.id, niveau, score, jeu.plusPetitEstMieux).then((r) => {
       if (annule) return
       setRecord(r.record)
+      if (r.record) jouerEtoiles(6, 0.1)
       parler(`Bravo ${profil.prenom} ! ${message}${r.record ? ' Nouveau record !' : ''}`)
     })
     return () => {

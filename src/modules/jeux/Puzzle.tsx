@@ -4,6 +4,7 @@ import { parler } from '../../ui/parler'
 import { HISTOIRES } from '../histoires/histoires'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { jouerClic, jouerEchange, jouerTic } from './sons'
 
 const COTES: Record<Niveau, number> = { 1: 2, 2: 3, 3: 4 }
 
@@ -89,7 +90,10 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
     ;[suivant[a], suivant[b]] = [suivant[b], suivant[a]]
     setOrdre(suivant)
     setChoisie(null)
-    if ((suivant[a] === a || suivant[b] === b) && !suivant.every((p, i) => p === i)) parler('Oui !')
+    const bienPlace = suivant[a] === a || suivant[b] === b
+    if (bienPlace) jouerClic()
+    else jouerEchange()
+    if (bienPlace && !suivant.every((p, i) => p === i)) parler('Oui !')
   }
 
   const position = (e: React.PointerEvent): number | null => {
@@ -112,6 +116,7 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
       echanger(de, vers)
     } else if (choisie === null || choisie === de) {
       setChoisie(choisie === de ? null : de)
+      jouerTic()
     } else {
       echanger(choisie, de)
     }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parler, taire } from '../../ui/parler'
 import type { Choix, Histoire } from './histoires'
 import { jouerRonron } from './ronron'
+import { jouerBravo, jouerPage } from '../../ui/bruitages'
 import { TexteSyllabes } from './TexteSyllabes'
 
 interface Props {
@@ -81,6 +82,7 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
     if (aGlisse.current) return
     stopper()
     if (c.aller) {
+      jouerPage()
       aller(c.aller)
       return
     }
@@ -98,7 +100,10 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
     const suite = page.suite
     void jouerRonron(3).then(() => {
       setRonronne(false)
-      if (suite) aller(suite)
+      if (suite) {
+        jouerPage()
+        aller(suite)
+      }
     })
   }
 
@@ -106,6 +111,7 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
     if (page.fin) {
       stopper()
       setFini(true)
+      jouerBravo()
       onFinie?.()
     } else if (page.suite) aller(page.suite)
   }
@@ -171,6 +177,7 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
   // La page s'envole sur le côté, puis la suivante arrive.
   const tourner = (cote: 'gauche' | 'droite', ensuite: () => void) => {
     setSortie(cote)
+    jouerPage()
     setTimeout(() => {
       setSortie(null)
       ensuite()
