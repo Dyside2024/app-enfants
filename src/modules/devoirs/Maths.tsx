@@ -182,12 +182,9 @@ function QuestionCalcul({ q, max, terminer }: { q: Calcul; max: number; terminer
     <div className="dv-son-cache">
       <Consigne texte="Combien ça fait ?" />
       <Operation texte={`${q.a} ${q.signe === '+' ? '+' : '−'} ${q.b}`} dit={dit} reponse={verdict ? bon : null} />
-      {q.a <= 10 && q.b <= 10 && (
-        q.signe === '+' ? (
-          <div className="gs-paniers"><Tas n={q.a} objet="🔵" /><span className="gs-plus">+</span><Tas n={q.b} objet="🔴" /></div>
-        ) : (
-          <div className="gs-paniers"><Tas n={q.a} objet="🔵" effaces={q.b} /></div>
-        )
+      {/* Pas de boules à compter pour les additions (demande du 21/12). */}
+      {q.signe === '-' && q.a <= 10 && (
+        <div className="gs-paniers"><Tas n={q.a} objet="🔵" effaces={q.b} /></div>
       )}
       <ChoixNombres choix={choix} bon={bon} rates={rates} repondre={repondre} />
       <Verdict bon={verdict} />

@@ -12,7 +12,7 @@ import { PetitesHistoires } from './PetitesHistoires'
 import { ExerciceGs } from './Maternelle'
 import { EXERCICES_GS } from './exercicesGs'
 import { ExerciceMaths } from './Maths'
-import { EXERCICES_MATHS } from './exercicesMaths'
+import { EXERCICES_MATHS_VISIBLES } from './exercicesMaths'
 import './devoirs.css'
 
 type ExerciceId = 'son-cache' | 'fabrique' | 'lis-touche' | 'phrase' | 'fluence' | 'histoires'
@@ -103,7 +103,7 @@ export function Devoirs({ profil, onRetour }: Props) {
           </div>
           <h2 className="dv-section">🔢 Maths</h2>
           <div className="dv-grille">
-            {EXERCICES_MATHS.map((e) => (
+            {EXERCICES_MATHS_VISIBLES.map((e) => (
               <button
                 key={e.id}
                 className="dv-tuile"

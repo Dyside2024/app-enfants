@@ -10,6 +10,9 @@ export const EXERCICES_MATHS = [
   { id: 'cp-problemes', nom: 'Petits problèmes', icone: '🧺' },
 ]
 
+/** Les exercices montrés à Chloé (demande du 21/12 : seulement les additions). */
+export const EXERCICES_MATHS_VISIBLES = EXERCICES_MATHS.filter((e) => e.id === 'cp-additions')
+
 /**
  * Le plus grand nombre travaillé à cette époque de l'année de CP
  * (repères annuels de progression, Éduscol) :
