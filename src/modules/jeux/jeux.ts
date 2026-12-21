@@ -51,7 +51,7 @@ export const JEUX: Jeu[] = [
     couleur: '#f0803c',
     dit: 'Le grand saut',
     plusPetitEstMieux: false,
-    unite: (n) => `${n} sauts`,
+    unite: (n) => `${n} m`,
   },
   {
     id: 'course',
@@ -59,8 +59,8 @@ export const JEUX: Jeu[] = [
     icone: '🏎️',
     couleur: '#3a8ee6',
     dit: 'Course de voitures',
-    plusPetitEstMieux: true,
-    unite: (n) => formaterTemps(n),
+    plusPetitEstMieux: false,
+    unite: (n) => `${n} m`,
   },
 ]
 

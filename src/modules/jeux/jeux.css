@@ -157,3 +157,28 @@
 .jx-scene { flex: 1; position: relative; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .jx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .jx-route { background: linear-gradient(#bfe6ff, #bfe6ff 9%, #7fcf6a 9%); }
+
+/* Garage du jeu de course : la grande voiture d'un côté, les choix de l'autre */
+.jx-garage { background: radial-gradient(ellipse at 25% 70%, #ffffff 0, #e4edf6 45%, #d3dfeb 100%); }
+.jx-garage-corps { flex: 1; min-height: 0; display: flex; gap: clamp(12px, 3vmin, 32px); align-items: stretch; }
+.jx-garage-scene { flex: 1; position: relative; min-width: 0; min-height: 120px; }
+.jx-garage-choix { flex: 1.1; display: flex; flex-direction: column; gap: clamp(10px, 2.5vmin, 24px); justify-content: center; min-height: 0; }
+.jx-garage-modeles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vmin, 16px); }
+.jx-garage-modele {
+  background: white; border-radius: 22px; box-shadow: 0 5px 0 #0002; padding: 4px;
+  aspect-ratio: 1.6; min-height: 60px; position: relative; border: 4px solid transparent;
+}
+.jx-garage-modele.choisi { border-color: #2d2a3e; transform: scale(1.04); }
+.jx-garage-modele:active { transform: translateY(4px); box-shadow: none; }
+.jx-garage-vignette { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); display: block; pointer-events: none; }
+.jx-garage-couleurs { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: clamp(8px, 2vmin, 16px); }
+.jx-garage-partir { align-self: center; }
+@media (orientation: portrait) {
+  .jx-garage-corps { flex-direction: column; }
+  .jx-garage-scene { flex: 0.8; }
+}
+@media (max-height: 500px) {
+  .jx-garage-modele { min-height: 44px; border-radius: 14px; }
+  .jx-garage-couleurs .pastille { width: 38px; height: 38px; }
+  .jx-garage-partir { min-height: 56px; }
+}

@@ -14,10 +14,12 @@ interface Props {
   message: string
   onEncore: () => void
   onRetour: () => void
+  /** Boutons en plus, à côté de « Encore » (ex. le garage de la course). */
+  autresBoutons?: React.ReactNode
 }
 
 /** Écran de fin de partie : enregistre le score et fête un nouveau record. */
-export function FinPartie({ profil, jeu, niveau, score, message, onEncore, onRetour }: Props) {
+export function FinPartie({ profil, jeu, niveau, score, message, onEncore, onRetour, autresBoutons }: Props) {
   const [record, setRecord] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function FinPartie({ profil, jeu, niveau, score, message, onEncore, onRet
       {record && <p className="jx-nouveau-record">🏆 Nouveau record !</p>}
       <div className="jx-fin-boutons">
         <button className="jx-gros-bouton vert" onClick={onEncore}>🔁 Encore</button>
+        {autresBoutons}
         <button className="jx-gros-bouton" onClick={onRetour}>🏠 Retour</button>
       </div>
     </div>

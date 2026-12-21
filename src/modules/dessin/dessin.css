@@ -85,7 +85,36 @@
 .bouton-atelier.couleur.choisi { border-color: white; box-shadow: 0 0 0 4px #2d2a3e; transform: scale(1.1); }
 .point { width: calc(var(--b) * var(--t)); height: calc(var(--b) * var(--t)); border-radius: 50%; background: var(--encre); }
 
-.atelier-zone { container-type: size; min-width: 0; min-height: 0; display: grid; place-items: center; }
+.atelier-zone { container-type: size; min-width: 0; min-height: 0; display: grid; place-items: center; position: relative; overflow: hidden; border-radius: 16px; }
+/* Zoom à deux doigts : la feuille grandit depuis son coin en haut à gauche. */
+.feuille { transform-origin: 0 0; will-change: transform; }
+.zoom-normal { position: absolute; top: 8px; right: 8px; z-index: 2; box-shadow: 0 3px 10px #0004; }
+
+/* Bande des couleurs (ou des tampons) : deux rangées qu'on fait défiler de gauche à droite. */
+.ruban {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  gap: var(--gap);
+  justify-content: start;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 6px 4px;
+  /* Bord droit en fondu : on devine qu'il y a d'autres couleurs plus loin. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+}
+/* Paysage sur iPad : la colonne de droite est haute, on montre 4 rangées. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .ruban { grid-template-rows: repeat(4, auto); }
+}
+.ruban::-webkit-scrollbar { display: none; }
+.ruban .bouton-atelier { flex: none; }
 .feuille {
   position: relative;
   width: min(100cqw, 100cqh);

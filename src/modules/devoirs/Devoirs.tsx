@@ -9,7 +9,7 @@ import { PhraseDesordre } from './PhraseDesordre'
 import { Fluence } from './Fluence'
 import { PetitesHistoires } from './PetitesHistoires'
 import { ExerciceGs } from './Maternelle'
-import { EXERCICES_GS } from './exercicesGs'
+import { EXERCICES_GS_VISIBLES } from './exercicesGs'
 import { ExerciceMaths } from './Maths'
 import { EXERCICES_MATHS_VISIBLES } from './exercicesMaths'
 import './devoirs.css'
@@ -62,7 +62,7 @@ export function Devoirs({ profil, onRetour }: Props) {
 
       {profil.niveau === 'maternelle' ? (
         <div className="dv-grille">
-          {EXERCICES_GS.map((e) => (
+          {EXERCICES_GS_VISIBLES.map((e) => (
             <button
               key={e.id}
               className="dv-tuile"

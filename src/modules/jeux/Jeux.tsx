@@ -35,7 +35,12 @@ export function Jeux({ profil, onRetour }: Props) {
   const style = { '--couleur': jeu?.couleur ?? '#2fb380' } as React.CSSProperties
 
   if (jeu && niveau) {
-    const props = { profil, jeu, niveau, onRetour: () => setNiveau(null) }
+    // Retour depuis une partie : directement à la liste des jeux (un seul toucher).
+    const retourAuxJeux = () => {
+      setNiveau(null)
+      setJeu(null)
+    }
+    const props = { profil, jeu, niveau, onRetour: retourAuxJeux }
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') return <Ballons {...props} />
     if (jeu.id === 'sauts') return <Sauts {...props} />

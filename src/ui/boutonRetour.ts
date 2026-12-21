@@ -1,0 +1,64 @@
+/*
+ * Boutons « retour » plus fiables sur iPad et iPhone.
+ *
+ * Sur iOS, un toucher qui bouge un tout petit peu (doigt d'enfant, appui appuyé)
+ * ne déclenche parfois pas le « clic » du bouton : surtout que l'app bloque le
+ * glissement de l'écran (verrouDefilement.ts). Le bouton retour semblait alors ne
+ * rien faire, et il fallait toucher deux ou trois fois.
+ *
+ * Ici, pour chaque bouton retour (classe « bouton-retour »), le retour se fait dès
+ * que le doigt se lève sur le bouton (ou tout près), même s'il a un peu glissé.
+ * Le clic normal qui peut suivre est ignoré, pour ne jamais reculer de deux écrans.
+ */
+
+const SELECTEUR = '.bouton-retour'
+const MARGE = 24 // px : le doigt peut se lever un peu à côté du bouton
+
+let appui: { bouton: HTMLElement; id: number } | null = null
+let declencheA = 0
+
+function boutonSous(cible: EventTarget | null): HTMLElement | null {
+  const el = cible instanceof Element ? cible.closest(SELECTEUR) : null
+  return el instanceof HTMLElement && !(el as HTMLButtonElement).disabled ? el : null
+}
+
+export function activerBoutonsRetour(): void {
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      const bouton = boutonSous(e.target)
+      appui = bouton && e.pointerType !== 'mouse' ? { bouton, id: e.pointerId } : null
+    },
+    { capture: true, passive: true },
+  )
+
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      const a = appui
+      appui = null
+      if (!a || a.id !== e.pointerId || !a.bouton.isConnected) return
+      const r = a.bouton.getBoundingClientRect()
+      const dedans =
+        e.clientX > r.left - MARGE && e.clientX < r.right + MARGE && e.clientY > r.top - MARGE && e.clientY < r.bottom + MARGE
+      if (!dedans) return
+      declencheA = performance.now()
+      a.bouton.click()
+    },
+    { capture: true },
+  )
+
+  window.addEventListener('pointercancel', () => (appui = null), { capture: true })
+
+  // Le vrai clic qui arrive juste après (quand iOS l'envoie quand même), ou un clic « fantôme »
+  // sur ce qui se trouve maintenant sous le doigt : ignoré.
+  window.addEventListener(
+    'click',
+    (e) => {
+      if (!e.isTrusted || performance.now() - declencheA > 700) return
+      e.stopPropagation()
+      e.preventDefault()
+    },
+    { capture: true },
+  )
+}

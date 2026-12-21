@@ -34,8 +34,8 @@
     {
       "id": "5",
       "image": "page-5.svg",
-      "texte": "– Quand la grande aiguille est sur le douze, c’est une heure pile.",
-      "syllabes": "– Quan{d} la gran|de ai|guil|le est sur le dou|ze, c’est u|ne heu|re pi|le.",
+      "texte": "– Quand la grande aiguille est sur le douze, c’est l’heure pile.",
+      "syllabes": "– Quan{d} la gran|de ai|guil|le est sur le dou|ze, c’est l’heu|re pi|le.",
       "suite": "6"
     },
     {
@@ -92,14 +92,14 @@
       "id": "9",
       "image": "page-9.svg",
       "texte": "Ils regardent la grande aiguille tourner. Tic, tac, tic, tac.",
-      "syllabes": "Il{s} re|gar|den{t} la gran|de ai|guil|le tour|ner. Tic, tac, tic, tac.",
+      "syllabes": "Il{s} re|gar|de{nt} la gran|de ai|guil|le tour|ner. Tic, tac, tic, tac.",
       "suite": "10"
     },
     {
       "id": "10",
       "image": "page-10.svg",
       "texte": "La petite aiguille arrive sur le quatre. – Il est quatre heures ! crient les enfants.",
-      "syllabes": "La pe|ti|te ai|guil|le ar|ri|ve sur le qua|tre. – Il est qua|tre heu|re{s} ! crien{t} les en|fan{ts}.",
+      "syllabes": "La pe|ti|te ai|guil|le ar|ri|ve sur le qua|tre. – Il est qua|tre heu|re{s} ! crie{nt} les en|fan{ts}.",
       "suite": "11"
     },
     {
@@ -113,7 +113,7 @@
       "id": "12",
       "image": "page-12.svg",
       "texte": "Ils mangent des crêpes. – Maintenant, je sais lire l’heure ! dit Liam. Fin.",
-      "syllabes": "Il{s} man|gen{t} des crê|pe{s}. – Main|te|nan{t}, je sai{s} li|re l’heu|re ! di{t} Li|am. Fin.",
+      "syllabes": "Il{s} man|ge{nt} des crê|pe{s}. – Main|te|nan{t}, je sai{s} li|re l’heu|re ! di{t} Li|am. Fin.",
       "fin": true
     }
   ]

@@ -30,6 +30,15 @@ interface Point {
   y: number
 }
 
+interface Zoom {
+  echelle: number
+  x: number
+  y: number
+}
+
+const SANS_ZOOM: Zoom = { echelle: 1, x: 0, y: 0 }
+const ZOOM_MAX = 5
+
 /** L'atelier : une feuille carrée, des outils et des couleurs, tout au doigt ou à l'Apple Pencil. */
 export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const [outil, setOutil] = useState<Outil>(coloriage ? 'pot' : 'crayon')
@@ -41,6 +50,18 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const [packId, setPackId] = useState(PACKS_TAMPONS[0].id)
   const [tampon, setTampon] = useState(PACKS_TAMPONS[0].tampons[0].emoji)
   const [nbAnnulations, setNbAnnulations] = useState(0)
+  // Zoom de la feuille (deux doigts) : échelle et décalage en pixels de l'écran.
+  const [zoom, setZoomEtat] = useState<Zoom>(SANS_ZOOM)
+  const zoomRef = useRef<Zoom>(SANS_ZOOM)
+  const setZoom = (z: Zoom) => {
+    zoomRef.current = z
+    setZoomEtat(z)
+  }
+  // Les doigts posés sur la feuille, et le pincement en cours.
+  const doigts = useRef(new Map<number, Point>())
+  const pincement = useRef<{ distance: number; milieu: Point; zoom: Zoom } | null>(null)
+  // Le doigt qui vient de dessiner ou tamponner : si un 2e doigt arrive juste après, c'était un zoom, on efface ce geste.
+  const premierDoigt = useRef<{ id: number; annulable: boolean; quand: number } | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const traits = useRef<Uint8Array | null>(null)
@@ -137,7 +158,8 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   }
 
   const largeur = (e: PointerEvent | React.PointerEvent) => {
-    const base = outil === 'gomme' ? epaisseur * 1.6 : epaisseur
+    // Quand on a zoomé, le trait est plus fin pour les détails.
+    const base = (outil === 'gomme' ? epaisseur * 1.6 : epaisseur) / zoomRef.current.echelle
     // Apple Pencil : appuyer plus fort fait un trait plus épais.
     return e.pointerType === 'pen' && e.pressure > 0 ? base * (0.45 + e.pressure * 1.1) : base
   }
@@ -193,7 +215,48 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     cx.globalCompositeOperation = 'source-over'
   }
 
+  const feuilleRef = useRef<HTMLDivElement>(null)
+
+  /** Deux doigts : agrandir, rétrécir et déplacer la feuille. */
+  const suivrePincement = () => {
+    const pi = pincement.current
+    const feuille = feuilleRef.current
+    if (!pi || !feuille || doigts.current.size < 2) return
+    const [a, b] = [...doigts.current.values()]
+    const distance = Math.hypot(a.x - b.x, a.y - b.y)
+    const milieu = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    const echelle = Math.min(ZOOM_MAX, Math.max(1, (pi.zoom.echelle * distance) / pi.distance))
+    // Le coin de la feuille sans zoom, à l'écran (offsetLeft/offsetTop ne tiennent pas compte du zoom).
+    const zone = feuille.offsetParent!.getBoundingClientRect()
+    const coin = { x: zone.left + feuille.offsetLeft, y: zone.top + feuille.offsetTop }
+    const largeurFeuille = feuille.offsetWidth
+    // Le point de la feuille qui était sous les doigts au départ reste sous les doigts.
+    const fx = (pi.milieu.x - coin.x - pi.zoom.x) / pi.zoom.echelle
+    const fy = (pi.milieu.y - coin.y - pi.zoom.y) / pi.zoom.echelle
+    const borne = (v: number) => Math.min(0, Math.max(largeurFeuille * (1 - echelle), v))
+    setZoom({ echelle, x: borne(milieu.x - coin.x - fx * echelle), y: borne(milieu.y - coin.y - fy * echelle) })
+  }
+
   const appui = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === 'touch') {
+      doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      e.currentTarget.setPointerCapture(e.pointerId)
+      if (doigts.current.size === 2) {
+        // Un 2e doigt : c'est un zoom. Le trait ou le tampon du 1er doigt est retiré.
+        const premier = premierDoigt.current
+        if (premier?.annulable && doigts.current.has(premier.id) && performance.now() - premier.quand < 600) annuler()
+        premierDoigt.current = null
+        trace.current = null
+        const [a, b] = [...doigts.current.values()]
+        pincement.current = {
+          distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+          milieu: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+          zoom: zoomRef.current,
+        }
+        return
+      }
+      if (doigts.current.size > 2 || pincement.current) return
+    }
     if (e.pointerType === 'pen') crayonVu.current = true
     // Avec l'Apple Pencil, la main posée sur l'écran est ignorée.
     if (e.pointerType === 'touch' && crayonVu.current) return
@@ -206,6 +269,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
       const image = cx.getImageData(0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)
       const avant = new ImageData(new Uint8ClampedArray(image.data), TAILLE_FEUILLE, TAILLE_FEUILLE)
       if (remplir(image, traits.current, p.x, p.y, couleurRvb(couleur))) {
+        premierDoigt.current = { id: e.pointerId, annulable: e.pointerType === 'touch', quand: performance.now() }
         annulations.current.push(avant)
         if (annulations.current.length > ANNULATIONS_MAX) annulations.current.shift()
         setNbAnnulations(annulations.current.length)
@@ -216,6 +280,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     }
 
     memoriser()
+    premierDoigt.current = { id: e.pointerId, annulable: e.pointerType === 'touch', quand: performance.now() }
     if (outil === 'tampon') {
       const cx = contexte()
       const taille = epaisseur * 2.4 + 70
@@ -233,6 +298,10 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   }
 
   const mouvement = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (doigts.current.has(e.pointerId)) {
+      doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pincement.current) return suivrePincement()
+    }
     const t = trace.current
     if (!t || t.id !== e.pointerId) return
     // Les points intermédiaires rendent le trait bien lisse, surtout au crayon.
@@ -246,6 +315,10 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   }
 
   const relache = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    doigts.current.delete(e.pointerId)
+    // Le zoom se termine quand tous les doigts sont levés (le doigt qui reste ne dessine pas).
+    if (pincement.current && doigts.current.size === 0) pincement.current = null
+    if (premierDoigt.current?.id === e.pointerId) premierDoigt.current = null
     if (trace.current?.id !== e.pointerId) return
     trace.current = null
     geste()
@@ -287,7 +360,11 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
       </nav>
 
       <div className="atelier-zone">
-        <div className="feuille">
+        <div
+          ref={feuilleRef}
+          className="feuille"
+          style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.echelle})` }}
+        >
           <canvas
             ref={canvasRef}
             width={TAILLE_FEUILLE}
@@ -300,6 +377,11 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
           />
           {coloriage && <img className="feuille-traits" src={coloriage.url} alt="" draggable={false} />}
         </div>
+        {zoom.echelle > 1 && (
+          <button className="bouton-atelier zoom-normal" aria-label="Revenir à la taille normale" onClick={() => setZoom(SANS_ZOOM)}>
+            🔍
+          </button>
+        )}
       </div>
 
       <div className="atelier-palette">
@@ -337,6 +419,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             ))}
           </div>
         )}
+        <div className="ruban">
         {outil === 'tampon'
           ? PACKS_TAMPONS.find((x) => x.id === packId)!.tampons.map((t) => (
               <button
@@ -362,6 +445,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
                 }}
               />
             ))}
+        </div>
       </div>
       {apercuPoubelle && (
         <ConfirmerPoubelle

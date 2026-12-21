@@ -78,6 +78,33 @@ button {
   font-weight: 700;
   box-shadow: 0 4px 0 #0002;
 }
+/* Barre du haut toujours visible : elle reste collée en haut quand la page défile. */
+.barre { position: sticky; top: max(10px, env(safe-area-inset-top)); z-index: 20; pointer-events: none; }
+.barre > * { pointer-events: auto; }
+
+/* Bouton retour : zone de toucher un peu plus grande que le dessin (doigts d'enfants), voir ui/boutonRetour.ts. */
+.bouton-retour { position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bouton-retour::after { content: ''; position: absolute; inset: -10px; border-radius: inherit; }
+.bouton-retour:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
+
+/* Le bouton « ⬅️ » devient une jolie pastille ronde avec une flèche dessinée, à la couleur de la page. */
+.bouton-retour[aria-label^="Retour"] {
+  --taille: 64px;
+  width: var(--taille); height: var(--taille); padding: 0; flex: none;
+  display: grid; place-items: center;
+  font-size: 0; color: transparent;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 4px 0 #0000001f, 0 8px 18px #0000001a;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.bouton-retour[aria-label^="Retour"]::before {
+  content: '';
+  position: absolute; inset: 22%;
+  background: color-mix(in srgb, var(--couleur, #2d2a3e) 70%, #1d1b29);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M11 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M11 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* Menu : 4 tuiles */
 .tuiles {
@@ -260,6 +287,7 @@ button {
   .ecran { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .barre { margin-bottom: 12px; }
   .bouton-profil, .bouton-retour { padding: 8px 20px; font-size: 1.3rem; }
+  .bouton-retour[aria-label^="Retour"] { --taille: 52px; padding: 0; font-size: 0; }
   .quijoue { gap: 20px; }
   .choix-avatar .barre { margin-bottom: 8px; }
   .choix-corps {

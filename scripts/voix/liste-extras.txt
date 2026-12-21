@@ -59,3 +59,17 @@ Tu as réussi {n:2-16} sauts sur 16.
 
 # Course de voitures : fin de course
 Tu as fini la course en {n:20-90} secondes.
+
+# Le grand saut, course sans fin : fin de partie (record en mètres)
+Ça va de plus en plus vite !
+Tu as couru 1 mètre.
+Tu as couru {n:2-250} mètres.
+
+# Course de voitures : le garage
+Bienvenue au garage ! Choisis ta voiture et sa couleur.
+La voiture de course !
+La formule un !
+Le quatre-quatre !
+La petite voiture ronde !
+Le camion de pompiers !
+Le bus !

@@ -91,8 +91,8 @@
     {
       "id": "9",
       "image": "page-9.svg",
-      "texte": "Liam trouve une pierre noire avec des petits trous.",
-      "syllabes": "Li|am trou|ve u|ne pier|re noi|re a|vec des pe|ti{ts} trou{s}.",
+      "texte": "Liam trouve une pierre noire avec de petits trous.",
+      "syllabes": "Li|am trou|ve u|ne pier|re noi|re a|vec de pe|ti{ts} trou{s}.",
       "suite": "10"
     },
     {

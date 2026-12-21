@@ -9,3 +9,6 @@ export const EXERCICES_GS = [
   { id: 'gs-suites', nom: 'Les suites', icone: '🔁' },
   { id: 'gs-formes', nom: 'Les formes', icone: '🔷' },
 ]
+
+/** Ceux qu'on montre dans le menu : « Les formes » est retiré (consignes trop longues à dicter). */
+export const EXERCICES_GS_VISIBLES = EXERCICES_GS.filter((e) => e.id !== 'gs-formes')

@@ -34,8 +34,8 @@
     {
       "id": "5",
       "image": "page-5.svg",
-      "texte": "Le coach sourit. – Bonjour Liam ! Viens jouer avec nous.",
-      "syllabes": "Le coach sou|ri{t}. – Bon|jour Li|am ! Vien{s} jou|er a|vec nou{s}.",
+      "texte": "Le coach sourit. – Bonjour, Liam ! Viens jouer avec nous.",
+      "syllabes": "Le coach sou|ri{t}. – Bon|jour, Li|am ! Vien{s} jou|er a|vec nou{s}.",
       "suite": "6"
     },
     {
@@ -105,8 +105,8 @@
     {
       "id": "11",
       "image": "page-11.svg",
-      "texte": "But ! Papa, Maman et Chloé crient : – Bravo Liam !",
-      "syllabes": "But ! Pa|pa, Ma|man et Chlo|é cri|e{nt} : – Bra|vo Li|am !",
+      "texte": "But ! Papa, Maman et Chloé crient : – Bravo, Liam !",
+      "syllabes": "But ! Pa|pa, Ma|man et Chlo|é cri|e{nt} : – Bra|vo, Li|am !",
       "suite": "12"
     },
     {
