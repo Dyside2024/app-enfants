@@ -1,5 +1,7 @@
 /* Espace Jeux (préfixe jx-) */
-.jeux { background: color-mix(in srgb, var(--couleur, #2fb380) 12%, #fff8ec); position: relative; overflow: hidden; height: 100%; }
+/* Pas de hauteur fixe : si le contenu dépasse (petit écran d'iPhone), l'écran
+   s'allonge et on peut défiler ; sinon il tient pile dans l'écran et reste bloqué. */
+.jeux { background: color-mix(in srgb, var(--couleur, #2fb380) 12%, #fff8ec); position: relative; overflow: clip; }
 .jx-barre { align-items: center; gap: 12px; }
 .jx-titre { font-size: clamp(1.3rem, 4.5vmin, 2.2rem); font-weight: 800; flex: 1; text-align: center; }
 .jx-compteur:not(:empty) { background: white; border-radius: 999px; padding: 10px 20px; font-size: 1.4rem; font-weight: 800; box-shadow: 0 4px 0 #0002; white-space: nowrap; }

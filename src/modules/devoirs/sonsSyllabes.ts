@@ -17,8 +17,17 @@ for (const [chemin, url] of Object.entries(fichiers)) {
   SONS[nom] = url
 }
 
-/** Nom du fichier : « é » devient « e2 » (pé → pe2.mp3). */
-const nomFichier = (syllabe: string) => syllabe.replace(/é/g, 'e2')
+/** Noms interdits par Windows (CON, PRN, AUX, NUL, COM1…, LPT1…) : le dépôt ne s'y clonerait plus. */
+const RESERVE_WINDOWS = /^(con|prn|aux|nul|com\d|lpt\d)$/i
+
+/**
+ * Nom du fichier : « é » devient « e2 » (pé → pe2.mp3),
+ * et un nom interdit par Windows prend un « _ » (con → con_.mp3).
+ */
+const nomFichier = (syllabe: string) => {
+  const nom = syllabe.replace(/é/g, 'e2')
+  return RESERVE_WINDOWS.test(nom) ? nom + '_' : nom
+}
 
 export function aUnSon(syllabe: string): boolean {
   return nomFichier(syllabe) in SONS
