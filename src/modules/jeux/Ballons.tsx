@@ -7,7 +7,10 @@ import { jouerFaux, jouerPop } from './sons'
 
 const NB_QUESTIONS = 10
 const COULEURS = ['#e8506a', '#3a8ee6', '#f5c518', '#2fb380', '#8e6cef', '#f0803c']
-const FRUITS = ['🍎', '🍓', '🍌', '🍐', '🍊', '🍒']
+/** Un seul fruit par dessin (pas de 🍒 : on y voit deux cerises, donc on compte mal). */
+const FRUITS = ['🍎', '🍓', '🍌', '🍐', '🍊', '🍋']
+/** Niveau 2 : jamais plus de 6 fruits à compter. */
+const MAX_FRUITS = 6
 
 interface Question {
   /** Ce qui est montré en haut (un nombre, des fruits ou un calcul). */
@@ -44,9 +47,9 @@ function creerQuestion(niveau: Niveau): Question {
     return { montre: String(n), dit: `Éclate le ballon avec ${n} point${n > 1 ? 's' : ''}.`, reponse: n, ballons: proposer(n, 1, 5), points: true }
   }
   if (niveau === 2) {
-    const n = hasard(1, 10)
+    const n = hasard(1, MAX_FRUITS)
     const fruit = FRUITS[hasard(0, FRUITS.length - 1)]
-    return { montre: fruit.repeat(n), dit: 'Combien y en a-t-il ? Éclate le bon ballon.', reponse: n, ballons: proposer(n, 1, 10), points: false }
+    return { montre: fruit.repeat(n), dit: 'Combien y en a-t-il ? Éclate le bon ballon.', reponse: n, ballons: proposer(n, 1, MAX_FRUITS), points: false }
   }
   const a = hasard(1, 9)
   const b = hasard(1, 10 - a)
@@ -54,7 +57,13 @@ function creerQuestion(niveau: Niveau): Question {
 }
 
 function creerPartie(niveau: Niveau): Question[] {
-  return Array.from({ length: NB_QUESTIONS }, () => creerQuestion(niveau))
+  const questions: Question[] = []
+  while (questions.length < NB_QUESTIONS) {
+    const q = creerQuestion(niveau)
+    // Jamais deux fois de suite la même réponse.
+    if (q.reponse !== questions.at(-1)?.reponse) questions.push(q)
+  }
+  return questions
 }
 
 interface Props {
