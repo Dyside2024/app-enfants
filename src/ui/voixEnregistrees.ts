@@ -151,12 +151,28 @@ function charger(c: AudioContext, url: string): Promise<AudioBuffer> {
   return p
 }
 
+// La musique d'ambiance écoute ici pour baisser quand une voix parle.
+let ecouteurVoix: ((parle: boolean) => void) | null = null
+let voixParle = false
+
+export function suivreVoix(ecouteur: (parle: boolean) => void) {
+  ecouteurVoix = ecouteur
+}
+
+/** À appeler quand une voix commence ou se termine. */
+export function signalerVoix(parle: boolean) {
+  if (parle === voixParle) return
+  voixParle = parle
+  ecouteurVoix?.(parle)
+}
+
 let jeton = 0
 let sourceEnCours: AudioBufferSourceNode | null = null
 
 /** Arrête la voix enregistrée en cours. */
 export function arreterEnregistree() {
   jeton++
+  signalerVoix(false)
   if (sourceEnCours) {
     sourceEnCours.onended = null
     try { sourceEnCours.stop() } catch { /* déjà fini */ }
@@ -182,11 +198,13 @@ export function jouerEnregistree(
     .then((sons) => {
       if (moi !== jeton) return
       if (c.state !== 'running') return echec()
+      signalerVoix(true)
       debut?.(sons.reduce((t, s) => t + s.duration, 0))
       const suivant = (i: number) => {
         if (moi !== jeton) return
         if (i >= sons.length) {
           sourceEnCours = null
+          signalerVoix(false)
           fin?.()
           return
         }

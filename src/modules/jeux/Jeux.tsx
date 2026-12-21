@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Profil, RecordJeu } from '../../stockage/db'
 import { recordsDe } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
+import { useMusique } from '../../ui/musique'
 import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
 import { Ballons } from './Ballons'
@@ -26,6 +27,10 @@ export function Jeux({ profil, onRetour }: Props) {
   const [jeu, setJeu] = useState<Jeu | null>(null)
   const [niveau, setNiveau] = useState<Niveau | null>(null)
   const [records, setRecords] = useState<RecordJeu[]>([])
+
+  // Les deux jeux de vitesse ont leur propre musique, plus entraînante.
+  const enPartie = niveau ? jeu?.id : undefined
+  useMusique(enPartie === 'course' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
 
   useEffect(() => {
     if (niveau) return

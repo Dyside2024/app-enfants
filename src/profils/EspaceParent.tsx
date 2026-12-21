@@ -170,6 +170,10 @@ export function EspaceParent(props: Props) {
           <span>Lire les boutons à voix haute</span>
           <input type="checkbox" checked={reglages.voix} onChange={(e) => onReglages({ voix: e.target.checked })} />
         </label>
+        <label className="ligne-reglage">
+          <span>Musique d’ambiance</span>
+          <input type="checkbox" checked={reglages.musique} onChange={(e) => onReglages({ musique: e.target.checked })} />
+        </label>
         <ChoixVoix />
         <button className="bouton-secondaire" onClick={onChangerCode}>Changer le code parent</button>
       </section>

@@ -1,0 +1,178 @@
+/**
+ * Musique d'ambiance : une petite boucle par espace (content/musique/*.mp3),
+ * composée par scripts/musique/generer.py. Jamais de musique dans les histoires.
+ *
+ * Chaque écran dit ce qu'il veut avec `useMusique` : un nom, `null` (silence)
+ * ou `undefined` (rien à dire, on garde la musique de l'écran qui le contient).
+ * La musique baisse toute seule quand une voix parle.
+ */
+import { useEffect } from 'react'
+import { contexteAudio, suivreVoix } from './voixEnregistrees'
+
+export type NomMusique = 'accueil' | 'jeux' | 'course' | 'saut' | 'devoirs' | 'dessin'
+
+const fichiers = import.meta.glob('../../content/musique/*.mp3', {
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+/** Les fichiers débordent de MARGE secondes de chaque côté : on boucle à l'intérieur, sans coupure. */
+const MARGE = 0.5
+/** Durée exacte de chaque boucle en secondes (affichée par generer.py). */
+const DUREES: Record<NomMusique, number> = {
+  accueil: 38.4,
+  jeux: 33.1034,
+  course: 38.9189,
+  saut: 29.0909,
+  devoirs: 40,
+  dessin: 64,
+}
+/** Volume de chaque musique : discret partout, encore plus bas pendant les devoirs. */
+const VOLUMES: Record<NomMusique, number> = {
+  accueil: 0.3,
+  jeux: 0.28,
+  course: 0.36,
+  saut: 0.34,
+  devoirs: 0.16,
+  dessin: 0.3,
+}
+/** Part du volume gardée pendant qu'une voix parle. */
+const SOUS_LA_VOIX = 0.25
+
+interface Lecture {
+  nom: NomMusique
+  source: AudioBufferSourceNode
+  volume: GainNode
+}
+
+let active = false
+let voixParle = false
+let lecture: Lecture | null = null
+/** Baisse commune à toutes les musiques quand une voix parle. */
+let baisse: GainNode | null = null
+let attente: ReturnType<typeof setTimeout> | undefined
+let jeton = 0
+const demandes = new Map<symbol, { nom: NomMusique | null; priorite: number }>()
+
+// On ne garde en mémoire que la dernière musique décodée (elles sont grosses une fois décodées).
+let enMemoire: { nom: NomMusique; son: Promise<AudioBuffer> } | null = null
+
+function charger(c: AudioContext, nom: NomMusique): Promise<AudioBuffer> {
+  if (enMemoire?.nom === nom) return enMemoire.son
+  const son = fetch(fichiers[`../../content/musique/${nom}.mp3`])
+    .then((r) => {
+      if (!r.ok) throw new Error('musique introuvable')
+      return r.arrayBuffer()
+    })
+    .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
+  enMemoire = { nom, son }
+  son.catch(() => {
+    if (enMemoire?.son === son) enMemoire = null
+  })
+  return son
+}
+
+function voulue(): NomMusique | null {
+  if (!active || document.visibilityState === 'hidden') return null
+  let choix: { nom: NomMusique | null; priorite: number } | null = null
+  for (const d of demandes.values()) if (!choix || d.priorite >= choix.priorite) choix = d
+  return choix?.nom ?? null
+}
+
+function arreter(fondu: number) {
+  if (!lecture) return
+  const { source, volume } = lecture
+  lecture = null
+  const t = volume.context.currentTime
+  volume.gain.cancelScheduledValues(t)
+  volume.gain.setTargetAtTime(0, t, fondu / 4)
+  source.stop(t + fondu)
+}
+
+let contexteSuivi: AudioContext | null = null
+
+function actualiser() {
+  const nom = voulue()
+  if (nom === (lecture?.nom ?? null)) {
+    jeton++ // annule un chargement devenu inutile
+    return
+  }
+  arreter(document.visibilityState === 'hidden' ? 0.05 : 0.8)
+  const moi = ++jeton
+  if (!nom) return
+  const c = contexteAudio()
+  if (!c) return
+  if (contexteSuivi !== c) {
+    contexteSuivi = c
+    // Sur iPad/iPhone, le son ne s'ouvre qu'au premier toucher : la musique démarre à ce moment-là.
+    c.addEventListener('statechange', () => {
+      if (c.state === 'running') prevoir()
+    })
+  }
+  if (c.state !== 'running') return
+  charger(c, nom)
+    .then((son) => {
+      if (moi !== jeton || voulue() !== nom) return
+      if (!baisse) {
+        baisse = c.createGain()
+        baisse.gain.value = voixParle ? SOUS_LA_VOIX : 1
+        baisse.connect(c.destination)
+      }
+      const source = c.createBufferSource()
+      source.buffer = son
+      source.loop = true
+      source.loopStart = MARGE
+      source.loopEnd = MARGE + DUREES[nom]
+      const volume = c.createGain()
+      volume.gain.setValueAtTime(0, c.currentTime)
+      volume.gain.linearRampToValueAtTime(VOLUMES[nom], c.currentTime + 1.2)
+      source.connect(volume).connect(baisse)
+      source.start(0, MARGE)
+      lecture = { nom, source, volume }
+    })
+    .catch(() => {
+      /* pas de musique : l'app marche quand même */
+    })
+}
+
+/** Laisse le nouvel écran s'installer avant de choisir (évite un trou entre deux écrans). */
+function prevoir() {
+  clearTimeout(attente)
+  attente = setTimeout(actualiser, 60)
+}
+
+/** Active ou coupe la musique (réglage de l'espace parent). */
+export function reglerMusique(oui: boolean) {
+  active = oui
+  prevoir()
+}
+
+/** La musique de cet écran. L'écran le plus précis (plus grande priorité) l'emporte. */
+export function useMusique(nom: NomMusique | null | undefined, priorite = 0) {
+  useEffect(() => {
+    if (nom === undefined) return
+    const cle = Symbol('musique')
+    demandes.set(cle, { nom, priorite })
+    prevoir()
+    return () => {
+      demandes.delete(cle)
+      prevoir()
+    }
+  }, [nom, priorite])
+}
+
+suivreVoix((parle) => {
+  voixParle = parle
+  if (!baisse) return
+  const t = baisse.context.currentTime
+  baisse.gain.cancelScheduledValues(t)
+  // Baisse vite quand la voix commence, remonte doucement après.
+  baisse.gain.setTargetAtTime(parle ? SOUS_LA_VOIX : 1, parle ? t : t + 0.3, parle ? 0.06 : 0.4)
+})
+
+// App en arrière-plan ou écran éteint : silence tout de suite, reprise au retour.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') actualiser()
+  else prevoir()
+})

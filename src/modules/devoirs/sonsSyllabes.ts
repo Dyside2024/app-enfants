@@ -4,6 +4,7 @@
  * Fichiers fabriqués avec la voix libre « Piper fr_FR siwis » (licence libre).
  */
 import { parlerPuis, taire, voixDisponible } from '../../ui/parler'
+import { signalerVoix } from '../../ui/voixEnregistrees'
 
 const fichiers = import.meta.glob('../../../content/devoirs/syllabes/*.mp3', {
   query: '?url',
@@ -63,10 +64,12 @@ export function dire(morceaux: Morceau[]): () => void {
     const fin = () => {
       if (fini) return
       fini = true
+      signalerVoix(false)
       suivant(i + 1)
     }
     audio.onended = fin
     audio.onerror = fin
+    signalerVoix(true)
     audio.play().catch(fin)
   }
   taire()
@@ -76,5 +79,6 @@ export function dire(morceaux: Morceau[]): () => void {
     arrete = true
     annulerVoix?.()
     lecteur?.pause()
+    signalerVoix(false)
   }
 }

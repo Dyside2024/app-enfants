@@ -20,6 +20,8 @@ export interface Reglages {
   codeParent?: string
   /** Lecture à voix haute des boutons et consignes. */
   voix: boolean
+  /** Petite musique d'ambiance dans chaque espace (jamais dans les histoires). */
+  musique: boolean
 }
 
 /** Un dessin de la galerie d'un enfant. */
@@ -64,7 +66,7 @@ export const PROFILS_DE_DEPART: Profil[] = [
   { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
 ]
 
-export const REGLAGES_PAR_DEFAUT: Reglages = { id: 'app', voix: true }
+export const REGLAGES_PAR_DEFAUT: Reglages = { id: 'app', voix: true, musique: true }
 
 /**
  * Base de données locale (IndexedDB) de l'app.

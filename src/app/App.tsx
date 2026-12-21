@@ -9,6 +9,7 @@ import { ChoixAvatar } from '../profils/ChoixAvatar'
 import { CodeParent } from '../profils/CodeParent'
 import { EspaceParent } from '../profils/EspaceParent'
 import { reglerVoix } from '../ui/parler'
+import { reglerMusique, useMusique } from '../ui/musique'
 import { Menu } from './Menu'
 import { EspaceBientot } from './EspaceBientot'
 import { Dessin } from '../modules/dessin/Dessin'
@@ -33,6 +34,7 @@ export function App() {
     const r = await lireReglages()
     setReglages(r)
     reglerVoix(r.voix)
+    reglerMusique(r.musique)
   }, [])
 
   useEffect(() => {
@@ -51,7 +53,12 @@ export function App() {
     const r = await modifierReglages(changements)
     setReglages(r)
     reglerVoix(r.voix)
+    reglerMusique(r.musique)
   }
+
+  // Une musique par espace ; silence dans les histoires et dans l'espace parent.
+  const dansEspace = profils.some((p) => p.id === profilId) && !choixAvatar ? espace?.id : undefined
+  useMusique(parent !== 'aucun' || dansEspace === 'histoires' ? null : (dansEspace ?? 'accueil'))
 
   // Espace parent
   if (parent === 'code' || parent === 'nouveau-code') {

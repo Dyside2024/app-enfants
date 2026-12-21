@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
+import { useMusique } from '../../ui/musique'
 import { sonsVusDe } from './contenu'
 import { SonCache } from './SonCache'
 import { Fabrique } from './Fabrique'
@@ -39,6 +40,8 @@ export function Devoirs({ profil, onRetour }: Props) {
   const [exercice, setExercice] = useState<ExerciceId | null>(null)
   const [exerciceGs, setExerciceGs] = useState<string | null>(null)
   const [exerciceMaths, setExerciceMaths] = useState<string | null>(null)
+  // Pas de musique pendant les petites histoires.
+  useMusique(exercice === 'histoires' ? null : undefined, 1)
   const vus = useMemo(() => sonsVusDe(profil), [profil])
 
   const fermer = () => setExercice(null)
