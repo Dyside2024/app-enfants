@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import { soldeEtoiles } from '../../stockage/etoiles'
 import { parler } from '../../ui/parler'
 import { sonsVusDe } from './contenu'
 import { SonCache } from './SonCache'
@@ -40,13 +39,7 @@ export function Devoirs({ profil, onRetour }: Props) {
   const [exercice, setExercice] = useState<ExerciceId | null>(null)
   const [exerciceGs, setExerciceGs] = useState<string | null>(null)
   const [exerciceMaths, setExerciceMaths] = useState<string | null>(null)
-  const [etoiles, setEtoiles] = useState(0)
   const vus = useMemo(() => sonsVusDe(profil), [profil])
-
-  useEffect(() => {
-    if (exercice) return
-    void soldeEtoiles(profil).then(setEtoiles)
-  }, [profil, exercice, exerciceGs, exerciceMaths])
 
   const fermer = () => setExercice(null)
   const props = { profil, vus, onRetour: fermer }
@@ -64,7 +57,7 @@ export function Devoirs({ profil, onRetour }: Props) {
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
         <span className="dv-titre-exercice"><span aria-hidden>✏️</span> Devoirs</span>
-        <span className="dv-compteur" aria-label={`${etoiles} étoiles`}>⭐ {etoiles}</span>
+        <span />
       </header>
 
       {profil.niveau === 'maternelle' ? (

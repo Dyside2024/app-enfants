@@ -109,16 +109,16 @@ export function App() {
   }
   const ecranEspace = (espace: Espace) => {
     if (espace.id === 'dessin') {
-      return <Dessin key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+      return <Dessin key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
     }
     if (espace.id === 'histoires') {
-      return <Histoires key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+      return <Histoires key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
     }
     if (espace.id === 'devoirs') {
       return <Devoirs key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
     }
     if (espace.id === 'jeux') {
-      return <Jeux key={profil.id} profil={profil} onModifierProfil={modifierProfil} onRetour={() => setEspace(null)} />
+      return <Jeux key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
     }
     return <EspaceBientot espace={espace} onRetour={() => setEspace(null)} />
   }

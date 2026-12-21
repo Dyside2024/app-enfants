@@ -11,12 +11,6 @@ export interface Profil {
   niveau: Niveau
   /** Devoirs : sons vus à l'école, cochés par les parents (absent = sons des périodes 1 et 2). */
   sonsVus?: string[]
-  /** Étoiles : ce qui a été débloqué (« histoire:volcan », « jeu:ballons »…). */
-  debloques?: string[]
-  /** Étoiles déjà dépensées. */
-  etoilesDepensees?: number
-  /** Verrouillage par étoiles (absent = actif). */
-  verrouillage?: boolean
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */

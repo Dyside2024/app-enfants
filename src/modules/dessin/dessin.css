@@ -138,17 +138,5 @@
 }
 
 /* Sous-rangée : pinceaux magiques ou packs de tampons */
-.sous-rangee { grid-column: 1 / -1; display: flex; gap: var(--gap); justify-content: flex-start; }
+.sous-rangee { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--gap); justify-content: flex-start; }
 .bouton-atelier.achat { position: relative; }
-.bouton-atelier.achat.ferme > span:first-child { filter: grayscale(1); opacity: 0.45; }
-.cadenas-dessin {
-  position: absolute; right: -6px; bottom: -6px;
-  font-size: calc(var(--b) * 0.32);
-  background: white; border-radius: 50%; padding: 2px;
-  box-shadow: 0 1px 3px #0003;
-}
-
-/* Coloriage à débloquer : image grisée et badge du prix */
-.case-coloriage.verrouille { position: relative; }
-.case-coloriage.verrouille img { opacity: 0.45; }
-.case-coloriage .cadenas { font-size: clamp(0.9rem, 2.6vmin, 1.3rem); top: 6px; right: 6px; padding: 4px 10px; }

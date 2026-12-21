@@ -30,24 +30,34 @@ export const EPAISSEURS: { valeur: number; nom: string }[] = [
   { valeur: 60, nom: 'Gros' },
 ]
 
-/**
- * Ce qui se débloque avec les étoiles gagnées aux devoirs.
- * La clé enregistrée pour l'enfant est « dessin:<id> ».
- */
-export interface Achat {
+/** Un pinceau magique ou une boîte de tampons, choisi dans la petite rangée au-dessus des couleurs. */
+export interface Choix {
   id: string
   nom: string
   icone: string
-  /** Prix en étoiles, 0 = gratuit. */
-  prix: number
 }
 
-export type Pinceau = 'arcenciel' | 'paillettes' | 'neon'
+export type Pinceau =
+  | 'arcenciel'
+  | 'paillettes'
+  | 'neon'
+  | 'bombe'
+  | 'bulles'
+  | 'coeurs'
+  | 'pois'
+  | 'confettis'
+  | 'miroir'
 
-export const PINCEAUX: (Achat & { id: Pinceau })[] = [
-  { id: 'arcenciel', nom: 'Le pinceau arc-en-ciel', icone: '🌈', prix: 10 },
-  { id: 'paillettes', nom: 'Le pinceau à paillettes', icone: '✨', prix: 15 },
-  { id: 'neon', nom: 'Le pinceau néon', icone: '💡', prix: 20 },
+export const PINCEAUX: (Choix & { id: Pinceau })[] = [
+  { id: 'arcenciel', nom: 'Le pinceau arc-en-ciel', icone: '🌈' },
+  { id: 'paillettes', nom: 'Le pinceau à paillettes', icone: '✨' },
+  { id: 'neon', nom: 'Le pinceau néon', icone: '💡' },
+  { id: 'bombe', nom: 'La bombe de peinture', icone: '💨' },
+  { id: 'bulles', nom: 'Le pinceau à bulles', icone: '🫧' },
+  { id: 'coeurs', nom: 'Le pinceau à cœurs', icone: '💖' },
+  { id: 'pois', nom: 'Le pinceau à pois', icone: '🔴' },
+  { id: 'confettis', nom: 'Le pinceau à confettis', icone: '🎊' },
+  { id: 'miroir', nom: 'Le pinceau miroir', icone: '🦋' },
 ]
 
 export interface Tampon {
@@ -55,9 +65,9 @@ export interface Tampon {
   nom: string
 }
 
-export const PACKS_TAMPONS: (Achat & { tampons: Tampon[] })[] = [
+export const PACKS_TAMPONS: (Choix & { tampons: Tampon[] })[] = [
   {
-    id: 'tampons-base', nom: 'Les tampons', icone: '🌸', prix: 0,
+    id: 'tampons-base', nom: 'Les tampons', icone: '🌸',
     tampons: [
       { emoji: '⭐', nom: 'Étoile' },
       { emoji: '❤️', nom: 'Cœur' },
@@ -74,7 +84,7 @@ export const PACKS_TAMPONS: (Achat & { tampons: Tampon[] })[] = [
     ],
   },
   {
-    id: 'tampons-animaux', nom: 'Les tampons animaux', icone: '🐼', prix: 8,
+    id: 'tampons-animaux', nom: 'Les tampons animaux', icone: '🐼',
     tampons: [
       { emoji: '🐼', nom: 'Panda' },
       { emoji: '🦊', nom: 'Renard' },
@@ -91,7 +101,7 @@ export const PACKS_TAMPONS: (Achat & { tampons: Tampon[] })[] = [
     ],
   },
   {
-    id: 'tampons-espace', nom: "Les tampons de l'espace", icone: '🚀', prix: 8,
+    id: 'tampons-espace', nom: "Les tampons de l'espace", icone: '🚀',
     tampons: [
       { emoji: '🚀', nom: 'Fusée' },
       { emoji: '🪐', nom: 'Planète' },
@@ -108,7 +118,7 @@ export const PACKS_TAMPONS: (Achat & { tampons: Tampon[] })[] = [
     ],
   },
   {
-    id: 'tampons-fete', nom: 'Les tampons de fête', icone: '🎈', prix: 8,
+    id: 'tampons-fete', nom: 'Les tampons de fête', icone: '🎈',
     tampons: [
       { emoji: '🎈', nom: 'Ballon' },
       { emoji: '🎁', nom: 'Cadeau' },
@@ -122,6 +132,74 @@ export const PACKS_TAMPONS: (Achat & { tampons: Tampon[] })[] = [
       { emoji: '🎀', nom: 'Nœud' },
       { emoji: '🪅', nom: 'Piñata' },
       { emoji: '🍬', nom: 'Bonbon' },
+    ],
+  },
+  {
+    id: 'tampons-mer', nom: 'Les tampons de la mer', icone: '🐠',
+    tampons: [
+      { emoji: '🐠', nom: 'Poisson' },
+      { emoji: '🐳', nom: 'Baleine' },
+      { emoji: '🐬', nom: 'Dauphin' },
+      { emoji: '🦀', nom: 'Crabe' },
+      { emoji: '🐚', nom: 'Coquillage' },
+      { emoji: '🦈', nom: 'Requin' },
+      { emoji: '🐡', nom: 'Poisson-globe' },
+      { emoji: '🦭', nom: 'Phoque' },
+      { emoji: '🪼', nom: 'Méduse' },
+      { emoji: '🐙', nom: 'Pieuvre' },
+      { emoji: '⛵', nom: 'Bateau' },
+      { emoji: '🏝️', nom: 'Île' },
+    ],
+  },
+  {
+    id: 'tampons-nature', nom: 'Les tampons de la nature', icone: '🌳',
+    tampons: [
+      { emoji: '🌳', nom: 'Arbre' },
+      { emoji: '🌲', nom: 'Sapin' },
+      { emoji: '🌷', nom: 'Tulipe' },
+      { emoji: '🌻', nom: 'Tournesol' },
+      { emoji: '🍄', nom: 'Champignon' },
+      { emoji: '🍁', nom: 'Feuille' },
+      { emoji: '🌵', nom: 'Cactus' },
+      { emoji: '🐌', nom: 'Escargot' },
+      { emoji: '🐝', nom: 'Abeille' },
+      { emoji: '🐿️', nom: 'Écureuil' },
+      { emoji: '❄️', nom: 'Flocon' },
+      { emoji: '⛄', nom: 'Bonhomme de neige' },
+    ],
+  },
+  {
+    id: 'tampons-miam', nom: 'Les tampons miam', icone: '🍕',
+    tampons: [
+      { emoji: '🍕', nom: 'Pizza' },
+      { emoji: '🍔', nom: 'Hamburger' },
+      { emoji: '🍟', nom: 'Frites' },
+      { emoji: '🍩', nom: 'Beignet' },
+      { emoji: '🍪', nom: 'Cookie' },
+      { emoji: '🍉', nom: 'Pastèque' },
+      { emoji: '🍌', nom: 'Banane' },
+      { emoji: '🍒', nom: 'Cerises' },
+      { emoji: '🥕', nom: 'Carotte' },
+      { emoji: '🧀', nom: 'Fromage' },
+      { emoji: '🥐', nom: 'Croissant' },
+      { emoji: '🍫', nom: 'Chocolat' },
+    ],
+  },
+  {
+    id: 'tampons-vehicules', nom: 'Les tampons véhicules', icone: '🚒',
+    tampons: [
+      { emoji: '🚒', nom: 'Camion de pompiers' },
+      { emoji: '🚓', nom: 'Voiture de police' },
+      { emoji: '🚑', nom: 'Ambulance' },
+      { emoji: '🚜', nom: 'Tracteur' },
+      { emoji: '🚂', nom: 'Train' },
+      { emoji: '✈️', nom: 'Avion' },
+      { emoji: '🚁', nom: 'Hélicoptère' },
+      { emoji: '🚲', nom: 'Vélo' },
+      { emoji: '🛴', nom: 'Trottinette' },
+      { emoji: '🚌', nom: 'Bus' },
+      { emoji: '🏎️', nom: 'Voiture de course' },
+      { emoji: '🚧', nom: 'Travaux' },
     ],
   },
 ]

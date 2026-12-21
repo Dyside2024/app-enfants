@@ -8,13 +8,10 @@ import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
 import { Sauts } from './Sauts'
 import { Course } from './Course'
-import { estDebloque } from '../../stockage/etoiles'
-import { Debloquer } from '../../ui/Debloquer'
 import './jeux.css'
 
 interface Props {
   profil: Profil
-  onModifierProfil: (profil: Profil) => void
   onRetour: () => void
 }
 
@@ -25,10 +22,8 @@ const NOMS_NIVEAUX: Record<Niveau, { icone: string; dit: string }> = {
 }
 
 /** L'espace Jeux : choix du jeu, puis du niveau, puis la partie. */
-export function Jeux({ profil, onModifierProfil, onRetour }: Props) {
+export function Jeux({ profil, onRetour }: Props) {
   const [jeu, setJeu] = useState<Jeu | null>(null)
-  const [aDebloquer, setADebloquer] = useState<Jeu | null>(null)
-  const ouvert = (j: Jeu) => estDebloque(profil, `jeu:${j.id}`, j.prixEtoiles ?? 0)
   const [niveau, setNiveau] = useState<Niveau | null>(null)
   const [records, setRecords] = useState<RecordJeu[]>([])
 
@@ -91,35 +86,18 @@ export function Jeux({ profil, onModifierProfil, onRetour }: Props) {
         {JEUX.map((j) => (
           <button
             key={j.id}
-            className={'jx-tuile' + (ouvert(j) ? '' : ' verrouille')}
+            className="jx-tuile"
             style={{ '--couleur': j.couleur } as React.CSSProperties}
             onClick={() => {
-              if (!ouvert(j)) return setADebloquer(j)
               parler(j.dit)
               setJeu(j)
             }}
           >
             <span className="jx-tuile-icone" aria-hidden>{j.icone}</span>
             <span className="jx-tuile-nom">{j.nom}</span>
-            {!ouvert(j) && <b className="cadenas">🔒 {j.prixEtoiles} ⭐</b>}
           </button>
         ))}
       </div>
-      {aDebloquer && (
-        <Debloquer
-          profil={profil}
-          cle={`jeu:${aDebloquer.id}`}
-          prix={aDebloquer.prixEtoiles ?? 0}
-          icone={aDebloquer.icone}
-          nom="ce jeu"
-          onAnnuler={() => setADebloquer(null)}
-          onDebloque={(p) => {
-            onModifierProfil(p)
-            setADebloquer(null)
-            setJeu(aDebloquer)
-          }}
-        />
-      )}
     </main>
   )
 }

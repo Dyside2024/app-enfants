@@ -6,7 +6,6 @@ import { AVATARS, COULEURS } from './avatars'
 import { SonsVus } from './SonsVus'
 import { ChoixVoix } from './ChoixVoix'
 import { sonsVusDe } from '../modules/devoirs/contenu'
-import { verrouillageActif } from '../stockage/etoiles'
 
 interface Props {
   profils: Profil[]
@@ -149,14 +148,6 @@ export function EspaceParent(props: Props) {
                     ))}
                   </div>
                 </div>
-                <label className="ligne-reglage">
-                  <span>Débloquer certaines histoires et certains jeux avec les étoiles des devoirs</span>
-                  <input
-                    type="checkbox"
-                    checked={verrouillageActif(p)}
-                    onChange={(e) => modifier({ ...p, verrouillage: e.target.checked })}
-                  />
-                </label>
                 <div className="champ">
                   Devoirs
                   <button className="bouton-secondaire" onClick={() => setDevoirsDe(p.id)}>

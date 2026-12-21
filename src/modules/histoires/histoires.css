@@ -240,10 +240,19 @@
   border: 3px solid #fff; box-shadow: 0 3px 8px #0003;
 }
 
-/* Histoires qui sortent vendredi prochain : grisées, on ne peut pas les ouvrir. */
-.livre.bientot { opacity: 0.55; cursor: default; }
-.livre.bientot img { filter: grayscale(1); }
-.livre.bientot:active { transform: none; box-shadow: 0 8px 0 #8e6cef55; }
+/* Marque « nouvelle histoire » : arrivée depuis la dernière ouverture de l'app */
+.nouveau {
+  position: absolute; top: 4px; right: 4px;
+  padding: 6px 14px; border-radius: 999px;
+  background: #ff5a7a; color: #fff; font-size: clamp(1rem, 3vmin, 1.3rem); font-weight: 900;
+  border: 3px solid #fff; box-shadow: 0 3px 8px #0003;
+  transform: rotate(6deg);
+  animation: nouveau-brille 1.6s ease-in-out infinite;
+}
+@keyframes nouveau-brille {
+  0%, 100% { transform: rotate(6deg) scale(1); }
+  50% { transform: rotate(6deg) scale(1.12); }
+}
 
 /* Le dossier des histoires déjà lues : une pile de couvertures */
 .livre.dossier { position: relative; background: #fff4d6; box-shadow: 0 8px 0 #e0b24a88; }

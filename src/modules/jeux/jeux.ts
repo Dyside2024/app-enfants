@@ -3,7 +3,7 @@ import type { Profil } from '../../stockage/db'
 export type JeuId = 'paires' | 'ballons' | 'puzzle' | 'sauts' | 'course'
 
 export interface Jeu {
-  /** Identifiant stable (records, déblocage par étoiles). */
+  /** Identifiant stable (records). */
   id: JeuId
   nom: string
   icone: string
@@ -14,8 +14,6 @@ export interface Jeu {
   plusPetitEstMieux: boolean
   /** Affichage d'un record (ex. « 12 coups »). */
   unite: (score: number) => string
-  /** Prix en étoiles pour débloquer le jeu (absent = toujours ouvert). */
-  prixEtoiles?: number
 }
 
 export const JEUX: Jeu[] = [
@@ -36,7 +34,6 @@ export const JEUX: Jeu[] = [
     dit: 'Ballons à compter',
     plusPetitEstMieux: false,
     unite: (n) => `${n} / 10`,
-    prixEtoiles: 10,
   },
   {
     id: 'puzzle',
@@ -46,7 +43,6 @@ export const JEUX: Jeu[] = [
     dit: 'Puzzle des histoires',
     plusPetitEstMieux: true,
     unite: (n) => formaterTemps(n),
-    prixEtoiles: 12,
   },
   {
     id: 'sauts',
@@ -56,7 +52,6 @@ export const JEUX: Jeu[] = [
     dit: 'Le grand saut',
     plusPetitEstMieux: false,
     unite: (n) => `${n} sauts`,
-    prixEtoiles: 10,
   },
   {
     id: 'course',
@@ -66,7 +61,6 @@ export const JEUX: Jeu[] = [
     dit: 'Course de voitures',
     plusPetitEstMieux: true,
     unite: (n) => formaterTemps(n),
-    prixEtoiles: 15,
   },
 ]
 

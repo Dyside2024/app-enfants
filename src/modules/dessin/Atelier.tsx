@@ -11,7 +11,7 @@ import {
   PACKS_TAMPONS,
   PINCEAUX,
   TAILLE_FEUILLE,
-  type Achat,
+  type Choix,
   type Outil,
   type Pinceau,
 } from './outils'
@@ -23,13 +23,7 @@ interface Props {
   dessin?: Dessin
   coloriage?: Coloriage
   onFini: () => void
-  /** Vrai si l'enfant possède cet outil (pinceau magique, pack de tampons). Tout est ouvert par défaut. */
-  estDebloque?: (achat: Achat) => boolean
-  /** L'enfant touche un outil fermé par un cadenas : proposer de le débloquer avec ses étoiles. */
-  onDemanderDeblocage?: (achat: Achat) => void
 }
-
-const OUVERT = () => true
 
 interface Point {
   x: number
@@ -37,7 +31,7 @@ interface Point {
 }
 
 /** L'atelier : une feuille carrée, des outils et des couleurs, tout au doigt ou à l'Apple Pencil. */
-export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVERT, onDemanderDeblocage }: Props) {
+export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const [outil, setOutil] = useState<Outil>(coloriage ? 'pot' : 'crayon')
   const [couleur, setCouleur] = useState(COULEURS_DESSIN[0].valeur)
   // Image du dessin montrée dans la question « Tout jeter ? » (null = pas de question).
@@ -51,7 +45,8 @@ export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVER
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const traits = useRef<Uint8Array | null>(null)
   const annulations = useRef<ImageData[]>([])
-  const trace = useRef<{ id: number; dernier: Point; avant: Point; teinte: number } | null>(null)
+  // `reste` : chemin parcouru depuis le dernier cœur, pois ou bulle posé (pour les espacer).
+  const trace = useRef<{ id: number; dernier: Point; avant: Point; teinte: number; reste: number } | null>(null)
   const crayonVu = useRef(false)
 
   // Enregistrement automatique dans la galerie, un instant après chaque geste.
@@ -152,13 +147,37 @@ export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVER
     cx.globalCompositeOperation = outil === 'gomme' ? 'destination-out' : 'source-over'
     cx.lineCap = cx.lineJoin = 'round'
     const t = trace.current
-    if (outil === 'magie' && t && estDebloque(PINCEAUX.find((x) => x.id === pinceau)!)) {
+    if (outil === 'magie' && t) {
       // Chaque pinceau magique change de couleur ou de forme le long du trait.
-      t.teinte = (t.teinte + Math.hypot(a.x - de.x, a.y - de.y) * 0.35) % 360
+      const d = Math.hypot(a.x - de.x, a.y - de.y)
+      t.teinte = (t.teinte + d * 0.35) % 360
+      // Pose un motif tous les `pas` pixels de trait (et tout de suite au premier toucher).
+      const semer = (pas: number, poser: () => void) => {
+        t.reste += d
+        if (t.reste >= pas) {
+          t.reste = 0
+          poser()
+        }
+      }
       if (pinceau === 'arcenciel') {
         trait(cx, de, a, l, `hsl(${t.teinte} 90% 55%)`)
       } else if (pinceau === 'paillettes') {
         paillettes(cx, a, l, couleur)
+      } else if (pinceau === 'bombe') {
+        bombe(cx, a, l, couleur)
+      } else if (pinceau === 'bulles') {
+        semer(l * 0.9 + 14, () => bulle(cx, a, l, couleur))
+      } else if (pinceau === 'coeurs') {
+        semer(l * 1.5 + 24, () => coeur(cx, a, l * 0.8 + 14, couleur))
+      } else if (pinceau === 'pois') {
+        semer(l * 1.6 + 10, () => trait(cx, a, a, l, couleur))
+      } else if (pinceau === 'confettis') {
+        semer(l * 0.35 + 8, () => confetti(cx, a, l))
+      } else if (pinceau === 'miroir') {
+        // Le même trait, retourné de l'autre côté de la feuille, comme les ailes d'un papillon.
+        const m = (p: Point) => ({ x: TAILLE_FEUILLE - p.x, y: p.y })
+        trait(cx, de, a, l, couleur)
+        trait(cx, m(de), m(a), l, couleur)
       } else {
         cx.shadowColor = couleur
         cx.shadowBlur = l * 0.9
@@ -209,7 +228,7 @@ export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVER
     }
 
     e.currentTarget.setPointerCapture(e.pointerId)
-    trace.current = { id: e.pointerId, dernier: p, avant: p, teinte: Math.random() * 360 }
+    trace.current = { id: e.pointerId, dernier: p, avant: p, teinte: Math.random() * 360, reste: Infinity }
     segment(p, p, largeur(e))
   }
 
@@ -303,20 +322,18 @@ export function Atelier({ profil, dessin, coloriage, onFini, estDebloque = OUVER
         {outil === 'magie' && (
           <div className="sous-rangee">
             {PINCEAUX.map((x) => (
-              <BoutonAchat key={x.id} achat={x} choisi={x.id === pinceau} ouvert={estDebloque(x)}
-                onChoisir={() => setPinceau(x.id)} onDemander={onDemanderDeblocage} />
+              <BoutonChoix key={x.id} choix={x} choisi={x.id === pinceau} onChoisir={() => setPinceau(x.id)} />
             ))}
           </div>
         )}
         {outil === 'tampon' && (
           <div className="sous-rangee">
             {PACKS_TAMPONS.map((x) => (
-              <BoutonAchat key={x.id} achat={x} choisi={x.id === packId} ouvert={estDebloque(x)}
+              <BoutonChoix key={x.id} choix={x} choisi={x.id === packId}
                 onChoisir={() => {
                   setPackId(x.id)
                   setTampon(x.tampons[0].emoji)
-                }}
-                onDemander={onDemanderDeblocage} />
+                }} />
             ))}
           </div>
         )}
@@ -400,25 +417,86 @@ function paillettes(cx: CanvasRenderingContext2D, p: Point, l: number, couleur: 
   }
 }
 
-interface BoutonAchatProps {
-  achat: Achat
-  choisi: boolean
-  ouvert: boolean
-  onChoisir: () => void
-  onDemander?: (achat: Achat) => void
+/** Peinture en bombe : une pluie de petits points autour du doigt. */
+function bombe(cx: CanvasRenderingContext2D, p: Point, l: number, couleur: string) {
+  const rayon = l * 0.9 + 12
+  cx.fillStyle = couleur
+  for (let i = 0; i < 10 + l / 2; i++) {
+    const angle = Math.random() * Math.PI * 2
+    // Plus de points au centre qu'au bord.
+    const r = rayon * Math.sqrt(Math.random()) * Math.random() ** 0.3
+    cx.beginPath()
+    cx.arc(p.x + Math.cos(angle) * r, p.y + Math.sin(angle) * r, 1 + Math.random() * 1.8, 0, Math.PI * 2)
+    cx.fill()
+  }
 }
 
-/** Un pinceau ou un pack de tampons, avec un cadenas tant qu'il n'est pas débloqué. */
-function BoutonAchat({ achat, choisi, ouvert, onChoisir, onDemander }: BoutonAchatProps) {
+/** Une bulle de savon : un rond transparent avec un reflet. */
+function bulle(cx: CanvasRenderingContext2D, p: Point, l: number, couleur: string) {
+  const r = (l * 0.5 + 10) * (0.7 + Math.random() * 0.6)
+  const x = p.x + (Math.random() - 0.5) * l
+  const y = p.y + (Math.random() - 0.5) * l
+  cx.save()
+  cx.globalAlpha = 0.25
+  cx.fillStyle = couleur
+  cx.beginPath()
+  cx.arc(x, y, r, 0, Math.PI * 2)
+  cx.fill()
+  cx.globalAlpha = 1
+  cx.strokeStyle = couleur
+  cx.lineWidth = Math.max(2, r / 7)
+  cx.stroke()
+  cx.fillStyle = '#ffffff'
+  cx.beginPath()
+  cx.ellipse(x - r * 0.4, y - r * 0.4, r * 0.22, r * 0.13, -Math.PI / 4, 0, Math.PI * 2)
+  cx.fill()
+  cx.restore()
+}
+
+/** Un cœur plein, un peu penché au hasard. */
+function coeur(cx: CanvasRenderingContext2D, p: Point, t: number, couleur: string) {
+  cx.save()
+  cx.translate(p.x, p.y)
+  cx.rotate((Math.random() - 0.5) * 0.6)
+  cx.scale(t / 2, t / 2)
+  cx.fillStyle = couleur
+  cx.beginPath()
+  cx.moveTo(0, 0.7)
+  cx.bezierCurveTo(-1.2, -0.1, -0.6, -1.1, 0, -0.45)
+  cx.bezierCurveTo(0.6, -1.1, 1.2, -0.1, 0, 0.7)
+  cx.fill()
+  cx.restore()
+}
+
+/** Des petits rectangles de toutes les couleurs, comme à une fête. */
+function confetti(cx: CanvasRenderingContext2D, p: Point, l: number) {
+  for (let i = 0; i < 2; i++) {
+    cx.save()
+    cx.translate(p.x + (Math.random() - 0.5) * l * 1.6, p.y + (Math.random() - 0.5) * l * 1.6)
+    cx.rotate(Math.random() * Math.PI)
+    cx.fillStyle = `hsl(${Math.floor(Math.random() * 12) * 30} 90% 58%)`
+    const t = l / 6 + 6
+    cx.fillRect(-t, -t / 2.5, t * 2, t / 1.25)
+    cx.restore()
+  }
+}
+
+interface BoutonChoixProps {
+  choix: Choix
+  choisi: boolean
+  onChoisir: () => void
+}
+
+/** Un pinceau magique ou une boîte de tampons. */
+function BoutonChoix({ choix, choisi, onChoisir }: BoutonChoixProps) {
   return (
     <button
-      className={'bouton-atelier achat' + (choisi && ouvert ? ' choisi' : '') + (ouvert ? '' : ' ferme')}
-      aria-label={ouvert ? achat.nom : `${achat.nom}, fermé`}
-      aria-pressed={choisi && ouvert}
-      onClick={() => (ouvert ? onChoisir() : onDemander?.(achat))}
+      className={'bouton-atelier achat' + (choisi ? ' choisi' : '')}
+      aria-label={choix.nom}
+      aria-pressed={choisi}
+      onClick={onChoisir}
     >
-      <span aria-hidden>{achat.icone}</span>
-      {!ouvert && <span className="cadenas-dessin" aria-hidden>🔒</span>}
+      <span aria-hidden>{choix.icone}</span>
     </button>
   )
 }

@@ -149,13 +149,6 @@ export function jouerBravo() {
   jouerEtoiles(4, 0.08)
 }
 
-/** Débloqué ! : arpège « magique » qui monte. */
-export function jouerDebloque() {
-  const notes = [523, 659, 784, 1047, 1319, 1568]
-  notes.forEach((f, i) => note('sine', f, f, 0.3, 0.22, i * 0.06))
-  souffle({ duree: 0.5, volume: 0.25, type: 'highpass', de: 5000, retard: 0.1, forme: 'bosse' })
-}
-
 /** Deux morceaux de puzzle qui s'échangent : petit glissement. */
 export function jouerEchange() {
   souffle({ duree: 0.12, volume: 0.6, type: 'bandpass', de: 700, a: 1600, q: 1.2, forme: 'bosse' })
