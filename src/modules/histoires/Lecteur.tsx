@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { parler, taire } from '../../ui/parler'
+import { parler, parlerPuis, taire } from '../../ui/parler'
 import type { Choix, Histoire } from './histoires'
 import { jouerRonron } from './ronron'
 import { jouerBravo, jouerPage } from '../../ui/bruitages'
@@ -10,6 +10,8 @@ interface Props {
   onFermer: () => void
   /** Appelé quand l'enfant arrive au bout de l'histoire. */
   onFinie?: () => void
+  /** Montre le haut-parleur 🔊 qui lit toute la page (pour Liam, qui ne lit pas encore). */
+  avecHautParleur?: boolean
 }
 
 /** Distance (en pixels) à glisser pour tourner la page. */
@@ -22,14 +24,16 @@ const pct = (v: number, total: number) => `${(v / total) * 100}%`
 /**
  * Le lecteur d'histoire. Rien n'est lu automatiquement (seul un mot touché est lu) :
  * l'enfant lit, puis glisse le doigt pour tourner la page.
+ * Avec `avecHautParleur`, un bouton 🔊 fait lire toute la page (voix enregistrées seulement).
  */
-export function Lecteur({ histoire, onFermer, onFinie }: Props) {
+export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props) {
   const pages = useMemo(() => new Map(histoire.pages.map((p) => [p.id, p])), [histoire])
   const [pageId, setPageId] = useState(histoire.debut)
   const [historique, setHistorique] = useState<string[]>([])
   const [fini, setFini] = useState(false)
   const [secoue, setSecoue] = useState<number | null>(null)
   const [ronronne, setRonronne] = useState(false)
+  const [lecture, setLecture] = useState(false)
   const [sens, setSens] = useState<'avant' | 'arriere'>('avant')
   const [glisse, setGlisse] = useState(0)
   const [sortie, setSortie] = useState<'gauche' | 'droite' | null>(null)
@@ -46,6 +50,7 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
     annulerRef.current()
     annulerRef.current = () => {}
     taire()
+    setLecture(false)
   }, [])
 
   const aller = useCallback(
@@ -69,6 +74,16 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
       if (p) new Image().src = histoire.images[p.image]
     }
   }, [page, pages, histoire])
+
+  // Le haut-parleur lit toute la page.
+  const lirePage = () => {
+    stopper()
+    setLecture(true)
+    const texte = page.voix ?? page.texte
+    annulerRef.current = parlerPuis(page.toucher ? `${texte} ${page.toucher.consigne}` : texte, () =>
+      setLecture(false),
+    )
+  }
 
   // Toucher un mot le fait lire.
   const toucherMot = (mot: string) => {
@@ -188,6 +203,11 @@ export function Lecteur({ histoire, onFermer, onFinie }: Props) {
     <main className="ecran lecteur">
       <header className="barre">
         <button className="bouton-retour" onClick={fermer} aria-label="Retour">⬅️</button>
+        {avecHautParleur && !fini && (
+          <button className={'bouton-aide' + (lecture ? ' actif' : '')} onClick={lirePage} aria-label="Lis-moi la page">
+            🔊
+          </button>
+        )}
       </header>
 
       <div

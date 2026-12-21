@@ -31,6 +31,7 @@ export function Histoires({ profil, onModifierProfil, onRetour }: Props) {
         histoire={histoire}
         onFermer={() => setHistoire(null)}
         onFinie={() => setLues(marquerLue(profil.id, histoire.id))}
+        avecHautParleur={profil.id === 'liam'}
       />
     )
   }

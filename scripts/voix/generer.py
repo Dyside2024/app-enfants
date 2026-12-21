@@ -80,6 +80,11 @@ def depuis_histoires(textes: set[str]) -> None:
         if h.get('titre'):
             textes.add(h['titre'])  # dit par le puzzle des histoires
         for p in h.get('pages', []):
+            # Le haut-parleur de Liam lit toute la page, phrase par phrase.
+            for ph in phrases_de(p.get('voix') or p.get('texte') or ''):
+                textes.add(ph)
+            if (p.get('toucher') or {}).get('consigne'):
+                textes.add(p['toucher']['consigne'])
             # Le lecteur lit chaque mot touché.
             for mot in (p.get('syllabes') or p.get('texte') or '').split():
                 m = mot_propre(ecrit(mot))
