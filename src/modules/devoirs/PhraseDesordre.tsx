@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { TexteSyllabes } from '../histoires/TexteSyllabes'
 import { ecrit, melanger, PHRASES, phraseLisible } from './contenu'
-import { Seance, Verdict } from './Seance'
+import { Seance, useConsigne, Verdict } from './Seance'
 
 interface Mot {
   n: number
@@ -29,9 +29,7 @@ function UneQuestion({ phrase, terminer }: { phrase: string; terminer: (ok: bool
   const premierEssai = useRef(true)
   const texte = ecrit(phrase)
 
-  useEffect(() => {
-    parler('Remets les mots dans l’ordre pour faire une phrase.')
-  }, [])
+  useConsigne(() => parler('Remets les mots dans l’ordre pour faire une phrase.'))
 
   const placer = (m: Mot) => {
     if (verdict !== null) return

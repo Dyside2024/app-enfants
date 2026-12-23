@@ -26,6 +26,9 @@ const LECTURE: { id: ExerciceId; nom: string; icone: string; dit: string }[] = [
   { id: 'histoires', nom: 'Petites histoires', icone: '📗', dit: 'Petites histoires' },
 ]
 
+/** Ceux qu'on montre dans le menu : « Le son caché » et « Fabrique de syllabes » sont retirés (demande du 21/12). */
+const LECTURE_VISIBLES = LECTURE.filter((e) => e.id !== 'son-cache' && e.id !== 'fabrique')
+
 const BIENTOT = [
   { nom: 'Écriture', icone: '✍️' },
 ]
@@ -83,7 +86,7 @@ export function Devoirs({ profil, onRetour }: Props) {
         <>
           <h2 className="dv-section">📖 Lecture</h2>
           <div className="dv-grille">
-            {LECTURE.map((e) => (
+            {LECTURE_VISIBLES.map((e) => (
               <button
                 key={e.id}
                 className="dv-tuile"

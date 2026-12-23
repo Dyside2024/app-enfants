@@ -61,6 +61,27 @@ export interface RecordJeu {
   date: number
 }
 
+/** Le branchement de cet appareil à la famille (une seule ligne, id 'app'). Absent = pas de synchronisation. */
+export interface ConfigSynchro {
+  id: 'app'
+  /** Code famille (secret) : adresse de la base en ligne et clé de chiffrement. */
+  code: string
+  /** Date (du serveur) de la dernière nouveauté reçue. */
+  curseur: number
+  derniere?: number
+}
+
+/** La dernière version partagée de chaque donnée. */
+export interface EtatSynchro {
+  /** sorte/id, par exemple « dessins/d-abc » */
+  cle: string
+  /** Nom de la donnée dans la base en ligne. */
+  nom: string
+  version: string
+  /** null : donnée supprimée. */
+  empreinte: string | null
+}
+
 export const PROFILS_DE_DEPART: Profil[] = [
   { id: 'chloe', prenom: 'Chloé', avatar: '🦄', couleur: '#e85d9e', niveau: 'cp' },
   { id: 'liam', prenom: 'Liam', avatar: '🦁', couleur: '#f39c12', niveau: 'maternelle' },
@@ -79,6 +100,8 @@ class BaseApp extends Dexie {
   dessins!: Table<Dessin, string>
   devoirs!: Table<ResultatDevoir, string>
   jeux!: Table<RecordJeu, string>
+  synchro!: Table<ConfigSynchro, string>
+  etatSynchro!: Table<EtatSynchro, string>
 
   constructor() {
     super('app-enfants')
@@ -106,6 +129,10 @@ class BaseApp extends Dexie {
       dessins: 'id, profilId',
       devoirs: 'id, profilId',
       jeux: 'id, profilId',
+    })
+    this.version(6).stores({
+      synchro: 'id',
+      etatSynchro: 'cle, nom',
     })
     // Premier lancement sur cet appareil : on crée les profils de départ.
     this.on('populate', (tx) => {

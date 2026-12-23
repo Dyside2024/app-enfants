@@ -5,6 +5,8 @@ import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
 import { AVATARS, COULEURS } from './avatars'
 import { SonsVus } from './SonsVus'
 import { ChoixVoix } from './ChoixVoix'
+import { Synchronisation } from './Synchronisation'
+import { etatSynchro } from '../stockage/synchro'
 import { sonsVusDe } from '../modules/devoirs/contenu'
 
 interface Props {
@@ -67,7 +69,8 @@ export function EspaceParent(props: Props) {
 
   const restaurer = async (f: File | undefined) => {
     if (!f) return
-    if (!window.confirm('Remplacer toutes les données de l’app par celles de cette sauvegarde ?')) return
+    const partout = etatSynchro().active ? ' Cela changera aussi les autres appareils synchronisés.' : ''
+    if (!window.confirm(`Remplacer toutes les données de l’app par celles de cette sauvegarde ?${partout}`)) return
     try {
       await restaurerSauvegarde(f)
       setMessage('Sauvegarde restaurée.')
@@ -178,10 +181,12 @@ export function EspaceParent(props: Props) {
         <button className="bouton-secondaire" onClick={onChangerCode}>Changer le code parent</button>
       </section>
 
+      <Synchronisation />
+
       <section>
         <h2>Sauvegarde</h2>
         <p className="aide">
-          Les données restent dans cet appareil. Faites une sauvegarde de temps en temps et rangez-la dans Fichiers ou iCloud.
+          Faites une sauvegarde de temps en temps et rangez-la dans Fichiers ou iCloud.
         </p>
         <div className="boutons">
           <button className="bouton-secondaire" onClick={sauvegarder}>Sauvegarder les données</button>

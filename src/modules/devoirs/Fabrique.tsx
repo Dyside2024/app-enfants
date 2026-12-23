@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { dire } from './sonsSyllabes'
 import { auHasard, syllabesPossibles, type Son } from './contenu'
-import { Seance, Verdict } from './Seance'
+import { Seance, useConsigne, Verdict } from './Seance'
 
 interface Question {
   consonne: Son
@@ -25,7 +25,7 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
   const premierEssai = useRef(true)
   const cible = q.consonne.id + q.voyelle.id
 
-  useEffect(() => dire(['Fabrique la syllabe :', { syllabe: cible }]), [cible])
+  useConsigne(() => dire(['Fabrique la syllabe :', { syllabe: cible }]), () => dire([{ syllabe: cible }]))
 
   const choisir = (son: Son, type: 'consonne' | 'voyelle') => {
     if (verdict === true) return

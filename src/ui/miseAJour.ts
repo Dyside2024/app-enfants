@@ -1,5 +1,6 @@
 /// <reference types="vite-plugin-pwa/client" />
 import { registerSW } from 'virtual:pwa-register'
+import { garderMediasHorsLigne } from './mediasHorsLigne'
 
 // Mise à jour automatique de l'app installée sur l'écran d'accueil.
 // Sur iPhone/iPad, l'app n'est presque jamais vraiment relancée : elle revient
@@ -7,6 +8,8 @@ import { registerSW } from 'virtual:pwa-register'
 // à chaque retour dans l'app. Si une version est trouvée, elle s'installe et
 // l'app se recharge toute seule. Les étoiles et records (IndexedDB / Dexie)
 // ne sont pas touchés par la mise à jour.
+// La mise à jour ne contient que le code (rapide) ; les sons et les dessins sont
+// chargés ensuite, sans la retarder (mediasHorsLigne.ts).
 
 const CLE_NOUVELLE_VERSION = 'app-nouvelle-version'
 const ATTENTE_MIN_MS = 30_000 // pas plus d'une vérification toutes les 30 s
@@ -45,12 +48,23 @@ export function activerMiseAJourAuto() {
 
   if (!('serviceWorker' in navigator)) return
 
+  let recharge = false
+  const recharger = () => {
+    if (recharge) return
+    recharge = true
+    try { sessionStorage.setItem(CLE_NOUVELLE_VERSION, '1') } catch { /* rien */ }
+    window.location.reload()
+  }
+
+  // Filet de sécurité : dès qu'une nouvelle version prend la main, on recharge.
+  // (Pas à la toute première installation : il n'y avait pas de version avant.)
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', recharger)
+  }
+
   registerSW({
     immediate: true,
-    onNeedReload() {
-      try { sessionStorage.setItem(CLE_NOUVELLE_VERSION, '1') } catch { /* rien */ }
-      window.location.reload()
-    },
+    onNeedReload: recharger,
     onRegisteredSW(urlSW, enregistrement) {
       if (!enregistrement) return
       let derniereVerif = 0
@@ -77,6 +91,7 @@ export function activerMiseAJourAuto() {
       })
       window.addEventListener('pageshow', verifier)
       window.addEventListener('online', verifier)
+      garderMediasHorsLigne()
     },
   })
 }

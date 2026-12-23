@@ -1,17 +1,47 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Écrit la liste des sons et des dessins (medias.json). L'app s'en sert pour les
+// garder sur l'appareil petit à petit, après son ouverture (voir src/ui/mediasHorsLigne.ts).
+function listeMedias(): Plugin {
+  return {
+    name: 'liste-medias',
+    generateBundle(_options, bundle) {
+      const medias = Object.keys(bundle).filter((nom) => /^assets\/.*\.(mp3|svg)$/.test(nom)).sort()
+      this.emitFile({ type: 'asset', fileName: 'medias.json', source: JSON.stringify(medias) })
+    },
+  }
+}
 
 // L'app est publiée sur GitHub Pages à l'adresse /app-enfants/
 export default defineConfig({
   base: '/app-enfants/',
   plugins: [
     react(),
+    listeMedias(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
-      // Garde aussi les dessins des histoires pour que l'app marche sans internet.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,mp3}'] },
+      workbox: {
+        // La mise à jour ne contient QUE le code : elle s'installe en quelques secondes.
+        // Ne pas y remettre les mp3 ni les svg (plus de 3 600 fichiers) : la nouvelle
+        // version attendait qu'ils soient tous chargés, et l'iPad n'y arrivait jamais.
+        globPatterns: ['**/*.{js,css,html,png}'],
+        // Sons et dessins : gardés sur l'appareil dès leur première utilisation.
+        // Leur nom change quand leur contenu change, donc la copie gardée est toujours bonne.
+        runtimeCaching: [
+          {
+            urlPattern: /\/app-enfants\/assets\/.*\.(?:mp3|svg)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'medias', // même nom dans src/ui/mediasHorsLigne.ts
+              cacheableResponse: { statuses: [200] },
+              rangeRequests: true, // Safari demande les sons par morceaux
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Le monde de Chloé et Liam',
         short_name: 'Chloé & Liam',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { ajouterResultat, resultatsDe } from '../../stockage/devoirs'
 import { parler } from '../../ui/parler'
@@ -21,8 +21,9 @@ export function PetitesHistoires({ profil, vus, onRetour }: { profil: Profil; vu
   }, [profil.id, histoire])
 
   useEffect(() => {
-    if (!histoire) parler('Choisis une petite histoire à lire toute seule.')
-  }, [histoire])
+    // Une seule fois, en arrivant (pas à chaque retour d'une histoire).
+    parler('Choisis une petite histoire à lire toute seule.')
+  }, [])
 
   if (histoire) return <Lecture profil={profil} histoire={histoire} onRetour={() => setHistoire(null)} />
 
@@ -58,8 +59,12 @@ function Lecture({ profil, histoire, onRetour }: { profil: Profil; histoire: Pet
 
   const question = typeof etape === 'number' ? histoire.questions[etape] : null
 
+  // Chaque question est lue une seule fois, même si l'enfant repart relire l'histoire ou recommence.
+  const dejaLues = useRef(new Set<string>())
   useEffect(() => {
-    if (question) parler(question.question)
+    if (!question || dejaLues.current.has(question.question)) return
+    dejaLues.current.add(question.question)
+    parler(question.question)
   }, [question])
 
   const repondre = (i: number) => {

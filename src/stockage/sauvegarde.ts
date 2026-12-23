@@ -2,6 +2,9 @@ import { db } from './db'
 
 const FORMAT = 'app-enfants-sauvegarde'
 
+/** Tout sauf la synchronisation : le code famille est secret et propre à l'appareil. */
+const tablesSauvegardees = () => db.tables.filter((t) => t !== db.synchro && t !== db.etatSynchro)
+
 /**
  * Copie de toutes les données de l'app dans un fichier JSON.
  * Chaque table de la base est incluse : les futurs modules (dessins, scores…)
@@ -9,7 +12,7 @@ const FORMAT = 'app-enfants-sauvegarde'
  */
 export async function creerSauvegarde(): Promise<Blob> {
   const tables: Record<string, unknown[]> = {}
-  for (const table of db.tables) {
+  for (const table of tablesSauvegardees()) {
     tables[table.name] = await table.toArray()
   }
   const contenu = { format: FORMAT, version: db.verno, date: new Date().toISOString(), tables }
@@ -29,7 +32,7 @@ export async function restaurerSauvegarde(fichier: Blob): Promise<void> {
   }
   const tables = contenu.tables
   await db.transaction('rw', db.tables, async () => {
-    for (const table of db.tables) {
+    for (const table of tablesSauvegardees()) {
       const lignes = tables[table.name]
       if (!Array.isArray(lignes)) continue
       await table.clear()

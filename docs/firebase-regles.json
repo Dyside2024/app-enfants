@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "familles": {
+      "$famille": {
+        ".read": "$famille.length === 43",
+        ".write": "$famille.length === 43",
+        "lignes": { ".indexOn": "m" }
+      }
+    }
+  }
+}

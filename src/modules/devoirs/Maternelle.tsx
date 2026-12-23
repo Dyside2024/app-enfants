@@ -3,11 +3,11 @@
  * Repères : programme de l'école maternelle 2025 (conscience phonologique,
  * lettres, nombres jusqu'à 10, formes, suites).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { auHasard, ecrit, melanger, MOTS, rime, sonsEntendus, type MotImage } from './contenu'
-import { Seance, Verdict } from './Seance'
+import { Seance, useConsigne, Verdict } from './Seance'
 import tambourJson from '../../../content/devoirs/tambour.json'
 
 const MOTS_TAMBOUR: MotImage[] = tambourJson.mots
@@ -35,10 +35,12 @@ export function useReponse(terminer: (ok: boolean) => void) {
   return { rates, verdict, repondre }
 }
 
-export function Consigne({ texte }: { texte: string }) {
-  useEffect(() => {
-    parler(texte)
-  }, [texte])
+/**
+ * La consigne, dite une seule fois au début de l'exercice ; le bouton 🔊 la redit si l'enfant le demande.
+ * `suite` : ce qu'on dit aux questions suivantes (juste le mot ou la lettre), sinon rien.
+ */
+export function Consigne({ texte, suite }: { texte: string; suite?: string }) {
+  useConsigne(() => parler(texte), suite ? () => parler(suite) : undefined)
   return (
     <button className="dv-ecouter" onClick={() => parler(texte)} aria-label="Réécouter">🔊</button>
   )
@@ -70,7 +72,7 @@ function QuestionTambour({ mot, terminer }: { mot: MotImage; terminer: (ok: bool
   const decoupe = mot.syl.split('|').join(', ')
   return (
     <div className="dv-son-cache">
-      <Consigne texte={`${dit(mot)}. Tape dans tes mains : combien de syllabes ?`} />
+      <Consigne texte={`${dit(mot)}. Tape dans tes mains : combien de syllabes ?`} suite={dit(mot)} />
       <button className="dv-grande-image" onClick={() => parler(dit(mot))} aria-label={dit(mot)}>{mot.image}</button>
       <div className="dv-images">
         {[1, 2, 3, 4].map((n) => (
@@ -108,7 +110,7 @@ function QuestionSon({ q, consigne, terminer }: { q: QuestionMots; consigne: str
   const { rates, verdict, repondre } = useReponse(terminer)
   return (
     <div className="dv-son-cache">
-      <Consigne texte={consigne} />
+      <Consigne texte={consigne} suite={dit(q.modele)} />
       <button className="dv-grande-image" onClick={() => parler(dit(q.modele))} aria-label={dit(q.modele)}>{q.modele.image}</button>
       <div className="dv-images">
         {q.choix.map((m, i) => (
@@ -180,7 +182,7 @@ function QuestionLettre({ q, prenom, terminer }: { q: { cible: string; choix: st
   const dansPrenom = prenom.toUpperCase().normalize('NFD').includes(q.cible)
   return (
     <div className="dv-son-cache">
-      <Consigne texte={`Trouve la lettre ${q.cible}${dansPrenom ? `, comme dans ${prenom}` : ''}.`} />
+      <Consigne texte={`Trouve la lettre ${q.cible}${dansPrenom ? `, comme dans ${prenom}` : ''}.`} suite={q.cible} />
       {dansPrenom && <p className="gs-prenom">{prenom.toUpperCase()}</p>}
       <div className="dv-images">
         {q.choix.map((l, i) => (
@@ -328,11 +330,11 @@ function QuestionForme({ q, terminer }: { q: { cible: Forme; choix: { forme: For
   const article = (_f: Forme) => 'le'
   return (
     <div className="dv-son-cache">
-      <Consigne texte={`Touche ${article(q.cible)} ${q.cible}.`} />
+      <Consigne texte={`Touche ${article(q.cible)} ${q.cible}.`} suite={`${article(q.cible)} ${q.cible}`} />
       <div className="dv-images">
         {q.choix.map((c, i) => (
           <button key={c.forme} className="dv-image-choix gs-forme" disabled={rates.includes(i)}
-            onClick={() => repondre(i, c.forme === q.cible, `Oui, c'est ${article(c.forme)} ${c.forme} !`, `Ça, c'est ${article(c.forme)} ${c.forme}. Cherche ${article(q.cible)} ${q.cible}.`)}>
+            onClick={() => repondre(i, c.forme === q.cible, `Oui, c'est ${article(c.forme)} ${c.forme} !`, `Ça, c'est ${article(c.forme)} ${c.forme}.`)}>
             <DessinForme forme={c.forme} couleur={c.couleur} />
           </button>
         ))}

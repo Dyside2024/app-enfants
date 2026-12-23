@@ -429,7 +429,8 @@ function QuestionProbleme({ q, terminer }: { q: Probleme; terminer: (ok: boolean
   }
   return (
     <div className="dv-son-cache">
-      <Consigne texte={phrases.join(' ')} />
+      {/* L'énoncé change à chaque question : c'est l'exercice lui-même, on le lit une fois. */}
+      <Consigne texte={phrases.join(' ')} suite={phrases.join(' ')} />
       <div className="m-enonce">
         <span className="m-decor" aria-hidden>{modele.decor}</span>
         <p>{phrases.map((p, i) => <span key={i}>{p} </span>)}</p>

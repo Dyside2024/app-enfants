@@ -3,6 +3,7 @@ import type { Profil, Reglages } from '../stockage/db'
 import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
 import { chargerProfils, enregistrerProfil } from '../stockage/profils'
 import { lireReglages, modifierReglages } from '../stockage/reglages'
+import { suivreDonneesRecues } from '../stockage/synchro'
 import type { Espace } from '../modules/espaces'
 import { QuiJoue } from '../profils/QuiJoue'
 import { ChoixAvatar } from '../profils/ChoixAvatar'
@@ -42,6 +43,8 @@ export function App() {
     // oxlint-disable-next-line react/set-state-in-effect
     void recharger()
     demanderStockagePersistant()
+    // Des données d'un autre appareil sont arrivées : on relit les profils.
+    return suivreDonneesRecues(() => void recharger())
   }, [recharger])
 
   const modifierProfil = (p: Profil) => {

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { auHasard, ecrit, entendDans, MOTS, SONS, type MotImage, type Son } from './contenu'
-import { Seance, Verdict } from './Seance'
+import { Seance, useConsigne, Verdict } from './Seance'
 
 interface Question {
   son: Son
@@ -31,9 +31,8 @@ function UneQuestion({ q, terminer }: { q: Question; terminer: (ok: boolean) => 
   const mot = ecrit(q.mot.syl)
   const consigne = `Est-ce que tu entends ${q.son.consigne} dans le mot ${mot} ?`
 
-  useEffect(() => {
-    parler(consigne)
-  }, [consigne])
+  // Ensuite, juste le mot : le son à chercher est écrit dans la bulle.
+  useConsigne(() => parler(consigne), () => parler(mot))
 
   const repondre = (oui: boolean) => {
     if (repondu !== null) return

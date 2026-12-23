@@ -7,12 +7,14 @@ import { afficherQuandEcranStable } from './ui/ecranStable'
 import { activerMiseAJourAuto } from './ui/miseAJour'
 import { activerTicBoutons } from './ui/bruitages'
 import { activerBoutonsRetour } from './ui/boutonRetour'
+import { activerSynchro } from './stockage/synchro'
 
 verrouillerDefilement()
 afficherQuandEcranStable()
 activerMiseAJourAuto()
 activerTicBoutons()
 activerBoutonsRetour()
+activerSynchro()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

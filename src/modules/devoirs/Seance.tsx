@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Profil } from '../../stockage/db'
 import { ajouterResultat } from '../../stockage/devoirs'
 import { parler } from '../../ui/parler'
@@ -16,6 +16,23 @@ interface Props<Q> {
   onRetour: () => void
 }
 
+/** Vrai seulement pour la toute première question de l'exercice. */
+const PremiereQuestion = createContext(true)
+
+/**
+ * Dit la consigne UNE seule fois, à la première question (jamais répétée ensuite, même après « Encore »).
+ * Aux questions suivantes, on dit seulement `suite` : le mot ou la lettre à trouver,
+ * quand l'enfant ne peut pas le deviner à l'écran. Sans `suite`, silence.
+ */
+export function useConsigne(direConsigne: () => void | (() => void), direSuite?: () => void | (() => void)) {
+  const premiere = useContext(PremiereQuestion)
+  useEffect(() => {
+    return premiere ? direConsigne() : direSuite?.()
+    // Une question = un composant neuf (voir `key` dans Seance) : on ne parle qu'à son arrivée.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 /**
  * Une séance d'exercice : quelques questions à la suite, une étoile
  * par question réussie du premier coup, puis l'écran « Bravo ».
@@ -24,6 +41,8 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
   const [questions, setQuestions] = useState<Q[]>(creerQuestions)
   const [index, setIndex] = useState(0)
   const [resultats, setResultats] = useState<boolean[]>([])
+  /** L'enfant a touché « Encore » : il connaît déjà la consigne. */
+  const [rejoue, setRejoue] = useState(false)
   // Après chaque réponse, on laisse le temps de voir ✅ / ❌ puis on passe à la suite.
   useEffect(() => {
     if (resultats.length !== index + 1) return
@@ -44,6 +63,7 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
   }
 
   const recommencer = () => {
+    setRejoue(true)
     setQuestions(creerQuestions())
     setResultats([])
     setIndex(0)
@@ -67,7 +87,9 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
         <FinSeance prenom={profil.prenom} etoiles={resultats.filter(Boolean).length} total={questions.length} onEncore={recommencer} onRetour={onRetour} />
       ) : (
         <div className="dv-question" key={index}>
-          {rendre(questions[index], terminer)}
+          <PremiereQuestion.Provider value={index === 0 && !rejoue}>
+            {rendre(questions[index], terminer)}
+          </PremiereQuestion.Provider>
         </div>
       )}
     </main>

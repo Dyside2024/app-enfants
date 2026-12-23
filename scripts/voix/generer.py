@@ -107,6 +107,9 @@ def depuis_devoirs(textes: set[str]) -> None:
         if m.get('syl'):
             textes.add(ecrit(m['syl']))
             textes.add(ecrit(m['syl'].split('|')[0]))  # « Écoute le début : vé. »
+    # Le tambour : chaque mot tout seul.
+    for m in charger('tambour.json').get('mots', []):
+        textes.add(ecrit(m['syl']))
     for ph in charger('phrases.json').get('phrases', []):
         textes.add(ecrit(ph))
     for h in charger('petites-histoires.json').get('histoires', []):

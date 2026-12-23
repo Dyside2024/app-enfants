@@ -9,6 +9,11 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Le contenu (histoires, fiches, coloriages) vit dans `content/`, séparé du code.
 - Interface pensée d'abord pour l'iPad, cibles tactiles larges (60 px minimum).
 
+## Synchronisation entre appareils
+- `src/stockage/synchro.ts` : base Firebase Realtime Database du propriétaire (offre gratuite), appelée en REST, sans SDK. Tout est chiffré sur l'appareil (`coffre.ts`) ; règles de fusion dans `fusion.ts`. Règles de la base : `docs/firebase-regles.json`.
+- Le dépôt est PUBLIC : ne jamais y écrire l'adresse de la base ni un code famille. Ils se saisissent dans l'espace parent.
+- Une nouvelle table de données doit être ajoutée à `TABLES` (ou `LISTES` pour localStorage) dans `synchro.ts`, et à `Sorte` dans `fusion.ts`.
+
 ## Commandes
 - `npm run dev` : lancer en local
 - `npm run build` : construire (publié sur GitHub Pages sous `/app-enfants/`)

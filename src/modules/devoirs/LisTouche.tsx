@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { TexteSyllabes } from '../histoires/TexteSyllabes'
 import { ecrit, melanger, MOTS, motsLisibles, type MotImage } from './contenu'
-import { Seance, Verdict } from './Seance'
+import { Seance, useConsigne, Verdict } from './Seance'
 
 interface Question {
   mot: MotImage
@@ -24,9 +24,7 @@ function UneQuestion({ q, terminer }: { q: Question; terminer: (ok: boolean) => 
   const [verdict, setVerdict] = useState<boolean | null>(null)
   const premierEssai = useRef(true)
 
-  useEffect(() => {
-    parler('Lis le mot, puis touche la bonne image.')
-  }, [])
+  useConsigne(() => parler('Lis le mot, puis touche la bonne image.'))
 
   const toucher = (m: MotImage) => {
     if (verdict === true) return
