@@ -1,4 +1,4 @@
-/** Outils de dessin communs aux jeux animés (Sauts, Course) : une boucle d'animation sur un canvas. */
+/** Outils de dessin communs aux jeux animés (Sauts, Course, Blocs, Fusée) : une boucle d'animation sur un canvas. */
 
 /**
  * Lance l'animation d'un canvas : `etape` est appelée à chaque image avec le temps écoulé (en secondes)

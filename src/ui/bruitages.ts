@@ -186,6 +186,11 @@ export function jouerTurbo() {
   note('sawtooth', 180, 900, 0.35, 0.18)
 }
 
+/** Un missile qui part : petit « piou » très doux, car il revient souvent. */
+export function jouerMissile() {
+  note('triangle', 980, 360, 0.11, 0.09)
+}
+
 /** Petite fanfare d'arrivée (trois notes). */
 export function jouerArrivee() {
   note('triangle', 523, 523, 0.15, 0.35, 0)

@@ -276,7 +276,9 @@ def a_dire(texte: str) -> str:
     from num2words import num2words
     texte = PRONONCE.get(texte, texte)
     texte = re.sub(r'(?<!\d)1 (?=(étoile|minute|seconde|syllabe|fois|barre|pomme|fleur|voiture|carte)\b)', 'une ', texte)
-    return re.sub(r'\d+', lambda m: num2words(int(m.group(0)), lang='fr'), texte)
+    texte = re.sub(r'\d+', lambda m: num2words(int(m.group(0)), lang='fr'), texte)
+    # « 21 lignes » : vingt et une.
+    return re.sub(r'\bun (?=lignes?\b)', 'une ', texte)
 
 
 def lettres(texte: str) -> str:

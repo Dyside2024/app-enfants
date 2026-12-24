@@ -5,6 +5,12 @@
 .jx-barre { align-items: center; gap: 12px; }
 .jx-titre { font-size: clamp(1.3rem, 4.5vmin, 2.2rem); font-weight: 800; flex: 1; text-align: center; }
 .jx-compteur:not(:empty) { background: white; border-radius: 999px; padding: 10px 20px; font-size: 1.4rem; font-weight: 800; box-shadow: 0 4px 0 #0002; white-space: nowrap; }
+/* iPhone debout : pendant une partie, le titre laisse sa place au score (sinon caché sous l'avatar). */
+@media (max-width: 500px) {
+  .jx-barre:has(.jx-compteur:not(:empty)) { padding-right: 52px; }
+  .jx-barre:has(.jx-compteur:not(:empty)) .jx-titre { visibility: hidden; width: 0; overflow: hidden; }
+  .jx-barre .jx-compteur { font-size: 1.15rem; padding: 10px 14px; }
+}
 
 /* Menu des jeux et niveaux */
 .jx-grille, .jx-niveaux {
@@ -28,6 +34,9 @@
   padding: 16px;
   transition: transform 0.1s;
 }
+/* Le menu des jeux : des tuiles un peu plus petites, pour voir tous les jeux d'un coup sur iPad. */
+.jx-grille { grid-template-columns: repeat(auto-fit, minmax(clamp(140px, 29vmin, 320px), 1fr)); }
+.jx-grille .jx-tuile { min-height: clamp(130px, 25vmin, 300px); }
 .jx-tuile:active, .jx-niveau:active, .jx-gros-bouton:active, .jx-image:active { transform: translateY(6px); box-shadow: none; }
 .jx-tuile-icone, .jx-niveau-icone { font-size: clamp(4rem, 14vmin, 7rem); line-height: 1; }
 .jx-tuile-nom { font-size: clamp(1.3rem, 4vmin, 2rem); font-weight: 800; text-align: center; }
@@ -157,6 +166,39 @@
 .jx-scene { flex: 1; position: relative; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .jx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .jx-route { background: linear-gradient(#bfe6ff, #bfe6ff 9%, #7fcf6a 9%); }
+
+/* La fusée : la nuit de l'espace */
+.jx-espace { background: linear-gradient(#171338, #3b2a72 70%, #6a4a9c); }
+.jx-espace .jx-titre { color: white; }
+
+/* Les blocs : la grille au milieu, les gros boutons dessous (écran debout) ou de chaque côté (écran couché) */
+.jx-blocs {
+  flex: 1; min-height: 0; display: grid; gap: clamp(10px, 2vmin, 20px);
+  grid-template: 'scene scene scene scene' 1fr 'gauche tourner lacher droite' auto / 1fr 1fr 1fr 1fr;
+}
+.jx-blocs .jx-scene { grid-area: scene; }
+.jx-bloc-bouton {
+  height: clamp(72px, 13vmin, 120px); min-width: 0; padding: 0; background: white; border-radius: 28px;
+  box-shadow: 0 6px 0 #0002; display: grid; place-items: center;
+  touch-action: none; -webkit-touch-callout: none;
+}
+.jx-bloc-bouton:active { transform: translateY(4px); box-shadow: 0 2px 0 #0002; }
+.jx-bloc-bouton svg {
+  height: min(62%, 76px); aspect-ratio: 1; fill: none; stroke: color-mix(in srgb, var(--couleur) 80%, #1d1b29);
+  stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.jx-bloc-bouton.gauche { grid-area: gauche; }
+.jx-bloc-bouton.droite { grid-area: droite; }
+.jx-bloc-bouton.tourner { grid-area: tourner; background: var(--couleur); }
+.jx-bloc-bouton.tourner svg { stroke: white; }
+.jx-bloc-bouton.lacher { grid-area: lacher; }
+@media (orientation: landscape) {
+  .jx-blocs {
+    grid-template: 'tourner scene lacher' 1fr 'gauche scene droite' 1fr / clamp(90px, 20vmin, 170px) 1fr clamp(90px, 20vmin, 170px);
+  }
+  .jx-bloc-bouton { height: 100%; max-height: 170px; align-self: end; }
+  .jx-bloc-bouton.gauche, .jx-bloc-bouton.droite { align-self: start; }
+}
 
 /* Garage du jeu de course : la grande voiture d'un côté, les choix de l'autre */
 .jx-garage { background: radial-gradient(ellipse at 25% 70%, #ffffff 0, #e4edf6 45%, #d3dfeb 100%); }

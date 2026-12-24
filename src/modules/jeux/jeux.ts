@@ -1,6 +1,6 @@
 import type { Profil } from '../../stockage/db'
 
-export type JeuId = 'paires' | 'ballons' | 'puzzle' | 'sauts' | 'course'
+export type JeuId = 'paires' | 'ballons' | 'puzzle' | 'sauts' | 'course' | 'blocs' | 'fusee'
 
 export interface Jeu {
   /** Identifiant stable (records). */
@@ -61,6 +61,24 @@ export const JEUX: Jeu[] = [
     dit: 'Course de voitures',
     plusPetitEstMieux: false,
     unite: (n) => `${n} m`,
+  },
+  {
+    id: 'blocs',
+    nom: 'Les blocs',
+    icone: '🧱',
+    couleur: '#d9632f',
+    dit: 'Les blocs',
+    plusPetitEstMieux: false,
+    unite: (n) => `${n} ligne${n > 1 ? 's' : ''}`,
+  },
+  {
+    id: 'fusee',
+    nom: 'La fusée',
+    icone: '🚀',
+    couleur: '#6a5be0',
+    dit: 'La fusée',
+    plusPetitEstMieux: false,
+    unite: (n) => `${n} 👾`,
   },
 ]
 

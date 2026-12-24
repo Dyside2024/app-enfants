@@ -9,6 +9,8 @@ import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
 import { Sauts } from './Sauts'
 import { Course } from './Course'
+import { Blocs } from './Blocs'
+import { Fusee } from './Fusee'
 import './jeux.css'
 
 interface Props {
@@ -28,9 +30,9 @@ export function Jeux({ profil, onRetour }: Props) {
   const [niveau, setNiveau] = useState<Niveau | null>(null)
   const [records, setRecords] = useState<RecordJeu[]>([])
 
-  // Les deux jeux de vitesse ont leur propre musique, plus entraînante.
+  // Les jeux de vitesse ont une musique plus entraînante (la fusée reprend celle de la course).
   const enPartie = niveau ? jeu?.id : undefined
-  useMusique(enPartie === 'course' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
+  useMusique(enPartie === 'course' || enPartie === 'fusee' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
 
   useEffect(() => {
     if (niveau) return
@@ -50,6 +52,8 @@ export function Jeux({ profil, onRetour }: Props) {
     if (jeu.id === 'ballons') return <Ballons {...props} />
     if (jeu.id === 'sauts') return <Sauts {...props} />
     if (jeu.id === 'course') return <Course {...props} />
+    if (jeu.id === 'blocs') return <Blocs {...props} />
+    if (jeu.id === 'fusee') return <Fusee {...props} />
     return <Puzzle {...props} />
   }
 

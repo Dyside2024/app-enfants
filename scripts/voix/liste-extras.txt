@@ -73,3 +73,11 @@ Le quatre-quatre !
 La petite voiture ronde !
 Le camion de pompiers !
 Le bus !
+
+# Les blocs : fin de partie (lignes)
+Tu as fait 1 ligne.
+Tu as fait {n:2-80} lignes.
+
+# La fusée : fin de partie (monstres touchés)
+Tu as touché 1 monstre.
+Tu as touché {n:2-200} monstres.
