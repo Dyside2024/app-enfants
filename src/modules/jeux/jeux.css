@@ -166,9 +166,9 @@
 .jx-scene { flex: 1; position: relative; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .jx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .jx-route { background: linear-gradient(#5fb0f0, #cdeeff 60%, #77c94f 60%); }
-/* La course prend tout l'écran : la barre du haut est posée sur le ciel. */
-.jx-route > .jx-scene { position: absolute; inset: 0; }
-.jx-route:has(> .jx-scene) .jx-titre { visibility: hidden; }
+/* La course et le grand saut prennent tout l'écran : la barre du haut est posée sur le ciel. */
+.jx-route > .jx-scene, .jx-plein > .jx-scene { position: absolute; inset: 0; }
+.jx-route:has(> .jx-scene) .jx-titre, .jx-plein:has(> .jx-scene) .jx-titre { visibility: hidden; }
 
 /* La fusée : la nuit de l'espace */
 .jx-espace { background: linear-gradient(#171338, #3b2a72 70%, #6a4a9c); }

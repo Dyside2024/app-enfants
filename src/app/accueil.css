@@ -1,0 +1,217 @@
+/* Accueil (« Qui joue ? ») et menu : un seul paysage, dont les couleurs suivent l'heure. */
+.accueil {
+  --ciel-haut: #58bdec; --ciel-bas: #d4f1fb;
+  --loin: #a8e0b4; --milieu: #7ccf90; --pres: #56b974;
+  --arbre: #3a9c64; --mur: #fff6e3; --toit: #ef6a4c; --fenetre: #8fd0ee;
+  --nuage: #ffffffe0; --astre: #ffd34d; --halo: #ffe89480;
+  --encre: #22324f;
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  background: linear-gradient(var(--ciel-haut), var(--ciel-bas) 70%);
+}
+.accueil[data-moment='soir'] {
+  --ciel-haut: #7a6fd0; --ciel-bas: #ffc59a;
+  --loin: #c79ac0; --milieu: #8f7fb8; --pres: #5d8f86;
+  --arbre: #4c6f80; --mur: #ffe3cc; --toit: #d9566a; --fenetre: #ffe08a;
+  --nuage: #ffe0d0b0; --astre: #ffb95e; --halo: #ffcf8a80;
+  --encre: #fff;
+}
+.accueil[data-moment='nuit'] {
+  --ciel-haut: #1f2458; --ciel-bas: #4d57a6;
+  --loin: #46589a; --milieu: #37528a; --pres: #2f6470;
+  --arbre: #274a68; --mur: #b9bfe6; --toit: #7a5a9c; --fenetre: #ffe08a;
+  --nuage: #7f8acb55; --astre: #fff1c4; --halo: #fff1c42e;
+  --encre: #fff;
+}
+.accueil > :not(.paysage) { position: relative; z-index: 1; }
+
+/* ---------- Paysage ---------- */
+.paysage { position: absolute; inset: 0; pointer-events: none; }
+.paysage-collines { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; overflow: visible; }
+.paysage .loin { fill: var(--loin); }
+.paysage .milieu { fill: var(--milieu); }
+.paysage .pres { fill: var(--pres); }
+.paysage .arbres { fill: var(--arbre); }
+.paysage .tronc { fill: #8a5a36; }
+.paysage .mur { fill: var(--mur); }
+.paysage .toit { fill: var(--toit); }
+.paysage .porte { fill: #8a5a36; }
+.paysage .fenetre { fill: var(--fenetre); }
+.paysage-astre {
+  position: absolute; top: 7%; right: 9%;
+  width: 13vmin; aspect-ratio: 1; border-radius: 50%;
+  background: var(--astre);
+  box-shadow: 0 0 0 3vmin var(--halo);
+}
+.quijoue[data-moment='soir'] .paysage-astre { top: 26%; }
+.paysage-nuage { position: absolute; fill: var(--nuage); width: 26vmin; overflow: visible; }
+.paysage-nuage.un { left: 5%; top: 9%; }
+.paysage-nuage.deux { right: 20%; top: 24%; width: 18vmin; }
+.paysage-etoile { display: none; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff4cf; }
+.accueil[data-moment='nuit'] .paysage-etoile { display: block; }
+
+/* ---------- Qui joue ? ---------- */
+.quijoue { align-items: center; justify-content: space-between; gap: 12px; }
+.quijoue .titre-parle {
+  color: var(--encre);
+  font-size: clamp(2.4rem, 9vmin, 5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  min-height: 60px;
+  padding: 0 24px;
+}
+.enfants {
+  --ecart: clamp(4px, 4vw, 72px);
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px var(--ecart);
+  padding-bottom: clamp(64px, 9vh, 110px);
+}
+/* La place d'un personnage : ni plus large que sa part d'écran, ni plus haute que la moitié de l'écran. */
+.enfant {
+  --large: min(calc((100vw - 52px) / var(--nombre) - var(--ecart)), 42vh, 380px);
+  width: var(--large);
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: arrive 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+.enfant:nth-child(2) { animation-delay: 0.12s; }
+.enfant:nth-child(n + 3) { animation-delay: 0.24s; }
+@keyframes arrive { from { transform: translateY(45%) scale(0.8); opacity: 0; } }
+.enfant-dessin { width: 100%; height: auto; display: block; transform-origin: bottom; transition: transform 0.12s; }
+.enfant:active .enfant-dessin { transform: scale(1.06, 0.94); }
+.enfant-rond { display: grid; place-items: center; padding: 0 12% 8%; }
+.enfant-rond span {
+  width: 100%; aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: calc(var(--large) * 0.42); line-height: 1;
+  background: white; border: 8px solid var(--couleur);
+}
+.enfant-pancarte {
+  margin-top: -4%;
+  position: relative;
+  white-space: nowrap;
+  background: white;
+  border: 5px solid var(--couleur);
+  border-radius: 20px;
+  padding: 6px clamp(12px, 2.4vmin, 24px);
+  font-size: clamp(1.5rem, 5.4vmin, 2.8rem);
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 65%, #1d1b29);
+}
+.enfant:active .enfant-pancarte { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--couleur) 65%, #1d1b29); }
+
+.quijoue > .accueil-alma {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: clamp(76px, 15vmin, 150px);
+  background: none;
+  padding: 0;
+}
+.accueil-alma img { width: 100%; display: block; transform-origin: bottom; }
+.accueil-alma .saute { animation: saute 0.55s ease-out; }
+@keyframes saute {
+  15% { transform: scale(1.12, 0.84); }
+  50% { transform: translateY(-46%) scale(0.95, 1.07); }
+  85% { transform: scale(1.1, 0.88); }
+}
+.quijoue > .bouton-parent { position: absolute; background: #ffffffd9; color: #2d2a3e; }
+
+/* ---------- Menu ---------- */
+.menu .paysage-astre { top: 3%; right: auto; left: 46%; width: 9vmin; box-shadow: 0 0 0 2vmin var(--halo); }
+.menu .paysage-nuage.un { left: 20%; top: 3%; width: 16vmin; }
+.menu .barre { align-items: center; margin-bottom: clamp(16px, 4vmin, 36px); }
+.menu .bouton-profil { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 4px 20px 4px 14px; border: 4px solid var(--couleur); }
+.bouton-profil-animal { font-size: 2.2rem; line-height: 1; }
+
+.portes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: minmax(110px, 1fr);
+  gap: clamp(22px, 4.4vmin, 44px) clamp(14px, 3vmin, 32px);
+}
+.porte-espace {
+  --fonce: color-mix(in srgb, var(--couleur) 68%, #1d1b29);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 32px;
+  background: var(--fonce);
+  color: white;
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--couleur) 45%, #1d1b29);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.porte-espace:active { transform: translateY(6px); box-shadow: 0 2px 0 color-mix(in srgb, var(--couleur) 45%, #1d1b29); }
+.porte-image {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 32px 32px 0 0;
+  background: center bottom / cover no-repeat;
+}
+/* Le personnage dépasse un peu en haut du cadre, comme s'il en sortait. */
+.porte-image img {
+  position: absolute;
+  left: 4%;
+  bottom: 0;
+  width: 92%;
+  height: calc(100% + clamp(8px, 2.2vmin, 22px));
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: bottom;
+  transition: transform 0.12s;
+}
+.porte-espace:active .porte-image img { transform: scale(1.05); }
+.porte-nom {
+  font-size: clamp(1.4rem, 5vmin, 2.7rem);
+  font-weight: 800;
+  line-height: 1.2;
+  padding: clamp(6px, 1.4vmin, 14px) 8px;
+}
+
+/* Trois enfants ou plus : on remonte la rangée pour laisser sa place à Alma. */
+.enfants:has(.enfant:nth-child(3)) { padding-bottom: calc(clamp(76px, 15vmin, 150px) * 1.28 + 8px); }
+@media (orientation: landscape) {
+  .enfant:nth-child(n + 3), .enfant:has(~ .enfant:nth-child(3)) { --large: min(calc((100vw - 52px) / var(--nombre) - var(--ecart)), 36vh); }
+}
+/* Écran debout : les enfants sont plus grands (leurs bras peuvent dépasser de leur place) et Alma tient dessous. */
+@media (orientation: portrait) {
+  .enfant { --large: max(140px, min(calc((100vw - 52px) / var(--nombre) - var(--ecart)), 42vh, 380px)); }
+  .quijoue .enfants { padding-bottom: calc(clamp(76px, 15vmin, 150px) * 1.28 + 8px); }
+  .enfant-dessin:not(.enfant-rond) { width: 128%; margin: 0 -14%; }
+}
+/* Téléphone debout : une scène par ligne, le nom à gauche. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .portes { grid-template-columns: 1fr; gap: 20px; }
+  .porte-espace { flex-direction: row-reverse; align-items: stretch; border-radius: 26px; }
+  .porte-image { flex: 1 1 58%; border-radius: 0 26px 26px 0; }
+  .porte-nom { flex: 1 1 42%; display: grid; place-items: center; font-size: 1.6rem; }
+}
+/* Téléphone couché : les 4 scènes côte à côte. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .portes { grid-template-columns: repeat(4, 1fr); }
+  .porte-espace { border-radius: 26px; }
+  .porte-image { border-radius: 26px 26px 0 0; }
+  .menu .bouton-profil { min-height: 52px; }
+  .enfants { padding-bottom: 8px; }
+  .enfant { --large: min(calc((100vw - 52px) / var(--nombre) - var(--ecart)), 40vh); }
+  .quijoue .titre-parle { font-size: 2.2rem; min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enfant, .accueil-alma .saute { animation: none; }
+}

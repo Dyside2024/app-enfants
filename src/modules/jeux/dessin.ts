@@ -1,4 +1,4 @@
-/** Outils de dessin communs aux jeux animés (Sauts, Course, Blocs, Fusée) : une boucle d'animation sur un canvas. */
+/** Outils de dessin communs aux jeux animés (Sauts, Course, Blocs, Fusée) : une boucle d'animation sur un canvas, et des emojis. */
 
 /**
  * Lance l'animation d'un canvas : `etape` est appelée à chaque image avec le temps écoulé (en secondes)
@@ -66,14 +66,4 @@ export function emoji(ctx: CanvasRenderingContext2D, texte: string, x: number, y
   if (miroir) ctx.scale(-1, 1)
   ctx.drawImage(img, -cote / 2, -cote / 2, cote, cote)
   ctx.restore()
-}
-
-/** Un nuage tout rond. */
-export function nuage(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
-  ctx.fillStyle = '#ffffffdd'
-  ctx.beginPath()
-  ctx.arc(x, y, t * 0.5, 0, Math.PI * 2)
-  ctx.arc(x + t * 0.5, y - t * 0.2, t * 0.6, 0, Math.PI * 2)
-  ctx.arc(x + t * 1.1, y, t * 0.45, 0, Math.PI * 2)
-  ctx.fill()
 }

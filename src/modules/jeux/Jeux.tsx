@@ -7,14 +7,16 @@ import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
 import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
-import { Sauts } from './Sauts'
 import { Blocs } from './Blocs'
-import { Fusee } from './Fusee'
 import './jeux.css'
 
-// La course est en 3D : son code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
+// Ces trois jeux sont en 3D : leur code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
 const chargerCourse = () => import('./Course')
+const chargerSauts = () => import('./Sauts')
+const chargerFusee = () => import('./Fusee')
 const Course = lazy(() => chargerCourse().then((m) => ({ default: m.Course })))
+const Sauts = lazy(() => chargerSauts().then((m) => ({ default: m.Sauts })))
+const Fusee = lazy(() => chargerFusee().then((m) => ({ default: m.Fusee })))
 
 interface Props {
   profil: Profil
@@ -37,9 +39,10 @@ export function Jeux({ profil, onRetour }: Props) {
   const enPartie = niveau ? jeu?.id : undefined
   useMusique(enPartie === 'course' || enPartie === 'fusee' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
 
-  // On prépare la course dès l'ouverture des jeux : pas d'attente au moment de jouer.
+  // On prépare les jeux en 3D dès l'ouverture : pas d'attente au moment de jouer.
   useEffect(() => {
-    chargerCourse().catch(() => {}) // hors ligne la toute première fois : on réessaiera en ouvrant la course
+    // Hors ligne la toute première fois : on réessaiera en ouvrant le jeu.
+    for (const charger of [chargerCourse, chargerSauts, chargerFusee]) charger().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -59,7 +62,13 @@ export function Jeux({ profil, onRetour }: Props) {
     const props = { ...communs, niveau }
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') return <Ballons {...props} />
-    if (jeu.id === 'sauts') return <Sauts {...communs} />
+    if (jeu.id === 'sauts') {
+      return (
+        <Suspense fallback={<main className="ecran jeux jx-ciel" />}>
+          <Sauts {...communs} />
+        </Suspense>
+      )
+    }
     if (jeu.id === 'course') {
       return (
         <Suspense fallback={<main className="ecran jeux jx-route" />}>
@@ -68,7 +77,13 @@ export function Jeux({ profil, onRetour }: Props) {
       )
     }
     if (jeu.id === 'blocs') return <Blocs {...props} />
-    if (jeu.id === 'fusee') return <Fusee {...communs} />
+    if (jeu.id === 'fusee') {
+      return (
+        <Suspense fallback={<main className="ecran jeux jx-espace" />}>
+          <Fusee {...communs} />
+        </Suspense>
+      )
+    }
     return <Puzzle {...props} />
   }
 

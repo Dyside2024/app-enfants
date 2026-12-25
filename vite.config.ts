@@ -27,7 +27,8 @@ export default defineConfig({
         // La mise à jour ne contient QUE le code : elle s'installe en quelques secondes.
         // Ne pas y remettre les mp3 ni les svg (plus de 3 600 fichiers) : la nouvelle
         // version attendait qu'ils soient tous chargés, et l'iPad n'y arrivait jamais.
-        globPatterns: ['**/*.{js,css,html,png}'],
+        // Seule exception : la vingtaine de petits dessins de l'accueil, visibles dès l'ouverture.
+        globPatterns: ['**/*.{js,css,html,png}', 'assets/accueil-*.svg'],
         // Sons et dessins : gardés sur l'appareil dès leur première utilisation.
         // Leur nom change quand leur contenu change, donc la copie gardée est toujours bonne.
         runtimeCaching: [

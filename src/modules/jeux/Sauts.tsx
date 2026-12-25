@@ -3,7 +3,8 @@ import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
-import { demarrerBoucle, emoji, nuage } from './dessin'
+import { demarrerBoucle, emoji } from './dessin'
+import { SceneSaut, type ObstacleVu, type SorteObstacleSaut } from './scene3d/saut'
 import { jouerArrivee, jouerBip, jouerBonk, jouerSaut } from './sons'
 
 /*
@@ -13,6 +14,8 @@ import { jouerArrivee, jouerBip, jouerBonk, jouerSaut } from './sons'
  * (le record à battre). Pas de niveaux : le départ est lent et facile pour tout le monde.
  * Toutes les distances sont comptées en « hauteurs d'écran » (H), pour que le jeu soit pareil
  * sur iPad et sur iPhone, en portrait comme en paysage.
+ * Ce fichier contient les règles ; tout ce qu'on voit est en 3D (scene3d/saut.ts, animaux dans scene3d/animaux.ts),
+ * les textes par-dessus sont dessinés ici.
  */
 
 /** Vitesse au départ, gain pour chaque H parcouru, et vitesse la plus grande (H par seconde). */
@@ -32,29 +35,24 @@ function difficulteA(x: number): number {
 /** Mètres comptés pour une hauteur d'écran parcourue. */
 const METRES_PAR_H = 3
 const COEURS = 3
-const PALIER = 50 // un petit « bip » tous les 50 mètres
+const PALIER = 50 // tous les 50 mètres : un petit « bip », un panneau et un nouveau paysage
 
-const OBSTACLES = [
-  { e: '🪨', taille: 0.11 },
-  { e: '🌵', taille: 0.13 },
-  { e: '🪵', taille: 0.1 },
-  { e: '🍄', taille: 0.1 },
-  { e: '🦔', taille: 0.1 },
-  { e: '📦', taille: 0.11 },
+const OBSTACLES: { e: SorteObstacleSaut; taille: number }[] = [
+  { e: 'rocher', taille: 0.11 },
+  { e: 'cactus', taille: 0.13 },
+  { e: 'buche', taille: 0.1 },
+  { e: 'champignon', taille: 0.1 },
+  { e: 'herisson', taille: 0.1 },
+  { e: 'caisse', taille: 0.11 },
 ]
 
-const SOL = 0.8 // hauteur du sol (fraction de H, depuis le haut)
 const HEROS = 0.16 // taille de l'animal
 const IMPULSION = 1.65 // vitesse de départ d'un saut (H/s) : saut d'environ 0,32 H
 const GRAVITE = 4.2 // (H/s²) : environ 0,8 s en l'air
 const EN_L_AIR = (2 * IMPULSION) / GRAVITE
 
-interface Obstacle {
-  x: number // position sur le parcours (H)
-  e: string
-  taille: number
-  largeur: number // 1 ou 2 emojis côte à côte
-  touche: boolean
+/** Place sur le parcours et taille en H ; largeur : 1 ou 2 objets côte à côte. */
+interface Obstacle extends ObstacleVu {
   passe: boolean
 }
 
@@ -115,9 +113,11 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
     let bulle = 0 // affichage du palier atteint (s)
     let attente = 0 // depuis combien de temps un toucher attend (l'animal était encore en l'air)
 
+    const scene = new SceneSaut(profil.avatar, PALIER / METRES_PAR_H, (k) => k * PALIER + ' m')
+    canvas.before(scene.toile)
+
     const arreter = demarrerBoucle(canvas, (dt, ctx, W, H) => {
       temps += dt
-      const xHeros = Math.min(W * 0.22, H * 0.4) // position fixe de l'animal à l'écran (px)
       const enJeu = enRoute && perduA < 0
 
       // --- Mouvements ---
@@ -130,6 +130,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
           auSol = false
           demandeSaut.current = false
           jouerSaut()
+          scene.sauter()
         } else {
           // Touché un peu trop tôt (encore en l'air) : on garde le toucher un court instant, puis on l'oublie.
           attente += dt
@@ -148,13 +149,14 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
           hauteurSaut = 0
           vy = 0
           auSol = true
+          scene.atterrir()
         }
       }
       clignote = Math.max(0, clignote - dt)
       bulle = Math.max(0, bulle - dt)
 
       // --- Le parcours se fabrique au fur et à mesure, devant l'animal ---
-      const devant = distance + W / H + 1
+      const devant = distance + scene.devant(W, H)
       while (prochainX < devant) {
         const o = obstacleSuivant(prochainX)
         obstacles.push(o)
@@ -183,6 +185,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
         if (enJeu && !o.passe && !o.touche && clignote <= 0 && herosD > g && herosG < d && hauteurSaut < o.taille * 0.75) {
           o.touche = true
           jouerBonk()
+          scene.choquer(hauteurSaut)
           vies--
           setCoeurs(vies)
           if (vies <= 0) {
@@ -199,80 +202,20 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       }
 
       // --- Dessin ---
-      const px = (x: number) => xHeros + (x - distance) * H // parcours → écran
-      const ySol = H * SOL
+      const perdu = perduA < 0 ? -1 : perduA === Infinity ? 9 : temps - perduA
+      scene.dessiner({ dt, temps, distance, vitesse, hauteur: hauteurSaut, vy, auSol, enJeu: enRoute && perduA < 0, clignote, perdu, obstacles }, W, H)
       ctx.clearRect(0, 0, W, H)
-      // Nuages et collines qui défilent plus lentement (effet de profondeur).
-      for (let i = 0; i < 4; i++) {
-        const x = ((i * 0.9 - distance * 0.15) % 3.6 + 3.6) % 3.6
-        nuage(ctx, x * H - 0.3 * H, H * (0.12 + (i % 2) * 0.1), H * 0.08)
-      }
-      ctx.fillStyle = '#9fd88a'
-      for (let i = 0; i < 6; i++) {
-        const x = ((i * 0.8 - distance * 0.35) % 4.8 + 4.8) % 4.8
-        ctx.beginPath()
-        ctx.ellipse(x * H - 0.4 * H, ySol, H * 0.45, H * 0.2, 0, Math.PI, 0)
-        ctx.fill()
-      }
-      // Le sol : herbe et terre, avec des petits traits qui défilent.
-      ctx.fillStyle = '#c98b52'
-      ctx.fillRect(0, ySol, W, H - ySol)
-      ctx.fillStyle = '#5cbf4a'
-      ctx.fillRect(0, ySol, W, H * 0.04)
-      ctx.fillStyle = '#b07440'
-      for (let x = -((distance * H) % (H * 0.25)); x < W; x += H * 0.25) {
-        ctx.fillRect(x, ySol + H * 0.09, H * 0.08, H * 0.02)
-      }
-      // Obstacles.
-      for (const o of obstacles) {
-        const x = px(o.x)
-        if (x < -H * 0.3 || x > W + H * 0.3) continue
-        ctx.globalAlpha = o.touche ? 0.45 : 1
-        for (let k = 0; k < o.largeur; k++) emoji(ctx, o.e, x + k * o.taille * H, ySol - (o.taille * H) / 2 + H * 0.01, o.taille * H)
-        ctx.globalAlpha = 1
-      }
-      // L'animal : il rebondit en courant, se penche pendant le saut, clignote après un choc, se couche à la fin.
-      const rebond = auSol && enJeu ? Math.abs(Math.sin(temps * (8 + vitesse * 8))) * H * 0.015 : 0
-      const yHeros = ySol - hauteurSaut * H - (HEROS * H) / 2 - rebond
-      // Ombre au sol, plus petite quand il est haut.
-      ctx.fillStyle = '#0003'
-      ctx.beginPath()
-      ctx.ellipse(xHeros, ySol + 4, HEROS * H * 0.4 * (1 - hauteurSaut), HEROS * H * 0.08, 0, 0, Math.PI * 2)
-      ctx.fill()
-      if (!(clignote > 0 && Math.floor(temps * 10) % 2 === 0)) {
-        ctx.save()
-        ctx.translate(xHeros, yHeros)
-        if (perduA >= 0) ctx.rotate(-Math.PI / 2 * Math.min(1, (temps - perduA) * 4))
-        else ctx.rotate(auSol ? 0 : -Math.max(-0.3, Math.min(0.3, vy * 0.18)))
-        emoji(ctx, profil.avatar, 0, 0, HEROS * H, true)
-        ctx.restore()
-      }
-      if (perduA >= 0) emoji(ctx, '💫', xHeros, yHeros - HEROS * H * 0.7, H * 0.08)
-      // Vitesse : des petits traits derrière l'animal quand ça va vite.
-      if (enJeu && vitesse > VITESSE.depart * 1.3) {
-        ctx.strokeStyle = '#ffffffaa'
-        ctx.lineWidth = Math.max(2, H * 0.006)
-        const n = Math.min(4, Math.floor((vitesse / VITESSE.depart - 1) * 4))
-        for (let k = 0; k < n; k++) {
-          const y = yHeros - HEROS * H * 0.3 + k * HEROS * H * 0.2
-          const l = H * (0.05 + ((temps * 7 + k * 0.37) % 1) * 0.06)
-          ctx.beginPath()
-          ctx.moveTo(xHeros - HEROS * H * 0.6, y)
-          ctx.lineTo(xHeros - HEROS * H * 0.6 - l, y)
-          ctx.stroke()
-        }
-      }
       // Un palier de 50 mètres atteint : le nombre s'affiche en grand un instant.
       if (bulle > 0) {
         ctx.save()
         ctx.globalAlpha = Math.min(1, bulle * 2)
-        ctx.font = '900 ' + Math.round(H * 0.12) + 'px system-ui'
+        ctx.font = '900 ' + Math.round(Math.min(H * 0.12, W * 0.2)) + 'px system-ui'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.lineWidth = H * 0.012
         ctx.strokeStyle = '#fff'
         const texte = palier * PALIER + ' m'
-        const y = H * (0.42 - (1.4 - bulle) * 0.05)
+        const y = H * (0.3 - (1.4 - bulle) * 0.05)
         ctx.strokeText(texte, W / 2, y)
         ctx.fillStyle = '#f0803c'
         ctx.fillText(texte, W / 2, y)
@@ -284,7 +227,10 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
         emoji(ctx, '👆', W / 2, H * 0.45, H * 0.16 * s)
       }
     })
-    return arreter
+    return () => {
+      arreter()
+      scene.liberer()
+    }
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [partie, fini, profil.avatar])
@@ -302,7 +248,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
   }
 
   return (
-    <main className="ecran jeux jx-ciel" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
+    <main className="ecran jeux jx-plein jx-ciel" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
       <BarreJeu jeu={jeu} onRetour={onRetour}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> 📏 {score} m
       </BarreJeu>

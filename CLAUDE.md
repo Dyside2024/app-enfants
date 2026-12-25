@@ -31,5 +31,14 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Toute matière posée dans le monde passe par `courber()` (virages et relief au loin), sinon l'objet flotte à l'horizon.
 - Sauts : `poserSuite` (Course.tsx) pose les tremplins (une file, un obstacle derrière) et les rivières (toute la route, tout le monde saute). Le saut est automatique ; la suite est toujours posée après l'atterrissage, avec le temps de réagir.
 
+## Grand saut et fusée en 3D
+- `Sauts.tsx` et `Fusee.tsx` contiennent les règles ; tout le visuel est dans `src/modules/jeux/scene3d/` (Three.js, chargé à part) : `base.ts` (surface 3D, particules, baisse de qualité), `animaux.ts` (les 18 animaux des profils), `saut.ts` (5 paysages, un tous les 50 m, obstacles), `espace.ts` (ciel, tirs, explosions), `monstres.ts` (monstres, boss, rochers, fusée).
+- Un animal ajouté dans `profils/avatars.ts` doit être ajouté dans `animaux.ts`, sinon c'est un ours qui court à sa place.
+- Le grand saut réutilise les objets de `course3d/decors.ts` : les modifier change les deux jeux.
+
 ## Jeux sans niveaux
 - Course, fusée et grand saut n'ont pas de choix de difficulté (`sansNiveau` dans `jeux.ts`) : départ facile pour tout le monde, puis de plus en plus dur. Leur record est le meilleur de tous les anciens niveaux (`meilleurDe`), affiché sur la tuile du jeu.
+
+## Accueil et menu
+- `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
+- Dessins dans `content/accueil/` : `accueil-<id du profil>-<bonjour|histoires|jeux|devoirs|dessin>.svg` et `accueil-fond-<espace>.svg`. Un profil sans dessin est représenté par Alma (`dessinsAccueil.ts`). Garder le préfixe `accueil-` : c'est lui qui les fait installer avec l'app (`vite.config.ts`).

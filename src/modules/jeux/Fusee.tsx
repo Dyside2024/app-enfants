@@ -4,6 +4,7 @@ import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
 import { attaqueBoss, creerBoss, creerVague, estBoss, reglageDeBase, reglagesVague, type Boss, type Monstre } from './vagues'
+import { SceneEspace } from './scene3d/espace'
 import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissile, jouerPop, jouerTurbo } from './sons'
 
 /*
@@ -16,6 +17,8 @@ import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissi
  * On a 3 cœurs : on en perd un si une boule ou un rocher touche la fusée, ou si les monstres arrivent en bas.
  * Le record, ce sont les monstres touchés.
  * Le terrain fait toujours 100 unités de large ; sa hauteur dépend de l'écran.
+ * Ce fichier contient les règles ; tout ce qu'on voit est en 3D (scene3d/espace.ts, monstres et boss dans
+ * scene3d/monstres.ts). La barre de vie du boss et les textes sont dessinés ici, par-dessus.
  */
 
 const COEURS = 3
@@ -50,63 +53,6 @@ interface Rocher extends Point {
 interface Missile extends Point {
   vx: number
 }
-interface Eclat extends Point {
-  age: number
-  /** 💥 par défaut ; ❤️ pour le cœur gagné contre un boss. */
-  e?: string
-  taille?: number
-}
-
-/** La fusée, pointe en haut, avec l'animal de l'enfant au hublot. (x, y) = le milieu ; h = sa hauteur. */
-function dessinerFusee(ctx: CanvasRenderingContext2D, avatar: string, x: number, y: number, h: number, couleur: string, temps: number) {
-  ctx.save()
-  ctx.translate(x, y)
-  const l = h * 0.27 // demi-largeur du corps
-  // Les flammes, qui dansent.
-  const flamme = h * (0.2 + 0.06 * Math.sin(temps * 30))
-  for (const [c, k] of [['#ff9b2f', 1], ['#ffe45c', 0.55]] as const) {
-    ctx.fillStyle = c
-    ctx.beginPath()
-    ctx.moveTo(-l * 0.6 * k, h * 0.4)
-    ctx.quadraticCurveTo(0, h * 0.4 + flamme * 2 * k, l * 0.6 * k, h * 0.4)
-    ctx.fill()
-  }
-  // Les ailerons.
-  ctx.fillStyle = couleur
-  for (const s of [-1, 1]) {
-    ctx.beginPath()
-    ctx.moveTo(s * l * 0.8, h * 0.06)
-    ctx.quadraticCurveTo(s * l * 1.8, h * 0.2, s * l * 1.7, h * 0.46)
-    ctx.lineTo(s * l * 0.6, h * 0.36)
-    ctx.fill()
-  }
-  // Le corps blanc et la pointe de couleur.
-  const corps = new Path2D()
-  corps.moveTo(0, -h * 0.5)
-  corps.bezierCurveTo(l * 1.25, -h * 0.25, l * 1.2, h * 0.15, l * 0.7, h * 0.42)
-  corps.lineTo(-l * 0.7, h * 0.42)
-  corps.bezierCurveTo(-l * 1.2, h * 0.15, -l * 1.25, -h * 0.25, 0, -h * 0.5)
-  ctx.fillStyle = '#fff'
-  ctx.fill(corps)
-  ctx.save()
-  ctx.clip(corps)
-  ctx.fillStyle = couleur
-  ctx.fillRect(-h, -h * 0.5, h * 2, h * 0.22)
-  ctx.fillStyle = '#0000001c'
-  ctx.fillRect(l * 0.45, -h, l, h * 2)
-  ctx.restore()
-  // Le hublot.
-  ctx.fillStyle = '#bfe6ff'
-  ctx.strokeStyle = '#5b6b85'
-  ctx.lineWidth = h * 0.035
-  ctx.beginPath()
-  ctx.arc(0, h * 0.02, l * 0.72, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  emoji(ctx, avatar, 0, h * 0.02, l * 1.05)
-  ctx.restore()
-}
-
 interface Props {
   profil: Profil
   jeu: Jeu
@@ -144,7 +90,6 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     let boules: Boule[] = []
     let rochers: Rocher[] = []
     let prochainRocher = r.rochers * 0.6
-    let eclats: Eclat[] = []
     let soucoupe: { x: number; sens: number } | null = null
     let prochaineSoucoupe = 12
     let triple = 0 // secondes de triple missile restantes
@@ -156,12 +101,23 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     let vies = COEURS
     let clignote = 0
     let perduA = -1
-    const etoiles = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), t: 0.5 + Math.random() }))
+    let tire = false // un missile vient de partir
+
+    // L'espace en 3D remplit tout l'écran, derrière la barre du haut et le terrain de jeu.
+    const ecran = canvas.closest('main')!
+    const scene = new SceneEspace(profil.avatar, jeu.couleur)
+    ecran.prepend(scene.toile)
+
+    /** Pixels entre le haut de l'écran et le terrain (la barre du haut). */
+    const sousLaBarre = () => canvas.getBoundingClientRect().top - ecran.getBoundingClientRect().top
+    /** Le groupe attend tout à fait en dehors de l'écran, plus haut que la barre. */
+    const nouvelleVague = (haut: number, u: number) => creerVague(r, vague, haut).map((m) => ({ ...m, y: m.y - sousLaBarre() / u }))
 
     const perdreCoeur = () => {
       vies--
       setCoeurs(vies)
       jouerBonk()
+      scene.fuseeTouchee()
       boules = []
       if (vies <= 0) {
         perduA = temps
@@ -178,7 +134,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       const limite = yFusee - HAUT_FUSEE * 0.75 // les monstres ne doivent pas arriver là
       if (!prete) {
         prete = true
-        monstres = creerVague(r, vague, haut)
+        monstres = nouvelleVague(haut, u)
       }
       // Sur un écran couché, il y a moins de chemin à faire : ce qui tombe va moins vite, pour laisser le temps d'éviter.
       const chute = Math.max(0.65, Math.min(1.2, haut / 120))
@@ -202,10 +158,12 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       triple = Math.max(0, triple - dt)
       annonce = Math.max(0, annonce - dt)
       recharge -= dt
+      tire = false
       if (enJeu && actif && recharge <= 0 && pause <= 0) {
         recharge = CADENCE
         const y = yFusee - HAUT_FUSEE * 0.5
         for (const vx of triple > 0 ? [-22, 0, 22] : [0]) missiles.push({ x: fusee, y, vx })
+        tire = true
         jouerMissile()
       }
 
@@ -315,7 +273,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       }
       missiles = missiles.filter((t) => {
         if (soucoupe && Math.abs(t.y - Y_SOUCOUPE) < 5 && Math.abs(t.x - soucoupe.x) < 8) {
-          eclats.push({ x: soucoupe.x, y: Y_SOUCOUPE, age: 0 })
+          scene.soucoupeTouchee(soucoupe.x, Y_SOUCOUPE)
           soucoupe = null
           prochaineSoucoupe = 16 + Math.random() * 8
           triple = DUREE_TRIPLE
@@ -326,9 +284,10 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         if (i >= 0 && perduA < 0) {
           if (--monstres[i].vie > 0) {
             jouerClic() // le bouclier est cassé
+            scene.bouclierCasse(monstres[i].x, monstres[i].y)
             return false
           }
-          eclats.push({ x: monstres[i].x, y: monstres[i].y, age: 0 })
+          scene.monstreTouche(monstres[i], TAILLE)
           monstres.splice(i, 1)
           jouerPop()
           touchesTotal++
@@ -339,12 +298,10 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
           boss.vie--
           boss.eclair = 0.12
           if (boss.vie > 0) {
-            eclats.push({ x: t.x, y: t.y, age: 0.2, taille: 5 })
+            scene.impact(t.x, t.y)
             jouerClic()
           } else {
-            for (let i = 0; i < 7; i++) {
-              eclats.push({ x: boss.x + (Math.random() - 0.5) * 26, y: boss.y + (Math.random() - 0.5) * 22, age: -i * 0.12, taille: 13 })
-            }
+            scene.bossBattu(boss)
             boss = null
             touchesTotal++
             setScore(touchesTotal)
@@ -354,7 +311,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
             if (vies < COEURS) {
               vies++
               setCoeurs(vies)
-              eclats.push({ x: fusee, y: yFusee - HAUT_FUSEE, age: -0.8, e: '❤️' })
+              scene.coeurGagne(fusee, yFusee - HAUT_FUSEE)
             }
           }
           return false
@@ -362,7 +319,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         // Les rochers arrêtent les missiles, mais ne cassent pas.
         const rocher = rochers.find((o) => Math.hypot(o.x - t.x, o.y - t.y) < o.taille * 0.45)
         if (rocher) {
-          eclats.push({ x: t.x, y: t.y, age: 0.25, taille: 4 })
+          scene.impact(t.x, t.y)
           return false
         }
         return t.y > -5
@@ -384,7 +341,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
           pause -= dt
           if (pause <= 0) {
             if (estBoss(vague)) boss = creerBoss(r, vague)
-            else monstres = creerVague(r, vague, haut)
+            else monstres = nouvelleVague(haut, u)
             entree = true
             descente = 0
             sens = Math.random() < 0.5 ? 1 : -1
@@ -402,15 +359,13 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         const boule = boules.some((b) => Math.abs(b.x - fusee) < 5.5 && Math.abs(b.y - yFusee) < HAUT_FUSEE * 0.45)
         const rocher = rochers.find((o) => Math.abs(o.x - fusee) < 3.5 + o.taille * 0.36 && Math.abs(o.y - yFusee) < HAUT_FUSEE * 0.36 + o.taille * 0.36)
         if (rocher) {
-          eclats.push({ x: rocher.x, y: rocher.y, age: 0 })
+          scene.rocherCasse(rocher.x, rocher.y, rocher.taille)
           rochers = rochers.filter((o) => o !== rocher)
         }
         if (boule || rocher) perdreCoeur()
       }
       boules = boules.filter((b) => b.y < haut + 4)
       rochers = rochers.filter((o) => o.y < haut + o.taille)
-      for (const e of eclats) e.age += dt
-      eclats = eclats.filter((e) => e.age < 0.4)
       if (perduA >= 0 && temps - perduA > 1.5) {
         perduA = Infinity // une seule fois
         setFini(true)
@@ -418,62 +373,22 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
 
       // --- Dessin ---
       const px = (x: number) => x0 + x * u
+      scene.dessiner({
+        dt, temps, u, haut, vague, monstres, boss, missiles, boules, rochers, tire, clignote,
+        decalageY: sousLaBarre(),
+        fusee: { x: fusee, y: yFusee },
+        hautFusee: HAUT_FUSEE,
+        triple: triple > 0,
+        perdu: perduA < 0 ? -1 : perduA === Infinity ? 9 : temps - perduA,
+        tailleMonstre: TAILLE,
+        tailleBoss: TAILLE_BOSS,
+        soucoupe: soucoupe && { x: soucoupe.x, y: Y_SOUCOUPE },
+        vitesseMissile: VITESSE_MISSILE,
+      }, ecran.clientWidth, ecran.clientHeight)
       ctx.clearRect(0, 0, W, H)
-      ctx.fillStyle = '#fff'
-      for (const e of etoiles) {
-        const y = (e.y + temps * 0.03 * e.t) % 1
-        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(temps * 2 + e.x * 40)
-        ctx.beginPath()
-        ctx.arc(e.x * W, y * H, e.t * 1.7, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
-      if (soucoupe) {
-        ctx.fillStyle = '#ffe45c44'
-        ctx.beginPath()
-        ctx.arc(px(soucoupe.x), Y_SOUCOUPE * u, 6.4 * u, 0, Math.PI * 2)
-        ctx.fill()
-        emoji(ctx, '🛸', px(soucoupe.x), Y_SOUCOUPE * u, 11 * u)
-      }
-      for (const t of missiles) {
-        ctx.save()
-        ctx.translate(px(t.x), t.y * u)
-        ctx.rotate(Math.atan2(t.vx, VITESSE_MISSILE))
-        ctx.fillStyle = '#ff9b2f'
-        ctx.beginPath()
-        ctx.ellipse(0, 2.6 * u, 0.8 * u, 2 * u, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = triple > 0 ? '#ffe45c' : '#fff'
-        ctx.beginPath()
-        ctx.roundRect(-1 * u, -2.6 * u, 2 * u, 5 * u, [u, u, 0.3 * u, 0.3 * u])
-        ctx.fill()
-        ctx.restore()
-      }
-      monstres.forEach((m, i) => {
-        const y = (m.y + Math.sin(temps * 5 + i) * 0.6) * u
-        emoji(ctx, m.e, px(m.x), y, TAILLE * u)
-        if (m.vie < 2) return
-        // Son bouclier : une bulle bleue.
-        ctx.fillStyle = '#7fd4ff33'
-        ctx.strokeStyle = '#7fd4ff'
-        ctx.lineWidth = 0.7 * u
-        ctx.beginPath()
-        ctx.arc(px(m.x), y, 6 * u, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.stroke()
-      })
       if (boss) {
-        const b = boss
-        const s = 1 + Math.sin(temps * 4) * 0.03
-        if (b.eclair > 0) {
-          ctx.fillStyle = '#ffffff66'
-          ctx.beginPath()
-          ctx.arc(px(b.x), b.y * u, TAILLE_BOSS * 0.56 * u, 0, Math.PI * 2)
-          ctx.fill()
-        }
-        emoji(ctx, b.e, px(b.x), b.y * u, TAILLE_BOSS * s * u)
         // Sa grande barre de vie, tout en haut : verte, puis orange, puis rouge.
-        const part = b.vie / b.vieMax
+        const part = boss.vie / boss.vieMax
         ctx.fillStyle = '#0008'
         ctx.strokeStyle = '#fff'
         ctx.lineWidth = 0.8 * u
@@ -486,41 +401,16 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         ctx.roundRect(px(9), 2.5 * u, Math.max(3.5, 82 * part) * u, 3.5 * u, 1.75 * u)
         ctx.fill()
       }
-      // Les dangers se dessinent par-dessus les monstres, pour qu'on les voie toujours.
-      for (const e of rochers) {
-        ctx.save()
-        ctx.translate(px(e.x), e.y * u)
-        ctx.rotate(e.angle)
-        emoji(ctx, '🪨', 0, 0, e.taille * u)
-        ctx.restore()
-      }
-      for (const b of boules) {
-        ctx.fillStyle = b.feu ? '#ff7a2f66' : '#8dff5a55'
-        ctx.beginPath()
-        ctx.arc(px(b.x), b.y * u, 3 * u, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = b.feu ? '#ffd23f' : '#8dff5a'
-        ctx.beginPath()
-        ctx.arc(px(b.x), b.y * u, 1.9 * u, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      for (const e of eclats) {
-        // Le cœur gagné monte doucement ; une explosion attend son tour (âge négatif), puis grossit.
-        if (e.e) emoji(ctx, e.e, px(e.x), (e.y - 6 - e.age * 8) * u, TAILLE * u)
-        else if (e.age >= 0) emoji(ctx, '💥', px(e.x), e.y * u, (e.taille ?? TAILLE) * u * (0.8 + e.age * 1.6))
-      }
-      // La fusée clignote après un choc, et tombe doucement à la fin.
-      if (!(clignote > 0 && Math.floor(temps * 10) % 2 === 0)) {
-        const tombe = perduA >= 0 ? Math.min(1.5, temps - perduA) : 0
-        dessinerFusee(ctx, profil.avatar, px(fusee), (yFusee + tombe * tombe * 12) * u, HAUT_FUSEE * u, triple > 0 ? '#f5b81c' : jeu.couleur, temps)
-        if (perduA >= 0) emoji(ctx, '💫', px(fusee), (yFusee - HAUT_FUSEE * 0.6) * u, 9 * u)
-      }
       if (annonce > 0 && perduA < 0) {
         ctx.save()
         ctx.globalAlpha = Math.min(1, annonce * 2)
         ctx.font = '900 ' + Math.round(13 * u) + 'px system-ui'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
+        ctx.lineWidth = 2.4 * u
+        ctx.lineJoin = 'round'
+        ctx.strokeStyle = '#241d38'
+        ctx.strokeText(estBoss(vague) ? '⚠️ BOSS ⚠️' : 'Vague ' + vague, W / 2, H * 0.4)
         ctx.fillStyle = estBoss(vague) ? '#ff6b6b' : '#ffe45c'
         ctx.fillText(estBoss(vague) ? '⚠️ BOSS ⚠️' : 'Vague ' + vague, W / 2, H * 0.4)
         ctx.restore()
@@ -528,7 +418,10 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       // Avant le départ : une main qui glisse de gauche à droite, pour montrer le geste.
       if (!enRoute) emoji(ctx, '👆', px(50 + Math.sin(temps * 2.5) * 22), H * 0.55, 16 * u)
     })
-    return arreter
+    return () => {
+      arreter()
+      scene.liberer()
+    }
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [partie, fini, profil.avatar])
