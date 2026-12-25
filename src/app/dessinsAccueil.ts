@@ -25,10 +25,13 @@ export const alma = adresse('alma-bonjour')
 
 export const decor = (espace: EspaceId) => adresse(`fond-${espace}`)
 
+/** Le décor pour un cadre plus haut que large, s'il en existe un exprès. */
+export const decorHaut = (espace: EspaceId) => adresse(`fond-${espace}-haut`) ?? decor(espace)
+
 /** Charge les dessins du menu à l'avance, pour qu'il s'affiche d'un coup. */
 export function preparerMenu(profils: Profil[], espaces: EspaceId[]) {
   for (const e of espaces) {
-    for (const url of [decor(e), ...profils.map((p) => personnage(p, e))]) {
+    for (const url of [decor(e), decorHaut(e), ...profils.map((p) => personnage(p, e))]) {
       if (url) new Image().src = url
     }
   }

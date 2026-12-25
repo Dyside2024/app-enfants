@@ -26,9 +26,10 @@ import {
 } from 'three'
 import { auHasard, hasard, imagePeinte } from '../course3d/outils'
 import type { Boss, Monstre } from '../vagues'
-import { teteAnimal } from './animaux'
-import { Monde3D, Particules, imageHalo, matiereJouet } from './base'
-import { formeBoss, formeCoeur, formeMonstre, formeRocher, formeSoucoupe, formesFusee } from './monstres'
+import { pelage, teteAnimal } from './animaux'
+import { Monde3D, Particules, imageHalo } from './base'
+import { formeBonus, formeBoss, formeCoeur, formeMonstre, formeRocher, formeSoucoupe, formesFusee, type SorteBonus } from './monstres'
+import { imageCalculee, matiereGrain, nuances } from './textures'
 
 /*
  * L'espace en 3D du jeu de la fusée. Fusee.tsx garde les règles (tirs, chocs, vagues, cœurs) ; ici on montre.
@@ -40,6 +41,12 @@ export interface Mobile {
   x: number
   y: number
 }
+/** Un bonus qui tombe, à attraper avec la fusée. */
+export interface BonusVu extends Mobile {
+  e: SorteBonus
+}
+const COULEUR_BONUS: Record<SorteBonus, string> = { triple: '#ffb02e', rapide: '#ffe14d', bouclier: '#4db4ff' }
+
 export interface EtatEspace {
   dt: number
   temps: number
@@ -64,6 +71,12 @@ export interface EtatEspace {
   vitesseMissile: number
   boules: (Mobile & { feu: boolean })[]
   rochers: (Mobile & { taille: number; angle: number })[]
+  bonus: BonusVu[]
+  /** La fusée est dans une bulle qui la protège d'un choc. */
+  protege: boolean
+  rapide: boolean
+  /** Entre deux vagues, on file à toute vitesse. */
+  hyper: boolean
 }
 
 /** Les couleurs du ciel : une ambiance par groupe de 5 vagues, qui se termine par un boss. */
@@ -76,6 +89,7 @@ const CIELS = [
 const formeBulle = new SphereGeometry(1.2, 28, 20)
 const NB_MISSILES = 60
 const NB_BOULES = 50
+const NB_TRAITS = 46
 const COULEURS_MONSTRE: Record<string, string[]> = {
   '👾': ['#b478ff', '#e3c4ff'], '👽': ['#7be08a', '#d2ffc9'], '👻': ['#ffffff', '#d5c8ff'], '🤖': ['#8fc4ff', '#ffb35c'], '🐙': ['#ff7a59', '#ffd0b0'],
 }
@@ -96,9 +110,18 @@ export class SceneEspace extends Monde3D {
   private cibles = CIELS.map((c) => ({ fond: new Color(c.fond), a: new Color(c.a), b: new Color(c.b) }))
   private etoiles: Points<BufferGeometry, PointsMaterial>[] = []
   private astres: Group[] = []
-  private matiere = matiereJouet(0.38)
-  private matierePierre = matiereJouet(0.9)
-  private matiereBoss = matiereJouet(0.38)
+  private matiere = matiereGrain('peau', { echelle: 0.8, force: 0.13, relief: 0.1, mat: 0.4 })
+  private matiereMetal = matiereGrain('metal', { echelle: 0.7, force: 0.22, relief: 0.1, mat: 0.3, metal: 0.25 })
+  private matierePierre = matiereGrain('pierre', { echelle: 0.75, force: 0.5, relief: 0.55, mat: 0.92 })
+  private matieresBoss = {
+    ecaille: matiereGrain('ecaille', { echelle: 0.75, force: 0.32, relief: 0.6, mat: 0.42 }),
+    peau: matiereGrain('peau', { echelle: 1, force: 0.2, relief: 0.35, mat: 0.42 }),
+  }
+  private bonus = new Map<BonusVu, Group>()
+  private bulleFusee: Mesh
+  private traits: InstancedMesh
+  private hyper = 0
+  private recule = 0
   private halo = imageHalo()
   private fusee = new Group()
   private coque: MeshStandardMaterial
@@ -139,14 +162,21 @@ export class SceneEspace extends Monde3D {
   private axe = new Vector3(0, 0, 1)
 
   constructor(avatar: string, couleur: string) {
-    super(32, 0.5, false)
+    super(32, 0.34, true)
     const { scene } = this
     this.couleur = new Color(couleur)
-    const soleil = new DirectionalLight('#fff3dc', 2.3)
-    soleil.position.set(-40, 60, 70)
+    const soleil = new DirectionalLight('#fff3dc', 3.1)
+    soleil.position.set(-50, 66, 62)
+    // Les ailes, les cornes et les ailerons font de l'ombre sur le corps, et les monstres les uns sur les autres.
+    soleil.castShadow = true
+    soleil.shadow.mapSize.set(2048, 2048)
+    Object.assign(soleil.shadow.camera, { left: -85, right: 85, top: 95, bottom: -95, near: 5, far: 230 })
+    soleil.shadow.bias = -0.001
+    soleil.shadow.normalBias = 0.14
+    soleil.shadow.radius = 2
     const contre = new DirectionalLight('#8f9bff', 1.5)
     contre.position.set(50, -30, -40)
-    scene.add(soleil, contre, new HemisphereLight('#cfd6ff', '#5a3f9c', 0.85), this.lampe)
+    scene.add(soleil, contre, new HemisphereLight('#cfd6ff', '#5a3f9c', 0.6), this.lampe)
 
     // --- Le ciel : des nuages de gaz colorés qui bougent doucement ---
     this.ciel = new ShaderMaterial({
@@ -194,16 +224,18 @@ export class SceneEspace extends Monde3D {
     this.poserAstres()
 
     // --- La fusée ---
-    this.coque = matiereJouet(0.28)
-    this.coqueCouleur = matiereJouet(0.3)
+    this.coque = matiereGrain('metal', { echelle: 0.5, force: 0.16, relief: 0.14, mat: 0.24, metal: 0.12 })
+    this.coqueCouleur = matiereGrain('metal', { echelle: 0.5, force: 0.2, relief: 0.14, mat: 0.22, metal: 0.2 })
     const f = formesFusee()
     const verre = new Mesh(new SphereGeometry(0.37, 24, 16), new MeshStandardMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false }))
     verre.position.set(0, 0.06, 0.42)
     verre.scale.z = 0.62
-    this.tete = new Mesh(teteAnimal(avatar), this.matiere)
+    this.tete = new Mesh(teteAnimal(avatar), pelage(avatar))
     this.tete.position.set(0, 0.02, 0.44)
     this.tete.scale.set(0.46, 0.46, 0.3)
-    this.fusee.add(new Mesh(f.blanc, this.coque), new Mesh(f.couleur, this.coqueCouleur), this.tete, verre)
+    const corps = [new Mesh(f.blanc, this.coque), new Mesh(f.couleur, this.coqueCouleur)]
+    for (const m of corps) m.castShadow = m.receiveShadow = true
+    this.fusee.add(...corps, this.tete, verre)
     const flamme = new ConeGeometry(0.24, 1, 20, 1, true).rotateX(Math.PI).translate(0, -0.5, 0)
     for (const [c, l] of [['#ff6a1f', 1], ['#ffb02e', 0.72], ['#fff6c4', 0.42]] as const) {
       const m = new Mesh(flamme, new MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }))
@@ -249,6 +281,11 @@ export class SceneEspace extends Monde3D {
       transparent: true,
       depthWrite: false,
     })
+    this.bulleFusee = new Mesh(formeBulle, this.matiereBulle)
+    this.bulleFusee.renderOrder = 6
+    // Les traits de lumière quand on file vers la vague suivante.
+    this.traits = instances(new PlaneGeometry(1, 1), additif({ map: this.halo }), NB_TRAITS, 1)
+    scene.add(this.bulleFusee)
     this.coeur = new Mesh(formeCoeur(), this.matiere)
     scene.add(this.coeur, this.etincelles.mesh, this.debris.mesh)
     this.etincelles.mesh.renderOrder = 6
@@ -264,26 +301,18 @@ export class SceneEspace extends Monde3D {
 
   /** Les planètes du fond : une à anneaux, une lune et une planète bleue, qui passent très lentement. */
   private poserAstres() {
-    const image = (peindre: (ctx: CanvasRenderingContext2D) => void) => new MeshStandardMaterial({ map: imagePeinte(512, 256, peindre), color: '#7f7ba6', roughness: 1 }) // assombries : elles restent au fond, on ne les prend pas pour des rochers
-    const sphere = new SphereGeometry(1, 40, 28)
-    const taches = (ctx: CanvasRenderingContext2D, couleurs: string[], n: number, t: number) => {
-      for (let i = 0; i < n; i++) {
-        ctx.fillStyle = couleurs[i % couleurs.length]
-        const [x, y, r] = [Math.random() * 512, 20 + Math.random() * 216, t * hasard(0.3, 1)]
-        for (const d of [-512, 0, 512]) {
-          ctx.beginPath()
-          ctx.ellipse(x + d, y, r * 1.3, r, 0, 0, 7)
-          ctx.fill()
-        }
-      }
-    }
-    const rayee = new Mesh(sphere, image((ctx) => {
-      const c = ['#ffc27a', '#f59d5c', '#ffd9a0', '#e8804a', '#ffcf8f', '#f2a765']
-      for (let y = 0; y < 256; y += 16) {
-        ctx.fillStyle = c[(y / 16) % c.length]
-        ctx.fillRect(0, y, 512, 17)
-      }
-      taches(ctx, ['#ffe9c944'], 40, 12)
+    // Assombries : elles restent au fond, on ne les prend pas pour des rochers.
+    const matiere = (point: (u: number, v: number) => [number, number, number]) =>
+      new MeshStandardMaterial({ map: imageCalculee(512, 256, (u, v) => [...point(u, v), 255]), color: '#8d89b4', roughness: 1 })
+    const sphere = new SphereGeometry(1, 48, 32)
+    const melange = (a: number[], b: number[], k: number) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, k))) as [number, number, number]
+    // Des bandes de nuages qui tourbillonnent, et une grande tache.
+    const rayee = new Mesh(sphere, matiere((u, v) => {
+      const onde = v + (nuances(u, v, 6, 10, 41, 4) - 0.5) * 0.09
+      const bande = 0.5 + 0.5 * Math.sin(onde * 46) * Math.sin(onde * 17 + 1)
+      const tache = Math.hypot((u - 0.3) * 5, (v - 0.62) * 11)
+      const c = melange([226, 124, 72], [255, 222, 170], bande + (nuances(u, v, 12, 40, 42, 3) - 0.5) * 0.5)
+      return tache < 1 ? melange([190, 70, 44], c, tache ** 3) : c
     }))
     const anneau = new Mesh(new RingGeometry(1.35, 2.15, 80, 1), new MeshBasicMaterial({
       color: '#8f8ab0',
@@ -300,23 +329,33 @@ export class SceneEspace extends Monde3D {
       }),
     }))
     anneau.rotation.x = -1.25
-    const lune = new Mesh(sphere, image((ctx) => {
-      ctx.fillStyle = '#d5d2e6'
-      ctx.fillRect(0, 0, 512, 256)
-      taches(ctx, ['#b3aecb', '#c4c0d9', '#a39ebf'], 46, 18)
+    const crateres = Array.from({ length: 34 }, (_, i) => [Math.random(), 0.12 + Math.random() * 0.76, i < 5 ? 0.075 : hasard(0.015, 0.045)])
+    const lune = new Mesh(sphere, matiere((u, v) => {
+      let g = 178 + (nuances(u, v, 8, 5, 43, 5) - 0.5) * 120
+      for (const [x, y, t] of crateres) {
+        const dx = Math.min(Math.abs(u - x), 1 - Math.abs(u - x)) * 2 * Math.sin(v * Math.PI)
+        const d = Math.hypot(dx, v - y) / t
+        if (d < 1) g -= 42 * (1 - d ** 4)
+        else if (d < 1.25) g += 34 * (1.25 - d) * 4
+      }
+      return [g, g * 0.98, Math.min(255, g * 1.09)]
     }))
-    const bleue = new Mesh(sphere, image((ctx) => {
-      ctx.fillStyle = '#2f8fe8'
-      ctx.fillRect(0, 0, 512, 256)
-      taches(ctx, ['#5ccf74', '#46b862'], 26, 34)
-      taches(ctx, ['#ffffffb0'], 22, 14)
+    const bleue = new Mesh(sphere, matiere((u, v) => {
+      const terre = nuances(u, v, 5, 3, 44, 5)
+      const pole = Math.abs(v - 0.5) * 2 + (terre - 0.5) * 0.5
+      let c: [number, number, number] = terre > 0.53 ? melange([70, 170, 84], [170, 150, 92], (terre - 0.55) * 7) : melange([22, 84, 190], [64, 178, 232], (terre - 0.36) * 6)
+      if (pole > 0.86) c = [240, 248, 255]
+      return melange(c, [255, 255, 255], (nuances(u + v * 0.1, v, 7, 9, 45, 5) - 0.55) * 6)
     }))
     const places: [Mesh[], number, number, number, number][] = [
       [[rayee, anneau], 17, 0.72, 0.35, -110], [[lune], 9, -0.95, -0.25, -80], [[bleue], 13, -0.55, 1.1, -120],
     ]
     for (const [m, t, x, y, z] of places) {
       const g = new Group()
-      g.add(...m)
+      const air = this.lueur(['#ff9f5c', '#aab0ff', '#4db4ff'][this.astres.length], 3.1) // un halo d'atmosphère
+      air.position.z = -1.1
+      air.material.opacity = 0.32
+      g.add(...m, air)
       g.scale.setScalar(t)
       g.rotation.z = 0.35
       g.userData = { x, y }
@@ -354,6 +393,7 @@ export class SceneEspace extends Monde3D {
   }
 
   monstreTouche(m: Monstre, taille: number) {
+    this.secousse = Math.max(this.secousse, 0.07)
     this.exploser(m.x, m.y, taille, COULEURS_MONSTRE[m.e] ?? ['#ffffff'])
   }
 
@@ -410,7 +450,18 @@ export class SceneEspace extends Monde3D {
     u.b.value.lerp(c.b, part)
     u.danger.value += ((e.boss ? 1 : 0) - u.danger.value) * part * 1.6
     // Plus les vagues avancent, plus on file vite entre les étoiles.
-    const allure = 1 + Math.min(1.5, e.vague * 0.07)
+    this.hyper += ((e.hyper ? 1 : 0) - this.hyper) * Math.min(1, e.dt * 4)
+    const allure = 1 + Math.min(1.5, e.vague * 0.07) + this.hyper * 9
+    const { matrice } = this
+    this.traits.visible = this.hyper > 0.03
+    if (this.traits.visible) {
+      ;(this.traits.material as MeshBasicMaterial).opacity = this.hyper * 0.55
+      for (let i = 0; i < NB_TRAITS; i++) {
+        const y = hautVu * (0.7 - ((i * 0.618 + e.temps * (1.1 + (i % 5) * 0.22)) % 1) * 1.4)
+        this.traits.setMatrixAt(i, matrice.makeScale(1.1, 26 + (i % 4) * 9, 1).setPosition((((i * 37.7) % 100) / 100 - 0.5) * large * 1.05, y, -14))
+      }
+      this.traits.instanceMatrix.needsUpdate = true
+    }
     this.defile += e.dt * allure
     this.etoiles.forEach((m, i) => {
       const p = m.geometry.getAttribute('position')
@@ -446,9 +497,14 @@ export class SceneEspace extends Monde3D {
     f.visible = !(e.clignote > 0 && Math.floor(e.temps * 10) % 2 === 0)
     this.coqueCouleur.color.lerp(e.triple ? this.or : this.couleur, Math.min(1, e.dt * 8))
     this.coqueCouleur.emissive.copy(this.or)
-    this.coqueCouleur.emissiveIntensity = e.triple ? 0.25 + Math.sin(e.temps * 12) * 0.15 : 0
+    this.coqueCouleur.emissiveIntensity = e.triple || e.rapide ? 0.25 + Math.sin(e.temps * 12) * 0.15 : 0
     this.tete.rotation.set(-0.08, -penche * 0.4 + Math.sin(e.temps * 1.3) * 0.12, Math.sin(e.temps * 2) * 0.07)
-    const force = e.perdu >= 0 ? 0.25 : 1
+    this.recule = e.tire ? 1 : Math.max(0, this.recule - e.dt * 9)
+    f.position.y -= this.recule * 0.9 // elle recule un peu à chaque tir
+    const force = e.perdu >= 0 ? 0.25 : 1 + this.hyper * 0.9
+    this.bulleFusee.visible = e.protege
+    this.bulleFusee.position.set(f.position.x, f.position.y - 0.5, 0)
+    this.bulleFusee.scale.setScalar(e.hautFusee * 0.52 * (1 + Math.sin(e.temps * 5) * 0.02))
     this.flammes.forEach((m, i) => (m.scale.y = (0.62 - i * 0.16) * force * (1 + 0.22 * Math.sin(e.temps * 40 + i * 2) + 0.1 * Math.sin(e.temps * 67))))
     this.lueurMoteur.material.opacity = 0.7 * force
     // Un petit éclair au bout du nez à chaque tir.
@@ -469,7 +525,9 @@ export class SceneEspace extends Monde3D {
         const objet = new Group()
         const bulle = new Mesh(formeBulle, this.matiereBulle)
         bulle.renderOrder = 3
-        objet.add(new Mesh(formeMonstre(m.e), this.matiere), bulle)
+        const corps = new Mesh(formeMonstre(m.e), m.e === '🤖' || m.e === '👾' ? this.matiereMetal : this.matiere)
+        corps.castShadow = corps.receiveShadow = true
+        objet.add(corps, bulle)
         this.scene.add(objet)
         v = { objet, bulle, phase: this.monstres.size * 0.9 }
         this.monstres.set(m, v)
@@ -499,7 +557,8 @@ export class SceneEspace extends Monde3D {
     }
     if (!b) return
     if (!this.boss) {
-      const objet = new Mesh(formeBoss(b.e), this.matiereBoss)
+      const objet = new Mesh(formeBoss(b.e), this.matieresBoss[b.e === '🐲' || b.e === '🦖' ? 'ecaille' : 'peau'])
+      objet.castShadow = objet.receiveShadow = true
       const colere = this.lueur('#ff3b30', 3.6)
       colere.position.z = -1.2
       objet.add(colere)
@@ -514,8 +573,9 @@ export class SceneEspace extends Monde3D {
     objet.position.set(b.x - 50 + (b.eclair > 0 ? hasard(-0.5, 0.5) : 0), this.y(b.y) + Math.sin(t * 2) * 1, 0)
     objet.scale.set(1 - s + pret * 0.08, 1 + s + pret * 0.08, 1).multiplyScalar(e.tailleBoss * 0.56)
     objet.rotation.set(0.1 + Math.sin(t * 1.6) * 0.08 + pret * 0.15, Math.cos(b.phase) * 0.35 + Math.sin(t * 1.3) * 0.12, Math.sin(t * 2.1) * 0.07)
-    this.matiereBoss.emissive.set('#ffffff')
-    this.matiereBoss.emissiveIntensity = b.eclair > 0 ? 0.55 : 0
+    const peau = objet.material as MeshStandardMaterial
+    peau.emissive.set('#ffffff')
+    peau.emissiveIntensity = b.eclair > 0 ? 0.55 : 0
     colere.material.opacity = (furieux ? 0.45 + Math.sin(t * 8) * 0.2 : 0.12) + pret * 0.4
   }
 
@@ -555,12 +615,47 @@ export class SceneEspace extends Monde3D {
     }
   }
 
+  private majBonus(e: EtatEspace) {
+    for (const b of e.bonus) {
+      let g = this.bonus.get(b)
+      if (!g) {
+        g = new Group()
+        const bulle = new Mesh(formeBulle, this.matiereBulle)
+        bulle.renderOrder = 3
+        const lueur = this.lueur(COULEUR_BONUS[b.e], 5)
+        lueur.position.z = -1
+        g.add(new Mesh(formeBonus(b.e), this.matiere), bulle, lueur)
+        this.scene.add(g)
+        this.bonus.set(b, g)
+      }
+      g.position.set(b.x - 50, this.y(b.y), 3)
+      g.scale.setScalar(4.3 + Math.sin(e.temps * 6) * 0.2)
+      g.children[0].rotation.y = Math.sin(e.temps * 3) * 0.7
+      if (Math.random() < e.dt * 14) this.etincelles.lancer({ x: b.x - 50 + hasard(-4, 4), y: this.y(b.y) + hasard(0, 5), z: 1, vx: 0, vy: 4, vz: 0, duree: 0.5, taille: 0.35, grossit: -0.4 }, COULEUR_BONUS[b.e])
+    }
+    const encore = new Set(e.bonus)
+    for (const [b, g] of this.bonus) {
+      if (encore.has(b)) continue
+      this.scene.remove(g)
+      this.bonus.delete(b)
+    }
+  }
+
+  /** Bonus attrapé : un anneau de lumière autour de la fusée. */
+  bonusPris(b: BonusVu) {
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2
+      this.etincelles.lancer({ x: b.x - 50, y: this.y(b.y), z: 3, vx: Math.cos(a) * 34, vy: Math.sin(a) * 34, vz: 0, duree: 0.45, taille: 0.8, grossit: -0.9 }, i % 2 ? COULEUR_BONUS[b.e] : '#ffffff')
+    }
+  }
+
   private majRochers(e: EtatEspace) {
     for (const r of e.rochers) {
       let m = this.rochers.get(r)
       if (!m) {
         m = new Mesh(formeRocher(Math.floor(Math.random() * 3)), this.matierePierre)
         m.rotation.y = hasard(0, 6)
+        m.castShadow = m.receiveShadow = true
         this.rochers.set(r, m)
         this.scene.add(m)
       }
@@ -637,6 +732,7 @@ export class SceneEspace extends Monde3D {
     this.majBoss(e)
     this.majTirs(e)
     this.majRochers(e)
+    this.majBonus(e)
     this.majEffets(e)
     this.afficher(e.dt)
   }

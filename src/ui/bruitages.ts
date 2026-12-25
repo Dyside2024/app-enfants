@@ -186,6 +186,33 @@ export function jouerTurbo() {
   note('sawtooth', 180, 900, 0.35, 0.18)
 }
 
+/** Une petite note qui monte à chaque prise d'affilée (fruits attrapés, monstres touchés) : 0, 1, 2… */
+export function jouerSerie(rang: number) {
+  const gamme = [523, 587, 659, 784, 880]
+  const n = Math.min(rang, 14)
+  const f = gamme[n % 5] * 2 ** Math.floor(n / 5)
+  note('triangle', f, f, 0.16, 0.24)
+  note('sine', f * 2, f * 2, 0.1, 0.08, 0.03)
+}
+
+/** Le rebond sur un trampoline : « boïng ». */
+export function jouerRebond() {
+  note('sine', 160, 720, 0.3, 0.45)
+  note('triangle', 320, 980, 0.22, 0.14, 0.05)
+}
+
+/** Le mode super démarre : un arpège rapide qui grimpe. */
+export function jouerSuper() {
+  ;[523, 659, 784, 1047, 1319, 1568].forEach((f, i) => note('triangle', f, f, 0.2, 0.26, i * 0.06))
+  note('sawtooth', 220, 1100, 0.45, 0.1)
+}
+
+/** Quelque chose de gros vole en éclats. */
+export function jouerCasse() {
+  souffle({ duree: 0.28, volume: 1.1, type: 'lowpass', de: 2600, a: 300 })
+  note('sine', 170, 45, 0.22, 0.6)
+}
+
 /** Un missile qui part : petit « piou » très doux, car il revient souvent. */
 export function jouerMissile() {
   note('triangle', 980, 360, 0.11, 0.09)

@@ -4,8 +4,8 @@ import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
 import { attaqueBoss, creerBoss, creerVague, estBoss, reglageDeBase, reglagesVague, type Boss, type Monstre } from './vagues'
-import { SceneEspace } from './scene3d/espace'
-import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissile, jouerPop, jouerTurbo } from './sons'
+import { SceneEspace, type BonusVu } from './scene3d/espace'
+import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissile, jouerPop, jouerSerie, jouerSuper, jouerTurbo } from './sons'
 
 /*
  * La fusée : elle suit le doigt de gauche à droite et tire des missiles vers le haut tant qu'on touche l'écran.
@@ -14,6 +14,8 @@ import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissi
  * missiles à la fois pendant quelques secondes.
  * Des rochers tombent : les missiles ne les cassent pas, il faut les éviter. Toutes les 5 vagues, un boss
  * avec une grande barre de vie lance des boules de feu ; le battre rend un cœur.
+ * Des monstres laissent tomber un bonus à attraper : trois missiles, tir rapide, ou une bulle qui protège d'un choc.
+ * Toucher des monstres coup sur coup fait un enchaînement : les notes montent et « x3 », « x4 »… s'affiche.
  * On a 3 cœurs : on en perd un si une boule ou un rocher touche la fusée, ou si les monstres arrivent en bas.
  * Le record, ce sont les monstres touchés.
  * Le terrain fait toujours 100 unités de large ; sa hauteur dépend de l'écran.
@@ -30,6 +32,11 @@ const VITESSE_MISSILE = 95
 const CADENCE = 0.36 // secondes entre deux missiles
 const HAUT_FUSEE = 17 // hauteur de la fusée
 const DUREE_TRIPLE = 7
+const DUREE_RAPIDE = 7
+const CADENCE_RAPIDE = 0.17
+const CHANCE_BONUS = 0.14 // par monstre touché
+const ENTRE_BONUS = 6 // secondes au moins entre deux bonus
+const ENCHAINER = 1.3 // secondes au plus entre deux monstres d'un enchaînement
 const TAILLE_BOSS = 30
 const Y_BOSS = 25
 
@@ -93,6 +100,15 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     let soucoupe: { x: number; sens: number } | null = null
     let prochaineSoucoupe = 12
     let triple = 0 // secondes de triple missile restantes
+    let rapide = 0 // secondes de tir rapide restantes
+    let protege = false // la bulle est autour de la fusée
+    let bonus: BonusVu[] = []
+    let depuisBonus = 0
+    let premierBonus = true
+    let serie = 0
+    let depuisTouche = 9
+    let bulles: { x: number; y: number; texte: string; age: number }[] = [] // « x3 », « x4 »…
+    let ralenti = 0 // la fin d'un boss se joue au ralenti
     let recharge = 0
     let prochaineBoule = reglage.tirs
     let pause = 0 // entre deux vagues
@@ -113,6 +129,21 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     /** Le groupe attend tout à fait en dehors de l'écran, plus haut que la barre. */
     const nouvelleVague = (haut: number, u: number) => creerVague(r, vague, haut).map((m) => ({ ...m, y: m.y - sousLaBarre() / u }))
 
+    /** Un monstre touché : la note monte si on enchaîne, et il laisse parfois un bonus. */
+    const compter = (x: number, y: number) => {
+      serie = depuisTouche < ENCHAINER ? serie + 1 : 1
+      depuisTouche = 0
+      jouerSerie(serie - 1)
+      if (serie >= 3) bulles.push({ x, y, texte: 'x' + serie, age: 0 })
+      // Le tout premier bonus vient vite, pour le découvrir.
+      if (depuisBonus > ENTRE_BONUS && (Math.random() < CHANCE_BONUS || (premierBonus && touchesTotal >= 4))) {
+        const choix = (['triple', 'rapide', 'bouclier'] as const).filter((e) => e !== 'bouclier' || !protege)
+        bonus.push({ x, y, e: choix[Math.floor(Math.random() * choix.length)] })
+        depuisBonus = 0
+        premierBonus = false
+      }
+    }
+
     const perdreCoeur = () => {
       vies--
       setCoeurs(vies)
@@ -125,7 +156,9 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       } else clignote = 1.8
     }
 
-    const arreter = demarrerBoucle(canvas, (dt, ctx, W, H) => {
+    const arreter = demarrerBoucle(canvas, (dtReel, ctx, W, H) => {
+      ralenti = Math.max(0, ralenti - dtReel)
+      const dt = dtReel * (ralenti > 0 ? 0.35 : 1)
       temps += dt
       const u = Math.min(W, H * 1.3) / 100 // une unité, en pixels
       const x0 = (W - 100 * u) / 2
@@ -156,11 +189,14 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       }
       clignote = Math.max(0, clignote - dt)
       triple = Math.max(0, triple - dt)
+      rapide = Math.max(0, rapide - dt)
+      depuisTouche += dt
+      if (enJeu) depuisBonus += dt
       annonce = Math.max(0, annonce - dt)
       recharge -= dt
       tire = false
       if (enJeu && actif && recharge <= 0 && pause <= 0) {
-        recharge = CADENCE
+        recharge = rapide > 0 ? CADENCE_RAPIDE : CADENCE
         const y = yFusee - HAUT_FUSEE * 0.5
         for (const vx of triple > 0 ? [-22, 0, 22] : [0]) missiles.push({ x: fusee, y, vx })
         tire = true
@@ -292,6 +328,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
           jouerPop()
           touchesTotal++
           setScore(touchesTotal)
+          compter(t.x, t.y)
           return false
         }
         if (boss && boss.y >= Y_BOSS && perduA < 0 && Math.hypot(boss.x - t.x, boss.y - t.y) < TAILLE_BOSS * 0.42) {
@@ -302,6 +339,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
             jouerClic()
           } else {
             scene.bossBattu(boss)
+            ralenti = 0.9
             boss = null
             touchesTotal++
             setScore(touchesTotal)
@@ -362,8 +400,36 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
           scene.rocherCasse(rocher.x, rocher.y, rocher.taille)
           rochers = rochers.filter((o) => o !== rocher)
         }
-        if (boule || rocher) perdreCoeur()
+        if ((boule || rocher) && protege) {
+          // La bulle éclate à la place d'un cœur.
+          protege = false
+          clignote = 1
+          boules = boules.filter((b) => Math.abs(b.x - fusee) > 14 || Math.abs(b.y - yFusee) > 16)
+          scene.bouclierCasse(fusee, yFusee)
+          scene.fuseeTouchee()
+          jouerPop()
+        } else if (boule || rocher) {
+          ralenti = 0.25
+          perdreCoeur()
+        }
       }
+      // Les bonus tombent doucement, et glissent vers la fusée quand elle est proche.
+      for (const b of bonus) {
+        b.y += 19 * chute * dt
+        if (Math.abs(b.x - fusee) < 18 && b.y > yFusee - 34) b.x += (fusee - b.x) * Math.min(1, dt * 4)
+      }
+      if (perduA < 0) {
+        const pris = bonus.find((b) => Math.abs(b.x - fusee) < 9 && Math.abs(b.y - yFusee) < HAUT_FUSEE * 0.6)
+        if (pris) {
+          bonus = bonus.filter((b) => b !== pris)
+          scene.bonusPris(pris)
+          jouerSuper()
+          if (pris.e === 'triple') triple = DUREE_TRIPLE
+          else if (pris.e === 'rapide') rapide = DUREE_RAPIDE
+          else protege = true
+        }
+      }
+      bonus = bonus.filter((b) => b.y < haut + 8)
       boules = boules.filter((b) => b.y < haut + 4)
       rochers = rochers.filter((o) => o.y < haut + o.taille)
       if (perduA >= 0 && temps - perduA > 1.5) {
@@ -374,7 +440,9 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       // --- Dessin ---
       const px = (x: number) => x0 + x * u
       scene.dessiner({
-        dt, temps, u, haut, vague, monstres, boss, missiles, boules, rochers, tire, clignote,
+        dt, temps, u, haut, vague, monstres, boss, missiles, boules, rochers, bonus, protege, tire, clignote,
+        rapide: rapide > 0,
+        hyper: pause > 0,
         decalageY: sousLaBarre(),
         fusee: { x: fusee, y: yFusee },
         hautFusee: HAUT_FUSEE,
@@ -401,6 +469,27 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         ctx.roundRect(px(9), 2.5 * u, Math.max(3.5, 82 * part) * u, 3.5 * u, 1.75 * u)
         ctx.fill()
       }
+      for (const b of bulles) {
+        // Le nombre jaillit, puis monte en s'effaçant.
+        b.age += dt
+        const s = b.age < 0.12 ? 0.5 + b.age * 6 : 1.22 - Math.min(0.22, (b.age - 0.12) * 1.5)
+        ctx.save()
+        ctx.globalAlpha = Math.max(0, Math.min(1, (0.8 - b.age) * 4))
+        ctx.translate(Math.max(px(8), Math.min(px(92), px(b.x))), (b.y - b.age * 9) * u)
+        ctx.scale(s, s)
+        const n = Number(b.texte.slice(1))
+        ctx.font = '900 ' + Math.round(Math.min(11, 6 + n * 0.45) * u) + 'px system-ui'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.lineJoin = 'round'
+        ctx.lineWidth = 1.6 * u
+        ctx.strokeStyle = '#241d38'
+        ctx.strokeText(b.texte, 0, 0)
+        ctx.fillStyle = ['#ffe45c', '#ffb02e', '#ff7ab8', '#7fe6ff'][Math.min(3, Math.floor((n - 3) / 2))]
+        ctx.fillText(b.texte, 0, 0)
+        ctx.restore()
+      }
+      bulles = bulles.filter((b) => b.age < 0.8)
       if (annonce > 0 && perduA < 0) {
         ctx.save()
         ctx.globalAlpha = Math.min(1, annonce * 2)

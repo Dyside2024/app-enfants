@@ -1,6 +1,7 @@
-import { CapsuleGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, type BufferGeometry } from 'three'
+import { CapsuleGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, TorusGeometry, type BufferGeometry } from 'three'
 import { piece, souder, type Place } from '../course3d/outils'
-import { boule, matiereJouet, reserve } from './base'
+import { boule, reserve } from './base'
+import { matiereGrain } from './textures'
 
 /*
  * Les 18 animaux des enfants (profils/avatars.ts) en 3D. Ils regardent vers les z positifs, les pieds en y = 0,
@@ -234,6 +235,13 @@ const ANIMAUX: Record<string, Animal> = {
   },
 }
 
+/** Pelage pour la plupart des animaux, peau lisse ou écailles pour quelques-uns. */
+export function pelage(emoji: string) {
+  if ('🐸🐬🐧🦋'.includes(emoji)) return matiereGrain('peau', { echelle: 0.7, force: 0.1, relief: 0.025, mat: 0.38 })
+  if ('🦖🐢'.includes(emoji)) return matiereGrain('ecaille', { echelle: 0.55, force: 0.26, relief: 0.05, mat: 0.5 })
+  return matiereGrain('poil', { echelle: 1.15, force: 0.17, relief: 0.016, mat: 0.72 })
+}
+
 const forme = reserve()
 function soudee(cle: string, f: () => Pieces): BufferGeometry {
   return forme(cle, () => souder(f()))
@@ -256,7 +264,7 @@ export function teteAnimal(emoji: string): BufferGeometry {
 export function fabriquerAnimal(emoji: string): Animal3D {
   const cle = ANIMAUX[emoji] ? emoji : '🐻' // un animal inconnu ? un ours fera l'affaire
   const a = ANIMAUX[cle]
-  const matiere: MeshStandardMaterial = matiereJouet()
+  const matiere = pelage(cle)
   const groupe = new Group()
   const montrer = (g: BufferGeometry, parent: Group, x = 0, y = 0, z = 0) => {
     const m = new Mesh(g, matiere)

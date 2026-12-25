@@ -1,6 +1,6 @@
 import type { Profil } from '../stockage/db'
 import { ESPACES, type Espace } from '../modules/espaces'
-import { decor, personnage } from './dessinsAccueil'
+import { decor, decorHaut, personnage } from './dessinsAccueil'
 import { Paysage } from './Paysage'
 import { useMoment } from './moment'
 import './accueil.css'
@@ -41,7 +41,10 @@ export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Pro
               onOuvrir(e)
             }}
           >
-            <span className="porte-image" style={{ backgroundImage: `url("${decor(e.id)}")` }}>
+            <span
+              className="porte-image"
+              style={{ '--decor': `url("${decor(e.id)}")`, '--decor-haut': `url("${decorHaut(e.id)}")` } as React.CSSProperties}
+            >
               <img src={personnage(profil, e.id)} alt="" draggable={false} />
             </span>
             <span className="porte-nom">{e.nom}</span>

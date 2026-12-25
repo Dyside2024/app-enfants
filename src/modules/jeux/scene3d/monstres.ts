@@ -183,6 +183,21 @@ export const formeSoucoupe = () =>
     ]),
   )
 
+export type SorteBonus = 'triple' | 'rapide' | 'bouclier'
+
+/** Ce qu'il y a dans la bulle d'un bonus (rayon d'environ 0,7). */
+export const formeBonus = (e: SorteBonus) =>
+  forme('bonus' + e, () => {
+    if (e === 'triple') return souder([-1, 0, 1].flatMap((i) => [
+      piece(capsule(0.12, 0.4), '#ffffff', { x: i * 0.32, y: i ? -0.08 : 0.08, rz: -i * 0.25 }), piece(cone(0.13, 0.24), '#ff9b2f', { x: i * 0.42, y: i ? 0.27 : 0.46, rz: -i * 0.25 }), boule('#ffe14d', i * 0.24, i ? -0.42 : -0.28, 0, [0.08, 0.14, 0.08], i * 0.25),
+    ]))
+    const contour = (points: [number, number][], epais: number) =>
+      silhouette((t) => points.forEach(([x, y], i) => (i ? t.lineTo(x, y) : t.moveTo(x, y))), epais, 0.05).rotateY(-Math.PI / 2)
+    if (e === 'rapide') return piece(contour([[0.12, 0.7], [-0.42, -0.08], [-0.08, -0.08], [-0.2, -0.7], [0.42, 0.14], [0.06, 0.14], [0.3, 0.7]], 0.26), '#ffd91a')
+    const ecu: [number, number][] = [[0, 0.62], [0.5, 0.42], [0.46, -0.12], [0, -0.64], [-0.46, -0.12], [-0.5, 0.42]]
+    return souder([piece(contour(ecu, 0.22), '#ffffff'), piece(contour(ecu.map(([x, y]) => [x * 0.76, y * 0.76]), 0.3), '#38a8ff')])
+  })
+
 /** Le cœur rendu par un boss battu. */
 export const formeCoeur = () =>
   forme('coeur', () => {

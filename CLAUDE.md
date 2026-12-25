@@ -32,7 +32,8 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Sauts : `poserSuite` (Course.tsx) pose les tremplins (une file, un obstacle derrière) et les rivières (toute la route, tout le monde saute). Le saut est automatique ; la suite est toujours posée après l'atterrissage, avec le temps de réagir.
 
 ## Grand saut et fusée en 3D
-- `Sauts.tsx` et `Fusee.tsx` contiennent les règles ; tout le visuel est dans `src/modules/jeux/scene3d/` (Three.js, chargé à part) : `base.ts` (surface 3D, particules, baisse de qualité), `animaux.ts` (les 18 animaux des profils), `saut.ts` (5 paysages, un tous les 50 m, obstacles), `espace.ts` (ciel, tirs, explosions), `monstres.ts` (monstres, boss, rochers, fusée).
+- `Sauts.tsx` et `Fusee.tsx` contiennent les règles ; tout le visuel est dans `src/modules/jeux/scene3d/` (Three.js, chargé à part) : `base.ts` (surface 3D, particules, baisse de qualité), `animaux.ts` (les 18 animaux des profils), `saut.ts` (5 paysages, un tous les 50 m, obstacles), `espace.ts` (ciel, tirs, explosions), `monstres.ts` (monstres, boss, rochers, fusée, bonus), `textures.ts` (textures calculées à l'ouverture, sans fichier : pelage, pierre, bois, herbe, sable…).
+- Grand saut : double saut, trampolines, fruits qui remplissent une jauge puis mode super (5 s). Fusée : bonus qui tombent (trois missiles, tir rapide, bulle) et enchaînements « x3 ». Les fruits et les bonus ne servent que pendant la partie : ni comptés, ni gardés, ni échangés.
 - Un animal ajouté dans `profils/avatars.ts` doit être ajouté dans `animaux.ts`, sinon c'est un ours qui court à sa place.
 - Le grand saut réutilise les objets de `course3d/decors.ts` : les modifier change les deux jeux.
 
