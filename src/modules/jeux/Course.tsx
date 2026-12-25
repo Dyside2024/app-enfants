@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
-import type { Jeu, Niveau } from './jeux'
+import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
 import { Garage } from './Garage'
 import { COULEURS_VOITURE, MODELES, type TypeVoiture } from './voitures'
-import { SceneCourse, type ObjetPiste } from './course3d/scene'
+import { HAUTEUR_TREMPLIN, LONGUEUR_TREMPLIN, SceneCourse, type ObjetPiste } from './course3d/scene'
 import { SORTES_OBSTACLES } from './course3d/decors'
 import { choisirVoiture, voitureChoisie } from '../../stockage/garage'
-import { jouerArrivee, jouerBip, jouerBonk, jouerTurbo } from './sons'
+import { jouerArrivee, jouerBip, jouerBonk, jouerClic, jouerSaut, jouerTurbo } from './sons'
 
 /*
  * Course de voitures, sans fin : avant de partir, on passe au garage choisir sa voiture et sa couleur
@@ -18,21 +18,12 @@ import { jouerArrivee, jouerBip, jouerBonk, jouerTurbo } from './sons'
  * qu'on voit de la route est en 3D (course3d/scene.ts), les textes par-dessus sont dessinés ici. On touche la file où l'on veut aller pour
  * éviter les obstacles et attraper les éclairs (turbo : on fonce et on ne craint rien).
  * On a 3 cœurs ; chaque obstacle touché en coûte un. Le record, ce sont les mètres parcourus.
- * Le niveau choisi règle la vitesse du départ. Distances en « hauteurs d'écran » (H).
+ * Des tremplins font sauter la voiture toute seule, par-dessus un obstacle ou par-dessus une rivière.
+ * Pas de niveaux : le départ est lent et facile pour tout le monde. Distances en « hauteurs d'écran » (H).
  */
 
-interface Reglage {
-  depart: number // vitesse au départ (H par seconde)
-  acceleration: number // gain de vitesse pour chaque H parcouru
-  max: number // vitesse la plus grande
-  deuxObstacles: number // chance qu'une rangée bouche deux files (au départ)
-}
-
-const REGLAGES: Record<Niveau, Reglage> = {
-  1: { depart: 0.9, acceleration: 0.006, max: 2.4, deuxObstacles: 0 },
-  2: { depart: 1.15, acceleration: 0.008, max: 2.8, deuxObstacles: 0.25 },
-  3: { depart: 1.4, acceleration: 0.01, max: 3.2, deuxObstacles: 0.45 },
-}
+/** Vitesse au départ, gain pour chaque H parcouru, et vitesse la plus grande (H par seconde). */
+const VITESSE = { depart: 0.9, acceleration: 0.008, max: 3.2 }
 
 const DEVANT = 13 // la route est prête aussi loin devant (H) : on voit loin en 3D
 const DUREE_TURBO = 1.6
@@ -41,25 +32,65 @@ const COEURS = 3
 const METRES_PAR_H = 1.5
 const PALIER = 50 // tous les 50 mètres : un petit « bip », une arche et un nouveau paysage
 
-function vitesseA(r: Reglage, x: number): number {
-  return Math.min(r.max, r.depart + r.acceleration * x)
+// Les sauts. Les hauteurs sont en unités du monde 3D (environ des mètres).
+const ELAN = { petit: 6.2, grand: 8 } // vitesse vers le haut en quittant le tremplin
+const GRAVITE = 14.5
+const HAUTEUR_SURE = 1.1 // au-dessus, la voiture passe par-dessus les obstacles
+const PREMIER_TREMPLIN = 8 // on voit un premier saut très vite (H)
+const PREMIERE_RIVIERE = 17
+const ENTRE_RIVIERES = 24
+
+function vitesseA(x: number): number {
+  return Math.min(VITESSE.max, VITESSE.depart + VITESSE.acceleration * x)
 }
 
-/** Pose une rangée d'obstacles (et parfois un éclair) en x. Renvoie la place de la rangée suivante. */
-function poserRangee(r: Reglage, choses: ObjetPiste[], x: number): number {
-  const v = vitesseA(r, x)
+/** Durée d'un saut (s), du bout du tremplin jusqu'aux roues au sol. */
+function dureeSaut(elan: number): number {
+  return (elan + Math.sqrt(elan * elan + 2 * GRAVITE * HAUTEUR_TREMPLIN)) / GRAVITE
+}
+
+/** Ce qui a déjà été posé, pour bien répartir les sauts. */
+interface Parcours {
+  x: number // où poser la suite
+  tremplin: number // place du prochain tremplin possible
+  riviere: number // place de la prochaine rivière
+}
+
+/** Pose la suite de la route : une rangée d'obstacles (et parfois un éclair), un tremplin ou une rivière. */
+function poserSuite(p: Parcours, choses: ObjetPiste[]) {
+  const { x } = p
+  const v = vitesseA(x)
   const files = [0, 1, 2].sort(() => Math.random() - 0.5)
-  // Plus on va loin, plus il y a de rangées à deux obstacles (une file reste toujours libre).
-  const chanceDeux = Math.min(0.6, r.deuxObstacles + x * 0.004)
-  const nb = x > 6 && Math.random() < chanceDeux ? 2 : 1
-  for (let i = 0; i < nb; i++) {
-    choses.push({ x, file: files[i], sorte: 'obstacle', e: SORTES_OBSTACLES[Math.floor(Math.random() * SORTES_OBSTACLES.length)], prise: false, envol: 0 })
+  const poser = (o: Pick<ObjetPiste, 'x' | 'file' | 'sorte' | 'e' | 'longueur'>) => choses.push({ ...o, prise: false, envol: 0 })
+  const obstacle = () => SORTES_OBSTACLES[Math.floor(Math.random() * SORTES_OBSTACLES.length)]
+  const bout = x + LONGUEUR_TREMPLIN
+
+  if (x >= p.riviere) {
+    // Une rivière coupe toute la route : le tremplin aussi prend les 3 files, tout le monde saute.
+    poser({ x, file: 1, sorte: 'tremplin', e: 'grandTremplin' })
+    poser({ x: bout + 0.12, file: 1, sorte: 'riviere', e: 'riviere', longueur: v * 0.65 })
+    p.riviere = x + ENTRE_RIVIERES * (0.8 + Math.random() * 0.4)
+    p.tremplin = Math.max(p.tremplin, x + 8)
+    p.x = bout + v * dureeSaut(ELAN.grand) + Math.max(1.2, v * 1.1)
+    return
   }
+  if (x >= p.tremplin) {
+    // Un tremplin dans une file, avec un obstacle juste derrière : on s'envole par-dessus.
+    poser({ x, file: files[0], sorte: 'tremplin', e: 'tremplin' })
+    poser({ x: bout + 0.45, file: files[0], sorte: 'obstacle', e: obstacle() })
+    p.tremplin = x + 8 + Math.random() * 8
+    p.x = bout + v * dureeSaut(ELAN.petit) + Math.max(1.2, v * 1.1)
+    return
+  }
+  // Plus on va loin, plus il y a de rangées à deux obstacles (une file reste toujours libre).
+  const chanceDeux = Math.max(0, Math.min(0.6, (x - 20) * 0.005))
+  const nb = Math.random() < chanceDeux ? 2 : 1
+  for (let i = 0; i < nb; i++) poser({ x, file: files[i], sorte: 'obstacle', e: obstacle() })
   // L'écart suit la vitesse : il faut toujours environ 1,5 seconde pour changer de file.
   const ecart = Math.max(1.6, v * 1.5) * (0.85 + Math.random() * 0.35)
   // Un éclair de temps en temps, dans une file libre, entre deux rangées.
-  if (Math.random() < 0.3) choses.push({ x: x + ecart * 0.5, file: files[2], sorte: 'turbo', e: 'eclair', prise: false, envol: 0 })
-  return x + ecart
+  if (Math.random() < 0.3) poser({ x: x + ecart * 0.5, file: files[2], sorte: 'turbo', e: 'eclair' })
+  p.x = x + ecart
 }
 
 function metres(distance: number): number {
@@ -69,12 +100,11 @@ function metres(distance: number): number {
 interface Props {
   profil: Profil
   jeu: Jeu
-  niveau: Niveau
   onRetour: () => void
 }
 
 /** Course de voitures sans fin : aller le plus loin possible. */
-export function Course({ profil, jeu, niveau, onRetour }: Props) {
+export function Course({ profil, jeu, onRetour }: Props) {
   const [partie, setPartie] = useState(0)
   const [auGarage, setAuGarage] = useState(true)
   const [maVoiture, setMaVoiture] = useState(() => {
@@ -98,9 +128,8 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || fini || auGarage) return
-    const r = REGLAGES[niveau]
     const choses: ObjetPiste[] = []
-    let prochaineRangee = 4
+    const parcours: Parcours = { x: 4, tremplin: PREMIER_TREMPLIN, riviere: PREMIERE_RIVIERE }
     fileVoulue.current = 1
     depart.current = false
     let file = 1 // place de la voiture sur la route (en files, glisse vers fileVoulue)
@@ -117,6 +146,10 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
     let dernierScore = 0
     let palier = 0
     let bulle = 0
+    let hauteur = 0 // hauteur de la voiture au-dessus de la route
+    let vy = 0
+    let enVol = false
+    let rampe: ObjetPiste | null = null // le tremplin que la voiture est en train de monter
     const bips = new Set<number>()
 
     const scene = new SceneCourse(maVoiture.type, maVoiture.couleur, profil.avatar, PALIER / METRES_PAR_H, (k) => k * PALIER + ' m')
@@ -149,14 +182,41 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
       tremble = Math.max(0, tremble - dt)
       bulle = Math.max(0, bulle - dt)
       let cible = 0
-      if (enCourse) cible = vitesseA(r, distance) * (turbo > 0 ? 1.5 : 1) * (1 - 0.7 * (ralenti / RALENTI))
+      if (enCourse) cible = vitesseA(distance) * (turbo > 0 ? 1.5 : 1) * (1 - 0.7 * (ralenti / RALENTI))
       vitesse += (cible - vitesse) * Math.min(1, dt * (perduA >= 0 ? 2 : 3))
       distance += vitesse * dt
       file += (fileVoulue.current - file) * Math.min(1, dt * 10)
 
+      // --- Les tremplins : on monte, on s'envole, on retombe ---
+      if (rampe) {
+        if (rampe.e === 'tremplin') fileVoulue.current = rampe.file // on reste bien au milieu du tremplin
+        const monte = (distance - rampe.x) / LONGUEUR_TREMPLIN
+        hauteur += (HAUTEUR_TREMPLIN * Math.min(1, monte) - hauteur) * Math.min(1, dt * 20)
+        if (monte >= 1) {
+          hauteur = HAUTEUR_TREMPLIN
+          vy = rampe.e === 'grandTremplin' ? ELAN.grand : ELAN.petit
+          enVol = true
+          rampe = null
+          // Toujours assez d'élan pour passer, même juste après un choc.
+          ralenti = 0
+          vitesse = Math.max(vitesse, vitesseA(distance))
+          jouerSaut()
+        }
+      } else if (enVol) {
+        vy -= GRAVITE * dt
+        hauteur += vy * dt
+        if (hauteur <= 0) {
+          hauteur = 0
+          vy = 0
+          enVol = false
+          scene.atterrir(file)
+          jouerClic()
+        }
+      }
+
       // --- La route se fabrique au fur et à mesure, devant la voiture ---
-      while (prochaineRangee < distance + DEVANT) prochaineRangee = poserRangee(r, choses, prochaineRangee)
-      while (choses.length > 0 && choses[0].x < distance - 2 && (choses[0].envol > 1 || !choses[0].prise)) choses.shift()
+      while (parcours.x < distance + DEVANT) poserSuite(parcours, choses)
+      while (choses.length > 0 && choses[0].x < distance - 3 && (choses[0].envol > 1 || !choses[0].prise)) choses.shift()
 
       // --- Chocs et éclairs ---
       for (const c of choses) {
@@ -164,6 +224,13 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
           c.envol += dt
           continue
         }
+        if (c.sorte === 'riviere') continue
+        if (c.sorte === 'tremplin') {
+          const dessus = distance >= c.x && distance < c.x + LONGUEUR_TREMPLIN * 0.6
+          if (dessus && !enVol && !rampe && perduA < 0 && (c.e === 'grandTremplin' || Math.abs(c.file - file) < 0.5)) rampe = c
+          continue
+        }
+        if (hauteur > HAUTEUR_SURE) continue
         if (perduA < 0 && Math.abs(c.x - distance) < 0.17 && Math.abs(c.file - file) < 0.5) {
           c.prise = true
           scene.eclater(c.file, c.sorte)
@@ -202,7 +269,7 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
 
       // --- Dessin ---
       const feux = chrono >= 0 ? 4 : compte < 0 ? 0 : Math.min(3, Math.floor(compte) + 1)
-      scene.dessiner({ dt, temps, distance, vitesse, file, fileVoulue: fileVoulue.current, turbo, tremble, feux, perdu: perduA >= 0, choses }, W, H)
+      scene.dessiner({ dt, temps, distance, vitesse, file, fileVoulue: fileVoulue.current, hauteur, vy, surTremplin: rampe !== null, turbo, tremble, feux, perdu: perduA >= 0, choses }, W, H)
       ctx.clearRect(0, 0, W, H)
       // Un palier de 50 mètres atteint : le nombre s'affiche en grand un instant.
       if (bulle > 0) {
@@ -242,7 +309,7 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
     }
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [partie, fini, auGarage, niveau, profil.avatar, maVoiture.type, maVoiture.couleur])
+  }, [partie, fini, auGarage, profil.avatar, maVoiture.type, maVoiture.couleur])
 
   const toucher = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -289,7 +356,7 @@ export function Course({ profil, jeu, niveau, onRetour }: Props) {
         <FinPartie
           profil={profil}
           jeu={jeu}
-          niveau={niveau}
+          niveau={null}
           score={score}
           message={score > 1 ? `Tu as couru ${score} mètres.` : 'Tu as couru 1 mètre.'}
           onEncore={recommencer}

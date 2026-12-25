@@ -38,6 +38,7 @@ import {
   objetEclair,
   objetEtoile,
   objetObstacle,
+  objetTremplin,
   poserAuBord,
   type Arche,
   type Decor,
@@ -54,6 +55,9 @@ import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
 const UNITES = 14 // unités 3D pour 1 H
 const LARGEUR_FILE = 3
+/** Les tremplins : longueur en H (comme toutes les distances du jeu), hauteur en unités 3D. */
+export const LONGUEUR_TREMPLIN = 5 / UNITES
+export const HAUTEUR_TREMPLIN = 1.3
 const FILES = 3
 const VUE = 170 // jusqu'où le décor est construit
 const LONGUEUR_ROUTE = 260
@@ -62,8 +66,9 @@ const MOTIF_ROUTE = 5.6 // longueur d'un motif de route (un tiret et un vide)
 export interface ObjetPiste {
   x: number // place sur la course (H)
   file: number
-  sorte: 'obstacle' | 'turbo'
-  e: SorteObstacle | 'eclair'
+  sorte: 'obstacle' | 'turbo' | 'tremplin' | 'riviere'
+  e: SorteObstacle | 'eclair' | 'tremplin' | 'grandTremplin' | 'riviere'
+  longueur?: number // d'une rivière (H)
   prise: boolean
   envol: number // secondes depuis le choc
 }
@@ -75,6 +80,9 @@ export interface EtatCourse {
   vitesse: number // H par seconde
   file: number // place de la voiture, en files (0 à gauche, 2 à droite)
   fileVoulue: number
+  hauteur: number // de la voiture au-dessus de la route (unités 3D)
+  vy: number // vitesse vers le haut
+  surTremplin: boolean
   turbo: number // secondes de turbo restantes
   tremble: number // secondes de secousse restantes
   /** Feux du départ : 0 à 3 rouges, 4 = vert. */
@@ -221,6 +229,9 @@ export class SceneCourse {
   private etoilesCiel: Points<BufferGeometry, PointsMaterial>
   private flocons: Points<BufferGeometry, PointsMaterial>
   private phares: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private eau = courber(new MeshLambertMaterial({ color: '#2aa7e0', emissive: '#0b5c86', emissiveIntensity: 0.3 }))
+  private ecume = courber(new MeshLambertMaterial({ color: '#ffffff' }))
+  private berge = courber(new MeshLambertMaterial({ color: '#8a6242' }))
   private flammes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
   private traits: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial>
   private particules: (Particule | null)[] = Array.from({ length: NB_PARTICULES }, () => null)
@@ -231,6 +242,8 @@ export class SceneCourse {
   private arches: (Morceau & { arche: Arche })[] = []
   private prochaineArche = 1
   private depart: Morceau & { arche: Arche }
+  private rivieres: { d: number; longueur: number }[] = []
+  private rebond = 0 // la voiture s'écrase un peu en retombant
   private pistes = new Map<ObjetPiste, Object3D>()
   private palier: number
   private nomPalier: (k: number) => string
@@ -447,6 +460,7 @@ export class SceneCourse {
   }
 
   private ajouterBord(objet: Object3D, d: number) {
+    if (!objet.userData.longueur && this.rivieres.some((r) => d > r.d - 4 && d < r.d + r.longueur + 4)) return // rien ne pousse dans l'eau
     this.scene.add(objet)
     this.bord.push({ objet, d })
   }
@@ -581,12 +595,50 @@ export class SceneCourse {
     this.ajouterBord(mer, d)
   }
 
+  /** Une rivière qui traverse tout le paysage, route comprise. */
+  private creuserRiviere(d: number, longueur: number): Group {
+    const g = new Group()
+    const bande = (l: number, z: number, y: number, matiere: MeshLambertMaterial) => {
+      const m = new Mesh(new PlaneGeometry(364, l, 40, 3).rotateX(-Math.PI / 2).translate(0, y, z), matiere)
+      m.receiveShadow = true
+      m.frustumCulled = false
+      g.add(m)
+    }
+    bande(longueur, -longueur / 2, 0.05, this.eau)
+    bande(0.35, -0.17, 0.07, this.ecume)
+    bande(0.9, -longueur + 0.45, 0.07, this.berge) // la berge d'en face, que l'on voit de face
+    for (let k = 0; k < 7; k++) {
+      const m = new Mesh(new PlaneGeometry(hasard(1.4, 3), 0.16).rotateX(-Math.PI / 2).translate(hasard(-12, 12), 0.08, -hasard(0.15, 0.8) * longueur), this.ecume)
+      m.frustumCulled = false
+      g.add(m)
+    }
+    this.rivieres.push({ d, longueur })
+    if (this.rivieres.length > 4) this.rivieres.shift()
+    this.bord = this.bord.filter((m) => {
+      if (m.objet.userData.longueur || m.d < d - 4 || m.d > d + longueur + 4) return true
+      this.scene.remove(m.objet)
+      return false
+    })
+    return g
+  }
+
+  /** Les roues retouchent la route : de la poussière de chaque côté, et la voiture s'écrase un peu. */
+  atterrir(file: number) {
+    this.rebond = 1
+    for (let i = 0; i < 14; i++) {
+      const cote = i % 2 ? 1 : -1
+      this.souffler({ x: xFile(file) + cote, y: 0.2, z: hasard(-1.5, 1.5), vx: cote * hasard(1.5, 5), vy: hasard(0.5, 2), vz: 3, duree: 0.5, taille: 0.2, grossit: 0.7 }, new Color('#f3f1ec'))
+    }
+  }
+
   private majPiste(e: EtatCourse, d: number) {
     for (const c of e.choses) {
       let o = this.pistes.get(c)
       if (!o) {
         if (c.x * UNITES > d + VUE) continue
-        o = c.e === 'eclair' ? objetEclair() : objetObstacle(c.e)
+        if (c.e === 'riviere') o = this.creuserRiviere(c.x * UNITES, (c.longueur ?? 0.6) * UNITES)
+        else if (c.e === 'tremplin' || c.e === 'grandTremplin') o = objetTremplin(c.e === 'grandTremplin', LONGUEUR_TREMPLIN * UNITES, HAUTEUR_TREMPLIN)
+        else o = c.e === 'eclair' ? objetEclair() : objetObstacle(c.e)
         o.position.x = xFile(c.file)
         this.pistes.set(c, o)
         this.scene.add(o)
@@ -607,12 +659,13 @@ export class SceneCourse {
     }
     const encore = new Set(e.choses)
     for (const [c, o] of this.pistes) {
-      if (encore.has(c) && o.position.z < this.recul + 2) continue
+      if (encore.has(c) && o.position.z - (c.longueur ?? 0) * UNITES < this.recul + 2) continue
       if (encore.has(c)) {
         o.visible = false
         continue
       }
       this.scene.remove(o)
+      if (c.sorte === 'riviere') o.traverse((m) => m instanceof Mesh && m.geometry.dispose())
       this.pistes.delete(c)
     }
   }
@@ -624,7 +677,13 @@ export class SceneCourse {
     this.penche += (ecart - this.penche) * Math.min(1, e.dt * 14)
     const secousse = e.tremble > 0 ? Math.sin(e.temps * 55) * e.tremble : 0
     const roule = Math.min(1, e.vitesse)
-    groupe.position.set(x + secousse * 0.25, 0, 0)
+    groupe.position.set(x + secousse * 0.25, e.hauteur, 0)
+    // Le nez suit la pente du tremplin, puis la courbe du saut.
+    const pente = e.surTremplin ? 0.25 : e.hauteur > 0 ? Math.max(-0.35, Math.min(0.4, e.vy * 0.05)) : 0
+    groupe.rotation.x += (pente - groupe.rotation.x) * Math.min(1, e.dt * 12)
+    this.rebond = Math.max(0, this.rebond - e.dt * 3.5)
+    const ecrase = Math.sin(this.rebond * Math.PI) * 0.16
+    caisse.scale.set(1 + ecrase * 0.4, 1 - ecrase, 1)
     groupe.rotation.y = -this.penche * 0.3 + secousse * 0.25
     caisse.rotation.z = this.penche * 0.13 + secousse * 0.12
     // Le nez se lève au turbo, et toute la caisse vibre un peu en roulant.
@@ -644,6 +703,7 @@ export class SceneCourse {
     this.fumee += e.dt * (e.perdu ? 14 : 4 + Math.abs(this.penche) * 40 + (e.turbo > 0 ? 20 : 0))
     while (this.fumee > 1) {
       this.fumee--
+      if (e.hauteur > 0.5 && !e.perdu) continue // pas de poussière en l'air
       const [ex, ey, ez] = this.voiture.echappements[Math.floor(Math.random() * this.voiture.echappements.length)]
       if (e.perdu) this.souffler({ x: x + hasard(-0.4, 0.4), y: 1, z: -1.4, vx: hasard(-0.4, 0.4), vy: 2, vz: 0.4, duree: 1.1, taille: 0.2, grossit: 0.6 }, new Color('#8c8f9a'))
       else {
@@ -747,8 +807,8 @@ export class SceneCourse {
     const choc = e.tremble > 0 ? Math.sin(e.temps * 70) * e.tremble * 0.5 : 0
     const fov = (this.largeur < this.hauteur ? 58 : 50) + (e.turbo > 0 ? 7 : 0)
     c.fov += (fov - c.fov) * Math.min(1, e.dt * 5)
-    c.position.set(x * 0.42 + choc, 3 + this.recul * 0.33 + choc * 0.4, this.recul)
-    this.visee.set(x * 0.3, 0.5, -7.1 - (this.recul - 8.4) * 0.9)
+    c.position.set(x * 0.42 + choc, 3 + this.recul * 0.33 + choc * 0.4 + e.hauteur * 0.3, this.recul)
+    this.visee.set(x * 0.3, 0.5 + e.hauteur * 0.35, -7.1 - (this.recul - 8.4) * 0.9)
     c.lookAt(this.visee)
     c.rotateZ(-this.penche * 0.018)
     c.updateProjectionMatrix()

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import type { Profil, RecordJeu } from '../../stockage/db'
-import { recordsDe } from '../../stockage/jeux'
+import { meilleurDe, recordsDe } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
 import { useMusique } from '../../ui/musique'
 import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
@@ -55,19 +55,20 @@ export function Jeux({ profil, onRetour }: Props) {
       setNiveau(null)
       setJeu(null)
     }
-    const props = { profil, jeu, niveau, onRetour: retourAuxJeux }
+    const communs = { profil, jeu, onRetour: retourAuxJeux }
+    const props = { ...communs, niveau }
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') return <Ballons {...props} />
-    if (jeu.id === 'sauts') return <Sauts {...props} />
+    if (jeu.id === 'sauts') return <Sauts {...communs} />
     if (jeu.id === 'course') {
       return (
         <Suspense fallback={<main className="ecran jeux jx-route" />}>
-          <Course {...props} />
+          <Course {...communs} />
         </Suspense>
       )
     }
     if (jeu.id === 'blocs') return <Blocs {...props} />
-    if (jeu.id === 'fusee') return <Fusee {...props} />
+    if (jeu.id === 'fusee') return <Fusee {...communs} />
     return <Puzzle {...props} />
   }
 
@@ -111,20 +112,25 @@ export function Jeux({ profil, onRetour }: Props) {
         <span />
       </header>
       <div className="jx-grille">
-        {JEUX.map((j) => (
-          <button
-            key={j.id}
-            className="jx-tuile"
-            style={{ '--couleur': j.couleur } as React.CSSProperties}
-            onClick={() => {
-              parler(j.dit)
-              setJeu(j)
-            }}
-          >
-            <span className="jx-tuile-icone" aria-hidden>{j.icone}</span>
-            <span className="jx-tuile-nom">{j.nom}</span>
-          </button>
-        ))}
+        {JEUX.map((j) => {
+          const record = j.sansNiveau ? meilleurDe(records, j.id, j.plusPetitEstMieux) : undefined
+          return (
+            <button
+              key={j.id}
+              className="jx-tuile"
+              style={{ '--couleur': j.couleur } as React.CSSProperties}
+              onClick={() => {
+                parler(j.dit)
+                setJeu(j)
+                if (j.sansNiveau) setNiveau(1) // pas de choix : on joue tout de suite
+              }}
+            >
+              <span className="jx-tuile-icone" aria-hidden>{j.icone}</span>
+              <span className="jx-tuile-nom">{j.nom}</span>
+              {record !== undefined && <span className="jx-record">🏆 {j.unite(record)}</span>}
+            </button>
+          )
+        })}
       </div>
     </main>
   )

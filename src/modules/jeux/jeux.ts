@@ -12,6 +12,8 @@ export interface Jeu {
   dit: string
   /** Le record : nombre de coups ou temps (plus petit = mieux), ou nombre de bonnes réponses. */
   plusPetitEstMieux: boolean
+  /** Pas de choix de difficulté : la partie commence facilement et devient de plus en plus dure. */
+  sansNiveau?: boolean
   /** Affichage d'un record (ex. « 12 coups »). */
   unite: (score: number) => string
 }
@@ -50,6 +52,7 @@ export const JEUX: Jeu[] = [
     icone: '🦘',
     couleur: '#f0803c',
     dit: 'Le grand saut',
+    sansNiveau: true,
     plusPetitEstMieux: false,
     unite: (n) => `${n} m`,
   },
@@ -59,6 +62,7 @@ export const JEUX: Jeu[] = [
     icone: '🏎️',
     couleur: '#3a8ee6',
     dit: 'Course de voitures',
+    sansNiveau: true,
     plusPetitEstMieux: false,
     unite: (n) => `${n} m`,
   },
@@ -77,12 +81,13 @@ export const JEUX: Jeu[] = [
     icone: '🚀',
     couleur: '#6a5be0',
     dit: 'La fusée',
+    sansNiveau: true,
     plusPetitEstMieux: false,
     unite: (n) => `${n} 👾`,
   },
 ]
 
-/** 3 niveaux par jeu. On propose d'abord le 1 en maternelle et le 2 au CP. */
+/** 3 niveaux par jeu (sauf les jeux « sansNiveau »). On propose d'abord le 1 en maternelle et le 2 au CP. */
 export const NIVEAUX = [1, 2, 3] as const
 export type Niveau = (typeof NIVEAUX)[number]
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
-import type { Jeu, Niveau } from './jeux'
+import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
-import { REGLAGES, attaqueBoss, creerBoss, creerVague, estBoss, reglagesVague, type Boss, type Monstre } from './vagues'
+import { attaqueBoss, creerBoss, creerVague, estBoss, reglageDeBase, reglagesVague, type Boss, type Monstre } from './vagues'
 import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissile, jouerPop, jouerTurbo } from './sons'
 
 /*
@@ -110,11 +110,10 @@ function dessinerFusee(ctx: CanvasRenderingContext2D, avatar: string, x: number,
 interface Props {
   profil: Profil
   jeu: Jeu
-  niveau: Niveau
   onRetour: () => void
 }
 
-export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
+export function Fusee({ profil, jeu, onRetour }: Props) {
   const [partie, setPartie] = useState(0)
   const [score, setScore] = useState(0) // monstres touchés
   const [coeurs, setCoeurs] = useState(COEURS)
@@ -127,11 +126,11 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || fini) return
-    const r = REGLAGES[niveau]
     let fusee = 50
     let temps = 0
     let enRoute = false
     let vague = 1
+    let r = reglageDeBase(vague)
     let reglage = reglagesVague(r, vague)
     let monstres: Monstre[] = [] // le premier groupe est créé à la première image
     let sens = 1
@@ -285,7 +284,7 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
           const x = Math.random() < r.vise ? fusee : 8 + Math.random() * 84
           rochers.push({
             x, y: -r.tailleRocher,
-            vx: niveau === 3 ? (Math.random() - 0.5) * 10 : 0,
+            vx: vague > 12 ? (Math.random() - 0.5) * 10 : 0,
             vy: reglage.vitesseRocher * chute,
             taille: r.tailleRocher * (0.85 + Math.random() * 0.3),
             tour: (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random()),
@@ -371,6 +370,7 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
       if (enJeu && monstres.length === 0 && !boss) {
         if (pause <= 0) {
           vague++
+          r = reglageDeBase(vague)
           reglage = reglagesVague(r, vague)
           pause = estBoss(vague) ? 2 : 1.3
           annonce = pause + 0.3
@@ -531,7 +531,7 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
     return arreter
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [partie, fini, niveau, profil.avatar])
+  }, [partie, fini, profil.avatar])
 
   // Clavier (sur l'ordinateur) : flèches pour bouger, espace pour tirer.
   useEffect(() => {
@@ -585,7 +585,7 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         <FinPartie
           profil={profil}
           jeu={jeu}
-          niveau={niveau}
+          niveau={null}
           score={score}
           message={score > 1 ? `Tu as touché ${score} monstres.` : score === 1 ? 'Tu as touché 1 monstre.' : 'Bien joué !'}
           onEncore={recommencer}

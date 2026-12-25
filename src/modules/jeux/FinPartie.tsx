@@ -8,7 +8,8 @@ import { jouerBravo, jouerEtoiles } from './sons'
 interface Props {
   profil: Profil
   jeu: Jeu
-  niveau: number
+  /** null pour un jeu sans niveaux. */
+  niveau: number | null
   score: number
   /** Phrase dite et affichée sous « Bravo » (ex. « Tu as trouvé toutes les paires en 14 coups »). */
   message: string

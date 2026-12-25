@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
-import type { Jeu, Niveau } from './jeux'
+import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji, nuage } from './dessin'
 import { jouerArrivee, jouerBip, jouerBonk, jouerSaut } from './sons'
@@ -10,28 +10,23 @@ import { jouerArrivee, jouerBip, jouerBonk, jouerSaut } from './sons'
  * Le grand saut : l'animal de l'enfant court tout seul, il suffit de toucher l'écran pour sauter.
  * La course ne s'arrête pas : elle va de plus en plus vite. On a 3 cœurs ; chaque obstacle touché
  * en coûte un. Quand il n'y a plus de cœur, la partie s'arrête et on compte les mètres parcourus
- * (le record à battre). Le niveau choisi règle la vitesse du départ.
+ * (le record à battre). Pas de niveaux : le départ est lent et facile pour tout le monde.
  * Toutes les distances sont comptées en « hauteurs d'écran » (H), pour que le jeu soit pareil
  * sur iPad et sur iPhone, en portrait comme en paysage.
  */
 
-interface Reglage {
-  /** Vitesse au départ (H par seconde). */
-  depart: number
-  /** Gain de vitesse pour chaque H parcouru. */
-  acceleration: number
-  /** Vitesse la plus grande (H par seconde). */
-  max: number
-  /** Écart de base entre deux obstacles (H), plus un petit hasard. */
-  ecart: [number, number]
-  /** Chance qu'un obstacle soit large (deux à la suite). */
-  doubles: number
+/** Vitesse au départ, gain pour chaque H parcouru, et vitesse la plus grande (H par seconde). */
+const VITESSE = { depart: 0.5, acceleration: 0.008, max: 2.1 }
+/** Au bout de combien de H le parcours est le plus dur (obstacles rapprochés, souvent doubles) : 300 mètres. */
+const PLEINE_DIFFICULTE = 100
+
+function vitesseA(x: number): number {
+  return Math.min(VITESSE.max, VITESSE.depart + VITESSE.acceleration * x)
 }
 
-const REGLAGES: Record<Niveau, Reglage> = {
-  1: { depart: 0.5, acceleration: 0.007, max: 1.5, ecart: [1.6, 0.8], doubles: 0 },
-  2: { depart: 0.66, acceleration: 0.009, max: 1.8, ecart: [1.25, 0.75], doubles: 0.15 },
-  3: { depart: 0.82, acceleration: 0.011, max: 2.1, ecart: [1.0, 0.7], doubles: 0.3 },
+/** De 0 (départ, facile) à 1 (très loin, difficile). */
+function difficulteA(x: number): number {
+  return Math.min(1, x / PLEINE_DIFFICULTE)
 }
 
 /** Mètres comptés pour une hauteur d'écran parcourue. */
@@ -64,16 +59,16 @@ interface Obstacle {
 }
 
 /** Pose l'obstacle suivant, assez loin pour que l'enfant ait le temps de retomber et de ressauter. */
-function obstacleSuivant(r: Reglage, x: number, premier: boolean): Obstacle {
+function obstacleSuivant(x: number): Obstacle {
   const o = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
-  const largeur = !premier && Math.random() < r.doubles ? 2 : 1
+  const largeur = Math.random() < 0.35 * difficulteA(x) - 0.03 ? 2 : 1 // jamais de double au début
   return { x, e: o.e, taille: o.taille, largeur, touche: false, passe: false }
 }
 
-function ecartApres(r: Reglage, o: Obstacle, vitesse: number): number {
+function ecartApres(o: Obstacle): number {
   // Temps en l'air + un temps pour réagir, à la vitesse du moment.
-  const minimum = Math.max(r.ecart[0], vitesse * (EN_L_AIR + 0.55) + 0.25)
-  return minimum + Math.random() * r.ecart[1] + (o.largeur - 1) * o.taille
+  const minimum = Math.max(1.6 - 0.6 * difficulteA(o.x), vitesseA(o.x) * (EN_L_AIR + 0.55) + 0.25)
+  return minimum + Math.random() * 0.8 + (o.largeur - 1) * o.taille
 }
 
 function metres(distance: number): number {
@@ -83,12 +78,11 @@ function metres(distance: number): number {
 interface Props {
   profil: Profil
   jeu: Jeu
-  niveau: Niveau
   onRetour: () => void
 }
 
 /** Course sans fin : sauter par-dessus les obstacles, aller le plus loin possible. */
-export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
+export function Sauts({ profil, jeu, onRetour }: Props) {
   const [partie, setPartie] = useState(0)
   const [score, setScore] = useState(0) // mètres
   const [coeurs, setCoeurs] = useState(COEURS)
@@ -104,11 +98,10 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || fini) return
-    const r = REGLAGES[niveau]
     const obstacles: Obstacle[] = []
     let prochainX = 2.2 // où poser le prochain obstacle (H)
     let distance = 0 // chemin parcouru par l'animal (H)
-    let vitesse = r.depart
+    let vitesse = VITESSE.depart
     let hauteurSaut = 0 // au-dessus du sol (H)
     let vy = 0
     let auSol = true
@@ -145,7 +138,7 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
         if (!demandeSaut.current) attente = 0
       }
       if (enJeu) {
-        vitesse = Math.min(r.max, r.depart + r.acceleration * distance)
+        vitesse = vitesseA(distance)
         distance += vitesse * dt
       }
       if (!auSol) {
@@ -163,11 +156,9 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
       // --- Le parcours se fabrique au fur et à mesure, devant l'animal ---
       const devant = distance + W / H + 1
       while (prochainX < devant) {
-        const o = obstacleSuivant(r, prochainX, obstacles.length < 2)
+        const o = obstacleSuivant(prochainX)
         obstacles.push(o)
-        // On pose plus loin en pensant à la vitesse qu'on aura en arrivant là.
-        const vitesseLa = Math.min(r.max, r.depart + r.acceleration * prochainX)
-        prochainX += ecartApres(r, o, vitesseLa)
+        prochainX += ecartApres(o)
       }
       while (obstacles.length > 0 && obstacles[0].x < distance - 2) obstacles.shift()
 
@@ -258,10 +249,10 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
       }
       if (perduA >= 0) emoji(ctx, '💫', xHeros, yHeros - HEROS * H * 0.7, H * 0.08)
       // Vitesse : des petits traits derrière l'animal quand ça va vite.
-      if (enJeu && vitesse > r.depart * 1.3) {
+      if (enJeu && vitesse > VITESSE.depart * 1.3) {
         ctx.strokeStyle = '#ffffffaa'
         ctx.lineWidth = Math.max(2, H * 0.006)
-        const n = Math.min(4, Math.floor((vitesse / r.depart - 1) * 4))
+        const n = Math.min(4, Math.floor((vitesse / VITESSE.depart - 1) * 4))
         for (let k = 0; k < n; k++) {
           const y = yHeros - HEROS * H * 0.3 + k * HEROS * H * 0.2
           const l = H * (0.05 + ((temps * 7 + k * 0.37) % 1) * 0.06)
@@ -296,7 +287,7 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
     return arreter
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [partie, fini, niveau, profil.avatar])
+  }, [partie, fini, profil.avatar])
 
   const sauter = (e: React.PointerEvent) => {
     e.preventDefault()
@@ -319,7 +310,7 @@ export function Sauts({ profil, jeu, niveau, onRetour }: Props) {
         <FinPartie
           profil={profil}
           jeu={jeu}
-          niveau={niveau}
+          niveau={null}
           score={score}
           message={score > 1 ? `Tu as couru ${score} mètres.` : 'Tu as couru 1 mètre.'}
           onEncore={recommencer}

@@ -16,7 +16,7 @@ import {
   type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { auHasard, courber, hasard, imagePeinte, matiereDecor, matiereLumineuse, piece, souder } from './outils'
+import { auHasard, courber, hasard, imagePeinte, matiereDecor, matiereLumineuse, piece, silhouette, souder } from './outils'
 
 /*
  * Les 4 paysages de la course (on en change tous les 50 mètres, en passant sous une arche),
@@ -426,6 +426,37 @@ const OBSTACLES: Record<string, () => BufferGeometry> = {
 
 export type SorteObstacle = 'barriere' | 'rocher' | 'tonneau' | 'caisse' | 'cones' | 'pneus'
 export const SORTES_OBSTACLES: SorteObstacle[] = ['barriere', 'rocher', 'tonneau', 'caisse', 'cones', 'pneus']
+
+/** Un tremplin orange avec des flèches ; il commence en z = 0 et monte vers l'avant. */
+function tremplin(largeur: number, longueur: number, hauteur: number): BufferGeometry {
+  const pente = Math.atan2(hauteur, longueur)
+  const p = [
+    piece(
+      silhouette((s) => {
+        s.moveTo(0, 0)
+        s.lineTo(longueur, 0)
+        s.lineTo(longueur, hauteur)
+        s.closePath()
+      }, largeur, 0),
+      '#ff8a1f',
+    ),
+  ]
+  // Posé à plat puis incliné comme la rampe : le bord blanc et les flèches qui montrent le chemin.
+  const surLaPente = (g: BufferGeometry) => g.rotateX(pente)
+  const trajet = Math.hypot(longueur, hauteur)
+  for (const x of [-1, 1]) p.push(surLaPente(piece(boite(0.16, 0.1, trajet), '#ffffff', { x: x * (largeur / 2 - 0.08), y: 0.03, z: -trajet / 2 })))
+  p.push(surLaPente(piece(boite(largeur, 0.1, 0.22), '#ffffff', { y: 0.03, z: -trajet + 0.11 })))
+  const colonnes = Math.round(largeur / 3)
+  for (let c = 0; c < colonnes; c++) {
+    const x = (c - (colonnes - 1) / 2) * 3
+    for (let k = 0; k < 3; k++) for (const cote of [-1, 1]) p.push(surLaPente(piece(boite(1, 0.06, 0.3), '#ffe14d', { x: x + cote * 0.33, y: 0.04, z: -1.1 - k * 1.45, ry: cote * -0.75 }, 1.5)))
+  }
+  return souder(p)
+}
+
+export function objetTremplin(large: boolean, longueur: number, hauteur: number): Mesh {
+  return montrer(forme(large ? 'grand-tremplin' : 'tremplin', () => tremplin(large ? 9 : 2.8, longueur, hauteur)))
+}
 
 function etoile(pointes: number, grand: number, petit: number): Shape {
   const s = new Shape()

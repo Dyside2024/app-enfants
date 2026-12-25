@@ -1,10 +1,10 @@
 /*
  * La fusée : ce qui rend le jeu facile ou difficile. Ici, seulement des réglages et des calculs ;
  * les mouvements et le dessin sont dans Fusee.tsx.
- * Une vague sur cinq est un boss. D'une vague à l'autre, tout devient un peu plus dur : monstres plus
+ * Pas de niveaux : la première vague est facile pour tout le monde. Une vague sur cinq est un boss.
+ * D'une vague à l'autre, tout devient un peu plus dur : monstres plus
  * nombreux, plus rapides, parfois protégés par un bouclier, boules et rochers plus fréquents.
  */
-import type { Niveau } from './jeux'
 
 export interface Reglage {
   colonnes: number
@@ -28,25 +28,46 @@ export interface Reglage {
   boss: { vie: number; tirs: number; boules: number }
 }
 
-export const REGLAGES: Record<Niveau, Reglage> = {
-  1: {
-    colonnes: 4, rangees: 2, vitesse: 9, temps: [20, 1.3],
-    tirs: 6, vitesseTir: 17, premiersTirs: 4,
-    rochers: 8, vitesseRocher: 17, tailleRocher: 9, vise: 0.2,
-    boucliers: 8, boss: { vie: 18, tirs: 2.6, boules: 1 },
-  },
-  2: {
-    colonnes: 5, rangees: 2, vitesse: 13, temps: [15, 1],
-    tirs: 3.2, vitesseTir: 26, premiersTirs: 2,
-    rochers: 5, vitesseRocher: 25, tailleRocher: 11, vise: 0.4,
-    boucliers: 6, boss: { vie: 32, tirs: 2.1, boules: 2 },
-  },
-  3: {
-    colonnes: 5, rangees: 3, vitesse: 18, temps: [11, 0.8],
-    tirs: 1.6, vitesseTir: 34, premiersTirs: 1,
-    rochers: 2.8, vitesseRocher: 34, tailleRocher: 13, vise: 0.55,
-    boucliers: 3, boss: { vie: 50, tirs: 1.6, boules: 3 },
-  },
+/** Les réglages de la première vague (facile), et ceux vers lesquels on glisse peu à peu. */
+const DEBUT: Reglage = {
+  colonnes: 4, rangees: 2, vitesse: 9, temps: [20, 1.3],
+  tirs: 6, vitesseTir: 17, premiersTirs: 4,
+  rochers: 8, vitesseRocher: 17, tailleRocher: 9, vise: 0.2,
+  boucliers: 8, boss: { vie: 18, tirs: 2.6, boules: 1 },
+}
+const FIN: Reglage = {
+  colonnes: 5, rangees: 3, vitesse: 18, temps: [11, 0.8],
+  tirs: 1.6, vitesseTir: 34, premiersTirs: 4,
+  rochers: 2.8, vitesseRocher: 34, tailleRocher: 13, vise: 0.55,
+  boucliers: 8, boss: { vie: 50, tirs: 1.6, boules: 3 },
+}
+/** À partir de cette vague, on est arrivé aux réglages FIN. */
+const VAGUE_FIN = 20
+
+/** Les réglages de base pour cette vague, entre DEBUT et FIN. */
+export function reglageDeBase(vague: number): Reglage {
+  const t = Math.min(1, (vague - 1) / (VAGUE_FIN - 1))
+  const entre = (a: number, b: number) => a + (b - a) * t
+  const [d, f] = [DEBUT, FIN]
+  return {
+    colonnes: Math.round(entre(d.colonnes, f.colonnes)),
+    rangees: Math.round(entre(d.rangees, f.rangees)),
+    vitesse: entre(d.vitesse, f.vitesse),
+    temps: [entre(d.temps[0], f.temps[0]), entre(d.temps[1], f.temps[1])],
+    tirs: entre(d.tirs, f.tirs),
+    vitesseTir: entre(d.vitesseTir, f.vitesseTir),
+    premiersTirs: d.premiersTirs,
+    rochers: entre(d.rochers, f.rochers),
+    vitesseRocher: entre(d.vitesseRocher, f.vitesseRocher),
+    tailleRocher: entre(d.tailleRocher, f.tailleRocher),
+    vise: entre(d.vise, f.vise),
+    boucliers: d.boucliers,
+    boss: {
+      vie: entre(d.boss.vie, f.boss.vie),
+      tirs: entre(d.boss.tirs, f.boss.tirs),
+      boules: Math.round(entre(d.boss.boules, f.boss.boules)),
+    },
+  }
 }
 
 const VAGUES_PAR_BOSS = 5
