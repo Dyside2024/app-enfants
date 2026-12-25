@@ -1,12 +1,12 @@
 import type { Profil } from '../stockage/db'
 import type { EspaceId } from '../modules/espaces'
+import { imageScene } from '../personnage/scenes'
 
 /**
- * Les dessins de l'accueil (content/accueil/), fabriqués par le même générateur
- * que les histoires (accueil.py). Un enfant qui n'a pas son dessin est
- * représenté par Alma, le chat.
+ * Les décors et Alma, le chat, sont des fichiers (content/accueil/). Les enfants, eux,
+ * sont dessinés par le code (src/personnage/), habillés comme ils l'ont choisi.
  */
-const fichiers = import.meta.glob('../../content/accueil/*.svg', {
+const fichiers = import.meta.glob(['../../content/accueil/accueil-alma-bonjour.svg', '../../content/accueil/accueil-fond-*.svg'], {
   query: '?url',
   import: 'default',
   eager: true,
@@ -16,10 +16,8 @@ const adresse = (nom: string): string | undefined => fichiers[`../../content/acc
 
 export type Scene = EspaceId | 'bonjour'
 
-export const estDessine = (profil: Profil) => adresse(`${profil.id}-bonjour`) !== undefined
-
-/** L'enfant (ou Alma) dans une scène : il fait coucou, il lit, il conduit… */
-export const personnage = (profil: Profil, scene: Scene) => adresse(`${profil.id}-${scene}`) ?? adresse(`alma-${scene}`)
+/** L'image de l'enfant dans une scène : il fait coucou, il lit, il conduit… */
+export const personnage = (profil: Profil, scene: Scene): string => imageScene(profil, scene)
 
 export const alma = adresse('alma-bonjour')
 

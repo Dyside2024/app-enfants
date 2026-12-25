@@ -17,7 +17,7 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { TypeVoiture } from '../voitures'
-import { imageEmoji, placer, silhouette, souder, type Place } from './outils'
+import { imageVisage, placer, silhouette, souder, type Place } from './outils'
 
 /*
  * Les 6 voitures du garage en 3D. L'avant regarde vers les z négatifs, les roues touchent y = 0.
@@ -273,6 +273,7 @@ const PLANS: Record<TypeVoiture, (a: Atelier, peinture: Material) => Plan> = {
   },
 }
 
+/** `pilote` : adresse de l'image de sa tête (imagePilote, dans personnage/scenes.ts). */
 export function fabriquerVoiture(type: TypeVoiture, couleur: string, pilote: string): Voiture3D {
   const groupe = new Group()
   const caisse = new Group()
@@ -291,7 +292,7 @@ export function fabriquerVoiture(type: TypeVoiture, couleur: string, pilote: str
     return { support, roue, avant: r.avant, r: r.r }
   })
 
-  const visage = imageEmoji(pilote)
+  const visage = imageVisage(pilote)
   const matierePilote = new MeshBasicMaterial({ map: visage, transparent: true, alphaTest: 0.35 })
   const tete = new Mesh(new PlaneGeometry(plan.pilote.t, plan.pilote.t), matierePilote)
   tete.position.set(0, plan.pilote.y, plan.pilote.z)
@@ -316,7 +317,7 @@ export function fabriquerVoiture(type: TypeVoiture, couleur: string, pilote: str
         r.roue.rotation.x = -tour / r.r
         if (r.avant) r.support.rotation.y = braquage
       }
-      // L'animal regarde toujours vers nous, même quand la voiture tourne au garage.
+      // Le pilote regarde toujours vers nous, même quand la voiture tourne au garage.
       tete.rotation.y = -groupe.rotation.y
       tete.position.y = plan.pilote.y + Math.sin(temps * 9) * 0.02
       gyros.forEach((g, i) => g.material.color.copy(Math.sin(temps * 12 + i * Math.PI) > 0 ? allume : eteint))

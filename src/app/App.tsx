@@ -1,3 +1,4 @@
+import '../ui/lieux.css'
 import { useCallback, useEffect, useState } from 'react'
 import type { Profil, Reglages } from '../stockage/db'
 import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
@@ -100,10 +101,7 @@ export function App() {
       <ChoixAvatar
         profil={profil}
         onRetour={() => setChoixAvatar(false)}
-        onValider={(p) => {
-          modifierProfil(p)
-          setChoixAvatar(false)
-        }}
+        onModifier={modifierProfil}
       />
     )
   }

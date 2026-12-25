@@ -42,4 +42,15 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Accueil et menu
 - `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
-- Dessins dans `content/accueil/` : `accueil-<id du profil>-<bonjour|histoires|jeux|devoirs|dessin>.svg` et `accueil-fond-<espace>.svg`. Un profil sans dessin est représenté par Alma (`dessinsAccueil.ts`). Garder le préfixe `accueil-` : c'est lui qui les fait installer avec l'app (`vite.config.ts`).
+- `content/accueil/` : les décors (`accueil-fond-<espace>.svg`) et Alma (`accueil-alma-bonjour.svg`). Les enfants sont dessinés par le code, voir plus bas ; les fichiers `accueil-chloe-*`, `accueil-liam-*` et les autres `accueil-alma-*` ne servent plus. Garder le préfixe `accueil-` : c'est lui qui les fait installer avec l'app (`vite.config.ts`).
+
+## Intérieur des onglets
+- Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.
+- Tuiles des jeux (`VignetteJeu.tsx`) : photo prise dans la partie pour les jeux en 3D (`content/vignettes/` : `course.jpg`, et `sauts-<animal>.jpg` / `fusee-<animal>.jpg`), dessin pour les autres. Un animal ajouté dans `avatars.ts` doit avoir ses 2 photos et son nom dans `ANIMAUX`, sinon c'est l'ours.
+- Fiches des devoirs (`VignetteExercice.tsx`) : un petit exemple par exercice ; sans exemple, l'icône est affichée.
+
+## Personnages et garde-robe
+- L'enfant est toujours représenté par son personnage habillé, jamais par une émoticône : `<Tete profil>` (visage rond), `personnage(profil, scene)` (`dessinsAccueil.ts`), `imagePilote` (course). L'animal du profil (`avatar`) ne sert plus que de héros 3D dans Le grand saut et la fusée.
+- `src/personnage/tenue.ts` : la garde-robe (rayons, formes, couleurs, tenues de départ). `dessin.ts` : le dessin SVG de chaque forme et déguisement. `scenes.ts` : les scènes du menu et les cadrages. Une forme ajoutée dans `tenue.ts` doit être dessinée dans `dessin.ts` ; un chapeau ne dépasse pas y = 46.
+- La tenue est dans le profil (`profil.tenue`, synchronisée avec lui) ; toujours la lire avec `tenueDe(profil)`, qui complète ce qui manque.
+- Écran de personnalisation : `src/profils/ChoixAvatar.tsx`. Tout est gratuit et ouvert (pas de prix ni de déblocage), sans consigne parlée.

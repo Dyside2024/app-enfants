@@ -8,6 +8,8 @@ import { Paires } from './Paires'
 import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
 import { Blocs } from './Blocs'
+import { VignetteJeu } from './VignetteJeu'
+import { personnage } from '../../app/dessinsAccueil'
 import './jeux.css'
 
 // Ces trois jeux sont en 3D : leur code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
@@ -93,8 +95,7 @@ export function Jeux({ profil, onRetour }: Props) {
       <main className="ecran jeux" style={style}>
         <header className="barre jx-barre">
           <button className="bouton-retour" onClick={() => setJeu(null)} aria-label="Retour">⬅️</button>
-          <span className="jx-titre"><span aria-hidden>{jeu.icone}</span> {jeu.nom}</span>
-          <span />
+          <h1 className="pancarte"><span aria-hidden>{jeu.icone}</span> {jeu.nom}</h1>
         </header>
         <div className="jx-niveaux">
           {NIVEAUX.map((n) => {
@@ -109,7 +110,8 @@ export function Jeux({ profil, onRetour }: Props) {
                 }}
               >
                 <span className="jx-niveau-icone" aria-hidden>{NOMS_NIVEAUX[n].icone}</span>
-                <span className="jx-niveau-points" aria-label={NOMS_NIVEAUX[n].dit}>{'●'.repeat(n)}</span>
+                <span className="jx-niveau-nom">{NOMS_NIVEAUX[n].dit}</span>
+                <span className="jx-niveau-points" aria-hidden>{'●'.repeat(n)}</span>
                 {r && <span className="jx-record">🏆 {jeu.unite(r.meilleur)}</span>}
               </button>
             )
@@ -123,8 +125,7 @@ export function Jeux({ profil, onRetour }: Props) {
     <main className="ecran jeux" style={style}>
       <header className="barre jx-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <span className="jx-titre"><span aria-hidden>🎮</span> Jeux</span>
-        <span />
+        <h1 className="pancarte"><span aria-hidden>🎮</span> Jeux</h1>
       </header>
       <div className="jx-grille">
         {JEUX.map((j) => {
@@ -140,12 +141,14 @@ export function Jeux({ profil, onRetour }: Props) {
                 if (j.sansNiveau) setNiveau(1) // pas de choix : on joue tout de suite
               }}
             >
-              <span className="jx-tuile-icone" aria-hidden>{j.icone}</span>
+              <VignetteJeu jeu={j.id} profil={profil} />
               <span className="jx-tuile-nom">{j.nom}</span>
               {record !== undefined && <span className="jx-record">🏆 {j.unite(record)}</span>}
             </button>
           )
         })}
+        {/* La dernière place est pour l'enfant, dans sa voiture. */}
+        <img className="jx-moi" src={personnage(profil, 'jeux')} alt="" draggable={false} />
       </div>
     </main>
   )

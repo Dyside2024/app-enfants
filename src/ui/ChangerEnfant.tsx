@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Tete } from '../personnage/Tete'
 import type { Profil } from '../stockage/db'
 import './changer-enfant.css'
 
@@ -10,7 +11,7 @@ interface Props {
 
 /**
  * Petit bouton rond toujours visible en haut à droite (sauf sur l'accueil et le menu) :
- * il montre l'animal de l'enfant qui joue. Un toucher ouvre la liste des enfants,
+ * il montre le visage de l'enfant qui joue. Un toucher ouvre la liste des enfants,
  * un second toucher sur un autre enfant l'amène directement à son menu.
  */
 export function ChangerEnfant({ profils, profil, onChoisir }: Props) {
@@ -32,7 +33,7 @@ export function ChangerEnfant({ profils, profil, onChoisir }: Props) {
         onClick={() => setOuvert(true)}
         aria-label="Changer d'enfant"
       >
-        <span aria-hidden>{profil.avatar}</span>
+        <Tete profil={profil} />
         <span className="changer-enfant-fleches" aria-hidden>🔄</span>
       </button>
       {ouvert && (
@@ -49,7 +50,7 @@ export function ChangerEnfant({ profils, profil, onChoisir }: Props) {
                     if (p.id !== profil.id) onChoisir(p)
                   }}
                 >
-                  <span className="changer-enfant-avatar" aria-hidden>{p.avatar}</span>
+                  <span className="changer-enfant-avatar"><Tete profil={p} /></span>
                   <span className="changer-enfant-prenom">{p.prenom}</span>
                 </button>
               ))}

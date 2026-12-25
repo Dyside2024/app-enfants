@@ -1,9 +1,9 @@
 /* Espace Jeux (préfixe jx-) */
 /* Pas de hauteur fixe : si le contenu dépasse (petit écran d'iPhone), l'écran
    s'allonge et on peut défiler ; sinon il tient pile dans l'écran et reste bloqué. */
-.jeux { background: color-mix(in srgb, var(--couleur, #2fb380) 12%, #fff8ec); position: relative; overflow: clip; }
+/* Le décor (ciel, collines, route) est dans ui/lieux.css. */
+.jeux { position: relative; overflow: clip; }
 .jx-barre { align-items: center; gap: 12px; }
-.jx-titre { font-size: clamp(1.3rem, 4.5vmin, 2.2rem); font-weight: 800; flex: 1; text-align: center; }
 .jx-compteur:not(:empty) { background: white; border-radius: 999px; padding: 10px 20px; font-size: 1.4rem; font-weight: 800; box-shadow: 0 4px 0 #0002; white-space: nowrap; }
 /* iPhone debout : pendant une partie, le titre laisse sa place au score (sinon caché sous l'avatar). */
 @media (max-width: 500px) {
@@ -12,15 +12,55 @@
   .jx-barre .jx-compteur { font-size: 1.15rem; padding: 10px 14px; }
 }
 
-/* Menu des jeux et niveaux */
-.jx-grille, .jx-niveaux {
+/* Menu des jeux : 7 jeux et l'enfant dans sa voiture, soit 8 places */
+.jx-grille {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(clamp(130px, 22vmin, 200px), 1fr);
+  gap: clamp(18px, 3vmin, 30px) clamp(12px, 2.4vmin, 24px);
+}
+.jx-tuile {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--couleur) 68%, #1d1b29);
+  color: white;
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--couleur) 45%, #1d1b29);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.jx-tuile:active { transform: translateY(6px); box-shadow: 0 2px 0 color-mix(in srgb, var(--couleur) 45%, #1d1b29); }
+.jx-vignette { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; object-fit: cover; object-position: center 70%; border-radius: 28px 28px 0 0; overflow: hidden; }
+.jx-vignette.fusee { object-position: center 88%; }
+.jx-vignette.sauts { object-position: center top; }
+.jx-tuile-nom { display: grid; place-items: center; min-height: 2.9em; padding: 4px 8px; font-size: clamp(1.05rem, 2.9vmin, 1.5rem); font-weight: 800; line-height: 1.2; text-align: center; }
+.jx-record { font-size: clamp(0.9rem, 2.4vmin, 1.2rem); font-weight: 800; background: #fff3c4; color: #2d2a3e; border-radius: 999px; padding: 4px 12px; }
+.jx-tuile .jx-record { position: absolute; top: 10px; right: 10px; }
+.jx-moi { width: 100%; height: 0; min-height: 100%; object-fit: contain; object-position: center bottom; }
+
+.jx-v-cartes { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; padding: 12px; background: #cdf0df; container-type: size; }
+.jx-v-cartes i { display: grid; place-items: center; border-radius: 12px; background: #2fb380; font-style: normal; font-size: min(17cqw, 28cqh); line-height: 1; box-shadow: 0 3px 0 #0002; }
+.jx-v-cartes i.face { background: white; font-size: min(22cqw, 36cqh); }
+.jx-v-puzzle { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 5px; padding: 14px; background: #ddd2ff; }
+.jx-v-puzzle i { background-size: 200% 200%; border-radius: 6px; box-shadow: 0 2px 5px #0004; }
+.jx-v-puzzle i:last-child { transform: translate(5%, 8%) rotate(9deg); outline: 4px solid white; }
+
+@media (orientation: portrait) {
+  .jx-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Choix du niveau */
+.jx-niveaux {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(clamp(200px, 38vmin, 320px), 1fr));
   gap: clamp(16px, 3vmin, 32px);
   align-content: center;
 }
-.jx-tuile, .jx-niveau {
+.jx-niveau {
   background: white;
   border-radius: 36px;
   border: 6px solid var(--couleur);
@@ -30,19 +70,26 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   padding: 16px;
   transition: transform 0.1s;
 }
-/* Le menu des jeux : des tuiles un peu plus petites, pour voir tous les jeux d'un coup sur iPad. */
-.jx-grille { grid-template-columns: repeat(auto-fit, minmax(clamp(140px, 29vmin, 320px), 1fr)); }
-.jx-grille .jx-tuile { min-height: clamp(130px, 25vmin, 300px); }
-.jx-tuile:active, .jx-niveau:active, .jx-gros-bouton:active, .jx-image:active { transform: translateY(6px); box-shadow: none; }
-.jx-tuile-icone, .jx-niveau-icone { font-size: clamp(4rem, 14vmin, 7rem); line-height: 1; }
-.jx-tuile-nom { font-size: clamp(1.3rem, 4vmin, 2rem); font-weight: 800; text-align: center; }
-.jx-niveau-points { font-size: clamp(1.4rem, 4vmin, 2rem); color: var(--couleur); letter-spacing: 6px; }
-.jx-niveau.conseille { background: color-mix(in srgb, var(--couleur) 18%, white); }
-.jx-record { font-size: clamp(1rem, 3vmin, 1.4rem); font-weight: 700; background: #fff3c4; border-radius: 999px; padding: 4px 14px; }
+.jx-niveau:active, .jx-gros-bouton:active, .jx-image:active { transform: translateY(6px); box-shadow: none; }
+.jx-niveau-icone { font-size: clamp(4rem, 14vmin, 7rem); line-height: 1; }
+.jx-niveau-nom { font-size: clamp(1.3rem, 4vmin, 2rem); font-weight: 800; }
+.jx-niveau .jx-tuile-nom { min-height: 0; font-size: clamp(1.3rem, 4vmin, 2rem); }
+.jx-niveau-points { font-size: clamp(1.2rem, 3.4vmin, 1.7rem); line-height: 1; color: var(--couleur); letter-spacing: 6px; margin-right: -6px; }
+.jx-niveau.conseille { background: #fff3c4; }
+@media (max-width: 500px) and (orientation: portrait) {
+  .jx-niveaux { grid-template-columns: 1fr; }
+  .jx-niveau { min-height: 150px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .jx-grille { grid-auto-rows: minmax(110px, 1fr); gap: 16px 12px; }
+  .jx-tuile-nom { min-height: 2.2em; }
+  .jx-niveaux { grid-template-columns: repeat(3, 1fr); }
+  .jx-niveau { min-height: 0; padding: 10px; gap: 4px; }
+}
 
 /* Fin de partie */
 .jx-fin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; position: relative; z-index: 1; }
@@ -172,7 +219,7 @@
 
 /* La fusée : la nuit de l'espace */
 .jx-espace { background: linear-gradient(#171338, #3b2a72 70%, #6a4a9c); }
-.jx-espace .jx-titre { color: white; }
+.jx-espace .jx-titre { visibility: hidden; }
 
 /* Les blocs : la grille au milieu, les gros boutons dessous (écran debout) ou de chaque côté (écran couché) */
 .jx-blocs {

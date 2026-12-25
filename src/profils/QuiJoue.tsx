@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Profil } from '../stockage/db'
 import { ESPACES } from '../modules/espaces'
-import { alma, estDessine, personnage, preparerMenu } from '../app/dessinsAccueil'
+import { alma, personnage, preparerMenu } from '../app/dessinsAccueil'
 import { Paysage } from '../app/Paysage'
 import { useMoment } from '../app/moment'
 import { parler } from '../ui/parler'
@@ -39,14 +39,8 @@ export function QuiJoue({ profils, onChoisir, onParent }: Props) {
               onChoisir(p)
             }}
           >
-            {estDessine(p) ? (
-              <img className="enfant-dessin" src={personnage(p, 'bonjour')} alt="" draggable={false} />
-            ) : (
-              <span className="enfant-dessin enfant-rond" aria-hidden><span>{p.avatar}</span></span>
-            )}
-            <span className="enfant-pancarte">
-              <span aria-hidden>{p.avatar}</span> {p.prenom}
-            </span>
+            <img className="enfant-dessin" src={personnage(p, 'bonjour')} alt="" draggable={false} />
+            <span className="enfant-pancarte">{p.prenom}</span>
           </button>
         ))}
       </div>

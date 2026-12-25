@@ -1,10 +1,86 @@
 /* Espace Devoirs (préfixe dv-) */
-.devoirs { background: color-mix(in srgb, var(--couleur, #3a8ee6) 10%, #fff8ec); position: relative; }
+/* Le décor de la classe est dans ui/lieux.css. */
+.devoirs { position: relative; }
 .dv-barre { align-items: center; gap: 12px; }
-.dv-titre-exercice { font-size: clamp(1.3rem, 4.5vmin, 2.2rem); font-weight: 800; flex: 1; text-align: center; }
 .dv-compteur, .dv-chrono { background: white; border-radius: 999px; padding: 10px 20px; font-size: 1.5rem; font-weight: 800; box-shadow: 0 4px 0 #0002; }
 .dv-chrono { color: #c0392b; min-width: 90px; text-align: center; }
-.dv-section { font-size: 1.5rem; margin: 8px 0 12px; }
+
+/* L'entrée des devoirs : une salle de classe, un tableau par matière */
+.dv-tableaux { flex: 1 0 auto; display: flex; gap: clamp(16px, 3vmin, 28px); align-items: stretch; }
+.dv-tableau {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(12px, 2.4vmin, 22px);
+  background: #256b5b;
+  border: clamp(8px, 1.5vmin, 14px) solid #b9793f;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 #00000026;
+}
+.dv-tableau:not(:only-child):first-child { flex-grow: 2; }
+.dv-tableau h2 { margin: 0 0 clamp(8px, 1.8vmin, 16px); color: #fffaf0; font-size: clamp(1.4rem, 3.8vmin, 2rem); line-height: 1.1; text-align: center; }
+.dv-fiches { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: clamp(16px, 3vmin, 26px) clamp(12px, 2.4vmin, 22px); }
+.dv-fiche {
+  position: relative;
+  width: clamp(130px, 27vmin, 230px);
+  padding: 20px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fffaf0;
+  border-radius: 10px;
+  box-shadow: 0 6px 0 #0004;
+  transition: transform 0.1s;
+}
+/* L'aimant qui tient la fiche au tableau */
+.dv-fiche::before {
+  content: ''; position: absolute; top: -8px; left: 50%; margin-left: -12px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--aimant, #e8506a); box-shadow: inset -3px -4px 0 #0003, 0 2px 3px #0005;
+}
+.dv-fiche:nth-child(3n + 2) { --aimant: #f5c518; }
+.dv-fiche:nth-child(3n) { --aimant: #3a8ee6; }
+.dv-fiche:active { transform: translateY(5px); box-shadow: 0 1px 0 #0004; }
+.dv-fiche-nom { display: grid; place-items: center; min-height: 2.4em; font-size: clamp(1rem, 2.6vmin, 1.35rem); font-weight: 800; line-height: 1.2; }
+.dv-vignette { --v: clamp(2.2rem, 7.4vmin, 4rem); height: calc(var(--v) * 1.7); display: flex; align-items: center; justify-content: center; gap: calc(var(--v) * 0.12); font-size: var(--v); line-height: 1; white-space: nowrap; }
+.dv-vignette i { font-style: normal; }
+.dv-vignette i.petit { font-size: 0.55em; }
+.dv-vignette svg { height: 94%; max-width: 90%; }
+.dv-v-mot { font-size: 0.5em; font-weight: 800; padding: 0.15em 0.4em 0.25em; border-radius: 0.35em; background: #dcecfd; color: #1f5fa3; }
+.dv-v-mot.un { transform: rotate(-7deg) translateY(-14%); }
+.dv-v-mot.deux { transform: rotate(6deg) translateY(18%); background: #ffe5e1; color: #b0321f; }
+.dv-v-calcul { font-size: 0.95em; font-weight: 800; color: #1f5fa3; }
+.dv-v-calcul em { font-style: normal; color: #d6264d; margin: 0 0.12em; }
+.dv-v-lettres { font-size: 0.85em; font-weight: 800; }
+.dv-v-lettres em { font-style: normal; margin: 0 0.06em; }
+.dv-v-lettres em:nth-child(1) { color: #d6264d; }
+.dv-v-lettres em:nth-child(2) { color: #1f6fb8; }
+.dv-v-lettres em:nth-child(3) { color: #1d7d58; }
+.dv-v-trou { font-size: 0.55em; width: 1.25em; line-height: 1.15em; text-align: center; border: 3px dashed #1f6fb8; border-radius: 0.3em; color: #1f6fb8; }
+.dv-bureau { flex: none; position: relative; display: flex; justify-content: center; margin-top: 14px; }
+.dv-bureau img { height: clamp(140px, 19vmin, 220px); display: block; }
+.dv-bientot {
+  position: absolute; right: 0; top: 0; margin: 0; padding: 8px 14px;
+  background: #fff3c4; border-radius: 4px; transform: rotate(3deg); box-shadow: 0 3px 6px #0002;
+  font-size: clamp(0.95rem, 2.3vmin, 1.2rem); font-weight: 700; text-align: center;
+}
+.dv-bientot small { display: block; font-weight: 600; color: #5d5a70; }
+.dv-classe .barre { margin-bottom: 16px; }
+.dv-classe { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (orientation: portrait) {
+  .dv-tableaux { flex-direction: column; }
+  .dv-tableau, .dv-tableau:not(:only-child):first-child { flex: 1 0 auto; }
+}
+@media (max-width: 500px) {
+  .dv-fiche { width: calc(50% - 6px); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .dv-bureau { display: none; }
+  .dv-tableau { padding: 10px; }
+  .dv-tableau:not(:only-child) .dv-fiche { width: 112px; }
+  .dv-fiches { gap: 14px 8px; }
+}
 
 .dv-grille {
   display: grid;
@@ -33,7 +109,7 @@
 
 /* Points de progression d'une séance */
 .dv-points { display: flex; gap: 8px; }
-.dv-point { width: 18px; height: 18px; border-radius: 50%; background: #0001; border: 2px solid #0002; }
+.dv-point { width: 18px; height: 18px; border-radius: 50%; background: #fffc; border: 2px solid #1f5fa355; }
 .dv-point.actuel { border-color: #2d2a3e; }
 .dv-point.reussi { background: #f5c518; border-color: #c79c00; }
 .dv-point.rate { background: #cfd3dc; }
@@ -198,7 +274,7 @@
 }
 
 /* Grande section */
-.gs-claps { font-size: clamp(1.6rem, 5vmin, 2.6rem); min-width: 110px; min-height: 100px; }
+.gs-claps { justify-content: center; font-size: clamp(1.6rem, 5vmin, 2.6rem); min-width: 110px; min-height: 100px; }
 .gs-lettre, .gs-chiffre { font-size: clamp(3.5rem, 12vmin, 6rem); min-width: clamp(100px, 18vmin, 150px); font-weight: 800; font-family: 'Avenir Next', system-ui, sans-serif; color: #2d2a3e; }
 .gs-forme { font-size: clamp(4rem, 14vmin, 7rem); }
 .gs-prenom { font-size: clamp(2.5rem, 8vmin, 4rem); font-weight: 800; letter-spacing: 0.15em; margin: 0; background: white; border-radius: 20px; padding: 4px 24px; }
@@ -208,3 +284,9 @@
 .gs-suite { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: white; border-radius: 28px; padding: 16px 20px; font-size: clamp(2.4rem, 7vmin, 3.8rem); line-height: 1; box-shadow: 0 5px 0 #0002; }
 .gs-mystere { display: inline-grid; place-items: center; min-width: 1.2em; border: 4px dashed #3a8ee6; border-radius: 14px; color: #3a8ee6; font-weight: 800; }
 .dv-son-cache > .dv-ecouter { font-size: 2.2rem; padding: 10px 26px; }
+
+/* iPhone debout : pendant un exercice, le titre laisse sa place aux points et au chrono. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .dv-barre:has(.dv-points) .pancarte, .dv-barre:has(.dv-chrono) .pancarte { display: none; }
+  .dv-points { margin: 0 auto; }
+}

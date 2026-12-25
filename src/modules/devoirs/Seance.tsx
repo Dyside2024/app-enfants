@@ -74,7 +74,7 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <span className="dv-titre-exercice"><span aria-hidden>{icone}</span> {titre}</span>
+        <span className="dv-titre-exercice pancarte"><span aria-hidden>{icone}</span> {titre}</span>
         <div className="dv-points" aria-hidden>
           {questions.map((_, i) => (
             <span key={i} className={'dv-point' + (i < resultats.length ? (resultats[i] ? ' reussi' : ' rate') : '') + (i === index ? ' actuel' : '')} />

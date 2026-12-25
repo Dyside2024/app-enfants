@@ -141,13 +141,18 @@ export function imagePeinte(largeur: number, hauteur: number, peindre: (ctx: Can
   return t
 }
 
-export function imageEmoji(texte: string): CanvasTexture {
-  return imagePeinte(256, 256, (ctx) => {
-    ctx.font = '200px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(texte, 128, 140)
-  })
+/** La tête du pilote (une adresse d'image). Elle se dessine dès que l'image est prête. */
+export function imageVisage(adresse: string): CanvasTexture {
+  const image = new Image()
+  image.src = adresse
+  const t = imagePeinte(256, 256, () => {})
+  const poser = () => {
+    ;(t.image as HTMLCanvasElement).getContext('2d')!.drawImage(image, 0, 0, 256, 256)
+    t.needsUpdate = true
+  }
+  if (image.complete && image.naturalWidth > 0) poser()
+  else image.onload = poser
+  return t
 }
 
 export function hasard(min: number, max: number): number {

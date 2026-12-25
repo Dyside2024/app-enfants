@@ -31,7 +31,7 @@ export function PetitesHistoires({ profil, vus, onRetour }: { profil: Profil; vu
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <span className="dv-titre-exercice"><span aria-hidden>📗</span> Petites histoires</span>
+        <span className="dv-titre-exercice pancarte"><span aria-hidden>📗</span> Petites histoires</span>
       </header>
       <div className="dv-grille">
         {PETITES_HISTOIRES.map((h) => {
@@ -95,7 +95,7 @@ function Lecture({ profil, histoire, onRetour }: { profil: Profil; histoire: Pet
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <span className="dv-titre-exercice"><span aria-hidden>{histoire.image}</span> {ecrit(histoire.titre)}</span>
+        <span className="dv-titre-exercice pancarte"><span aria-hidden>{histoire.image}</span> {ecrit(histoire.titre)}</span>
       </header>
 
       {etape === 'lire' && (

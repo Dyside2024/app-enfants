@@ -104,9 +104,6 @@ button {
   min-height: 48px;
 }
 
-/* Choix de l'avatar par l'enfant */
-.choix-avatar { background: color-mix(in srgb, var(--couleur) 15%, #fff8ec); }
-.choix-avatar .barre { align-items: center; margin-bottom: 16px; }
 .titre-parle.petit { font-size: 2.4rem; }
 .bouton-valider {
   background: #2fb380;
@@ -115,35 +112,12 @@ button {
   font-size: 2rem;
   box-shadow: 0 4px 0 #1d7a55;
 }
-/* Portrait : aperçu, animaux, couleurs les uns sous les autres */
-.choix-corps {
-  display: grid;
-  grid-template-areas: 'apercu' 'grille' 'couleurs';
-  justify-items: center;
-  gap: 20px;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-.apercu-avatar {
-  grid-area: apercu;
-  font-size: clamp(3.5rem, 14vmin, 8rem);
-  width: clamp(110px, 26vmin, 220px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: white;
-  border: 8px solid var(--couleur);
-  border-radius: 50%;
-}
 .grille-animaux {
-  grid-area: grille;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: 10px;
   width: 100%;
 }
-.choix-corps .grille-animaux { grid-template-columns: repeat(auto-fill, minmax(max(60px, calc((100% - 50px) / 6)), 1fr)); }
 .case-animal {
   aspect-ratio: 1;
   min-width: 0;
@@ -154,7 +128,7 @@ button {
   box-shadow: 0 4px 0 #0001;
 }
 .case-animal.choisi { border-color: var(--couleur, #3a8ee6); transform: scale(1.08); }
-.rangee-couleurs { grid-area: couleurs; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.rangee-couleurs { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .pastille { width: 64px; height: 64px; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 2px #0002; }
 .pastille.choisi { box-shadow: 0 0 0 4px #2d2a3e; transform: scale(1.1); }
 
@@ -236,18 +210,7 @@ button {
   .barre { margin-bottom: 12px; }
   .bouton-profil, .bouton-retour { padding: 8px 20px; font-size: 1.3rem; }
   .bouton-retour[aria-label^="Retour"] { --taille: 52px; padding: 0; font-size: 0; }
-  .choix-avatar .barre { margin-bottom: 8px; }
-  .choix-corps {
-    max-width: none;
-    grid-template-areas: 'apercu grille' 'couleurs grille';
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 12px 24px;
-  }
-  .choix-corps .grille-animaux { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: calc((100dvh - 110px) * 2); }
-  .choix-corps .rangee-couleurs { max-width: 220px; gap: 8px; }
   .pastille { width: 44px; height: 44px; }
-  .apercu-avatar { border-width: 6px; }
   .clavier { grid-template-columns: repeat(3, 60px); gap: 10px; }
   .clavier button { height: 60px; font-size: 1.6rem; }
   .code-contenu { gap: 10px; }

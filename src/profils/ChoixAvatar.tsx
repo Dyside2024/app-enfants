@@ -1,72 +1,130 @@
 import { useState } from 'react'
 import type { Profil } from '../stockage/db'
-import { parler } from '../ui/parler'
+import { Paysage } from '../app/Paysage'
+import { useMoment } from '../app/moment'
+import { imageEnfant, type Cadrage } from '../personnage/scenes'
+import {
+  COULEURS_CHEVEUX, COULEURS_HABITS, COULEURS_PEAU, habiller, peauAuChoix, RAYONS, tenueDe, tenueSurprise,
+  type FicheRayon, type Rayon, type Tenue,
+} from '../personnage/tenue'
 import { AVATARS, COULEURS } from './avatars'
+import '../app/accueil.css'
+import './garde-robe.css'
 
 interface Props {
   profil: Profil
-  onValider: (profil: Profil) => void
+  /** Chaque essayage est gardé tout de suite : rien à valider, rien à perdre. */
+  onModifier: (profil: Profil) => void
   onRetour: () => void
 }
 
-/** L'enfant choisit son animal et sa couleur, sans avoir besoin de lire. */
-export function ChoixAvatar({ profil, onValider, onRetour }: Props) {
-  const [avatar, setAvatar] = useState(profil.avatar)
-  const [couleur, setCouleur] = useState(profil.couleur)
+/** La partie du corps montrée en gros dans chaque rayon. */
+const CADRAGES: Record<Rayon, Cadrage> = {
+  deguisement: 'tout', haut: 'haut', bas: 'bas', pieds: 'pieds', tete: 'tete', yeux: 'visage', plus: 'tout', cheveux: 'tete',
+}
+/** Rayons cachés par un déguisement. */
+const SOUS_DEGUISEMENT: Rayon[] = ['haut', 'bas', 'pieds', 'tete', 'plus']
+
+/** La garde-robe : l'enfant habille son personnage, sans avoir besoin de lire. */
+export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
+  const moment = useMoment()
+  const [ouvert, setOuvert] = useState<Rayon | 'jeux'>('deguisement')
+  const tenue = tenueDe(profil)
+  const rayon = RAYONS.find((r) => r.id === ouvert)
+  const porter = (t: Tenue) => onModifier({ ...profil, tenue: t })
+  const image = imageEnfant(profil, tenue, 'tout')
 
   return (
-    <main className="ecran choix-avatar" style={{ '--couleur': couleur } as React.CSSProperties}>
+    <main className="ecran accueil garde-robe" data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
+      <Paysage />
       <header className="barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <button
-          className="titre-parle petit"
-          onClick={() => parler('Choisis ton animal et ta couleur, puis appuie sur le bouton vert.')}
-        >
-          <span aria-hidden>🔊</span>
-        </button>
-        <button
-          className="bouton-valider"
-          aria-label="Valider"
-          onClick={() => {
-            onValider({ ...profil, avatar, couleur })
-          }}
-        >
-          ✅
-        </button>
+        <button className="bouton-valider" onClick={onRetour} aria-label="C'est fini">✅</button>
       </header>
 
-      <div className="choix-corps">
-      <div className="apercu-avatar" aria-hidden>{avatar}</div>
+      <div className="gr-corps">
+        <div className="gr-miroir">
+          <img key={image} src={image} alt="" draggable={false} />
+          <button className="gr-surprise" onClick={() => porter(tenueSurprise(tenue))} aria-label="Tenue surprise">🎲</button>
+        </div>
 
-      <div className="grille-animaux">
-        {AVATARS.map((a) => (
-          <button
-            key={a.emoji}
-            className={'case-animal' + (a.emoji === avatar ? ' choisi' : '')}
-            aria-label={a.nom}
-            onClick={() => {
-              setAvatar(a.emoji)
-            }}
-          >
-            {a.emoji}
-          </button>
-        ))}
-      </div>
-
-      <div className="rangee-couleurs">
-        {COULEURS.map((c) => (
-          <button
-            key={c.valeur}
-            className={'pastille' + (c.valeur === couleur ? ' choisi' : '')}
-            style={{ background: c.valeur }}
-            aria-label={c.nom}
-            onClick={() => {
-              setCouleur(c.valeur)
-            }}
-          />
-        ))}
-      </div>
+        <section className="gr-armoire">
+          <nav className="gr-rayons">
+            {[...RAYONS, { id: 'jeux' as const, nom: 'Mon animal et ma couleur', icone: '🐾' }].map((r) => (
+              <button key={r.id} className={r.id === ouvert ? 'choisi' : ''} aria-label={r.nom} aria-pressed={r.id === ouvert} onClick={() => setOuvert(r.id)}>
+                {r.icone}
+              </button>
+            ))}
+          </nav>
+          {rayon ? (
+            <Etagere key={rayon.id} profil={profil} tenue={tenue} rayon={rayon} onPorter={porter} />
+          ) : (
+            <>
+              <div key="jeux" className="gr-etagere">
+                <h2>Mon animal dans Le grand saut et la fusée</h2>
+                <div className="grille-animaux">
+                  {AVATARS.map((a) => (
+                    <button
+                      key={a.emoji}
+                      className={'case-animal' + (a.emoji === profil.avatar ? ' choisi' : '')}
+                      aria-label={a.nom}
+                      onClick={() => onModifier({ ...profil, avatar: a.emoji })}
+                    >
+                      {a.emoji}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Couleurs liste={COULEURS.map((c) => c.valeur)} choisie={profil.couleur} nom="Ma couleur" onChoisir={(couleur) => onModifier({ ...profil, couleur })} />
+            </>
+          )}
+        </section>
       </div>
     </main>
+  )
+}
+
+/** Un rayon : l'enfant porte déjà chaque vêtement sur le bouton, puis choisit la couleur. */
+function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Tenue; rayon: FicheRayon; onPorter: (t: Tenue) => void }) {
+  const actuel = tenue[rayon.id]
+  const cache = tenue.deguisement.forme !== 'rien' && SOUS_DEGUISEMENT.includes(rayon.id)
+  const fiche = rayon.formes.find((f) => f.id === actuel.forme)
+  // La couleur de départ reste toujours proposée, même si elle n'est pas dans la palette.
+  const depart = fiche?.couleur ?? tenueDe({ ...profil, tenue: undefined })[rayon.id].couleur
+  const palette = [...new Set([depart, ...(rayon.id === 'cheveux' ? COULEURS_CHEVEUX : COULEURS_HABITS)])]
+
+  return (
+    <>
+      <div className="gr-etagere">
+        <h2>{rayon.nom}</h2>
+        <div className={'gr-habits cadre-' + CADRAGES[rayon.id]}>
+          {rayon.formes.map((f) => {
+            const choisi = f.id === actuel.forme && !cache
+            const essai = habiller(tenue, rayon.id, { forme: f.id, couleur: choisi ? actuel.couleur : (f.couleur ?? actuel.couleur) })
+            return (
+              <button key={f.id} className={choisi ? 'choisi' : ''} aria-label={f.nom} aria-pressed={choisi} onClick={() => onPorter(essai)}>
+                <img src={imageEnfant(profil, essai, CADRAGES[rayon.id])} alt="" draggable={false} />
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {actuel.forme !== 'rien' && !cache && (
+        <Couleurs liste={palette} choisie={actuel.couleur} nom="Couleur" onChoisir={(couleur) => onPorter(habiller(tenue, rayon.id, { ...actuel, couleur }))} />
+      )}
+      {rayon.id === 'cheveux' && peauAuChoix(profil) && (
+        <Couleurs liste={COULEURS_PEAU} choisie={tenue.peau} nom="Couleur de peau" onChoisir={(peau) => onPorter({ ...tenue, peau })} />
+      )}
+    </>
+  )
+}
+
+function Couleurs({ liste, choisie, nom, onChoisir }: { liste: string[]; choisie: string; nom: string; onChoisir: (c: string) => void }) {
+  return (
+    <div className="gr-couleurs" role="group" aria-label={nom}>
+      {liste.map((c, i) => (
+        <button key={c} className={'pastille' + (c === choisie ? ' choisi' : '')} style={{ background: c }} aria-label={`${nom} ${i + 1}`} aria-pressed={c === choisie} onClick={() => onChoisir(c)} />
+      ))}
+    </div>
   )
 }

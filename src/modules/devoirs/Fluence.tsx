@@ -100,7 +100,7 @@ export function Fluence({ profil, vus, onRetour }: { profil: Profil; vus: Set<st
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={mode && !fini ? () => setMode(null) : onRetour} aria-label="Retour">⬅️</button>
-        <span className="dv-titre-exercice"><span aria-hidden>⏱️</span> Défi 1 minute</span>
+        <span className="dv-titre-exercice pancarte"><span aria-hidden>⏱️</span> Défi 1 minute</span>
         {mode && !fini && <span className="dv-chrono">{reste} s</span>}
       </header>
 

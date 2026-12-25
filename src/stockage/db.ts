@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { Tenue } from '../personnage/tenue'
 
 /** Niveau scolaire, utilisé pour filtrer jeux, fiches et histoires. */
 export type Niveau = 'maternelle' | 'cp'
@@ -6,11 +7,14 @@ export type Niveau = 'maternelle' | 'cp'
 export interface Profil {
   id: string
   prenom: string
+  /** L'animal de l'enfant : son héros dans Le grand saut et la fusée. */
   avatar: string
   couleur: string
   niveau: Niveau
   /** Devoirs : sons vus à l'école, cochés par les parents (absent = sons des périodes 1 et 2). */
   sonsVus?: string[]
+  /** Vêtements, accessoires et déguisement du personnage (absent = tenue de départ, voir personnage/tenue.ts). */
+  tenue?: Tenue
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */

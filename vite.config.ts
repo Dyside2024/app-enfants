@@ -8,7 +8,7 @@ function listeMedias(): Plugin {
   return {
     name: 'liste-medias',
     generateBundle(_options, bundle) {
-      const medias = Object.keys(bundle).filter((nom) => /^assets\/.*\.(mp3|svg)$/.test(nom)).sort()
+      const medias = Object.keys(bundle).filter((nom) => /^assets\/.*\.(mp3|svg|jpg)$/.test(nom)).sort()
       this.emitFile({ type: 'asset', fileName: 'medias.json', source: JSON.stringify(medias) })
     },
   }
@@ -33,7 +33,7 @@ export default defineConfig({
         // Leur nom change quand leur contenu change, donc la copie gardée est toujours bonne.
         runtimeCaching: [
           {
-            urlPattern: /\/app-enfants\/assets\/.*\.(?:mp3|svg)$/,
+            urlPattern: /\/app-enfants\/assets\/.*\.(?:mp3|svg|jpg)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'medias', // même nom dans src/ui/mediasHorsLigne.ts

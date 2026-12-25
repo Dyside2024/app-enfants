@@ -1,0 +1,72 @@
+/* La garde-robe : le personnage devant son miroir, et l'armoire à côté (ou dessous, écran debout).
+   L'écran ne défile pas : seules l'étagère et la rangée de couleurs défilent si besoin. */
+.garde-robe { height: 100%; min-height: 0; }
+.garde-robe .barre { align-items: center; margin-bottom: 12px; }
+/* Les boutons du haut restent touchables quand le personnage monte à leur hauteur (téléphone). */
+.garde-robe.accueil > .barre { position: relative; top: 0; z-index: 2; }
+.garde-robe .bouton-valider { min-height: 64px; }
+.gr-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(16px, 3vw, 40px); }
+
+.gr-miroir { position: relative; min-height: 0; min-width: 0; }
+.gr-miroir img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: bottom; animation: essaie 0.3s ease-out; }
+@keyframes essaie { 40% { transform: scale(1.05, 0.95); } 75% { transform: scale(0.98, 1.03); } }
+.gr-surprise {
+  position: absolute; left: 0; bottom: 0;
+  width: 76px; height: 76px; border-radius: 50%;
+  background: white; font-size: 2.4rem; line-height: 1; padding: 0;
+  box-shadow: 0 5px 0 #0003;
+}
+.gr-surprise:active { transform: translateY(4px) rotate(40deg); box-shadow: 0 1px 0 #0003; }
+
+.gr-armoire {
+  min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; gap: 12px;
+  background: #fff8ec; color: #2d2a3e;
+  border-radius: 32px; padding: 14px;
+  box-shadow: 0 8px 0 #0002;
+}
+.gr-rayons { display: flex; gap: 8px; overflow-x: auto; flex: none; padding: 2px; scrollbar-width: none; }
+.gr-rayons::-webkit-scrollbar, .gr-couleurs::-webkit-scrollbar { display: none; }
+.gr-rayons button { flex: 1 0 60px; height: 62px; padding: 0; border-radius: 18px; background: #f1e6d2; font-size: 2rem; line-height: 1; }
+.gr-rayons button.choisi { background: var(--couleur); box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--couleur) 65%, #1d1b29); }
+
+.gr-etagere { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 8px; }
+.gr-etagere h2 { margin: 0 4px 10px; font-size: 1.3rem; }
+.gr-habits { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.gr-habits button { padding: 6px; border-radius: 22px; border: 5px solid transparent; background: white; box-shadow: 0 4px 0 #0001; overflow: hidden; }
+.gr-habits button.choisi, .gr-habits button:active { border-color: var(--couleur); background: color-mix(in srgb, var(--couleur) 14%, white); }
+.gr-habits img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.gr-habits.cadre-tout img { aspect-ratio: 320 / 420; }
+.gr-habits.cadre-pieds img { aspect-ratio: 136 / 82; }
+
+.gr-etagere .grille-animaux { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.gr-etagere .case-animal { padding: 0; font-size: 2.7rem; line-height: 1; }
+
+.gr-couleurs { flex: none; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 6px; }
+.gr-couleurs .pastille { flex: none; width: 60px; height: 60px; padding: 0; }
+
+/* Écran debout : le personnage au-dessus de l'armoire. */
+@media (orientation: portrait) {
+  .gr-corps { grid-template-columns: none; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+}
+/* Téléphone : les couleurs tiennent sur une ligne qui glisse. */
+@media (max-width: 560px), (max-height: 500px) {
+  .gr-armoire { padding: 10px; border-radius: 26px; gap: 8px; }
+  .gr-habits { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .gr-couleurs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .gr-couleurs .pastille { width: 52px; height: 52px; }
+  .gr-etagere h2 { font-size: 1.1rem; margin-bottom: 6px; }
+}
+/* Téléphone debout : le personnage monte à la hauteur des boutons du haut, pour rester grand. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .garde-robe .gr-miroir { margin-top: -64px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .garde-robe .gr-corps { margin-top: -62px; }
+  .garde-robe .gr-armoire { margin-right: 92px; }
+  .garde-robe .bouton-valider { min-height: 52px; }
+  .gr-miroir { margin-left: 60px; }
+  .gr-surprise { left: -60px; width: 60px; height: 60px; font-size: 1.9rem; }
+  .gr-rayons button { height: 52px; font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .gr-miroir img { animation: none; } }

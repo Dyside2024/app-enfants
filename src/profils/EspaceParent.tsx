@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Niveau, Profil, Reglages } from '../stockage/db'
 import { ajouterProfil, supprimerProfil } from '../stockage/profils'
 import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
+import { Tete } from '../personnage/Tete'
 import { AVATARS, COULEURS } from './avatars'
 import { SonsVus } from './SonsVus'
 import { ChoixVoix } from './ChoixVoix'
@@ -97,7 +98,7 @@ export function EspaceParent(props: Props) {
         {profils.map((p) => (
           <div key={p.id} className="carte-profil" style={{ '--couleur': p.couleur } as React.CSSProperties}>
             <button className="carte-entete" onClick={() => setOuvert(ouvert === p.id ? null : p.id)}>
-              <span className="carte-avatar" aria-hidden>{p.avatar}</span>
+              <span className="carte-avatar"><Tete profil={p} /></span>
               <span className="carte-nom">{p.prenom}</span>
               <span className="carte-niveau">{p.niveau === 'cp' ? 'CP' : 'Maternelle'}</span>
               <span aria-hidden>{ouvert === p.id ? '▲' : '▼'}</span>
@@ -123,7 +124,7 @@ export function EspaceParent(props: Props) {
                   </div>
                 </div>
                 <div className="champ">
-                  Animal
+                  Animal dans Le grand saut et la fusée
                   <div className="grille-animaux petite">
                     {AVATARS.map((a) => (
                       <button

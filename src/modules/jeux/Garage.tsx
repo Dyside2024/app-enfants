@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import type { ChoixVoiture } from '../../stockage/garage'
+import { imagePilote } from '../../personnage/scenes'
 import { parler } from '../../ui/parler'
 import { demarrerBoucle } from './dessin'
 import type { Jeu } from './jeux'
@@ -49,13 +50,25 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
     parler('Bienvenue au garage ! Choisis ta voiture et sa couleur.')
   }, [])
 
+  const pilote = imagePilote(profil)
   useEffect(() => {
-    const v = new Vitrine(profil.avatar)
-    // La surface 3D doit être créée puis rendue par le même effet (iOS en limite le nombre).
-    // oxlint-disable-next-line react/set-state-in-effect
-    setVitrine(v)
-    return () => v.liberer()
-  }, [profil.avatar])
+    let v: Vitrine | null = null
+    let parti = false
+    const ouvrir = () => {
+      if (parti) return
+      v = new Vitrine(pilote)
+      setVitrine(v)
+    }
+    // Les petites voitures sont des images fixes : on attend que la tête du pilote soit prête.
+    const image = new Image()
+    image.onload = ouvrir
+    image.onerror = ouvrir
+    image.src = pilote
+    return () => {
+      parti = true
+      v?.liberer()
+    }
+  }, [pilote])
 
   // La grande voiture tourne sur son plateau.
   useEffect(() => {
@@ -72,7 +85,7 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
     <main className="ecran jeux jx-garage" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
       <header className="barre jx-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-        <span className="jx-titre"><span aria-hidden>🔧</span> Garage</span>
+        <span className="jx-titre pancarte"><span aria-hidden>🔧</span> Garage</span>
         <span />
       </header>
       <div className="jx-garage-corps">

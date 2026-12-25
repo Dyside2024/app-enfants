@@ -8,6 +8,7 @@ import { Garage } from './Garage'
 import { COULEURS_VOITURE, MODELES, type TypeVoiture } from './voitures'
 import { HAUTEUR_TREMPLIN, LONGUEUR_TREMPLIN, SceneCourse, type ObjetPiste } from './course3d/scene'
 import { SORTES_OBSTACLES } from './course3d/decors'
+import { imagePilote } from '../../personnage/scenes'
 import { choisirVoiture, voitureChoisie } from '../../stockage/garage'
 import { jouerArrivee, jouerBip, jouerBonk, jouerClic, jouerSaut, jouerTurbo } from './sons'
 
@@ -117,6 +118,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
   const [coeurs, setCoeurs] = useState(COEURS)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<SceneCourse | null>(null)
+  const pilote = imagePilote(profil)
   const fileVoulue = useRef(1)
   const depart = useRef(false)
 
@@ -152,7 +154,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
     let rampe: ObjetPiste | null = null // le tremplin que la voiture est en train de monter
     const bips = new Set<number>()
 
-    const scene = new SceneCourse(maVoiture.type, maVoiture.couleur, profil.avatar, PALIER / METRES_PAR_H, (k) => k * PALIER + ' m')
+    const scene = new SceneCourse(maVoiture.type, maVoiture.couleur, pilote, PALIER / METRES_PAR_H, (k) => k * PALIER + ' m')
     scene.toile.className = 'jx-canvas'
     canvas.before(scene.toile)
     sceneRef.current = scene
@@ -309,7 +311,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
     }
     // Une nouvelle boucle à chaque partie.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [partie, fini, auGarage, profil.avatar, maVoiture.type, maVoiture.couleur])
+  }, [partie, fini, auGarage, pilote, maVoiture.type, maVoiture.couleur])
 
   const toucher = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()

@@ -1,0 +1,10 @@
+/* Le visage de l'enfant dans un rond : 1,3 fois la taille du texte autour. */
+.tete {
+  width: 1.3em;
+  height: 1.3em;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fond) 28%, white);
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { chargerProfils } from '../../stockage/profils'
+import { Tete } from '../../personnage/Tete'
 import { parler } from '../../ui/parler'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
@@ -92,7 +93,7 @@ export function Paires(props: Props) {
                 setMode('solo')
               }}
             >
-              <span className="jx-niveau-icone" aria-hidden>{profil.avatar}</span>
+              <span className="jx-niveau-icone"><Tete profil={profil} /></span>
               <span className="jx-tuile-nom">Tout seul</span>
             </button>
             {autres.length > 0 && (
@@ -103,7 +104,7 @@ export function Paires(props: Props) {
                   choisirDuo()
                 }}
               >
-                <span className="jx-niveau-icone" aria-hidden>{profil.avatar}{autres.length === 1 ? autres[0].avatar : '👫'}</span>
+                <span className="jx-niveau-icone"><Tete profil={profil} />{autres.length === 1 ? <Tete profil={autres[0]} /> : '👫'}</span>
                 <span className="jx-tuile-nom">À deux</span>
               </button>
             )}
@@ -119,7 +120,7 @@ export function Paires(props: Props) {
                 setMode([profil, a])
               }}
             >
-              <span className="jx-niveau-icone" aria-hidden>{a.avatar}</span>
+              <span className="jx-niveau-icone"><Tete profil={a} /></span>
               <span className="jx-tuile-nom">{a.prenom}</span>
             </button>
           ))
@@ -209,7 +210,7 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
                 className={'jx-joueur' + (!fini && duo.tour === n ? ' actif' : '')}
                 style={{ '--couleur': j.couleur } as React.CSSProperties}
               >
-                <span aria-hidden>{j.avatar}</span> {j.prenom} <b>{duo.points[n]}</b>
+                <Tete profil={j} /> {j.prenom} <b>{duo.points[n]}</b>
               </span>
             ))}
           </div>
@@ -266,7 +267,7 @@ function FinDuo({ duo, onEncore, onRetour }: { duo: Duo; onEncore: () => void; o
       <div className="jx-duo-fin">
         {duo.joueurs.map((j, n) => (
           <div key={j.id} className={'jx-duo-score' + (gagnant?.id === j.id ? ' gagnant' : '')} style={{ '--couleur': j.couleur } as React.CSSProperties}>
-            <span className="jx-niveau-icone" aria-hidden>{j.avatar}</span>
+            <span className="jx-niveau-icone"><Tete profil={j} /></span>
             <span className="jx-tuile-nom">{j.prenom}</span>
             <span className="jx-duo-points">{duo.points[n]} 🐾</span>
           </div>

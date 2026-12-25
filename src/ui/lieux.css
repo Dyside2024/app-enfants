@@ -1,0 +1,46 @@
+/* Chaque espace est un lieu, le même que sur sa porte dans le menu :
+   Histoires = la chambre la nuit, Jeux = le circuit, Devoirs = la classe, Dessin = l'atelier. */
+.histoires, .lecteur {
+  background:
+    url('./decors/lune.svg') right 14% top 18px / 84px no-repeat,
+    url('./decors/etoiles.svg') center top / 640px repeat,
+    linear-gradient(#43348f, #6d5ac8);
+}
+/* Téléphone : la lune serait cachée derrière le bouton de l'enfant. */
+@media (max-width: 560px) {
+  .histoires, .lecteur { background-position: right -200px top 0, center top, 0 0; }
+}
+.jeux {
+  background:
+    url('./decors/collines.svg') center bottom / max(100%, 900px) auto no-repeat,
+    url('./decors/nuages.svg') center top 40px / 900px auto repeat-x,
+    linear-gradient(#58bdec, #d4f1fb 75%);
+}
+.devoirs {
+  background:
+    linear-gradient(#fffaf0 0 8px, #e3b57e 8px) left bottom / 100% 72px no-repeat,
+    repeating-linear-gradient(90deg, #cfe7fc 0 60px, #bfe0fb 60px 120px);
+}
+.choix-dessin, .galerie {
+  background:
+    linear-gradient(#fffaf0 0 8px, #f0a35c 8px) left bottom / 100% 56px no-repeat,
+    url('./decors/taches.svg') center top / 900px repeat,
+    #ffe9cc;
+}
+
+/* La pancarte : le titre d'un écran, comme les prénoms sur l'accueil. */
+.pancarte {
+  align-self: center;
+  margin: 0 auto;
+  min-width: 0;
+  padding: 6px clamp(14px, 2.6vmin, 28px);
+  background: white;
+  border: 4px solid var(--couleur, #8e6cef);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--couleur, #8e6cef) 65%, #1d1b29);
+  color: #2d2a3e;
+  font-size: clamp(1.25rem, 4vmin, 2.1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}

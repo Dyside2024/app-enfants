@@ -63,7 +63,7 @@ export function BarreJeu({ jeu, onRetour, children }: { jeu: Jeu; onRetour: () =
   return (
     <header className="barre jx-barre">
       <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
-      <span className="jx-titre"><span aria-hidden>{jeu.icone}</span> {jeu.nom}</span>
+      <span className="jx-titre pancarte"><span aria-hidden>{jeu.icone}</span> {jeu.nom}</span>
       <span className="jx-compteur">{children}</span>
     </header>
   )

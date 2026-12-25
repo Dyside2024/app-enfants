@@ -5,6 +5,7 @@ import { HISTOIRES } from './histoires'
 import type { Histoire } from './histoires'
 import { Lecteur } from './Lecteur'
 import { histoiresLues, marquerLue } from './lues'
+import { personnage } from '../../app/dessinsAccueil'
 import { histoireOuverte, histoiresNouvelles } from './nouvelles'
 import './histoires.css'
 
@@ -50,27 +51,36 @@ export function Histoires({ profil, onRetour }: Props) {
           onClick={() => (dossierOuvert ? setDossierOuvert(false) : onRetour())}
           aria-label="Retour"
         >⬅️</button>
+        <h1 className="pancarte">{dossierOuvert ? '📁 Déjà lues' : '📖 Histoires'}</h1>
       </header>
-      <h1 className="histoires-titre">{dossierOuvert ? '📚 ✓' : '📖 Histoires'}</h1>
       <div className="etagere">
+        {!dossierOuvert && (
+          <div className="etagere-case" aria-hidden>
+            <img className="etagere-enfant" src={personnage(profil, 'histoires')} alt="" draggable={false} />
+          </div>
+        )}
         {etagere.map((h) => (
-          <button key={h.id} className="livre" onClick={() => ouvrir(h)}>
-            <img src={h.images[h.couverture]} alt="" />
-            <span>{h.titre}</span>
-            {lues.has(h.id) && <b className="deja-lu" aria-label="Déjà lue">✓</b>}
-            {nouvelles.has(h.id) && <b className="nouveau" aria-label="Nouvelle histoire">✨ Nouveau</b>}
-          </button>
+          <div key={h.id} className="etagere-case">
+            <button className="livre" onClick={() => ouvrir(h)}>
+              <img src={h.images[h.couverture]} alt="" draggable={false} />
+              <span>{h.titre}</span>
+              {lues.has(h.id) && <b className="deja-lu" aria-label="Déjà lue">✓</b>}
+              {nouvelles.has(h.id) && <b className="nouveau" aria-label="Nouvelle histoire">✨ Nouveau</b>}
+            </button>
+          </div>
         ))}
         {!dossierOuvert && dejaLues.length > 0 && (
-          <button className="livre dossier" onClick={() => setDossierOuvert(true)} aria-label="Histoires déjà lues">
-            <div className="dossier-pile">
-              {dejaLues.slice(-3).map((h, i) => (
-                <img key={h.id} src={h.images[h.couverture]} alt="" style={{ '--i': i } as React.CSSProperties} />
-              ))}
-            </div>
-            <span>📁 Déjà lues</span>
-            <b className="deja-lu dossier-compte">{dejaLues.length}</b>
-          </button>
+          <div className="etagere-case">
+            <button className="livre dossier" onClick={() => setDossierOuvert(true)} aria-label="Histoires déjà lues">
+              <div className="dossier-pile">
+                {dejaLues.slice(-3).map((h, i) => (
+                  <img key={h.id} src={h.images[h.couverture]} alt="" style={{ '--i': i } as React.CSSProperties} />
+                ))}
+              </div>
+              <span>📁 Déjà lues</span>
+              <b className="deja-lu dossier-compte">{dejaLues.length}</b>
+            </button>
+          </div>
         )}
       </div>
     </main>

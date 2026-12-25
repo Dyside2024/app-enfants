@@ -1,6 +1,7 @@
 import type { Profil } from '../stockage/db'
 import { ESPACES, type Espace } from '../modules/espaces'
 import { decor, decorHaut, personnage } from './dessinsAccueil'
+import { Tete } from '../personnage/Tete'
 import { Paysage } from './Paysage'
 import { useMoment } from './moment'
 import './accueil.css'
@@ -26,8 +27,8 @@ export function Menu({ profil, onOuvrir, onChangerProfil, onChoisirAvatar }: Pro
         <button className="bouton-retour" onClick={onChangerProfil} aria-label="Retour : changer de joueur">
           ⬅️
         </button>
-        <button className="bouton-profil" onClick={onChoisirAvatar} aria-label="Changer mon animal">
-          <span className="bouton-profil-animal" aria-hidden>{profil.avatar}</span> {profil.prenom}{' '}
+        <button className="bouton-profil" onClick={onChoisirAvatar} aria-label="M'habiller">
+          <span className="bouton-profil-tete"><Tete profil={profil} /></span> {profil.prenom}{' '}
           <span className="crayon" aria-hidden>✏️</span>
         </button>
       </header>

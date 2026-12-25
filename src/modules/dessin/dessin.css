@@ -1,36 +1,82 @@
 /* ---------- Choix : page blanche ou coloriage ---------- */
-.choix-dessin, .galerie { background: color-mix(in srgb, var(--couleur) 12%, #fff8ec); }
+/* Le décor de l'atelier est dans ui/lieux.css. */
 .choix-dessin .barre, .galerie .barre { align-items: center; }
+
+/* En haut : l'enfant à son chevalet, la page blanche et la galerie */
+.dessin-entree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2.5vmin, 26px); height: clamp(180px, 31vmin, 300px); flex: none; }
+.dessin-moi { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: bottom; }
+.dessin-porte {
+  --fonce: #a4501b;
+  min-width: 0; min-height: 0;
+  padding: 0;
+  display: flex; flex-direction: column;
+  border-radius: 28px;
+  background: var(--fonce);
+  color: white;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--fonce) 65%, #1d1b29);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.dessin-porte.galerie-porte { --fonce: #6a4fc0; }
+.dessin-porte:active { transform: translateY(5px); box-shadow: 0 2px 0 color-mix(in srgb, var(--fonce) 65%, #1d1b29); }
+.dessin-porte-image {
+  flex: 1; min-height: 0;
+  margin: 8px 8px 0;
+  display: flex; align-items: center; justify-content: center; gap: 4%;
+  border-radius: 21px 21px 6px 6px;
+  background: #e6dfff;
+  font-size: clamp(3.4rem, 13vmin, 7rem); line-height: 1;
+}
+.dessin-porte-image.feuille-blanche { background: white; }
+.dessin-porte-nom { padding: 6px 8px 8px; font-size: clamp(1.1rem, 3.2vmin, 1.7rem); font-weight: 800; line-height: 1.2; }
+.mini-cadre { width: 29%; aspect-ratio: 1; border: 4px solid #b9793f; border-radius: 4px; overflow: hidden; box-shadow: 0 3px 6px #0003; }
+.mini-cadre:only-child { width: auto; height: 82%; }
+.pancarte.petite { font-size: clamp(1.1rem, 3vmin, 1.5rem); border-width: 3px; border-radius: 14px; margin: clamp(20px, 3.6vmin, 34px) auto clamp(14px, 2.6vmin, 24px); }
 
 .grille-coloriages, .grille-dessins {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 28vmin, 230px), 1fr));
-  gap: clamp(12px, 2.5vmin, 24px);
-  overflow-y: auto;
-  padding-bottom: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 24vmin, 210px), 1fr));
+  gap: clamp(20px, 3.4vmin, 32px) clamp(12px, 2.5vmin, 24px);
+  padding: 10px 0 56px;
 }
 
+/* Un coloriage : une feuille accrochée au mur avec un ruban adhésif de couleur */
 .case-coloriage, .case-dessin {
+  position: relative;
   aspect-ratio: 1;
+  min-width: 0;
   background: white;
-  border-radius: 28px;
-  padding: 8%;
-  border: 5px solid white;
-  box-shadow: 0 6px 0 #0002;
+  border-radius: 8px;
+  padding: 9%;
+  box-shadow: 0 5px 12px #7a4a2030, 0 2px 0 #7a4a2030;
   display: grid;
   place-items: center;
   transition: transform 0.1s;
 }
-.case-coloriage:active, .case-dessin:active { transform: translateY(4px); box-shadow: 0 2px 0 #0002; }
+.case-coloriage::before {
+  content: ''; position: absolute; top: -10px; left: 32%;
+  width: 36%; height: 22px; border-radius: 3px;
+  background: var(--ruban, #ff9db8); opacity: 0.9;
+  transform: rotate(-3deg);
+}
+.case-coloriage:nth-child(4n + 2) { --ruban: #7fd0ad; }
+.case-coloriage:nth-child(4n + 3) { --ruban: #8fc3f2; }
+.case-coloriage:nth-child(4n) { --ruban: #ffcf4d; }
+.case-coloriage:nth-child(odd) { transform: rotate(-1.2deg); }
+.case-coloriage:nth-child(3n) { transform: rotate(1.4deg); }
+.case-coloriage:active, .case-dessin:active { transform: scale(0.95); }
 .case-coloriage img { width: 100%; height: 100%; pointer-events: none; }
-.page-blanche { border: 5px dashed color-mix(in srgb, var(--couleur) 60%, white); font-size: clamp(3rem, 13vmin, 6rem); }
-.case-dessin { padding: 0; overflow: hidden; }
 
-/* ---------- Galerie ---------- */
-.titre-texte { font-size: 0.7em; }
-.espace-vide { width: 60px; }
-.galerie-vide { flex: 1; display: grid; place-content: center; text-align: center; font-size: 1.6rem; }
-.galerie-vide span { font-size: 5rem; }
+/* ---------- Galerie : les dessins encadrés au mur ---------- */
+.case-dessin { padding: 0; border: clamp(8px, 1.6vmin, 14px) solid #b9793f; outline: 3px solid #8f5a2c; border-radius: 6px; overflow: hidden; }
+.galerie-vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: 1.6rem; font-weight: 700; }
+.galerie-vide img { height: clamp(200px, 40vmin, 380px); }
+.galerie-vide p { margin: 0; }
+.gros-bouton.orange { background: #b0531c; box-shadow: 0 6px 0 #7a3812; }
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .dessin-entree { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dessin-moi { display: none; }
+}
 
 .vignette { position: relative; display: block; width: 100%; height: 100%; background: white; }
 .vignette img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-touch-callout: none; }
@@ -57,7 +103,7 @@
   gap: var(--gap);
   padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
     max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--couleur) 18%, #fff8ec);
+  background: #ffe3bf;
   -webkit-touch-callout: none;
 }
 
