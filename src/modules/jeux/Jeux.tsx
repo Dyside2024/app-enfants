@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import type { Profil, RecordJeu } from '../../stockage/db'
 import { recordsDe } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
@@ -8,10 +8,13 @@ import { Paires } from './Paires'
 import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
 import { Sauts } from './Sauts'
-import { Course } from './Course'
 import { Blocs } from './Blocs'
 import { Fusee } from './Fusee'
 import './jeux.css'
+
+// La course est en 3D : son code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
+const chargerCourse = () => import('./Course')
+const Course = lazy(() => chargerCourse().then((m) => ({ default: m.Course })))
 
 interface Props {
   profil: Profil
@@ -34,6 +37,11 @@ export function Jeux({ profil, onRetour }: Props) {
   const enPartie = niveau ? jeu?.id : undefined
   useMusique(enPartie === 'course' || enPartie === 'fusee' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
 
+  // On prépare la course dès l'ouverture des jeux : pas d'attente au moment de jouer.
+  useEffect(() => {
+    chargerCourse().catch(() => {}) // hors ligne la toute première fois : on réessaiera en ouvrant la course
+  }, [])
+
   useEffect(() => {
     if (niveau) return
     void recordsDe(profil.id).then(setRecords)
@@ -51,7 +59,13 @@ export function Jeux({ profil, onRetour }: Props) {
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') return <Ballons {...props} />
     if (jeu.id === 'sauts') return <Sauts {...props} />
-    if (jeu.id === 'course') return <Course {...props} />
+    if (jeu.id === 'course') {
+      return (
+        <Suspense fallback={<main className="ecran jeux jx-route" />}>
+          <Course {...props} />
+        </Suspense>
+      )
+    }
     if (jeu.id === 'blocs') return <Blocs {...props} />
     if (jeu.id === 'fusee') return <Fusee {...props} />
     return <Puzzle {...props} />

@@ -191,6 +191,11 @@ export function jouerMissile() {
   note('triangle', 980, 360, 0.11, 0.09)
 }
 
+/** Un boss arrive : trois coups graves, comme de gros pas. */
+export function jouerBoss() {
+  for (const retard of [0, 0.35, 0.7]) note('sawtooth', 130, 60, 0.3, 0.22, retard)
+}
+
 /** Petite fanfare d'arrivée (trois notes). */
 export function jouerArrivee() {
   note('triangle', 523, 523, 0.15, 0.35, 0)

@@ -1,0 +1,91 @@
+import {
+  CircleGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  PCFShadowMap,
+  PMREMGenerator,
+  PerspectiveCamera,
+  Scene,
+  ShadowMaterial,
+  WebGLRenderer,
+} from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import type { TypeVoiture } from '../voitures'
+import { fabriquerVoiture, type Voiture3D } from './voitures3d'
+
+/**
+ * Le garage en 3D. Une seule surface 3D cachée dessine toutes les voitures, qui sont ensuite
+ * recopiées dans les images de l'écran (la grande qui tourne et les 6 petites).
+ */
+export class Vitrine {
+  private rendu = new WebGLRenderer({ antialias: true, alpha: true })
+  private scene = new Scene()
+  private camera = new PerspectiveCamera(26, 1, 0.5, 60)
+  private voitures = new Map<TypeVoiture, Voiture3D>()
+  private plateau = new Mesh(new CylinderGeometry(3, 3.15, 0.3, 64), new MeshStandardMaterial({ color: '#aebdd2', roughness: 0.35 }))
+  private ombre = new Mesh(new CircleGeometry(4, 32), new ShadowMaterial({ opacity: 0.25 }))
+
+  private pilote: string
+
+  constructor(pilote: string) {
+    this.pilote = pilote
+    this.rendu.shadowMap.enabled = true
+    this.rendu.shadowMap.type = PCFShadowMap
+    const pmrem = new PMREMGenerator(this.rendu)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    this.scene.environmentIntensity = 0.42
+    pmrem.dispose()
+    const soleil = new DirectionalLight('#fff4e0', 1.9)
+    soleil.position.set(-5, 9, 6)
+    soleil.castShadow = true
+    soleil.shadow.mapSize.set(1024, 1024)
+    Object.assign(soleil.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 25 })
+    soleil.shadow.normalBias = 0.03
+    this.plateau.position.y = -0.15
+    this.plateau.receiveShadow = true
+    this.ombre.rotation.x = -Math.PI / 2
+    this.ombre.receiveShadow = true
+    this.scene.add(soleil, new HemisphereLight('#ffffff', '#c8d4e4', 0.95), this.plateau, this.ombre)
+  }
+
+  /** Dessine une voiture au centre de `ctx`, tournée de `angle`. */
+  dessiner(ctx: CanvasRenderingContext2D, largeur: number, hauteur: number, type: TypeVoiture, couleur: string, angle: number, temps: number, plateau: boolean) {
+    let v = this.voitures.get(type)
+    if (!v) {
+      v = fabriquerVoiture(type, couleur, this.pilote)
+      this.voitures.set(type, v)
+      this.scene.add(v.groupe)
+    }
+    for (const [t, autre] of this.voitures) autre.groupe.visible = t === type
+    v.peindre(couleur)
+    v.groupe.rotation.y = angle
+    v.animer(plateau ? 0 : 1, 0, temps)
+    this.plateau.visible = plateau
+    this.ombre.visible = !plateau
+
+    const finesse = Math.min(window.devicePixelRatio || 1, 2)
+    this.rendu.setPixelRatio(finesse)
+    this.rendu.setSize(largeur, hauteur, false)
+    const c = this.camera
+    c.aspect = largeur / hauteur
+    // On recule jusqu'à voir toute la voiture, en largeur comme en hauteur.
+    const demi = Math.tan((c.fov * Math.PI) / 360)
+    const recul = Math.max((plateau ? 2.6 : 2.05) / demi, (plateau ? 3.3 : 3) / (demi * c.aspect))
+    c.position.set(0, 1.2 + recul * 0.3, recul * 0.95)
+    c.lookAt(0, plateau ? 0.85 : 1.25, 0)
+    c.updateProjectionMatrix()
+    this.rendu.render(this.scene, c)
+    ctx.clearRect(0, 0, largeur, hauteur)
+    ctx.drawImage(this.rendu.domElement, 0, 0, largeur, hauteur)
+  }
+
+  liberer() {
+    for (const v of this.voitures.values()) v.liberer()
+    this.scene.environment?.dispose()
+    this.rendu.dispose()
+    this.rendu.forceContextLoss()
+  }
+}

@@ -1,24 +1,33 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import type { ChoixVoiture } from '../../stockage/garage'
 import { parler } from '../../ui/parler'
 import { demarrerBoucle } from './dessin'
 import type { Jeu } from './jeux'
-import { COULEURS_VOITURE, MODELES, dessinerVoiture, type TypeVoiture } from './voitures'
+import { Vitrine } from './course3d/vitrine'
+import { COULEURS_VOITURE, MODELES, type TypeVoiture } from './voitures'
 
-/** Petite image d'une voiture (pour les boutons du garage). */
-function Vignette({ type, couleur, pilote }: { type: TypeVoiture; couleur: string; pilote: string }) {
+/** Petite image d'une voiture (pour les boutons du garage), vue de trois quarts. */
+function Vignette({ vitrine, type, couleur }: { vitrine: Vitrine; type: TypeVoiture; couleur: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    // Dessinée une fois (sans animation), à la taille du bouton.
-    return demarrerBoucle(canvas, (_dt, ctx, W, H) => {
-      ctx.clearRect(0, 0, W, H)
-      const t = Math.min(W / 1.9, H / 0.95)
-      dessinerVoiture(ctx, type, W / 2, H * 0.52, t, couleur, pilote, 0)
-    })
-  }, [type, couleur, pilote])
+    // Une image fixe : redessinée seulement quand la taille du bouton change (rotation de l'iPad).
+    const dessiner = () => {
+      const { width, height } = canvas.getBoundingClientRect()
+      if (width === 0 || height === 0) return
+      const finesse = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round(width * finesse)
+      canvas.height = Math.round(height * finesse)
+      const ctx = canvas.getContext('2d')!
+      ctx.scale(finesse, finesse)
+      vitrine.dessiner(ctx, width, height, type, couleur, -2.3, 0, false)
+    }
+    const obs = new ResizeObserver(dessiner) // appelé aussi une première fois tout de suite
+    obs.observe(canvas)
+    return () => obs.disconnect()
+  }, [vitrine, type, couleur])
   return <canvas ref={ref} className="jx-garage-vignette" aria-hidden />
 }
 
@@ -34,24 +43,30 @@ interface Props {
 /** Le garage : choisir sa voiture et sa couleur avant la course. */
 export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Props) {
   const grandRef = useRef<HTMLCanvasElement>(null)
+  const [vitrine, setVitrine] = useState<Vitrine | null>(null)
 
   useEffect(() => {
     parler('Bienvenue au garage ! Choisis ta voiture et sa couleur.')
   }, [])
 
-  // La grande voiture tourne ses roues et sautille sur place.
+  useEffect(() => {
+    const v = new Vitrine(profil.avatar)
+    // La surface 3D doit être créée puis rendue par le même effet (iOS en limite le nombre).
+    // oxlint-disable-next-line react/set-state-in-effect
+    setVitrine(v)
+    return () => v.liberer()
+  }, [profil.avatar])
+
+  // La grande voiture tourne sur son plateau.
   useEffect(() => {
     const canvas = grandRef.current
-    if (!canvas) return
+    if (!canvas || !vitrine) return
     let temps = 0
     return demarrerBoucle(canvas, (dt, ctx, W, H) => {
       temps += dt
-      ctx.clearRect(0, 0, W, H)
-      const t = Math.min(W / 2, H / 1.05)
-      const saut = Math.abs(Math.sin(temps * 3)) * t * 0.03
-      dessinerVoiture(ctx, choix.type, W / 2, H * 0.52 - saut, t, choix.couleur, profil.avatar, temps * 6)
+      vitrine.dessiner(ctx, W, H, choix.type, choix.couleur, -2.5 + temps * 0.6, temps, true)
     })
-  }, [choix.type, choix.couleur, profil.avatar])
+  }, [vitrine, choix.type, choix.couleur])
 
   return (
     <main className="ecran jeux jx-garage" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
@@ -76,7 +91,7 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
                   onChoix({ ...choix, type: m.id })
                 }}
               >
-                <Vignette type={m.id} couleur={choix.couleur} pilote={profil.avatar} />
+                {vitrine && <Vignette vitrine={vitrine} type={m.id} couleur={choix.couleur} />}
               </button>
             ))}
           </div>

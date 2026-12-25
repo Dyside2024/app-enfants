@@ -3,43 +3,23 @@ import type { Profil } from '../../stockage/db'
 import type { Jeu, Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
-import { jouerArrivee, jouerBonk, jouerMissile, jouerPop, jouerTurbo } from './sons'
+import { REGLAGES, attaqueBoss, creerBoss, creerVague, estBoss, reglagesVague, type Boss, type Monstre } from './vagues'
+import { jouerArrivee, jouerBonk, jouerBoss, jouerClic, jouerEtoiles, jouerMissile, jouerPop, jouerTurbo } from './sons'
 
 /*
  * La fusée : elle suit le doigt de gauche à droite et tire des missiles vers le haut tant qu'on touche l'écran.
  * Des monstres de l'espace avancent en groupe et descendent peu à peu ; quand un groupe est fini, un autre
  * arrive, plus nombreux et plus rapide. Une soucoupe passe parfois tout en haut : la toucher donne trois
  * missiles à la fois pendant quelques secondes.
- * On a 3 cœurs : on en perd un si une boule verte touche la fusée ou si les monstres arrivent en bas.
+ * Des rochers tombent : les missiles ne les cassent pas, il faut les éviter. Toutes les 5 vagues, un boss
+ * avec une grande barre de vie lance des boules de feu ; le battre rend un cœur.
+ * On a 3 cœurs : on en perd un si une boule ou un rocher touche la fusée, ou si les monstres arrivent en bas.
  * Le record, ce sont les monstres touchés.
  * Le terrain fait toujours 100 unités de large ; sa hauteur dépend de l'écran.
  */
 
-interface Reglage {
-  colonnes: number
-  rangees: number
-  /** Vitesse du groupe (unités par seconde). */
-  vitesse: number
-  /** Secondes entre deux boules vertes, et leur vitesse. */
-  tirs: number
-  vitesseTir: number
-  /** Temps laissé avant que le groupe n'arrive en bas : une base, plus un peu par monstre (secondes). */
-  temps: [number, number]
-  /** Vague à partir de laquelle les monstres lancent des boules. */
-  premiersTirs: number
-}
-
-const REGLAGES: Record<Niveau, Reglage> = {
-  1: { colonnes: 4, rangees: 2, vitesse: 9, temps: [20, 1.3], tirs: 6, vitesseTir: 17, premiersTirs: 5 },
-  2: { colonnes: 5, rangees: 2, vitesse: 13, temps: [15, 1], tirs: 3.2, vitesseTir: 26, premiersTirs: 3 },
-  3: { colonnes: 5, rangees: 3, vitesse: 18, temps: [11, 0.8], tirs: 1.6, vitesseTir: 36, premiersTirs: 1 },
-}
-
 const COEURS = 3
-const MONSTRES = ['👾', '👽', '👻', '🤖', '🐙']
 const TAILLE = 10 // taille d'un monstre
-const ECART_X = 13
-const ECART_Y = 12
 const Y_SOUCOUPE = 6.5
 const Y_GROUPE = 17 // la première rangée, sous le passage de la soucoupe
 const RAYON = 6 // un missile touche un peu autour du monstre (le jeu pardonne)
@@ -47,30 +27,34 @@ const VITESSE_MISSILE = 95
 const CADENCE = 0.36 // secondes entre deux missiles
 const HAUT_FUSEE = 17 // hauteur de la fusée
 const DUREE_TRIPLE = 7
+const TAILLE_BOSS = 30
+const Y_BOSS = 25
 
 interface Point {
   x: number
   y: number
 }
-interface Monstre extends Point {
-  e: string
+/** Une boule lancée par un monstre (verte) ou par le boss (orange). */
+interface Boule extends Point {
+  vx: number
+  vy: number
+  feu: boolean
+}
+interface Rocher extends Point {
+  vx: number
+  vy: number
+  taille: number
+  tour: number // sens et vitesse de rotation
+  angle: number
 }
 interface Missile extends Point {
   vx: number
 }
 interface Eclat extends Point {
   age: number
-}
-
-/** Un nouveau groupe de monstres, de plus en plus grand (3 rangées au plus sur un écran couché). Il arrive par le haut. */
-function creerVague(r: Reglage, vague: number, haut: number): Monstre[] {
-  const colonnes = Math.min(6, r.colonnes + Math.floor((vague - 1) / 2))
-  const rangees = Math.min(haut < 100 ? 3 : 4, r.rangees + Math.floor(vague / 3))
-  const x0 = 50 - ((colonnes - 1) * ECART_X) / 2
-  return Array.from({ length: colonnes * rangees }, (_, i) => {
-    const rangee = Math.floor(i / colonnes)
-    return { x: x0 + (i % colonnes) * ECART_X, y: (rangee - rangees) * ECART_Y, e: MONSTRES[(vague + rangee) % MONSTRES.length] }
-  })
+  /** 💥 par défaut ; ❤️ pour le cœur gagné contre un boss. */
+  e?: string
+  taille?: number
 }
 
 /** La fusée, pointe en haut, avec l'animal de l'enfant au hublot. (x, y) = le milieu ; h = sa hauteur. */
@@ -148,6 +132,7 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
     let temps = 0
     let enRoute = false
     let vague = 1
+    let reglage = reglagesVague(r, vague)
     let monstres: Monstre[] = [] // le premier groupe est créé à la première image
     let sens = 1
     let prete = false
@@ -156,13 +141,16 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
     let descente = 0 // ce qu'il reste à descendre (unités)
     let entree = true // le groupe est en train d'arriver par le haut
     let missiles: Missile[] = []
-    let boules: Point[] = []
+    let boss: Boss | null = null
+    let boules: Boule[] = []
+    let rochers: Rocher[] = []
+    let prochainRocher = r.rochers * 0.6
     let eclats: Eclat[] = []
     let soucoupe: { x: number; sens: number } | null = null
     let prochaineSoucoupe = 12
     let triple = 0 // secondes de triple missile restantes
     let recharge = 0
-    let prochaineBoule = r.tirs
+    let prochaineBoule = reglage.tirs
     let pause = 0 // entre deux vagues
     let annonce = 0 // « Vague 2 » affiché un instant
     let touchesTotal = 0
@@ -193,6 +181,8 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         prete = true
         monstres = creerVague(r, vague, haut)
       }
+      // Sur un écran couché, il y a moins de chemin à faire : ce qui tombe va moins vite, pour laisser le temps d'éviter.
+      const chute = Math.max(0.65, Math.min(1.2, haut / 120))
       const enJeu = enRoute && perduA < 0
       const clavier = touches.current
 
@@ -230,12 +220,12 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
             entree = false
             depuisDemiTour = 0
             // Même durée sur iPad et iPhone, debout ou couché ; un peu moins de temps à chaque vague.
-            const duree = (r.temps[0] + r.temps[1] * monstres.length) * Math.max(0.6, 1 - 0.03 * (vague - 1))
+            const coups = monstres.reduce((n, m) => n + m.vie, 0)
+            const duree = (r.temps[0] + r.temps[1] * coups) * reglage.delai
             vitesseDescente = (limite - Math.max(...monstres.map((m) => m.y))) / duree
           }
         } else {
-          const vitesse = Math.min(45, r.vitesse * (1 + (vague - 1) * 0.12))
-          const dx = sens * vitesse * dt
+          const dx = sens * reglage.vitesse * dt
           depuisDemiTour += dt
           const bord = monstres.some((m) => (sens > 0 ? m.x + dx > 94 : m.x + dx < 6))
           if (bord) {
@@ -257,14 +247,54 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         // Un monstre tout en bas de sa colonne lance une boule verte.
         prochaineBoule -= dt
         if (prochaineBoule <= 0 && vague >= r.premiersTirs && !entree && clignote <= 0 && perduA < 0) {
-          prochaineBoule = r.tirs * (0.7 + Math.random() * 0.6)
+          prochaineBoule = reglage.tirs * (0.7 + Math.random() * 0.6)
           const devant = monstres.filter((m) => !monstres.some((n) => Math.abs(n.x - m.x) < 1 && n.y > m.y))
           const m = devant[Math.floor(Math.random() * devant.length)]
-          boules.push({ x: m.x, y: m.y + TAILLE / 2 })
+          boules.push({ x: m.x, y: m.y + TAILLE / 2, vx: 0, vy: reglage.vitesseTir * chute, feu: false })
+        }
+      }
+
+      // --- Le boss : il va et vient en haut, et lance des boules de feu en éventail ---
+      if (enJeu && boss) {
+        boss.eclair = Math.max(0, boss.eclair - dt)
+        if (boss.y < Y_BOSS) boss.y = Math.min(Y_BOSS, boss.y + 28 * dt)
+        else {
+          boss.phase += dt * Math.min(1.6, reglage.vitesse / 16)
+          boss.x = 50 + Math.sin(boss.phase) * 32
+          boss.attaque -= dt
+          if (boss.attaque <= 0 && clignote <= 0) {
+            const { boules: n, attente } = attaqueBoss(r, vague, boss)
+            boss.attaque = attente
+            // L'éventail part vers la fusée, avec toujours la place de passer entre deux boules.
+            const vy = reglage.vitesseTir * chute
+            const depart = boss.y + TAILLE_BOSS * 0.35
+            const versFusee = ((fusee - boss.x) / Math.max(20, yFusee - depart)) * vy
+            for (let i = 0; i < n; i++) {
+              const ecart = ((i - (n - 1) / 2) * 26 * vy) / Math.max(20, yFusee - depart)
+              boules.push({ x: boss.x, y: depart, vx: versFusee + ecart, vy, feu: true })
+            }
+          }
+        }
+      }
+
+      // --- Les rochers à éviter ---
+      if (enJeu && pause <= 0) {
+        prochainRocher -= dt
+        if (prochainRocher <= 0) {
+          prochainRocher = reglage.rochers * (0.7 + Math.random() * 0.6)
+          const x = Math.random() < r.vise ? fusee : 8 + Math.random() * 84
+          rochers.push({
+            x, y: -r.tailleRocher,
+            vx: niveau === 3 ? (Math.random() - 0.5) * 10 : 0,
+            vy: reglage.vitesseRocher * chute,
+            taille: r.tailleRocher * (0.85 + Math.random() * 0.3),
+            tour: (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random()),
+            angle: 0,
+          })
         }
       }
       // --- La soucoupe ---
-      if (enJeu) {
+      if (enJeu && !estBoss(vague)) {
         prochaineSoucoupe -= dt
         if (!soucoupe && prochaineSoucoupe <= 0) {
           const s = Math.random() < 0.5 ? 1 : -1
@@ -295,6 +325,10 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         }
         const i = monstres.findIndex((m) => Math.hypot(m.x - t.x, m.y - t.y) < RAYON)
         if (i >= 0 && perduA < 0) {
+          if (--monstres[i].vie > 0) {
+            jouerClic() // le bouclier est cassé
+            return false
+          }
           eclats.push({ x: monstres[i].x, y: monstres[i].y, age: 0 })
           monstres.splice(i, 1)
           jouerPop()
@@ -302,19 +336,55 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
           setScore(touchesTotal)
           return false
         }
+        if (boss && boss.y >= Y_BOSS && perduA < 0 && Math.hypot(boss.x - t.x, boss.y - t.y) < TAILLE_BOSS * 0.42) {
+          boss.vie--
+          boss.eclair = 0.12
+          if (boss.vie > 0) {
+            eclats.push({ x: t.x, y: t.y, age: 0.2, taille: 5 })
+            jouerClic()
+          } else {
+            for (let i = 0; i < 7; i++) {
+              eclats.push({ x: boss.x + (Math.random() - 0.5) * 26, y: boss.y + (Math.random() - 0.5) * 22, age: -i * 0.12, taille: 13 })
+            }
+            boss = null
+            touchesTotal++
+            setScore(touchesTotal)
+            jouerPop()
+            jouerEtoiles(6, 0.1)
+            // Bravo : un cœur de retour.
+            if (vies < COEURS) {
+              vies++
+              setCoeurs(vies)
+              eclats.push({ x: fusee, y: yFusee - HAUT_FUSEE, age: -0.8, e: '❤️' })
+            }
+          }
+          return false
+        }
+        // Les rochers arrêtent les missiles, mais ne cassent pas.
+        const rocher = rochers.find((o) => Math.hypot(o.x - t.x, o.y - t.y) < o.taille * 0.45)
+        if (rocher) {
+          eclats.push({ x: t.x, y: t.y, age: 0.25, taille: 4 })
+          return false
+        }
         return t.y > -5
       })
-      if (enJeu && monstres.length === 0) {
+      if (enJeu && monstres.length === 0 && !boss) {
         if (pause <= 0) {
-          pause = 1.3
-          annonce = 1.6
           vague++
+          reglage = reglagesVague(r, vague)
+          pause = estBoss(vague) ? 2 : 1.3
+          annonce = pause + 0.3
           boules = []
-          jouerArrivee()
+          if (estBoss(vague)) {
+            soucoupe = null
+            rochers = []
+            jouerBoss()
+          } else jouerArrivee()
         } else {
           pause -= dt
           if (pause <= 0) {
-            monstres = creerVague(r, vague, haut)
+            if (estBoss(vague)) boss = creerBoss(r, vague)
+            else monstres = creerVague(r, vague, haut)
             entree = true
             descente = 0
             sens = Math.random() < 0.5 ? 1 : -1
@@ -322,11 +392,23 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         }
       }
 
-      // --- Les boules vertes ---
-      for (const b of boules) b.y += r.vitesseTir * dt
-      const recu = boules.some((b) => Math.abs(b.x - fusee) < 5.5 && Math.abs(b.y - yFusee) < HAUT_FUSEE * 0.45)
-      if (recu && clignote <= 0 && perduA < 0) perdreCoeur()
+      // --- Ce qui touche la fusée ---
+      for (const b of [...boules, ...rochers]) {
+        b.x += b.vx * dt
+        b.y += b.vy * dt
+      }
+      for (const o of rochers) o.angle += o.tour * dt
+      if (clignote <= 0 && perduA < 0) {
+        const boule = boules.some((b) => Math.abs(b.x - fusee) < 5.5 && Math.abs(b.y - yFusee) < HAUT_FUSEE * 0.45)
+        const rocher = rochers.find((o) => Math.abs(o.x - fusee) < 3.5 + o.taille * 0.36 && Math.abs(o.y - yFusee) < HAUT_FUSEE * 0.36 + o.taille * 0.36)
+        if (rocher) {
+          eclats.push({ x: rocher.x, y: rocher.y, age: 0 })
+          rochers = rochers.filter((o) => o !== rocher)
+        }
+        if (boule || rocher) perdreCoeur()
+      }
       boules = boules.filter((b) => b.y < haut + 4)
+      rochers = rochers.filter((o) => o.y < haut + o.taille)
       for (const e of eclats) e.age += dt
       eclats = eclats.filter((e) => e.age < 0.4)
       if (perduA >= 0 && temps - perduA > 1.5) {
@@ -367,22 +449,70 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         ctx.fill()
         ctx.restore()
       }
-      monstres.forEach((m, i) => emoji(ctx, m.e, px(m.x), (m.y + Math.sin(temps * 5 + i) * 0.6) * u, TAILLE * u))
+      monstres.forEach((m, i) => {
+        const y = (m.y + Math.sin(temps * 5 + i) * 0.6) * u
+        emoji(ctx, m.e, px(m.x), y, TAILLE * u)
+        if (m.vie < 2) return
+        // Son bouclier : une bulle bleue.
+        ctx.fillStyle = '#7fd4ff33'
+        ctx.strokeStyle = '#7fd4ff'
+        ctx.lineWidth = 0.7 * u
+        ctx.beginPath()
+        ctx.arc(px(m.x), y, 6 * u, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      })
+      if (boss) {
+        const b = boss
+        const s = 1 + Math.sin(temps * 4) * 0.03
+        if (b.eclair > 0) {
+          ctx.fillStyle = '#ffffff66'
+          ctx.beginPath()
+          ctx.arc(px(b.x), b.y * u, TAILLE_BOSS * 0.56 * u, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        emoji(ctx, b.e, px(b.x), b.y * u, TAILLE_BOSS * s * u)
+        // Sa grande barre de vie, tout en haut : verte, puis orange, puis rouge.
+        const part = b.vie / b.vieMax
+        ctx.fillStyle = '#0008'
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 0.8 * u
+        ctx.beginPath()
+        ctx.roundRect(px(8), 1.5 * u, 84 * u, 5.5 * u, 2.75 * u)
+        ctx.fill()
+        ctx.stroke()
+        ctx.fillStyle = part > 0.5 ? '#4cd964' : part > 0.25 ? '#ff9b2f' : '#ff4757'
+        ctx.beginPath()
+        ctx.roundRect(px(9), 2.5 * u, Math.max(3.5, 82 * part) * u, 3.5 * u, 1.75 * u)
+        ctx.fill()
+      }
+      // Les dangers se dessinent par-dessus les monstres, pour qu'on les voie toujours.
+      for (const e of rochers) {
+        ctx.save()
+        ctx.translate(px(e.x), e.y * u)
+        ctx.rotate(e.angle)
+        emoji(ctx, '🪨', 0, 0, e.taille * u)
+        ctx.restore()
+      }
       for (const b of boules) {
-        ctx.fillStyle = '#8dff5a55'
+        ctx.fillStyle = b.feu ? '#ff7a2f66' : '#8dff5a55'
         ctx.beginPath()
         ctx.arc(px(b.x), b.y * u, 3 * u, 0, Math.PI * 2)
         ctx.fill()
-        ctx.fillStyle = '#8dff5a'
+        ctx.fillStyle = b.feu ? '#ffd23f' : '#8dff5a'
         ctx.beginPath()
         ctx.arc(px(b.x), b.y * u, 1.9 * u, 0, Math.PI * 2)
         ctx.fill()
       }
-      for (const e of eclats) emoji(ctx, '💥', px(e.x), e.y * u, TAILLE * u * (0.8 + e.age * 1.6))
+      for (const e of eclats) {
+        // Le cœur gagné monte doucement ; une explosion attend son tour (âge négatif), puis grossit.
+        if (e.e) emoji(ctx, e.e, px(e.x), (e.y - 6 - e.age * 8) * u, TAILLE * u)
+        else if (e.age >= 0) emoji(ctx, '💥', px(e.x), e.y * u, (e.taille ?? TAILLE) * u * (0.8 + e.age * 1.6))
+      }
       // La fusée clignote après un choc, et tombe doucement à la fin.
       if (!(clignote > 0 && Math.floor(temps * 10) % 2 === 0)) {
-        const chute = perduA >= 0 ? Math.min(1.5, temps - perduA) : 0
-        dessinerFusee(ctx, profil.avatar, px(fusee), (yFusee + chute * chute * 12) * u, HAUT_FUSEE * u, triple > 0 ? '#f5b81c' : jeu.couleur, temps)
+        const tombe = perduA >= 0 ? Math.min(1.5, temps - perduA) : 0
+        dessinerFusee(ctx, profil.avatar, px(fusee), (yFusee + tombe * tombe * 12) * u, HAUT_FUSEE * u, triple > 0 ? '#f5b81c' : jeu.couleur, temps)
         if (perduA >= 0) emoji(ctx, '💫', px(fusee), (yFusee - HAUT_FUSEE * 0.6) * u, 9 * u)
       }
       if (annonce > 0 && perduA < 0) {
@@ -391,8 +521,8 @@ export function Fusee({ profil, jeu, niveau, onRetour }: Props) {
         ctx.font = '900 ' + Math.round(13 * u) + 'px system-ui'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#ffe45c'
-        ctx.fillText('Vague ' + vague, W / 2, H * 0.4)
+        ctx.fillStyle = estBoss(vague) ? '#ff6b6b' : '#ffe45c'
+        ctx.fillText(estBoss(vague) ? '⚠️ BOSS ⚠️' : 'Vague ' + vague, W / 2, H * 0.4)
         ctx.restore()
       }
       // Avant le départ : une main qui glisse de gauche à droite, pour montrer le geste.
