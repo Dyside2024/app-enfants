@@ -166,6 +166,17 @@ export function jouerPop() {
   note('sine', 420, 70, 0.1, 0.9)
 }
 
+/** Un ballon qui se dégonfle en zigzaguant : « pfrrrt », de plus en plus grave. */
+export function jouerDegonfle() {
+  for (let i = 0; i < 9; i++) note('sawtooth', 520 - i * 38, 380 - i * 32, 0.075, 0.1 - i * 0.006, i * 0.08)
+  souffle({ duree: 0.8, volume: 0.35, type: 'bandpass', de: 2400, a: 700, q: 1.2, forme: 'bosse' })
+}
+
+/** Le brûleur de la montgolfière : un grand souffle chaud. */
+export function jouerFlamme() {
+  souffle({ duree: 1.1, volume: 0.7, type: 'lowpass', de: 500, a: 1100, forme: 'bosse' })
+}
+
 /** « Hop ! » : le son d'un saut, qui monte. */
 export function jouerSaut() {
   note('triangle', 300, 820, 0.18, 0.4)
@@ -201,6 +212,12 @@ export function jouerRebond() {
   note('triangle', 320, 980, 0.22, 0.14, 0.05)
 }
 
+/** Plouf dans l'eau. */
+export function jouerPlouf() {
+  souffle({ duree: 0.4, volume: 1.1, type: 'lowpass', de: 1800, a: 350 })
+  note('sine', 420, 110, 0.22, 0.4)
+}
+
 /** Le mode super démarre : un arpège rapide qui grimpe. */
 export function jouerSuper() {
   ;[523, 659, 784, 1047, 1319, 1568].forEach((f, i) => note('triangle', f, f, 0.2, 0.26, i * 0.06))
@@ -216,6 +233,27 @@ export function jouerCasse() {
 /** Un missile qui part : petit « piou » très doux, car il revient souvent. */
 export function jouerMissile() {
   note('triangle', 980, 360, 0.11, 0.09)
+}
+
+/** Une lame qui fend l'air. `leger` : un fruit qui s'élance. */
+export function jouerLame(leger = false) {
+  if (!pasTropSouvent(leger ? 'elan' : 'lame', leger ? 70 : 190)) return
+  if (leger) souffle({ duree: 0.16, volume: 0.22, type: 'bandpass', de: 320, a: 900, q: 1, forme: 'bosse' })
+  else souffle({ duree: 0.15, volume: 0.4, type: 'bandpass', de: 1500, a: 4200, q: 1.3, forme: 'bosse' })
+}
+
+/** Un fruit tranché : un « tchac » net et juteux. */
+export function jouerTranche() {
+  if (!pasTropSouvent('tranche', 35)) return
+  souffle({ duree: 0.05, volume: 0.8, type: 'highpass', de: 3600 })
+  souffle({ duree: 0.17, volume: 0.95, type: 'bandpass', de: 1500, a: 420, q: 1.6, retard: 0.015 })
+  note('sine', 260, 110, 0.09, 0.4, 0.01)
+}
+
+/** Le temps gèle : des notes de cristal qui descendent. */
+export function jouerGel() {
+  ;[2093, 1760, 1397, 1047].forEach((f, i) => note('sine', f, f, 0.5, 0.16, i * 0.09))
+  souffle({ duree: 0.5, volume: 0.3, type: 'highpass', de: 5000, a: 2500 })
 }
 
 /** Un boss arrive : trois coups graves, comme de gros pas. */

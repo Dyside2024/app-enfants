@@ -4,8 +4,8 @@ import type { JeuId } from './jeux'
 
 /**
  * L'image d'un jeu sur sa tuile : on y voit vraiment le jeu.
- * Les jeux en 3D ont une photo prise dans la partie : avec l'animal de l'enfant pour le grand saut
- * et la fusée (content/vignettes/<jeu>-<animal>.jpg), la même pour tous pour la course (course.jpg).
+ * Les jeux en 3D ont une photo prise dans la partie : avec l'animal de l'enfant pour le grand saut,
+ * la fusée et les ballons (content/vignettes/<jeu>-<animal>.jpg), la même pour tous pour la course (course.jpg).
  * Les autres sont dessinés ici.
  */
 const photos = import.meta.glob('../../../content/vignettes/*.jpg', {
@@ -28,7 +28,6 @@ const imagePuzzle = couverture.images[couverture.couverture]
 
 export function VignetteJeu({ jeu, profil }: { jeu: JeuId; profil: Profil }) {
   if (jeu === 'paires') return <Cartes />
-  if (jeu === 'ballons') return <DesBallons />
   if (jeu === 'puzzle') return <Morceaux />
   if (jeu === 'blocs') return <DesBlocs />
   return <img className={`jx-vignette ${jeu}`} src={photo(jeu, profil.avatar)} alt="" draggable={false} />
@@ -41,29 +40,6 @@ function Cartes() {
         <i key={i} className={animal ? 'face' : ''}>{animal || '🐾'}</i>
       ))}
     </span>
-  )
-}
-
-const BALLONS = [
-  { x: 92, y: 96, r: 34, n: 2, c: '#e8506a' },
-  { x: 160, y: 60, r: 38, n: 5, c: '#3a8ee6' },
-  { x: 228, y: 104, r: 34, n: 3, c: '#f0a020' },
-]
-function DesBallons() {
-  return (
-    <svg className="jx-vignette" viewBox="0 0 320 220" preserveAspectRatio="xMidYMin slice" aria-hidden>
-      <path fill="#a9dcfb" d="M-300-300H620V520H-300z" />
-      <path fill="#fff" opacity=".9" d="M10 190a18 18 0 0 1 4-36 28 28 0 0 1 52-6 22 22 0 0 1 34 18 13 13 0 0 1 0 24zM226 40a13 13 0 0 1 3-26 20 20 0 0 1 38-4 16 16 0 0 1 24 13 9 9 0 0 1 0 17z" />
-      {BALLONS.map((b) => (
-        <g key={b.n}>
-          <path d={`M${b.x} ${b.y + b.r}q10 26-2 48t2 50`} fill="none" stroke="#5d5a70" strokeWidth="2.5" />
-          <ellipse cx={b.x} cy={b.y} rx={b.r * 0.9} ry={b.r} fill={b.c} />
-          <path d={`M${b.x - 8} ${b.y + b.r + 8}h16l-8-12z`} fill={b.c} />
-          <ellipse cx={b.x - b.r * 0.35} cy={b.y - b.r * 0.45} rx={b.r * 0.16} ry={b.r * 0.24} fill="#fff" opacity=".6" />
-          <text x={b.x} y={b.y + 13} textAnchor="middle" fontSize="38" fontWeight="800" fill="#fff">{b.n}</text>
-        </g>
-      ))}
-    </svg>
   )
 }
 

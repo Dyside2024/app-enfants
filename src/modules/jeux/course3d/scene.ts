@@ -30,6 +30,7 @@ import {
   type Object3D,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { melanger } from '../jeux'
 import type { TypeVoiture } from '../voitures'
 import {
   DECORS,
@@ -44,6 +45,7 @@ import {
   type Decor,
   type SorteObstacle,
 } from './decors'
+import { attelageVolant, chateauFort, volcan } from './paysages'
 import { courbure, courber, courberPoint, hasard, imagePeinte, piece, souder } from './outils'
 import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
@@ -194,13 +196,15 @@ class Teintes {
   soleil = new Color()
   lumiere = new Color()
   ambiance = new Color()
-  n = { force: 0, forceAmbiance: 0, montagnes: 0, immeubles: 0, neige: 0, nuit: 0 }
+  flocon = new Color()
+  n = { force: 0, forceAmbiance: 0, montagnes: 0, immeubles: 0, neige: 0, nuit: 0, volcan: 0, chateau: 0, traineau: 0, braises: 0 }
 
   private static cible = new Color()
 
   vers(d: Decor, part: number) {
     for (const k of ['cielHaut', 'cielBas', 'collines', 'nuages', 'soleil', 'lumiere', 'ambiance'] as const) this[k].lerp(Teintes.cible.set(d[k]), part)
-    for (const k of Object.keys(this.n) as (keyof Teintes['n'])[]) this.n[k] += (d[k] - this.n[k]) * part
+    this.flocon.lerp(Teintes.cible.set(d.flocon ?? '#ffffff'), part)
+    for (const k of Object.keys(this.n) as (keyof Teintes['n'])[]) this.n[k] += ((d[k] ?? 0) - this.n[k]) * part
   }
 }
 
@@ -211,7 +215,7 @@ export class SceneCourse {
   private camera = new PerspectiveCamera(50, 1, 0.5, 900)
   private voiture: Voiture3D
   private teintes = new Teintes()
-  private decor = 0
+  private suite: number[] = [] // l'ordre des paysages de cette partie, tiré au hasard
   private soleil = new DirectionalLight('#ffffff', 1)
   private ambiance = new HemisphereLight('#ffffff', '#8aa37a', 1)
   private brume = new Fog('#ffffff', 70, 175)
@@ -224,13 +228,20 @@ export class SceneCourse {
   private ciel: ShaderMaterial
   private montagnes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
   private immeubles: Mesh<BufferGeometry, MeshBasicMaterial>
+  private grandVolcan: Mesh
+  private grandChateau: Mesh
+  private attelage: Mesh // le Père Noël qui traverse le ciel
   private astre: Mesh<PlaneGeometry, MeshBasicMaterial>
   private nuages: Mesh<BufferGeometry, MeshLambertMaterial>[] = []
   private etoilesCiel: Points<BufferGeometry, PointsMaterial>
   private flocons: Points<BufferGeometry, PointsMaterial>
   private phares: Mesh<PlaneGeometry, MeshBasicMaterial>
-  private eau = courber(new MeshLambertMaterial({ color: '#2aa7e0', emissive: '#0b5c86', emissiveIntensity: 0.3 }))
-  private ecume = courber(new MeshLambertMaterial({ color: '#ffffff' }))
+  /** Ce qui coule dans les rivières, avec les reflets à la surface. */
+  private liquides = {
+    eau: { fond: courber(new MeshLambertMaterial({ color: '#2aa7e0', emissive: '#0b5c86', emissiveIntensity: 0.3 })), reflet: courber(new MeshLambertMaterial({ color: '#ffffff' })) },
+    lave: { fond: courber(new MeshLambertMaterial({ color: '#ff5a1f', emissive: '#ff4a10', emissiveIntensity: 0.8 })), reflet: courber(new MeshLambertMaterial({ color: '#ffd23f', emissive: '#ffb52e', emissiveIntensity: 0.8 })) },
+    chocolat: { fond: courber(new MeshLambertMaterial({ color: '#7a4322' })), reflet: courber(new MeshLambertMaterial({ color: '#b9794a' })) },
+  }
   private berge = courber(new MeshLambertMaterial({ color: '#8a6242' }))
   private flammes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
   private traits: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial>
@@ -364,6 +375,19 @@ export class SceneCourse {
     this.immeubles.renderOrder = -5
     this.fond.add(this.immeubles)
 
+    const auFond = (g: BufferGeometry, x: number, z: number, taille: [number, number, number]) => {
+      const m = new Mesh(g, new MeshLambertMaterial({ vertexColors: true, fog: false }))
+      m.position.set(x, 0, z)
+      m.scale.set(...taille)
+      m.visible = false
+      this.fond.add(m)
+      return m
+    }
+    this.grandVolcan = auFond(volcan(true), 125, -470, [150, 135, 150])
+    this.grandChateau = auFond(chateauFort(), -120, -450, [9, 9.5, 9])
+    this.grandChateau.rotation.y = 0.25
+    this.attelage = auFond(attelageVolant(), 0, -250, [5, 5, 5])
+
     const rond = new IcosahedronGeometry(1, 2)
     const gNuage = souder([[0, 0, 0, 14], [13, -3, 2, 10], [-14, -3, 2, 11], [6, 7, -2, 10], [24, -6, 0, 6], [-25, -6, 0, 6]].map(([x, y, z, t]) => piece(rond, '#ffffff', { x, y, z, t: [t, t * 0.8, t] })))
     const mNuage = new MeshLambertMaterial({ fog: false, emissive: '#ffffff', emissiveIntensity: 0.3 })
@@ -453,10 +477,23 @@ export class SceneCourse {
       this.ajouterBord(t, 30)
     }
     this.prochainBord = 40
-    // Quelques arbres derrière et à côté du départ.
-    for (let d = -12; d < 40; d += 7) for (const cote of [-1, 1] as const) this.ajouterBord(poserAuBord(0, cote, true), d)
+    // Quelques objets du premier paysage, derrière et à côté du départ.
+    const premier = this.decorDe(0)
+    for (let d = -12; d < 40; d += 7) for (const cote of [-1, 1] as const) if (!premier.mer || cote < 0) this.ajouterBord(poserAuBord(premier, cote, true), d)
+    if (premier.mer) this.ajouterMer(-40, palier * UNITES + 40)
 
-    this.teintes.vers(DECORS[0], 1)
+    this.teintes.vers(premier, 1)
+  }
+
+  /** Le paysage après la k-ième arche. On les voit tous une fois, dans le désordre, avant d'en revoir un. */
+  private decorDe(k: number): Decor {
+    while (this.suite.length <= k) {
+      const tirage = melanger(DECORS.map((_, i) => i))
+      // Jamais deux fois de suite le même, entre deux tirages.
+      if (tirage[0] === this.suite.at(-1)) tirage.push(tirage.shift()!)
+      this.suite.push(...tirage)
+    }
+    return DECORS[this.suite[Math.max(0, k)]]
   }
 
   private ajouterBord(objet: Object3D, d: number) {
@@ -524,29 +561,28 @@ export class SceneCourse {
   private majMonde(d: number, dt: number) {
     const palier = this.palier * UNITES
     const numero = Math.max(0, Math.floor(d / palier))
-    this.decor = numero % DECORS.length
-    this.teintes.vers(DECORS[this.decor], 1 - Math.exp(-dt * 1.6))
+    this.teintes.vers(this.decorDe(numero), 1 - Math.exp(-dt * 1.6))
     // Le sol : la limite est l'arche la plus proche (devant, ou juste derrière nous).
     const k = Math.floor((d + 60) / palier) // l'arche que l'on voit
     this.frontiere.value = k > 0 ? d - k * palier : -9999
-    this.solApres.value.set(DECORS[Math.max(0, k) % DECORS.length].sol)
-    this.solAvant.value.set(DECORS[Math.max(0, k - 1) % DECORS.length].sol)
+    this.solApres.value.set(this.decorDe(k).sol)
+    this.solAvant.value.set(this.decorDe(k - 1).sol)
     // Au-delà de 60 unités l'arche suivante est encore dans la brume : on prépare sa limite dès que possible.
     const suivante = Math.floor((d + VUE + 40) / palier)
     if (suivante > k && d - k * palier > 40) {
       this.frontiere.value = d - suivante * palier
-      this.solAvant.value.set(DECORS[(suivante - 1) % DECORS.length].sol)
-      this.solApres.value.set(DECORS[suivante % DECORS.length].sol)
+      this.solAvant.value.set(this.decorDe(suivante - 1).sol)
+      this.solApres.value.set(this.decorDe(suivante).sol)
     }
 
     while (this.prochainBord < d + VUE) {
       const ici = this.prochainBord
-      const n = Math.floor(ici / palier) % DECORS.length
+      const decor = this.decorDe(Math.floor(ici / palier))
       const presArche = Math.abs(ici - Math.round(ici / palier) * palier) < 4 && ici > palier / 2
       for (const cote of [-1, 1] as const) {
-        const mer = n === 1 && cote > 0
-        if (!presArche && Math.random() < 0.8) this.ajouterBord(poserAuBord(n, cote, false), ici + hasard(-1.5, 1.5))
-        if (!mer && Math.random() < 0.75) this.ajouterBord(poserAuBord(n, cote, true), ici + hasard(-2, 2))
+        const mer = decor.mer && cote > 0
+        if (!presArche && Math.random() < 0.8) this.ajouterBord(poserAuBord(decor, cote, false), ici + hasard(-1.5, 1.5))
+        if (!mer && Math.random() < 0.75) this.ajouterBord(poserAuBord(decor, cote, true), ici + hasard(-2, 2))
         if (mer && Math.random() < 0.14) {
           const v = objetDecor('voilier')
           v.position.x = hasard(30, 62)
@@ -562,7 +598,7 @@ export class SceneCourse {
       const arche = objetArche(this.nomPalier(n), couleurs[(n - 1) % couleurs.length])
       this.arches.push({ objet: arche.groupe, d: n * palier, arche })
       this.scene.add(arche.groupe)
-      if (n % DECORS.length === 1) this.ajouterMer(n * palier, palier)
+      if (this.decorDe(n).mer) this.ajouterMer(n * palier, palier)
     }
 
     const derriere = this.recul + 3
@@ -604,11 +640,12 @@ export class SceneCourse {
       m.frustumCulled = false
       g.add(m)
     }
-    bande(longueur, -longueur / 2, 0.05, this.eau)
-    bande(0.35, -0.17, 0.07, this.ecume)
+    const { fond, reflet } = this.liquides[this.decorDe(Math.floor(d / (this.palier * UNITES))).riviere ?? 'eau']
+    bande(longueur, -longueur / 2, 0.05, fond)
+    bande(0.35, -0.17, 0.07, reflet)
     bande(0.9, -longueur + 0.45, 0.07, this.berge) // la berge d'en face, que l'on voit de face
     for (let k = 0; k < 7; k++) {
-      const m = new Mesh(new PlaneGeometry(hasard(1.4, 3), 0.16).rotateX(-Math.PI / 2).translate(hasard(-12, 12), 0.08, -hasard(0.15, 0.8) * longueur), this.ecume)
+      const m = new Mesh(new PlaneGeometry(hasard(1.4, 3), 0.16).rotateX(-Math.PI / 2).translate(hasard(-12, 12), 0.08, -hasard(0.15, 0.8) * longueur), reflet)
       m.frustumCulled = false
       g.add(m)
     }
@@ -754,11 +791,14 @@ export class SceneCourse {
     this.flocons.visible = neige > 0.03
     if (this.flocons.visible) {
       this.flocons.material.opacity = neige
+      this.flocons.material.color.copy(this.teintes.flocon)
+      const chute = 1 - 1.6 * this.teintes.n.braises // la neige tombe, les braises montent
       const p = this.flocons.geometry.getAttribute('position')
       for (let i = 0; i < NB_FLOCONS; i++) {
-        let y = p.getY(i) - e.dt * (2.4 + (i % 3))
+        let y = p.getY(i) - e.dt * (2.4 + (i % 3)) * chute
         let z = p.getZ(i) + e.dt * (1 + e.vitesse * UNITES * 0.6)
         if (y < 0) y += 18
+        else if (y > 18) y -= 18
         if (z > 10) z -= 60
         p.setXYZ(i, p.getX(i) + Math.sin(e.temps + i) * e.dt * 0.6, y, z)
       }
@@ -785,6 +825,17 @@ export class SceneCourse {
     this.immeubles.material.color.copy(t.collines)
     this.immeubles.position.y = -70 * (1 - t.n.immeubles)
     this.immeubles.visible = t.n.immeubles > 0.02
+    // Le volcan et le château sortent de l'horizon quand on arrive dans leur paysage.
+    this.grandVolcan.visible = t.n.volcan > 0.02
+    this.grandVolcan.position.y = -62 - 230 * (1 - t.n.volcan)
+    this.grandChateau.visible = t.n.chateau > 0.02
+    this.grandChateau.position.y = -52 - 150 * (1 - t.n.chateau)
+    this.attelage.visible = t.n.traineau > 0.02
+    const vol = ((e.temps * 0.055) % 1) * 2 - 1 // de droite à gauche, puis on recommence
+    const large = this.largeur > this.hauteur // écran couché : on voit moins haut dans le ciel
+    this.attelage.scale.setScalar(large ? 3.4 : 5)
+    this.attelage.position.set(-vol * 260, (large ? 15 : 36) + Math.sin(e.temps * 0.9) * 3 + (1 - t.n.traineau) * 120, -250)
+    this.attelage.rotation.z = Math.cos(e.temps * 0.9) * -0.05
     const nuage = this.nuages[0].material
     nuage.color.copy(t.nuages)
     nuage.emissive.copy(t.nuages)
@@ -792,6 +843,11 @@ export class SceneCourse {
       n.position.x += e.dt * 2.5
       if (n.position.x > 400) n.position.x -= 780
     }
+  }
+
+  /** Hauteur de la caméra quand la voiture est au sol. */
+  private get oeil(): number {
+    return 3 + this.recul * 0.33
   }
 
   private majCamera(e: EtatCourse, d: number) {
@@ -807,7 +863,7 @@ export class SceneCourse {
     const choc = e.tremble > 0 ? Math.sin(e.temps * 70) * e.tremble * 0.5 : 0
     const fov = (this.largeur < this.hauteur ? 58 : 50) + (e.turbo > 0 ? 7 : 0)
     c.fov += (fov - c.fov) * Math.min(1, e.dt * 5)
-    c.position.set(x * 0.42 + choc, 3 + this.recul * 0.33 + choc * 0.4 + e.hauteur * 0.3, this.recul)
+    c.position.set(x * 0.42 + choc, this.oeil + choc * 0.4 + e.hauteur * 0.3, this.recul)
     this.visee.set(x * 0.3, 0.5 + e.hauteur * 0.35, -7.1 - (this.recul - 8.4) * 0.9)
     c.lookAt(this.visee)
     c.rotateZ(-this.penche * 0.018)
@@ -838,6 +894,7 @@ export class SceneCourse {
     this.majEffets(e)
     this.majLumieres(e)
     this.majCamera(e, d)
+    for (const a of this.arches) a.arche.degager(this.oeil)
     this.depart.arche.feux(e.feux)
     // Le motif avance avec la distance (le reste suffit, l'image se répète).
     if (this.route.material.map) this.route.material.map.offset.y = (d / MOTIF_ROUTE) % 1

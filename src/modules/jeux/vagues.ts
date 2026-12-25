@@ -32,17 +32,17 @@ export interface Reglage {
 const DEBUT: Reglage = {
   colonnes: 4, rangees: 2, vitesse: 9, temps: [20, 1.3],
   tirs: 6, vitesseTir: 17, premiersTirs: 4,
-  rochers: 8, vitesseRocher: 17, tailleRocher: 9, vise: 0.2,
-  boucliers: 8, boss: { vie: 18, tirs: 2.6, boules: 1 },
+  rochers: 9, vitesseRocher: 16, tailleRocher: 9, vise: 0.2,
+  boucliers: 9, boss: { vie: 16, tirs: 2.6, boules: 1 },
 }
 const FIN: Reglage = {
   colonnes: 5, rangees: 3, vitesse: 18, temps: [11, 0.8],
   tirs: 1.6, vitesseTir: 34, premiersTirs: 4,
   rochers: 2.8, vitesseRocher: 34, tailleRocher: 13, vise: 0.55,
-  boucliers: 8, boss: { vie: 50, tirs: 1.6, boules: 3 },
+  boucliers: 9, boss: { vie: 50, tirs: 1.6, boules: 3 },
 }
 /** À partir de cette vague, on est arrivé aux réglages FIN. */
-const VAGUE_FIN = 20
+const VAGUE_FIN = 26
 
 /** Les réglages de base pour cette vague, entre DEBUT et FIN. */
 export function reglageDeBase(vague: number): Reglage {
@@ -106,24 +106,24 @@ export function estBoss(vague: number): boolean {
 export function reglagesVague(r: Reglage, vague: number) {
   const k = vague - 1
   return {
-    vitesse: Math.min(45, r.vitesse * (1 + k * 0.12)),
+    vitesse: Math.min(45, r.vitesse * (1 + k * 0.09)),
     /** Part du temps laissé avant l'arrivée en bas. */
-    delai: Math.max(0.6, 1 - k * 0.035),
-    tirs: Math.max(0.7, r.tirs / (1 + k * 0.1)),
-    vitesseTir: r.vitesseTir * Math.min(1.7, 1 + k * 0.04),
+    delai: Math.max(0.6, 1 - k * 0.026),
+    tirs: Math.max(0.7, r.tirs / (1 + k * 0.075)),
+    vitesseTir: r.vitesseTir * Math.min(1.7, 1 + k * 0.03),
     // Pendant un boss, les rochers sont deux fois plus rares.
-    rochers: Math.max(1.3, r.rochers / (1 + k * 0.09)) * (estBoss(vague) ? 2 : 1),
-    vitesseRocher: r.vitesseRocher * Math.min(1.7, 1 + k * 0.04),
+    rochers: Math.max(1.3, r.rochers / (1 + k * 0.065)) * (estBoss(vague) ? 2 : 1),
+    vitesseRocher: r.vitesseRocher * Math.min(1.7, 1 + k * 0.03),
   }
 }
 
 /** Un groupe de monstres (3 rangées au plus sur un écran couché), placé juste au-dessus de l'écran. */
 export function creerVague(r: Reglage, vague: number, haut: number): Monstre[] {
-  const colonnes = Math.min(6, r.colonnes + Math.floor((vague - 1) / 2))
-  const rangees = Math.min(haut < 100 ? 3 : 4, r.rangees + Math.floor(vague / 3))
+  const colonnes = Math.min(6, r.colonnes + Math.floor((vague - 1) / 3))
+  const rangees = Math.min(haut < 100 ? 3 : 4, r.rangees + Math.floor(vague / 4))
   const x0 = 50 - ((colonnes - 1) * ECART_X) / 2
   // De plus en plus de boucliers, jusqu'à un monstre sur deux.
-  const boucliers = vague < r.boucliers ? 0 : Math.min(0.5, 0.15 + (vague - r.boucliers) * 0.06)
+  const boucliers = vague < r.boucliers ? 0 : Math.min(0.5, 0.15 + (vague - r.boucliers) * 0.045)
   return Array.from({ length: colonnes * rangees }, (_, i) => {
     const rangee = Math.floor(i / colonnes)
     return {
@@ -138,7 +138,7 @@ export function creerVague(r: Reglage, vague: number, haut: number): Monstre[] {
 /** Le boss de cette vague : plus résistant à chaque fois qu'on en revoit un. */
 export function creerBoss(r: Reglage, vague: number): Boss {
   const numero = vague / VAGUES_PAR_BOSS // 1 pour le premier boss
-  const vie = Math.round(r.boss.vie * (1 + (numero - 1) * 0.4))
+  const vie = Math.round(r.boss.vie * (1 + (numero - 1) * 0.3))
   return { x: 50, y: -20, e: BOSS[(numero - 1) % BOSS.length], vie, vieMax: vie, phase: 0, attaque: 1.2, eclair: 0 }
 }
 

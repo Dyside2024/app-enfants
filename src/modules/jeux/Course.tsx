@@ -116,6 +116,8 @@ export function Course({ profil, jeu, onRetour }: Props) {
   const [fini, setFini] = useState(false)
   const [score, setScore] = useState(0) // mètres
   const [coeurs, setCoeurs] = useState(COEURS)
+  // Tous les 50 mètres, le compteur du haut devient doré un instant. Rien ne s'affiche sur la route : il faut la voir.
+  const [palierFete, setPalierFete] = useState(0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<SceneCourse | null>(null)
   const pilote = imagePilote(profil)
@@ -147,7 +149,6 @@ export function Course({ profil, jeu, onRetour }: Props) {
     let perduA = -1
     let dernierScore = 0
     let palier = 0
-    let bulle = 0
     let hauteur = 0 // hauteur de la voiture au-dessus de la route
     let vy = 0
     let enVol = false
@@ -182,7 +183,6 @@ export function Course({ profil, jeu, onRetour }: Props) {
       ralenti = Math.max(0, ralenti - dt)
       turbo = Math.max(0, turbo - dt)
       tremble = Math.max(0, tremble - dt)
-      bulle = Math.max(0, bulle - dt)
       let cible = 0
       if (enCourse) cible = vitesseA(distance) * (turbo > 0 ? 1.5 : 1) * (1 - 0.7 * (ralenti / RALENTI))
       vitesse += (cible - vitesse) * Math.min(1, dt * (perduA >= 0 ? 2 : 3))
@@ -260,7 +260,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
         setScore(m)
         if (Math.floor(m / PALIER) > palier) {
           palier = Math.floor(m / PALIER)
-          bulle = 1.4
+          setPalierFete(palier * PALIER)
           jouerBip(true)
         }
       }
@@ -273,21 +273,6 @@ export function Course({ profil, jeu, onRetour }: Props) {
       const feux = chrono >= 0 ? 4 : compte < 0 ? 0 : Math.min(3, Math.floor(compte) + 1)
       scene.dessiner({ dt, temps, distance, vitesse, file, fileVoulue: fileVoulue.current, hauteur, vy, surTremplin: rampe !== null, turbo, tremble, feux, perdu: perduA >= 0, choses }, W, H)
       ctx.clearRect(0, 0, W, H)
-      // Un palier de 50 mètres atteint : le nombre s'affiche en grand un instant.
-      if (bulle > 0) {
-        ctx.save()
-        ctx.globalAlpha = Math.min(1, bulle * 2)
-        ctx.font = '900 ' + Math.round(Math.min(H * 0.12, W * 0.2)) + 'px system-ui'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.lineWidth = H * 0.012
-        ctx.strokeStyle = '#fff'
-        const texte = palier * PALIER + ' m'
-        ctx.strokeText(texte, W / 2, H * 0.27)
-        ctx.fillStyle = '#3a8ee6'
-        ctx.fillText(texte, W / 2, H * 0.27)
-        ctx.restore()
-      }
       // Avant le départ et compte à rebours.
       if (!depart.current) {
         const s = 1 + Math.sin(temps * 5) * 0.1
@@ -313,6 +298,12 @@ export function Course({ profil, jeu, onRetour }: Props) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [partie, fini, auGarage, pilote, maVoiture.type, maVoiture.couleur])
 
+  useEffect(() => {
+    if (palierFete === 0) return
+    const fin = setTimeout(() => setPalierFete(0), 1800)
+    return () => clearTimeout(fin)
+  }, [palierFete])
+
   const toucher = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
     if (!depart.current) {
@@ -324,6 +315,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
   }
 
   const recommencer = () => {
+    setPalierFete(0)
     setScore(0)
     setCoeurs(COEURS)
     setFini(false)
@@ -352,7 +344,8 @@ export function Course({ profil, jeu, onRetour }: Props) {
   return (
     <main className="ecran jeux jx-route" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
       <BarreJeu jeu={jeu} onRetour={onRetour}>
-        <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> 📏 {score} m
+        <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span>{' '}
+        <span className={palierFete ? 'jx-palier' : undefined}>{palierFete ? `🎉 ${palierFete} m` : `📏 ${score} m`}</span>
       </BarreJeu>
       {fini ? (
         <FinPartie

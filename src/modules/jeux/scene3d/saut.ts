@@ -17,15 +17,19 @@ import {
   ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
   type CanvasTexture,
   type Object3D,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { DECORS, objetDecor, objetEtoile, type Decor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
+import { attelageVolant, chateauFort, volcan } from '../course3d/paysages'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
 import { Monde3D, Particules, boule, imageHalo, reserve } from './base'
-import { imageCalculee, imageChemin, imageSol, matiereGrain, nuances, ombreContact, type Sol } from './textures'
+import { FABRIQUES_LIEUX, LIEUX } from './lieux'
+import { DEMI_MARE, Hauteurs, type StylePlateforme, formeOmbrelle, type PlateformeVue, type RiviereVue, type TresorVu } from './plateformes'
+import { imageCalculee, imageChemin, imageSol, matiereGrain, nuances, ombreContact, preparerSol, type Sol } from './textures'
 
 /*
  * Le monde 3D du grand saut, vu de côté. Sauts.tsx garde les règles (sauts, chocs, cœurs, mètres) et donne
@@ -40,7 +44,7 @@ const VUE_DROITE = 95 // jusqu'où le décor est construit
 const VUE_GAUCHE = -75
 const CHEMIN = 1.9 // demi-largeur du chemin
 
-export type SorteObstacleSaut = 'rocher' | 'cactus' | 'buche' | 'champignon' | 'herisson' | 'caisse'
+export type SorteObstacleSaut = 'rocher' | 'cactus' | 'buche' | 'champignon' | 'herisson' | 'caisse' | 'gluant'
 
 export interface ObstacleVu {
   x: number // H
@@ -48,6 +52,8 @@ export interface ObstacleVu {
   taille: number // H
   largeur: number
   touche: boolean
+  /** Secondes depuis qu'on a rebondi dessus (-1 = jamais) : le champignon se tasse, le gluant s'aplatit. */
+  depuis: number
 }
 
 /** Un fruit à attraper : place et hauteur en H, `e` = sa sorte. */
@@ -78,6 +84,15 @@ export interface EtatSaut {
   obstacles: ObstacleVu[]
   fruits: FruitVu[]
   trampolines: TrampolineVu[]
+  plateformes: PlateformeVue[]
+  rivieres: RiviereVue[]
+  tresors: TresorVu[]
+  /** Hauteur de ce qu'il y a sous les pieds (sol ou plateforme), en H. */
+  sol: number
+  /** Descente sous les pieds, sur un toboggan. */
+  pente: number
+  /** Il descend doucement, sous son ombrelle. */
+  plane: boolean
   /** Secondes de mode super restantes (0 = normal). */
   superbe: number
 }
@@ -89,25 +104,51 @@ interface Paysage extends Decor {
   texture: Sol
   /** Hauteur des brins d'herbe (0 = pas d'herbe). */
   brins: number
-  /** Une mer à la place des collines proches. */
-  mer?: boolean
+  /** Les petites choses au bord du chemin (numéro dans TOUFFES), et l'allure des plateformes. */
+  touffe: number
+  plateforme: StylePlateforme
   /** Ce qu'on voit à mi-distance, si ce n'est pas la même chose qu'au loin. */
   milieu?: string[]
 }
 const BONBONS: Paysage = {
   cielHaut: '#ff9fd0', cielBas: '#fff0d9', sol: '#a8eccb', collines: '#ffb3d9', nuages: '#fff4fa', soleil: '#fff6c9',
-  lumiere: '#fff0e6', force: 2, ambiance: '#ffe3f3', forceAmbiance: 1.2, montagnes: 1, immeubles: 0, neige: 0, nuit: 0, chemin: '#ffd7a3', texture: 'bonbon', brins: 0.75,
+  lumiere: '#fff0e6', force: 2, ambiance: '#ffe3f3', forceAmbiance: 1.2, montagnes: 1, immeubles: 0, neige: 0, nuit: 0, chemin: '#ffd7a3', texture: 'bonbon', brins: 0.75, touffe: 1, plateforme: 'bonbon',
   pres: ['sucette', 'sucette', 'canne', 'guimauves', 'guimauves'],
   loin: ['sucette', 'sucette', 'canne', 'glace', 'glace', 'gateau', 'guimauves'],
 }
 const PAYSAGES: Paysage[] = [
-  // Pas de vaches ni de foin tout près du chemin : on les prendrait pour des obstacles.
-  { ...DECORS[0], chemin: '#dba768', texture: 'herbe', brins: 1, pres: ['arbre', 'arbre', 'fleurs', 'fleurs', 'barriere', 'barriere', 'buisson'] },
+  // Tout près du chemin (`pres`) : rien qui ressemble à un obstacle (pas de vaches, de foin, de citrouilles…).
+  { ...DECORS[0], chemin: '#dba768', texture: 'herbe', brins: 1, touffe: 0, plateforme: 'herbe', pres: ['arbre', 'arbre', 'fleurs', 'fleurs', 'barriere', 'barriere', 'buisson'] },
   BONBONS,
-  { ...DECORS[1], chemin: '#dcae63', texture: 'sable', brins: 0, mer: true },
-  { ...DECORS[2], chemin: '#c3d6ec', texture: 'neige', brins: 0 },
-  { ...DECORS[3], chemin: '#8790b8', texture: 'bitume', brins: 0, milieu: ['arbreVille', 'arbreVille', 'neon', 'lampadaire'] },
+  { ...DECORS[1], chemin: '#dcae63', texture: 'sable', brins: 0, touffe: 2, plateforme: 'ponton', mer: true },
+  // Le pôle Nord
+  { ...DECORS[2], chemin: '#c3d6ec', texture: 'neige', brins: 0, touffe: 3, plateforme: 'glace', pres: ['pingouin', 'pingouin', 'sapinNeige', 'sapinNeige', 'poteauNord', 'oursBlanc', 'bonhomme'] },
+  { ...DECORS[3], chemin: '#8790b8', texture: 'bitume', brins: 0, touffe: 4, plateforme: 'neon', milieu: ['arbreVille', 'arbreVille', 'neon', 'lampadaire'] },
+  // Les champs
+  { ...DECORS[4], chemin: '#c98f55', texture: 'champ', brins: 0.8, touffe: 0, plateforme: 'herbe', pres: ['tournesols', 'tournesols', 'ble', 'ble', 'barriere'] },
+  // Le village du Père Noël
+  { ...DECORS[5], chemin: '#b9c4ea', texture: 'neige', brins: 0, touffe: 3, plateforme: 'glace', pres: ['sapinNoel', 'sapinNoel', 'sucre', 'pereNoel'] },
+  // Le volcan
+  { ...DECORS[6], chemin: '#a08680', sol: '#ffffff', texture: 'lave', brins: 0, touffe: 5, plateforme: 'lave', pres: ['arbreBrule', 'arbreBrule', 'rocheLave'] },
+  // Le château
+  { ...DECORS[7], chemin: '#cdbfa8', texture: 'herbe', brins: 0.8, touffe: 0, plateforme: 'pierre', pres: ['etendard', 'etendard', 'buissonTaille', 'chevalier'] },
+  { ...LIEUX.dinos, chemin: '#b98a5c', texture: 'herbe', brins: 1.25, touffe: 6, plateforme: 'jungle' },
+  { ...LIEUX.desert, chemin: '#d59c5b', texture: 'sable', brins: 0, touffe: 5, plateforme: 'gres' },
+  { ...LIEUX.lune, chemin: '#8d91ad', texture: 'lune', brins: 0, touffe: 7, plateforme: 'lune' },
 ]
+
+/** L'ordre des paysages, tiré au hasard à chaque partie : on les voit tous avant d'en revoir un. */
+function tirerOrdre(precedent = -1): number[] {
+  const ordre = PAYSAGES.map((_, i) => i)
+  for (let i = ordre.length - 1; i > 0; i--) {
+    const k = Math.floor(Math.random() * (i + 1))
+    ;[ordre[i], ordre[k]] = [ordre[k], ordre[i]]
+  }
+  // Pas deux fois de suite le même, même en recommençant une partie.
+  if (ordre[0] === precedent) ordre.push(ordre.shift()!)
+  return ordre
+}
+let premierPrecedent = -1
 
 const forme = reserve()
 const boite = (l: number, h: number, p: number, r = 0.08) => new RoundedBoxGeometry(l, h, p, 3, r)
@@ -163,6 +204,7 @@ const FABRIQUES: Record<string, (() => BufferGeometry)[]> = {
   glace: [() => glace('#ff9ec4', '#fff3dc', '#a6e8cf'), () => glace('#9a5f36', '#ffd23f', '#ff9ec4')],
   gateau: [gateau],
   guimauves: [guimauves],
+  ...FABRIQUES_LIEUX,
 }
 function montrer(g: BufferGeometry): Mesh {
   const m = new Mesh(g, matiereDecor)
@@ -180,10 +222,15 @@ const MATIERES = {
 }
 const MATIERE_DE: Record<string, keyof typeof MATIERES> = {
   arbre: 'feuille', sapin: 'feuille', sapinNeige: 'feuille', buisson: 'feuille', arbreVille: 'feuille', palmier: 'feuille', foin: 'bois', barriere: 'bois', chalet: 'bois', cabine: 'bois',
+  longcou: 'sucre', tyrannosaure: 'sucre', stegosaure: 'sucre', fougere: 'feuille', arbreGeant: 'feuille', chameau: 'sucre', rocheRouge: 'pierre', pyramide: 'pierre', cruches: 'mur', oeufs: 'bois', fuseePosee: 'sucre', dome: 'sucre', soucoupePosee: 'sucre', astronaute: 'sucre', drapeau: 'sucre', antenne: 'sucre', caillouLune: 'pierre',
+  igloo: 'sucre', pingouin: 'sucre', oursBlanc: 'sucre', glacons: 'sucre', poteauNord: 'sucre', sapinNoel: 'feuille', pereNoel: 'sucre', cadeaux: 'sucre', traineau: 'bois', renne: 'sucre', sucre: 'sucre', grange: 'bois', epouvantail: 'bois', tracteur: 'sucre', citrouilles: 'sucre', ble: 'feuille', tournesols: 'feuille',
+  petitVolcan: 'pierre', rocheLave: 'pierre', arbreBrule: 'bois', dinosaure: 'sucre', dragon: 'sucre', chevalier: 'sucre', tour: 'pierre', chateauFort: 'pierre', buissonTaille: 'feuille',
   rochers: 'pierre', rochersNeige: 'pierre', chateau: 'pierre', sucette: 'sucre', canne: 'sucre', glace: 'sucre', gateau: 'sucre', guimauves: 'sucre',
 }
+/** Les objets de la course qui se regardent de face. */
+const DE_FACE = ['igloo', 'pingouin', 'oursBlanc', 'poteauNord', 'pereNoel', 'cadeaux', 'traineau', 'renne', 'sucre', 'grange', 'epouvantail', 'tracteur', 'citrouilles', 'tournesols', 'petitVolcan', 'dinosaure', 'dragon', 'chevalier', 'tour', 'chateauFort', 'etendard', 'tente']
 /** Largeur de l'ombre posée au pied des objets. */
-const PIED: Record<string, number> = { arbre: 4.4, sapin: 4, sapinNeige: 4, palmier: 3, maison: 6.6, chalet: 6.6, moulin: 5.4, cabine: 4, immeuble: 11, gateau: 7, glace: 2.4, vache: 3, buisson: 3, arbreVille: 4.4, guimauves: 4.5, bonhomme: 2.8 }
+const PIED: Record<string, number> = { arbre: 4.4, sapin: 4, sapinNeige: 4, palmier: 3, maison: 6.6, chalet: 6.6, moulin: 5.4, cabine: 4, immeuble: 11, gateau: 7, glace: 2.4, vache: 3, longcou: 7, tyrannosaure: 4.5, stegosaure: 5, arbreGeant: 3.4, pyramide: 11, chameau: 3.6, tenteDesert: 5.4, rocheRouge: 3.6, fuseePosee: 3.6, dome: 5.6, soucoupePosee: 4, astronaute: 2, igloo: 5, pingouin: 1.8, oursBlanc: 3.6, sapinNoel: 4, pereNoel: 2.4, cadeaux: 3, traineau: 4, renne: 2.6, grange: 6.6, tracteur: 4, chevalier: 2, tour: 4, buisson: 3, arbreVille: 4.4, guimauves: 4.5, bonhomme: 2.8 }
 
 function objet(nom: string): Mesh {
   const f = FABRIQUES[nom]
@@ -203,6 +250,10 @@ const TOUFFES: (() => BufferGeometry)[] = [
   () => souder([boule('#fff3dc', 0, 0.09, 0, [0.22, 0.1, 0.18]), boule('#ffb59a', 0.45, 0.07, 0.1, [0.13, 0.08, 0.13]), boule('#d9b06a', -0.5, 0.1, -0.05, [0.3, 0.14, 0.2])]),
   () => souder([boule('#ffffff', 0, 0.04, 0, [0.6, 0.22, 0.35]), boule('#ffffff', 0.55, 0.03, 0.08, [0.35, 0.15, 0.25])]),
   () => souder([boule('#5b6690', 0, 0.1, 0, [0.24, 0.16, 0.2]), boule('#3fa08c', 0.35, 0.16, 0, [0.28, 0.24, 0.2])]),
+  // Des petits cailloux, à la couleur du sol.
+  () => souder([boule('#a08c84', 0, 0.07, 0, [0.26, 0.13, 0.2]), boule('#8a766f', 0.4, 0.05, 0.08, [0.14, 0.09, 0.13]), boule('#b7a49b', -0.36, 0.05, 0.05, [0.12, 0.08, 0.12])]),
+  () => touffe('#3f9c48', '#7ed05a', ['#ff8f3f', '#ffe14d', '#ff8f3f']),
+  () => souder([boule('#a9adc4', 0, 0.06, 0, [0.24, 0.12, 0.19]), boule('#8f94ae', 0.38, 0.04, 0.08, [0.13, 0.08, 0.12]), boule('#d9dcea', -0.34, 0.04, 0.05, [0.11, 0.07, 0.11])]),
 ]
 function touffe(vert: string, clair: string, fleurs: string[]): BufferGeometry {
   const p: BufferGeometry[] = []
@@ -288,6 +339,14 @@ const OBSTACLES: Record<SorteObstacleSaut, () => BufferGeometry> = {
     }
     return souder(p)
   },
+  gluant: () => {
+    // Une boule de gelée qui sourit : on peut lui sauter dessus.
+    const p = [boule('#9b6bff', 0, 0.36, 0, [0.46, 0.4, 0.42]), boule('#8350f2', 0, 0.1, 0, [0.55, 0.13, 0.5]), boule('#d3bcff', -0.18, 0.62, 0.18, [0.12, 0.07, 0.08])]
+    for (let k = 0; k < 7; k++) p.push(boule('#8350f2', Math.sin(k * 0.9) * 0.5, 0.06, Math.cos(k * 0.9) * 0.46, [0.13, 0.08, 0.13]))
+    for (const x of [-0.2, 0.2]) p.push(piece(capsule(0.035, 0.2), '#9b6bff', { x, y: 0.8, rz: -x }), boule('#ffe14d', x * 1.35, 0.95, 0, 0.075))
+    p.push(...gentilsYeux(0.44, 0.38, 0.14, 1.2).map((g) => g.rotateY(-0.35)), piece(new TorusGeometry(0.09, 0.022, 6, 14, Math.PI), '#3a2270', { x: -0.13, y: 0.3, z: 0.39, rz: Math.PI }))
+    return souder(p)
+  },
   caisse: () => {
     const p = [piece(boite(0.8, 0.8, 0.8, 0.05), '#d99a55', { y: 0.4 })]
     for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) p.push(piece(boite(0.13, 0.84, 0.13, 0.03), '#a8692f', { x, y: 0.42, z }))
@@ -304,6 +363,7 @@ const MATIERE_OBSTACLE: Record<SorteObstacleSaut, ReturnType<typeof matiereGrain
   buche: matiereGrain('bois', { echelle: 0.9, force: 0.5, relief: 0.05, mat: 0.85, pied: 0.3 }),
   champignon: matiereGrain('peau', { echelle: 1.2, force: 0.14, relief: 0.02, mat: 0.35, pied: 0.25 }),
   herisson: matiereGrain('poil', { echelle: 1.3, force: 0.3, relief: 0.03, mat: 0.8, pied: 0.25 }),
+  gluant: matiereGrain('peau', { echelle: 1.2, force: 0.08, relief: 0.01, mat: 0.12, pied: 0.2 }),
   caisse: matiereGrain('bois', { echelle: 0.75, force: 0.55, relief: 0.05, mat: 0.8, pied: 0.3 }),
 }
 
@@ -408,6 +468,7 @@ const imageEau = () =>
     return [g, g, g, 255]
   })
 
+const RECUL_MAX = 0.42 // la vue s'élargit jusque-là quand on est tout en haut
 const NB_TRACE = 26
 const ARC = ['#ff4d6d', '#ff9f3d', '#ffe14d', '#5cd97a', '#4db4ff', '#a77bff']
 
@@ -425,6 +486,7 @@ interface Pose {
 
 export class SceneSaut extends Monde3D {
   private heros: Animal3D
+  private ordre = tirerOrdre(premierPrecedent)
   private boite = new Group() // l'animal, avec ses étirements et sa rotation
   private teintes = Object.fromEntries(TEINTES.map((k) => [k, new Color()])) as Record<Teinte, Color>
   private n: Record<Reglage, number> = { force: 0, forceAmbiance: 0, montagnes: 0, immeubles: 0, neige: 0, nuit: 0 }
@@ -460,6 +522,13 @@ export class SceneSaut extends Monde3D {
   private trace: number[] = [] // hauteurs récentes de l'animal, pour la traînée arc-en-ciel
   private aura: Mesh<PlaneGeometry, MeshBasicMaterial>
   private zoom = 0
+  private nuit = { value: 0 }
+  private hauteurs: Hauteurs
+  private altitude = 0 // la caméra recule quand on prend de la hauteur
+  private ombrelle = new Group()
+  private ouverte = 0
+  private degagees = new WeakSet<RiviereVue>()
+  private mares = { value: [new Vector2(9999, 9999), new Vector2(9999, 9999), new Vector2(9999, 9999)] }
   private poussiere = new Particules(90, false, 0.75)
   private etincelles = new Particules(60, false, 1)
   private flocons = new Particules(140, false, 0.95)
@@ -526,15 +595,16 @@ export class SceneSaut extends Monde3D {
     // --- L'herbe en relief, qui bouge au vent ---
     const matiereHerbe = new MeshLambertMaterial({ vertexColors: true, side: 2 })
     matiereHerbe.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { teinteAvant: this.sols.avant, teinteApres: this.sols.apres, frontiere: this.sols.frontiere, brinsAvant: this.brins.avant, brinsApres: this.brins.apres, vent: this.vent })
+      Object.assign(sh.uniforms, { teinteAvant: this.sols.avant, teinteApres: this.sols.apres, frontiere: this.sols.frontiere, brinsAvant: this.brins.avant, brinsApres: this.brins.apres, vent: this.vent, mares: this.mares })
       sh.vertexShader =
-        'uniform vec3 teinteAvant;\nuniform vec3 teinteApres;\nuniform float frontiere;\nuniform float brinsAvant;\nuniform float brinsApres;\nuniform float vent;\n' +
+        'uniform vec3 teinteAvant;\nuniform vec3 teinteApres;\nuniform float frontiere;\nuniform float brinsAvant;\nuniform float brinsApres;\nuniform float vent;\nuniform vec2 mares[3];\n' +
         sh.vertexShader
           .replace('#include <begin_vertex>', `#include <begin_vertex>
             float xm = (modelMatrix * vec4(position, 1.0)).x;
             float passe = step(frontiere, xm);
             transformed.x += sin(vent * 2.2 + xm * 0.6 + position.z) * position.y * 0.28;
             float pousse = mix(brinsAvant, brinsApres, passe);
+            for (int i = 0; i < 3; i++) if (xm > mares[i].x && xm < mares[i].y && abs(position.z) < ${(DEMI_MARE + 0.2).toFixed(1)}) pousse = 0.0;
             transformed.y = transformed.y * pousse - step(pousse, 0.01); // pas d'herbe ici : cachée sous le sol`)
           .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= mix(teinteAvant, teinteApres, step(frontiere, (modelMatrix * vec4(position, 1.0)).x));')
     }
@@ -553,9 +623,23 @@ export class SceneSaut extends Monde3D {
 
     // --- Le fond ---
     const ciel = new ShaderMaterial({
-      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas } },
+      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, nuit: this.nuit },
       vertexShader: 'varying vec2 vP;\nvoid main() { vP = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 haut;\nuniform vec3 bas;\nvarying vec2 vP;\nvoid main() { gl_FragColor = vec4(mix(bas, haut, smoothstep(0.42, 0.72, vP.y)), 1.0);\n#include <colorspace_fragment>\n}',
+      fragmentShader: `uniform vec3 haut;
+uniform vec3 bas;
+varying vec2 vP;
+uniform float nuit;
+void main() {
+  vec3 c = mix(bas, haut, smoothstep(0.42, 0.72, vP.y));
+  // Des étoiles, la nuit.
+  vec2 g = vP * vec2(150.0, 70.0);
+  vec2 q = floor(g);
+  float h = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
+  vec2 o = vec2(fract(h * 57.0), fract(h * 91.0)) * 0.7 + 0.15;
+  float e = smoothstep(0.1 + 0.08 * fract(h * 7.0), 0.0, length(fract(g) - o)) * step(0.62, h);
+  gl_FragColor = vec4(c + e * nuit * smoothstep(0.48, 0.62, vP.y), 1.0);
+#include <colorspace_fragment>
+}`,
       depthWrite: false,
       fog: false,
     })
@@ -639,18 +723,26 @@ export class SceneSaut extends Monde3D {
     }
     this.etourdi.visible = false
     scene.add(this.etourdi)
+    const toile = new Mesh(formeOmbrelle(), MATIERE_OBSTACLE.champignon)
+    toile.castShadow = true
+    this.ombrelle.add(toile)
+    this.hauteurs = new Hauteurs(scene, this.eau)
+    scene.add(this.ombrelle)
+    premierPrecedent = this.ordre[0]
     this.teinter(0, 1)
+    if (this.lieu(0).mer) this.ajouterMer(0)
+    this.ajouterFond(0)
   }
 
   private teinter(numero: number, part: number) {
-    const p = PAYSAGES[numero % PAYSAGES.length]
+    const p = this.lieu(numero)
     for (const k of TEINTES) this.teintes[k].lerp(this.cible.set(p[k]), part)
     for (const k of REGLAGES) this.n[k] += (p[k] - this.n[k]) * part
   }
 
   /** Combien de H sont visibles devant l'animal (pour préparer les obstacles à temps). */
   devant(l: number, h: number): number {
-    return (l / h) * this.vueEnH(l, h) + 0.5
+    return (l / h) * this.vueEnH(l, h) * (1 + RECUL_MAX) + 0.6
   }
 
   /** Hauteur vue, en H : sur un écran étroit on recule, pour voir arriver les obstacles. */
@@ -666,16 +758,22 @@ export class SceneSaut extends Monde3D {
     this.poses.push({ objet, d })
   }
 
-  private paysage(d: number): number {
-    return Math.max(0, Math.floor(d / this.palier)) % PAYSAGES.length
+  /** Le paysage du palier n° k. */
+  private lieu(k: number): Paysage {
+    while (this.ordre.length <= k) this.ordre.push(...tirerOrdre(this.ordre[this.ordre.length - 1]))
+    return PAYSAGES[this.ordre[k]]
+  }
+
+  private paysage(d: number): Paysage {
+    return this.lieu(Math.max(0, Math.floor(d / this.palier)))
   }
 
   private decorer(nom: string, d: number, z: number) {
     let t = hasard(0.8, 1.1)
     let ry = hasard(0, Math.PI * 2)
     if (nom === 'barriere') [t, ry] = [0.9, Math.PI / 2]
-    else if (['maison', 'chalet', 'cabine', 'moulin', 'bonhomme', 'neon', 'glace', 'gateau'].includes(nom)) ry = hasard(-0.4, 0.4)
-    else if (['sucette', 'canne', 'vache', 'chateau'].includes(nom)) ry = hasard(-0.5, 0.5)
+    else if (['maison', 'chalet', 'cabine', 'moulin', 'bonhomme', 'neon', 'glace', 'gateau', 'pyramide', 'tenteDesert', 'dome', 'astronaute', 'fuseePosee', 'drapeau', ...DE_FACE].includes(nom)) ry = hasard(-0.4, 0.4)
+    else if (['sucette', 'canne', 'vache', 'chateau', 'longcou', 'tyrannosaure', 'stegosaure', 'chameau', 'soucoupePosee'].includes(nom)) ry = hasard(-0.5, 0.5)
     else if (nom === 'immeuble') [t, ry] = [0.8, 0]
     else if (nom === 'lampadaire') [t, ry] = [0.85, -Math.PI / 2]
     if (nom === 'maison' || nom === 'chalet' || nom === 'moulin') t *= 1.15
@@ -688,12 +786,13 @@ export class SceneSaut extends Monde3D {
     this.teinter(numero, 1 - Math.exp(-dt * 1.8))
     // La limite de couleur la plus proche, devant ou derrière.
     const k = Math.floor((d + this.palier * 0.5) / this.palier)
-    const [avant, apres] = [PAYSAGES[Math.max(0, k - 1) % PAYSAGES.length], PAYSAGES[Math.max(0, k) % PAYSAGES.length]]
+    const [avant, apres] = [this.lieu(Math.max(0, k - 1)), this.lieu(Math.max(0, k))]
     this.sols.frontiere.value = k > 0 ? k * this.palier - d : -9999
     this.sols.avant.value.set(avant.sol)
     this.sols.apres.value.set(apres.sol)
     this.chemins.avant.value.set(avant.chemin)
     this.chemins.apres.value.set(apres.chemin)
+    if (dt > 0) preparerSol(this.lieu(numero + 1).texture)
     this.imagesSol.avant.value = imageSol(avant.texture)
     this.imagesSol.apres.value = imageSol(apres.texture)
     this.brins.avant.value = avant.brins
@@ -702,7 +801,7 @@ export class SceneSaut extends Monde3D {
 
     while (this.prochain < d + VUE_DROITE) {
       const ici = this.prochain
-      const p = PAYSAGES[this.paysage(ici)]
+      const p = this.paysage(ici)
       const presPanneau = ici > this.palier / 2 && Math.abs(ici - Math.round(ici / this.palier) * this.palier) < 5
       if (!presPanneau && Math.random() < 0.72) this.decorer(auHasard(p.pres), ici + hasard(-1, 1), hasard(-7.8, -5.4))
       if (Math.random() < 0.85) this.decorer(auHasard(p.milieu ?? p.loin), ici + hasard(-2, 2), p.mer ? hasard(-13, -9) : hasard(-20, -10))
@@ -715,7 +814,7 @@ export class SceneSaut extends Monde3D {
       this.prochain += 5
     }
     while (this.prochaineTouffe < d + 40) {
-      const i = this.paysage(this.prochaineTouffe)
+      const i = this.paysage(this.prochaineTouffe).touffe
       const g = forme('touffe' + i, TOUFFES[i])
       this.poser(montrer(g), this.prochaineTouffe, 0, hasard(CHEMIN + 0.7, CHEMIN + 2.4), hasard(0.5, 0.7))
       this.poser(montrer(g), this.prochaineTouffe + 0.7, 0, -hasard(CHEMIN + 0.1, CHEMIN + 1), hasard(0.8, 1.2))
@@ -724,7 +823,8 @@ export class SceneSaut extends Monde3D {
     while (this.prochainPanneau * this.palier < d + VUE_DROITE) {
       const n = this.prochainPanneau++
       this.ajouterPanneau(n)
-      if (PAYSAGES[n % PAYSAGES.length].mer) this.ajouterMer(n * this.palier)
+      if (this.lieu(n).mer) this.ajouterMer(n * this.palier)
+      this.ajouterFond(n)
     }
     this.poses = this.poses.filter((m) => {
       m.objet.position.x = m.d - d
@@ -774,6 +874,22 @@ export class SceneSaut extends Monde3D {
     })
   }
 
+  /** Ce qui domine certains paysages : le grand volcan, le grand château, le traîneau du Père Noël dans le ciel. */
+  private ajouterFond(n: number) {
+    const p = this.lieu(n)
+    const poser = (nom: string, creer: () => BufferGeometry, part: number, x: [number, number, number], t: number | [number, number, number]) => {
+      const m = new Mesh(forme(nom, creer), matiereDecor)
+      m.position.set(...x)
+      if (typeof t === 'number') m.scale.setScalar(t)
+      else m.scale.set(...t)
+      this.scene.add(m)
+      this.poses.push({ objet: m, d: (n + part) * this.palier })
+    }
+    if (p.volcan) poser('grand-volcan', () => volcan(true), 0.45, [0, -1, -88], [30, 27, 30])
+    if (p.chateau) poser('grand-chateau', chateauFort, 0.5, [0, 0, -72], 2.6)
+    if (p.traineau) for (const k of [0.25, 0.75]) poser('attelage', attelageVolant, k, [0, 14, -30], 0.8)
+  }
+
   private ajouterMer(d: number) {
     const mer = new Mesh(new PlaneGeometry(this.palier, 140).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.02, -87), new MeshLambertMaterial({ color: '#35bdec', map: this.eau, emissive: '#0b5c86', emissiveIntensity: 0.35 }))
     const uv = mer.geometry.getAttribute('uv')
@@ -818,7 +934,18 @@ export class SceneSaut extends Monde3D {
       if (!o.touche) {
         v.objet.position.x = x
         // Le hérisson et le champignon respirent un peu.
-        if (o.e === 'herisson' || o.e === 'champignon') v.objet.scale.y = 1 + Math.sin(e.temps * 6 + o.x * 9) * 0.045
+        if (o.e === 'herisson' || o.e === 'champignon') v.objet.scale.y = 1 + Math.sin(e.temps * 6 + o.taille * 9) * 0.045
+        if (o.e === 'gluant') {
+          const bond = Math.abs(Math.sin(e.temps * 5 + o.taille))
+          v.objet.position.y = o.depuis < 0 ? bond * 0.25 : 0
+          v.objet.scale.set(1.06 - bond * 0.1, 0.9 + bond * 0.16, 1.06 - bond * 0.1)
+          if (o.depuis >= 0) {
+            // Écrasé : une galette, qui disparaît.
+            const t = Math.min(1, o.depuis * 9)
+            v.objet.scale.set(1 + t * 0.6, 1 - t * 0.86, 1 + t * 0.6)
+            v.objet.visible = o.depuis < 0.45
+          }
+        } else if (o.depuis >= 0 && o.depuis < 1) v.objet.scale.y = 1 - Math.cos(o.depuis * 24) * Math.exp(-o.depuis * 5) * 0.45
       } else {
         // Touché : il s'envole vers nous en tournant.
         const t = (v.envol += e.dt)
@@ -833,6 +960,21 @@ export class SceneSaut extends Monde3D {
       if (encore.has(o)) continue
       this.scene.remove(v.objet)
       this.vus.delete(o)
+    }
+  }
+
+  /** Pas d'herbe ni de touffes dans l'eau. */
+  private majMares(e: EtatSaut) {
+    const vues = e.rivieres.filter((r) => r.x + r.l > e.distance - 1.5)
+    this.mares.value.forEach((m, i) => {
+      const r = vues[i]
+      if (r) m.set((r.x - e.distance) * UNITES - 0.25, (r.x + r.l - e.distance) * UNITES + 0.25)
+      else m.set(9999, 9999)
+    })
+    for (const r of vues) {
+      if (this.degagees.has(r)) continue
+      this.degagees.add(r)
+      for (const p of this.poses) if (Math.abs(p.objet.position.z) < DEMI_MARE + 0.3 && p.d > r.x * UNITES - 0.9 && p.d < (r.x + r.l) * UNITES + 0.9 && !p.jeter) p.objet.visible = false
     }
   }
 
@@ -895,7 +1037,7 @@ export class SceneSaut extends Monde3D {
 
   /** En mode super, l'obstacle vole en morceaux. */
   pulveriser(o: ObstacleVu) {
-    const couleurs = { rocher: ['#99a2b0', '#c4cad4'], cactus: ['#3fae5a', '#ff6fae'], buche: ['#8d5a33', '#f0c88e'], champignon: ['#ff4a55', '#ffffff'], herisson: ['#ffe14d', '#ffffff'], caisse: ['#d99a55', '#a8692f'] }[o.e]
+    const couleurs = { rocher: ['#99a2b0', '#c4cad4'], cactus: ['#3fae5a', '#ff6fae'], buche: ['#8d5a33', '#f0c88e'], champignon: ['#ff4a55', '#ffffff'], herisson: ['#ffe14d', '#ffffff'], caisse: ['#d99a55', '#a8692f'], gluant: ['#9b6bff', '#d3bcff'] }[o.e]
     this.secousse = Math.max(this.secousse, 0.16)
     for (let i = 0; i < 22; i++) {
       this.poussiere.lancer({ x: hasard(0.2, 1), y: hasard(0.2, 1.2), z: hasard(-0.4, 0.6), vx: hasard(6, 22), vy: hasard(2, 11), vz: hasard(-3, 6), duree: hasard(0.5, 0.9), taille: hasard(0.12, 0.3), grossit: -0.1, gravite: 20 }, couleurs[i % 2])
@@ -919,6 +1061,33 @@ export class SceneSaut extends Monde3D {
         const a = (i / 20) * Math.PI * 2
         this.etincelles.lancer({ x, y, z: -1, vx: Math.cos(a) * 6 + 5, vy: Math.sin(a) * 6 + 1, vz: 0, duree: hasard(0.6, 0.95), taille: 0.16, grossit: -0.1, gravite: 5 }, i % 3 ? c : '#ffffff')
       }
+    }
+  }
+
+  /** Un trésor attrapé, tout en haut. */
+  prendreTresor(t: TresorVu, distance: number) {
+    const [x, y] = [(t.x - distance) * UNITES, t.y * UNITES]
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2
+      const v = i % 2 ? 7 : 4
+      this.etincelles.lancer({ x, y, z: 0.6, vx: Math.cos(a) * v + 6, vy: Math.sin(a) * v, vz: 1, duree: hasard(0.5, 0.8), taille: 0.17, grossit: -0.12, gravite: 4 }, t.e === 'coeur' ? ['#ff5c7a', '#ffc2d0'][i % 2] : ['#ffe14d', '#ffffff'][i % 2])
+    }
+  }
+
+  /** Il rebondit sur un gluant ou un champignon. */
+  rebondir(o: ObstacleVu, distance: number) {
+    this.ecrase = -1
+    const c = o.e === 'gluant' ? ['#9b6bff', '#d3bcff'] : ['#ff4a55', '#ffffff']
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2
+      this.etincelles.lancer({ x: (o.x - distance) * UNITES + Math.cos(a) * 0.5, y: 0.6, z: 0.3 + Math.sin(a) * 0.5, vx: Math.cos(a) * 5 + 3, vy: hasard(1, 5), vz: Math.sin(a) * 4, duree: hasard(0.35, 0.6), taille: hasard(0.1, 0.2), grossit: -0.1, gravite: 13 }, c[i % 2])
+    }
+  }
+
+  /** Plouf ! */
+  eclabousser(fort: boolean) {
+    for (let i = 0; i < (fort ? 26 : 3); i++) {
+      this.etincelles.lancer({ x: hasard(-0.4, 0.5), y: 0.15, z: hasard(-0.4, 0.8), vx: hasard(-3, 5), vy: hasard(3, fort ? 9 : 5), vz: hasard(-2, 3), duree: hasard(0.4, 0.8), taille: hasard(0.08, 0.2), grossit: -0.08, gravite: 18 }, i % 3 ? '#6fd0ff' : '#ffffff')
     }
   }
 
@@ -976,21 +1145,21 @@ export class SceneSaut extends Monde3D {
     }
   }
 
-  sauter() {
+  sauter(hauteur = 0) {
     this.ecrase = -1
-    this.souffler(8, 1.4)
+    this.souffler(8, 1.4, hauteur)
   }
 
-  atterrir() {
+  atterrir(hauteur = 0) {
     this.ecrase = 1
     this.onde.userData.age = 0
-    this.souffler(14, 3)
+    this.souffler(14, 3, hauteur)
   }
 
-  private souffler(n: number, force: number) {
+  private souffler(n: number, force: number, hauteur: number) {
     for (let i = 0; i < n; i++) {
       const c = i % 2 ? 1 : -1
-      this.poussiere.lancer({ x: c * 0.3, y: 0.12, z: hasard(-0.4, 0.6), vx: c * hasard(0.4, 1) * force, vy: hasard(0.3, 1.4), vz: hasard(-0.6, 0.8), duree: hasard(0.35, 0.6), taille: 0.12, grossit: 0.45 }, '#fff6e6')
+      this.poussiere.lancer({ x: c * 0.3, y: hauteur * UNITES + 0.12, z: hasard(-0.4, 0.6), vx: c * hasard(0.4, 1) * force, vy: hasard(0.3, 1.4), vz: hasard(-0.6, 0.8), duree: hasard(0.35, 0.6), taille: 0.12, grossit: 0.45 }, '#fff6e6')
     }
   }
 
@@ -1011,11 +1180,13 @@ export class SceneSaut extends Monde3D {
       boite.rotation.z = t * 1.35 // il tombe sur les fesses, tout étourdi
       boite.position.y += Math.sin(t * Math.PI) * 0.7 + t * 0.35
     } else {
-      const penche = e.auSol ? 0 : Math.max(-0.28, Math.min(0.28, e.vy * 0.16))
+      const penche = e.auSol ? -Math.atan(e.pente) * 0.8 : e.plane ? 0.1 + Math.sin(e.temps * 3) * 0.07 : Math.max(-0.28, Math.min(0.28, e.vy * 0.16))
       boite.rotation.z += (penche - boite.rotation.z) * Math.min(1, e.dt * 14)
     }
     // Son ombre au sol : plus petite et plus claire quand il est haut.
-    const haut = Math.min(1, e.hauteur * 2.2)
+    const haut = Math.max(0, Math.min(1, (e.hauteur - e.sol) * 2.2))
+    this.ombreHeros.position.y = e.sol * UNITES + 0.06
+    this.ombreHeros.rotation.z = -Math.atan(e.pente)
     this.ombreHeros.scale.set(2.1 - haut * 0.9, 1, 1.5 - haut * 0.6)
     this.ombreHeros.material.opacity = 0.62 - haut * 0.4
     this.etourdi.visible = e.perdu >= 0
@@ -1027,18 +1198,25 @@ export class SceneSaut extends Monde3D {
       this.fumee += e.dt * (5 + e.vitesse * 10)
       while (this.fumee > 1) {
         this.fumee--
-        this.poussiere.lancer({ x: -0.35, y: 0.1, z: hasard(-0.2, 0.4), vx: hasard(-0.5, 0.3), vy: hasard(0.4, 1.2), vz: hasard(-0.3, 0.3), duree: 0.5, taille: 0.09, grossit: 0.4 }, '#fff6e6')
+        this.poussiere.lancer({ x: -0.35, y: e.hauteur * UNITES + 0.1, z: hasard(-0.2, 0.4), vx: hasard(-0.5, 0.3), vy: hasard(0.4, 1.2), vz: hasard(-0.3, 0.3), duree: 0.5, taille: 0.09, grossit: 0.4 }, '#fff6e6')
       }
     }
+    // L'ombrelle s'ouvre d'un coup, et se balance.
+    this.ouverte += ((e.plane ? 1 : 0) - this.ouverte) * Math.min(1, e.dt * (e.plane ? 16 : 22))
+    this.ombrelle.visible = this.ouverte > 0.05
+    this.ombrelle.position.set(0.15, e.hauteur * UNITES + 1.45, 0)
+    this.ombrelle.rotation.z = boite.rotation.z * 1.4
+    this.ombrelle.scale.set(this.ouverte, 0.5 + this.ouverte * 0.5, this.ouverte)
     const age = (this.onde.userData.age = ((this.onde.userData.age as number | undefined) ?? 1) + e.dt)
     this.onde.visible = age < 0.35
     this.onde.scale.setScalar(0.5 + age * 6)
-    this.onde.position.set(0, 0.08, 0)
+    this.onde.position.set(0, e.sol * UNITES + 0.08, 0)
     this.onde.material.opacity = Math.max(0, 0.8 - age * 2.3)
   }
 
   private majAir(e: EtatSaut, d: number) {
     const { teintes: t, n } = this
+    this.nuit.value = n.nuit
     this.brume.color.copy(t.cielBas)
     this.soleil.color.copy(t.lumiere)
     this.soleil.intensity = n.force * 1.7 // soleil franc, lumière du ciel plus faible : les ombres se voient bien
@@ -1068,25 +1246,30 @@ export class SceneSaut extends Monde3D {
       m.rotation.y = e.temps * 0.15 + i
     })
     // La neige.
+    const { braises, flocon } = this.paysage(d) // au volcan, des braises montent
     this.resteFlocons += e.dt * 60 * n.neige
     while (this.resteFlocons > 1) {
       this.resteFlocons--
-      this.flocons.lancer({ x: hasard(-14, 34), y: hasard(8, 14), z: hasard(-14, 5), vx: -1, vy: -hasard(2.5, 4), vz: 0, duree: 3.6, taille: hasard(0.05, 0.12), grossit: 0 }, '#ffffff')
+      this.flocons.lancer({ x: hasard(-14, 34), y: braises ? hasard(-1, 4) : hasard(8, 14), z: hasard(-14, 5), vx: -1, vy: (braises ? 1 : -1) * hasard(2.5, 4), vz: 0, duree: 3.6, taille: hasard(0.05, 0.12), grossit: 0 }, flocon ?? '#ffffff')
     }
   }
 
   private majCamera(e: EtatSaut) {
     const [l, h] = [this.largeur, this.hauteur]
-    const vue = this.echelle * UNITES // hauteur vue au niveau du chemin
+    // Quand on prend de la hauteur, la vue recule : on voit toujours le sol, et le haut du chemin.
+    const but = Math.min(1, Math.max(e.sol, e.hauteur - 0.36) / 0.6)
+    this.altitude += (but - this.altitude) * (1 - Math.exp(-e.dt * 2.6))
+    const recule = 1 + this.altitude * RECUL_MAX
+    const vue = this.echelle * recule * UNITES // hauteur vue au niveau du chemin
     const demi = Math.tan((this.camera.fov * Math.PI) / 360)
     const recul = vue / 2 / demi
-    const xHeros = Math.min(0.26, (0.42 * h) / l / this.echelle) // place de l'animal à l'écran (fraction)
+    const xHeros = Math.min(0.26, (0.42 * h) / l / this.echelle) / recule // place de l'animal à l'écran (fraction)
     const x = (0.5 - xHeros) * vue * (l / h)
-    const y = (PLACE_SOL - 0.5) * vue
+    const y = (PLACE_SOL + this.altitude * 0.05 - 0.5) * vue
     this.secousse = Math.max(0, this.secousse - e.dt)
     const choc = Math.sin(e.temps * 70) * this.secousse * 0.6
     // Elle monte un peu avec les grands sauts, et s'approche en mode super.
-    const suit = Math.max(0, e.hauteur - 0.3) * UNITES * 0.4 + Math.min(0.3, e.hauteur) * UNITES * 0.12
+    const suit = Math.max(0, e.hauteur - 0.3 - this.altitude * 0.55) * UNITES * 0.4 + Math.min(0.3, e.hauteur) * UNITES * 0.12
     this.camera.position.set(x + choc, y + recul * 0.1 + suit + choc * 0.5, recul * (1 - this.zoom * 0.05))
     this.camera.lookAt(x + choc, y + suit, 0)
     this.brume.near = recul + 60
@@ -1101,6 +1284,8 @@ export class SceneSaut extends Monde3D {
     this.majMonde(d, e.dt)
     this.majObstacles(e)
     this.majFruits(e)
+    this.hauteurs.maj(e, (x) => this.paysage(x * UNITES).plateforme)
+    this.majMares(e)
     this.majSuper(e)
     if (this.record) this.record.objet.position.x = this.record.d - d
     this.vent.value = e.temps
@@ -1120,6 +1305,7 @@ export class SceneSaut extends Monde3D {
     for (const p of this.poses) p.jeter?.()
     this.heros.liberer()
     this.matiereFruit.dispose()
+    this.hauteurs.liberer()
     this.eau.dispose()
     for (const m of [this.sol, this.chemin]) m.material.map?.dispose()
     this.herbe[0].material.dispose()

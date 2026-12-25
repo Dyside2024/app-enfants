@@ -4,9 +4,11 @@ import { parler } from '../../ui/parler'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
 import { demarrerBoucle, emoji } from './dessin'
-import { SceneSaut, type FruitVu, type ObstacleVu, type SorteObstacleSaut, type TrampolineVu } from './scene3d/saut'
+import { GRAVITE, IMPULSION, IMPULSION_TRAMPOLINE, MILIEU_HEROS, Parcours, VITESSE, dessus, vitesseA, type Plateforme } from './parcoursSaut'
+import { TENUE_FRAGILE } from './scene3d/plateformes'
+import { SceneSaut } from './scene3d/saut'
 import { meilleurDe, recordsDe } from '../../stockage/jeux'
-import { jouerArrivee, jouerBip, jouerBonk, jouerCasse, jouerEtoiles, jouerRebond, jouerSaut, jouerSerie, jouerSuper } from './sons'
+import { jouerArrivee, jouerBip, jouerBonk, jouerCasse, jouerEtoiles, jouerRebond, jouerPlouf, jouerSaut, jouerSerie, jouerSuper } from './sons'
 
 /*
  * Le grand saut : l'animal de l'enfant court tout seul, il suffit de toucher l'écran pour sauter.
@@ -16,81 +18,32 @@ import { jouerArrivee, jouerBip, jouerBonk, jouerCasse, jouerEtoiles, jouerRebon
  * Des fruits dessinent dans l'air le chemin du bon saut. Quand la jauge est pleine, c'est le mode super : on fonce,
  * on ne craint rien et les obstacles volent en éclats. On peut sauter une deuxième fois en l'air, et les
  * trampolines envoient très haut. Les fruits ne servent qu'à cela : ils ne sont ni comptés ni gardés.
+ * Des plateformes permettent de prendre de la hauteur : elles se traversent par en dessous et on se pose dessus.
+ * Certaines montent et descendent, d'autres tombent quand on a marché dessus. Tout en haut : un cœur, une étoile
+ * (mode super tout de suite), un toboggan qui accélère. Garder le doigt posé ouvre une ombrelle : on descend doucement.
+ * On rebondit sur les champignons et sur les gluants si on leur tombe dessus. Les rivières se sautent.
  * Toutes les distances sont comptées en « hauteurs d'écran » (H), pour que le jeu soit pareil
  * sur iPad et sur iPhone, en portrait comme en paysage.
- * Ce fichier contient les règles ; tout ce qu'on voit est en 3D (scene3d/saut.ts, animaux dans scene3d/animaux.ts),
+ * Ce fichier contient les règles, et parcoursSaut.ts fabrique le parcours ; tout ce qu'on voit est en 3D (scene3d/saut.ts, animaux dans scene3d/animaux.ts),
  * les textes par-dessus sont dessinés ici.
  */
-
-/** Vitesse au départ, gain pour chaque H parcouru, et vitesse la plus grande (H par seconde). */
-const VITESSE = { depart: 0.5, acceleration: 0.008, max: 2.1 }
-/** Au bout de combien de H le parcours est le plus dur (obstacles rapprochés, souvent doubles) : 300 mètres. */
-const PLEINE_DIFFICULTE = 100
-
-function vitesseA(x: number): number {
-  return Math.min(VITESSE.max, VITESSE.depart + VITESSE.acceleration * x)
-}
-
-/** De 0 (départ, facile) à 1 (très loin, difficile). */
-function difficulteA(x: number): number {
-  return Math.min(1, x / PLEINE_DIFFICULTE)
-}
 
 /** Mètres comptés pour une hauteur d'écran parcourue. */
 const METRES_PAR_H = 3
 const COEURS = 3
 const PALIER = 50 // tous les 50 mètres : un petit « bip », un panneau et un nouveau paysage
 
-const OBSTACLES: { e: SorteObstacleSaut; taille: number }[] = [
-  { e: 'rocher', taille: 0.11 },
-  { e: 'cactus', taille: 0.13 },
-  { e: 'buche', taille: 0.1 },
-  { e: 'champignon', taille: 0.1 },
-  { e: 'herisson', taille: 0.1 },
-  { e: 'caisse', taille: 0.11 },
-]
-
 const HEROS = 0.16 // taille de l'animal
-const IMPULSION = 1.65 // vitesse de départ d'un saut (H/s) : saut d'environ 0,32 H
-const GRAVITE = 4.2 // (H/s²) : environ 0,8 s en l'air
-const EN_L_AIR = (2 * IMPULSION) / GRAVITE
 const IMPULSION_DOUBLE = 1.4 // le deuxième saut, en l'air
-const IMPULSION_TRAMPOLINE = 2.3
+const IMPULSION_CHAMPIGNON = 2.05
+const DESCENTE_OMBRELLE = 0.36 // (H/s)
+const APRES_LE_BORD = 0.12 // on peut encore sauter juste après avoir quitté une plateforme (s)
+const VITESSE_TOBOGGAN = 1.35
 
-const JAUGE = 15 // fruits pour déclencher le mode super
+const JAUGE = 30 // fruits pour déclencher le mode super
 const DUREE_SUPER = 5
 const VITESSE_SUPER = 1.45
 const PORTEE = 0.13 // un fruit s'attrape d'un peu loin (H)
-const SORTES_FRUITS = 4
-const MILIEU_HEROS = 0.09 // hauteur du ventre de l'animal
-
-/** Place sur le parcours et taille en H ; largeur : 1 ou 2 objets côte à côte. */
-interface Obstacle extends ObstacleVu {
-  passe: boolean
-}
-
-/** Pose l'obstacle suivant, assez loin pour que l'enfant ait le temps de retomber et de ressauter. */
-function obstacleSuivant(x: number): Obstacle {
-  const o = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]
-  const largeur = Math.random() < 0.35 * difficulteA(x) - 0.03 ? 2 : 1 // jamais de double au début
-  return { x, e: o.e, taille: o.taille, largeur, touche: false, passe: false }
-}
-
-function ecartApres(o: Obstacle): number {
-  // Temps en l'air + un temps pour réagir, à la vitesse du moment.
-  const minimum = Math.max(1.6 - 0.6 * difficulteA(o.x), vitesseA(o.x) * (EN_L_AIR + 0.55) + 0.25)
-  return minimum + Math.random() * 0.8 + (o.largeur - 1) * o.taille
-}
-
-/** Des fruits posés le long d'un saut qui part en `x`, avec cet élan : les suivre, c'est bien sauter. */
-function fruitsDuSaut(x: number, elan: number, nombre: number, e: number): FruitVu[] {
-  const v = vitesseA(x)
-  const duree = (2 * elan) / GRAVITE
-  return Array.from({ length: nombre }, (_, i) => {
-    const t = duree * (0.2 + (0.6 * i) / Math.max(1, nombre - 1))
-    return { x: x + v * t, y: elan * t - (GRAVITE * t * t) / 2 + MILIEU_HEROS, e, pris: false }
-  })
-}
 
 function metres(distance: number): number {
   return Math.floor(distance * METRES_PAR_H)
@@ -145,9 +98,11 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
   const [score, setScore] = useState(0) // mètres
   const [coeurs, setCoeurs] = useState(COEURS)
   const [fini, setFini] = useState(false)
+  const [palierFete, setPalierFete] = useState(0) // le compteur devient doré un instant
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Le toucher de l'écran est lu par la boucle d'animation.
   const demandeSaut = useRef(false)
+  const doigtPose = useRef(false)
 
   useEffect(() => {
     parler("Touche l'écran pour sauter par-dessus les obstacles ! Ça va de plus en plus vite !")
@@ -156,23 +111,23 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || fini) return
-    const obstacles: Obstacle[] = []
-    let prochainX = 2.2 // où poser le prochain obstacle (H)
+    const parcours = new Parcours()
+    let support: Plateforme | null = null // la plateforme sous les pieds (null = le sol)
+    let bord = 0 // temps qu'il reste pour sauter après avoir quitté un bord
+    let plane = false
     let distance = 0 // chemin parcouru par l'animal (H)
     let vitesse = VITESSE.depart
     let hauteurSaut = 0 // au-dessus du sol (H)
     let vy = 0
     let auSol = true
     let clignote = 0 // secondes d'invincibilité après un choc
+    let clignoteDoux = 0 // et, sans que cela se voie, après un rebond
     let temps = 0
     let enRoute = false
     let vies = COEURS
     let perduA = -1 // moment où le dernier cœur est perdu
     let dernierScore = 0
     let palier = 0
-    let bulle = 0 // affichage du palier atteint (s)
-    const fruits: FruitVu[] = []
-    const trampolines: TrampolineVu[] = []
     let jauge = 0
     let superbe = 0 // secondes de mode super restantes
     let serie = 0 // fruits attrapés d'affilée
@@ -194,11 +149,32 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       scene.poserRecord(meilleur / METRES_PAR_H)
     })
 
+    const perdreCoeur = () => {
+      vies--
+      setCoeurs(vies)
+      if (vies <= 0) {
+        perduA = temps
+        jouerArrivee()
+      } else clignote = 1.2
+    }
+
+    /** Hauteur de ce qu'il y a sous l'animal : une plateforme, ou le sol. */
+    const solSous = (x: number, h: number) => {
+      let y = 0
+      for (const p of parcours.plateformes) {
+        if (x < p.x || x > p.x + p.l || (p.sorte === 'fragile' && p.depuis > TENUE_FRAGILE)) continue
+        const d = dessus(p, x)
+        if (d <= h + 0.02 && d > y) y = d
+      }
+      return y
+    }
+
     const arreter = demarrerBoucle(canvas, (dtReel, ctx, W, H) => {
       // Un choc fige l'image un court instant, la fin se joue au ralenti.
       gel = Math.max(0, gel - dtReel)
       const dt = dtReel * (gel > 0 ? 0.06 : perduA >= 0 && perduA !== Infinity && temps - perduA < 0.35 ? 0.45 : 1)
       temps += dt
+      const distanceAvant = distance
       const enJeu = enRoute && perduA < 0
 
       // --- Mouvements ---
@@ -206,15 +182,17 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
         if (!enRoute) {
           enRoute = true
           demandeSaut.current = false
-        } else if (auSol && perduA < 0) {
+        } else if ((auSol || bord > 0) && perduA < 0) {
           vy = IMPULSION
           auSol = false
+          support = null
+          bord = 0
           sautsEnLAir = 1
           demandeSaut.current = false
           jouerSaut()
-          scene.sauter()
-        } else if (sautsEnLAir > 0 && perduA < 0 && !(vy < 0 && hauteurSaut < 0.07)) {
-          // Un deuxième saut, en l'air. (Tout près du sol, on attend plutôt l'atterrissage pour ressauter.)
+          scene.sauter(hauteurSaut)
+        } else if (sautsEnLAir > 0 && perduA < 0 && !(vy < 0 && hauteurSaut - solSous(distance, hauteurSaut) < 0.07)) {
+          // Un deuxième saut, en l'air. (Tout près du sol ou d'une plateforme, on attend plutôt l'atterrissage pour ressauter.)
           sautsEnLAir--
           vy = IMPULSION_DOUBLE
           demandeSaut.current = false
@@ -229,22 +207,57 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       }
       if (enJeu) {
         elan = Math.min(1, elan + dt * 0.8)
-        const cible = vitesseA(distance) * (superbe > 0 ? VITESSE_SUPER : 1) * elan
+        const cible = vitesseA(distance) * (superbe > 0 ? VITESSE_SUPER : support?.sorte === 'toboggan' ? VITESSE_TOBOGGAN : 1) * elan
         vitesse += (cible - vitesse) * Math.min(1, dt * 8)
         distance += vitesse * dt
       }
+      bord = Math.max(0, bord - dt)
+      const hauteurAvant = hauteurSaut
+      for (const p of parcours.plateformes) {
+        p.yAvant = p.y
+        if (p.sorte === 'mobile') p.y = p.hauteur + Math.sin(temps * 1.9 + p.x * 3) * 0.05
+        if (p.depuis >= 0) p.depuis += dt
+      }
+      const tient = (p: Plateforme) => p.sorte !== 'fragile' || p.depuis < TENUE_FRAGILE
+      if (support) {
+        const ici: Plateforme = support
+        if (distance > ici.x + ici.l || !tient(ici)) {
+          // Le bout de la plateforme : la suite est peut-être juste là (un toboggan), sinon on tombe.
+          support = parcours.plateformes.find((p) => p !== ici && tient(p) && distance >= p.x && distance <= p.x + p.l && Math.abs(dessus(p, distance) - hauteurSaut) < 0.06) ?? null
+          if (!support && hauteurSaut > 0.03) {
+            auSol = false
+            vy = 0
+            sautsEnLAir = 1
+            bord = APRES_LE_BORD
+          }
+        }
+        if (auSol) hauteurSaut = support ? dessus(support, distance) : 0
+      }
       if (!auSol) {
         vy -= GRAVITE * dt
+        // Le doigt reste posé : l'ombrelle s'ouvre.
+        plane = enJeu && doigtPose.current && vy < -DESCENTE_OMBRELLE && hauteurSaut > 0.05
+        if (plane) vy = -DESCENTE_OMBRELLE
         hauteurSaut += vy * dt
-        if (hauteurSaut <= 0) {
-          hauteurSaut = 0
-          vy = 0
-          auSol = true
-          scene.atterrir()
+        if (vy <= 0) {
+          // On se pose sur une plateforme si on vient d'au-dessus ; par en dessous, on la traverse.
+          for (const p of parcours.plateformes) {
+            if (!tient(p) || distance < p.x - 0.05 || distance > p.x + p.l + 0.03) continue
+            const h = dessus(p, distance)
+            if (hauteurAvant >= dessus(p, distanceAvant, p.yAvant) - 0.012 && hauteurSaut <= h && (!support || h > dessus(support, distance))) support = p
+          }
+          if (support || hauteurSaut <= 0) {
+            hauteurSaut = support ? dessus(support, distance) : 0
+            if (support && support.depuis < 0) support.depuis = 0
+            vy = 0
+            auSol = true
+            scene.atterrir(hauteurSaut)
+          }
         }
       }
+      if (auSol) plane = false
       clignote = Math.max(0, clignote - dt)
-      bulle = Math.max(0, bulle - dt)
+      clignoteDoux = Math.max(0, clignoteDoux - dt)
       bond = Math.max(0, bond - dt * 5)
       depuisFruit += dt
       if (superbe > 0) {
@@ -257,30 +270,8 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       }
 
       // --- Le parcours se fabrique au fur et à mesure, devant l'animal ---
-      const devant = distance + scene.devant(W, H)
-      while (prochainX < devant) {
-        const e = Math.floor(Math.random() * SORTES_FRUITS)
-        const v = vitesseA(prochainX)
-        if (prochainX > 7 && Math.random() < 0.16) {
-          // Un trampoline, et une grande arche de fruits à attraper en vol.
-          trampolines.push({ x: prochainX, depuis: -1 })
-          fruits.push(...fruitsDuSaut(prochainX, IMPULSION_TRAMPOLINE, 7, e))
-          prochainX += v * ((2 * IMPULSION_TRAMPOLINE) / GRAVITE + 0.6) + 0.35 + Math.random() * 0.5
-          continue
-        }
-        const o = obstacleSuivant(prochainX)
-        obstacles.push(o)
-        // Les fruits passent juste au-dessus de l'obstacle : ils montrent quand sauter.
-        const milieu = o.x + ((o.largeur - 1) * o.taille) / 2
-        if (Math.random() < 0.7) fruits.push(...fruitsDuSaut(milieu - (v * EN_L_AIR) / 2, IMPULSION, 3 + Math.floor(Math.random() * 2), e))
-        const ecart = ecartApres(o)
-        // Parfois une rangée au sol, entre deux obstacles.
-        if (Math.random() < 0.3) for (let k = -1; k <= 1; k++) fruits.push({ x: milieu + ecart / 2 + k * 0.14, y: MILIEU_HEROS, e: (e + 1) % SORTES_FRUITS, pris: false })
-        prochainX += ecart
-      }
-      while (obstacles.length > 0 && obstacles[0].x < distance - 2) obstacles.shift()
-      while (fruits.length > 0 && fruits[0].x < distance - 1.5) fruits.shift()
-      while (trampolines.length > 0 && trampolines[0].x < distance - 2) trampolines.shift()
+      parcours.avancer(distance, distance + scene.devant(W, H))
+      const { obstacles, fruits, trampolines, rivieres, tresors } = parcours
 
       // --- Les fruits ---
       if (enJeu) {
@@ -314,7 +305,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       // --- Les trampolines ---
       for (const t of trampolines) {
         if (t.depuis >= 0) t.depuis += dt
-        else if (enJeu && Math.abs(t.x - distance) < 0.1 && hauteurSaut < 0.07 && vy <= 0) {
+        else if (enJeu && !support && Math.abs(t.x - distance) < 0.1 && hauteurSaut < 0.07 && vy <= 0) {
           t.depuis = 0
           vy = IMPULSION_TRAMPOLINE
           auSol = false
@@ -322,6 +313,45 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
           demandeSaut.current = false
           jouerRebond()
           scene.sauter()
+        }
+      }
+      // --- Les trésors, tout en haut ---
+      for (const t of tresors) {
+        if (t.pris || !enJeu || Math.hypot(t.x - distance, t.y - hauteurSaut - MILIEU_HEROS) > PORTEE * 1.25) continue
+        t.pris = true
+        scene.prendreTresor(t, distance)
+        if (t.e === 'coeur' && vies < COEURS) {
+          vies++
+          setCoeurs(vies)
+          jouerEtoiles(4, 0.08)
+        } else if (t.e === 'coeur') {
+          // Déjà tous ses cœurs : la jauge monte d'un coup.
+          if (superbe <= 0) jauge = Math.min(JAUGE - 1, jauge + 8)
+          bond = 1
+          jouerEtoiles(4, 0.08)
+        } else {
+          superbe = DUREE_SUPER
+          jouerSuper()
+          scene.feter(2)
+        }
+      }
+      // --- Les rivières : en mode super, on court sur l'eau ---
+      for (const o of rivieres) {
+        if (!enJeu || !auSol || support || distance < o.x + 0.03 || distance > o.x + o.l - 0.03) continue
+        if (superbe > 0 || clignote > 0) {
+          scene.eclabousser(false)
+          continue
+        }
+        // Plouf ! On ressort d'un bond, avec un cœur en moins.
+        jouerPlouf()
+        scene.eclabousser(true)
+        serie = 0
+        elan = 0.6
+        perdreCoeur()
+        if (vies > 0) {
+          vy = IMPULSION_TRAMPOLINE * 0.85
+          auSol = false
+          sautsEnLAir = 1
         }
       }
 
@@ -332,7 +362,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
         setScore(m)
         if (Math.floor(m / PALIER) > palier) {
           palier = Math.floor(m / PALIER)
-          bulle = 1.4
+          setPalierFete(palier * PALIER)
           jouerBip(true)
         }
         if (m > record) {
@@ -344,12 +374,37 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       }
 
       // --- Chocs : on compare des boîtes un peu plus petites que les dessins (le jeu pardonne) ---
+      for (const o of obstacles) {
+        if (o.depuis >= 0) o.depuis += dt
+        if (o.e === 'gluant' && !o.touche && o.depuis < 0) o.x = o.depart + Math.sin(temps * 1.3 + o.depart) * 0.1
+      }
       const herosG = distance - HEROS * 0.28
       const herosD = distance + HEROS * 0.28
       for (const o of obstacles) {
         const g = o.x - o.taille * 0.38
         const d = o.x + o.taille * (o.largeur - 1) + o.taille * 0.38
-        if (enJeu && !o.passe && !o.touche && clignote <= 0 && herosD > g && herosG < d && hauteurSaut < o.taille * 0.75) {
+        const mou = o.e === 'gluant' || o.e === 'champignon'
+        if (enJeu && mou && !o.touche && superbe <= 0 && vy < 0 && !auSol && herosD > g && herosG < d && hauteurAvant > o.taille * 0.45 && hauteurSaut < o.taille * 0.95) {
+          // Il lui tombe dessus : boïng !
+          o.depuis = 0
+          vy = o.e === 'champignon' ? IMPULSION_CHAMPIGNON : IMPULSION
+          hauteurSaut = Math.max(hauteurSaut, o.taille * 0.8)
+          sautsEnLAir = 1
+          clignoteDoux = 0.25
+          demandeSaut.current = false
+          jouerRebond()
+          scene.rebondir(o, distance)
+          if (o.e === 'gluant') {
+            o.passe = true
+            jouerCasse()
+            if (superbe <= 0) {
+              jauge = Math.min(JAUGE - 1, jauge + 3)
+              bond = 1
+            }
+          }
+          continue
+        }
+        if (enJeu && !o.passe && !o.touche && clignote <= 0 && clignoteDoux <= 0 && herosD > g && herosG < d && hauteurSaut < o.taille * 0.75) {
           o.touche = true
           if (superbe > 0) {
             jouerCasse()
@@ -361,12 +416,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
           serie = 0
           jouerBonk()
           scene.choquer(hauteurSaut)
-          vies--
-          setCoeurs(vies)
-          if (vies <= 0) {
-            perduA = temps
-            jouerArrivee()
-          } else clignote = 1.2
+          perdreCoeur()
         }
         if (!o.passe && herosG > d) o.passe = true
       }
@@ -378,24 +428,15 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
 
       // --- Dessin ---
       const perdu = perduA < 0 ? -1 : perduA === Infinity ? 9 : temps - perduA
-      scene.dessiner({ dt, temps, distance, vitesse, hauteur: hauteurSaut, vy, auSol, enJeu: enRoute && perduA < 0, clignote, perdu, obstacles, fruits, trampolines, superbe }, W, H)
+      scene.dessiner({
+        dt, temps, distance, vitesse, vy, auSol, clignote, perdu, superbe, plane, obstacles, fruits, trampolines, rivieres, tresors,
+        plateformes: parcours.plateformes,
+        hauteur: hauteurSaut,
+        sol: solSous(distance, hauteurSaut),
+        pente: support?.pente ?? 0,
+        enJeu: enRoute && perduA < 0,
+      }, W, H)
       ctx.clearRect(0, 0, W, H)
-      // Un palier de 50 mètres atteint : le nombre s'affiche en grand un instant.
-      if (bulle > 0) {
-        ctx.save()
-        ctx.globalAlpha = Math.min(1, bulle * 2)
-        ctx.font = '900 ' + Math.round(Math.min(H * 0.12, W * 0.2)) + 'px system-ui'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.lineWidth = H * 0.012
-        ctx.strokeStyle = '#fff'
-        const texte = palier * PALIER + ' m'
-        const y = H * (0.3 - (1.4 - bulle) * 0.05)
-        ctx.strokeText(texte, W / 2, y)
-        ctx.fillStyle = '#f0803c'
-        ctx.fillText(texte, W / 2, y)
-        ctx.restore()
-      }
       if (enRoute && perduA < 0) dessinerJauge(ctx, W, H, jauge / JAUGE, superbe, bond, temps)
       // Avant le départ : une main qui montre où toucher.
       if (!enRoute) {
@@ -412,12 +453,26 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [partie, fini, profil.avatar])
 
+  // Un palier de 50 mètres se fête dans le compteur, sans rien afficher sur le parcours (comme dans la course).
+  useEffect(() => {
+    if (palierFete === 0) return
+    const fin = setTimeout(() => setPalierFete(0), 1600)
+    return () => clearTimeout(fin)
+  }, [palierFete])
+
   const sauter = (e: React.PointerEvent) => {
     e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
     demandeSaut.current = true
+    doigtPose.current = true
+  }
+  const lacher = () => {
+    doigtPose.current = false
   }
 
   const recommencer = () => {
+    doigtPose.current = false
+    setPalierFete(0)
     setScore(0)
     setCoeurs(COEURS)
     setFini(false)
@@ -427,7 +482,8 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
   return (
     <main className="ecran jeux jx-plein jx-ciel" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
       <BarreJeu jeu={jeu} onRetour={onRetour}>
-        <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> 📏 {score} m
+        <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span>{' '}
+        <span className={palierFete ? 'jx-palier' : undefined}>{palierFete ? `🎉 ${palierFete} m` : `📏 ${score} m`}</span>
       </BarreJeu>
       {fini ? (
         <FinPartie
@@ -440,7 +496,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
           onRetour={onRetour}
         />
       ) : (
-        <div className="jx-scene" onPointerDown={sauter}>
+        <div className="jx-scene" onPointerDown={sauter} onPointerUp={lacher} onPointerCancel={lacher}>
           <canvas ref={canvasRef} className="jx-canvas" />
         </div>
       )}

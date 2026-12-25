@@ -27,18 +27,29 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Tout est composé par `scripts/musique/generer.py` (aucun droit d'auteur). Si une durée change, la reporter dans `DUREES` de `src/ui/musique.ts`.
 
 ## Course de voitures en 3D
-- `Course.tsx` contient les règles (vitesse, chocs, cœurs, mètres) ; tout le visuel est dans `src/modules/jeux/course3d/` (bibliothèque Three.js, chargée à part) : `scene.ts` (monde, caméra, effets), `decors.ts` (4 paysages, un tous les 50 m, obstacles, arches), `voitures3d.ts` (6 voitures), `vitrine.ts` (garage). Aucun fichier image : tout est construit par le code.
+- `Course.tsx` contient les règles (vitesse, chocs, cœurs, mètres) ; tout le visuel est dans `src/modules/jeux/course3d/` (bibliothèque Three.js, chargée à part) : `scene.ts` (monde, caméra, effets), `decors.ts` (9 paysages dans la liste `DECORS`, tirés au hasard à chaque partie, un tous les 50 m, sans répétition ; obstacles, arches), `paysages.ts` (objets des paysages : volcan, château, Père Noël…), `voitures3d.ts` (6 voitures), `vitrine.ts` (garage). Aucun fichier image : tout est construit par le code.
 - Toute matière posée dans le monde passe par `courber()` (virages et relief au loin), sinon l'objet flotte à l'horizon.
 - Sauts : `poserSuite` (Course.tsx) pose les tremplins (une file, un obstacle derrière) et les rivières (toute la route, tout le monde saute). Le saut est automatique ; la suite est toujours posée après l'atterrissage, avec le temps de réagir.
 
 ## Grand saut et fusée en 3D
-- `Sauts.tsx` et `Fusee.tsx` contiennent les règles ; tout le visuel est dans `src/modules/jeux/scene3d/` (Three.js, chargé à part) : `base.ts` (surface 3D, particules, baisse de qualité), `animaux.ts` (les 18 animaux des profils), `saut.ts` (5 paysages, un tous les 50 m, obstacles), `espace.ts` (ciel, tirs, explosions), `monstres.ts` (monstres, boss, rochers, fusée, bonus), `textures.ts` (textures calculées à l'ouverture, sans fichier : pelage, pierre, bois, herbe, sable…).
+- `Sauts.tsx` et `Fusee.tsx` contiennent les règles ; tout le visuel est dans `src/modules/jeux/scene3d/` (Three.js, chargé à part) : `base.ts` (surface 3D, particules, baisse de qualité), `animaux.ts` (les 18 animaux des profils), `saut.ts` (12 paysages dans un ordre tiré au hasard, un tous les 50 m, obstacles), `lieux.ts` (dinosaures, désert, lune), `espace.ts` (ciel, tirs, explosions), `monstres.ts` (monstres, boss, rochers, fusée, bonus), `textures.ts` (textures calculées à l'ouverture, sans fichier : pelage, pierre, bois, herbe, sable…).
 - Grand saut : double saut, trampolines, fruits qui remplissent une jauge puis mode super (5 s). Fusée : bonus qui tombent (trois missiles, tir rapide, bulle) et enchaînements « x3 ». Les fruits et les bonus ne servent que pendant la partie : ni comptés, ni gardés, ni échangés.
+- Le parcours du grand saut se fabrique dans `parcoursSaut.ts` : il doit toujours rester un chemin faisable au sol, les plateformes sont un deuxième chemin facultatif. Leur allure, les toboggans, les trésors et les rivières sont dans `scene3d/plateformes.ts`.
+- Fusée : toute la difficulté est dans `vagues.ts` (elle doit monter à chaque vague, mais doucement).
 - Un animal ajouté dans `profils/avatars.ts` doit être ajouté dans `animaux.ts`, sinon c'est un ours qui court à sa place.
 - Le grand saut réutilise les objets de `course3d/decors.ts` : les modifier change les deux jeux.
 
+## Ballons à compter en 3D
+- `Ballons.tsx` contient les règles, `questionsBallons.ts` les questions (niveau 2 : jamais plus de 6 fruits), `scene3d/ballons.ts` tout le visuel (montgolfière avec l'animal du profil, décor qui change avec l'altitude : prairie, îles, nuages, coucher de soleil, lune).
+- 3 niveaux et 10 questions, record = bonnes réponses du premier coup. Un mauvais ballon se dégonfle et s'en va. Questions 4 et 8 : une suite à éclater dans l'ordre. Après les questions 5 et 10 : une pluie de ballons, pour le plaisir, jamais comptée.
+
+## Salade de fruits (fruits à trancher)
+- `Salade.tsx` contient les règles, `lancers.ts` la difficulté ; le visuel est dans `scene3d/verger.ts` (décor, jus, lame, animal sur sa souche) et `scene3d/fruits.ts` (12 fruits, 3 fruits magiques, bombe). `trancher()` coupe vraiment la forme 3D le long du doigt et ferme la coupe avec l'image de la chair.
+- Pour ajouter un fruit : une entrée dans `CATALOGUE` (forme, détails, chair, jus) et son nom dans `FRUITS`. Le nom « Fruit Ninja » est une marque : ne pas l'utiliser dans l'app.
+- Tout est préparé à l'ouverture (`preparer`), pour ne jamais saccader au premier fruit tranché : y ajouter toute nouvelle matière.
+
 ## Jeux sans niveaux
-- Course, fusée et grand saut n'ont pas de choix de difficulté (`sansNiveau` dans `jeux.ts`) : départ facile pour tout le monde, puis de plus en plus dur. Leur record est le meilleur de tous les anciens niveaux (`meilleurDe`), affiché sur la tuile du jeu.
+- Course, fusée, grand saut et salade de fruits n'ont pas de choix de difficulté (`sansNiveau` dans `jeux.ts`) : départ facile pour tout le monde, puis de plus en plus dur. Leur record est le meilleur de tous les anciens niveaux (`meilleurDe`), affiché sur la tuile du jeu.
 
 ## Accueil et menu
 - `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
@@ -46,11 +57,11 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Intérieur des onglets
 - Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.
-- Tuiles des jeux (`VignetteJeu.tsx`) : photo prise dans la partie pour les jeux en 3D (`content/vignettes/` : `course.jpg`, et `sauts-<animal>.jpg` / `fusee-<animal>.jpg`), dessin pour les autres. Un animal ajouté dans `avatars.ts` doit avoir ses 2 photos et son nom dans `ANIMAUX`, sinon c'est l'ours.
+- Tuiles des jeux (`VignetteJeu.tsx`) : photo prise dans la partie pour les jeux en 3D (`content/vignettes/` : `course.jpg`, et `sauts-<animal>.jpg` / `fusee-<animal>.jpg` / `ballons-<animal>.jpg` / `fruits-<animal>.jpg`), dessin pour les autres. Un animal ajouté dans `avatars.ts` doit avoir ses 4 photos et son nom dans `ANIMAUX`, sinon c'est l'ours.
 - Fiches des devoirs (`VignetteExercice.tsx`) : un petit exemple par exercice ; sans exemple, l'icône est affichée.
 
 ## Personnages et garde-robe
-- L'enfant est toujours représenté par son personnage habillé, jamais par une émoticône : `<Tete profil>` (visage rond), `personnage(profil, scene)` (`dessinsAccueil.ts`), `imagePilote` (course). L'animal du profil (`avatar`) ne sert plus que de héros 3D dans Le grand saut et la fusée.
+- L'enfant est toujours représenté par son personnage habillé, jamais par une émoticône : `<Tete profil>` (visage rond), `personnage(profil, scene)` (`dessinsAccueil.ts`), `imagePilote` (course). L'animal du profil (`avatar`) ne sert plus que de héros 3D dans Le grand saut, la fusée et les ballons.
 - `src/personnage/tenue.ts` : la garde-robe (rayons, formes, couleurs, tenues de départ). `dessin.ts` : le dessin SVG de chaque forme et déguisement. `scenes.ts` : les scènes du menu et les cadrages. Une forme ajoutée dans `tenue.ts` doit être dessinée dans `dessin.ts` ; un chapeau ne dépasse pas y = 46.
 - La tenue est dans le profil (`profil.tenue`, synchronisée avec lui) ; toujours la lire avec `tenueDe(profil)`, qui complète ce qui manque.
 - Écran de personnalisation : `src/profils/ChoixAvatar.tsx`. Tout est gratuit et ouvert (pas de prix ni de déblocage), sans consigne parlée.

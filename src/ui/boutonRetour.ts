@@ -6,12 +6,15 @@
  * glissement de l'écran (verrouDefilement.ts). Le bouton retour semblait alors ne
  * rien faire, et il fallait toucher deux ou trois fois.
  *
- * Ici, pour chaque bouton retour (classe « bouton-retour »), le retour se fait dès
+ * Ici, pour chaque bouton retour (classe « bouton-retour », ou attribut « data-retour » pour
+ * celui de l'atelier de dessin qui a une autre allure), le retour se fait dès
  * que le doigt se lève sur le bouton (ou tout près), même s'il a un peu glissé.
+ * En CSS, « touch-action: none » sur ces boutons est indispensable : sinon, sur un écran qui
+ * défile, un petit glissement lance le défilement et le retour est annulé.
  * Le clic normal qui peut suivre est ignoré, pour ne jamais reculer de deux écrans.
  */
 
-const SELECTEUR = '.bouton-retour'
+const SELECTEUR = '.bouton-retour, [data-retour]'
 const MARGE = 24 // px : le doigt peut se lever un peu à côté du bouton
 
 let appui: { bouton: HTMLElement; id: number } | null = null

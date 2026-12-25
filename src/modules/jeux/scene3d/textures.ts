@@ -175,7 +175,7 @@ export function ombreContact(largeur: number, profondeur: number, force: number)
 
 // --- Les sols ---
 
-export type Sol = 'herbe' | 'bonbon' | 'sable' | 'neige' | 'bitume'
+export type Sol = 'herbe' | 'bonbon' | 'sable' | 'neige' | 'bitume' | 'champ' | 'lave' | 'lune'
 const sols = new Map<Sol, CanvasTexture>()
 
 function peindreHerbe(ctx: CanvasRenderingContext2D, brins: number) {
@@ -200,11 +200,59 @@ function peindreHerbe(ctx: CanvasRenderingContext2D, brins: number) {
   ctx.globalAlpha = 1
 }
 
+type Point = (u: number, v: number) => [number, number, number, number]
+/** Les sols qui se calculent point par point (les autres sont peints). */
+function pointDuSol(nom: Sol): Point {
+  const gris = (g: number): [number, number, number, number] => [g, g, g, 255]
+  if (nom === 'sable') return (u, v) => gris(214 + Math.sin((v * 9 + nuances(u, v, 3, 3, 2, 3) * 2.4) * 6.283) * 14 + (nuances(u, v, 90, 90, 4, 2) - 0.5) * 62)
+  if (nom === 'neige') return (u, v) => {
+    const g = 224 + (nuances(u, v, 5, 5, 3, 4) - 0.5) * 56
+    return [g - 7, g, Math.min(255, g + 12), 255]
+  }
+  // Un champ labouré : des sillons bien droits.
+  if (nom === 'champ') return (u, v) => gris(206 + Math.sin((v * 10 + (nuances(u, v, 6, 6, 51, 3) - 0.5) * 0.35) * 6.283) * 26 + (nuances(u, v, 80, 60, 52, 2) - 0.5) * 80)
+  // De la roche noire, avec des fentes de lave qui rougeoient.
+  if (nom === 'lave') return (u, v) => {
+    const fente = Math.max(0, 1 - Math.abs(nuances(u, v, 5, 5, 53, 3) - 0.5) * 26) * Math.max(0, Math.min(1, (nuances(u, v, 3, 3, 54, 2) - 0.42) * 6))
+    const g = 74 + (nuances(u, v, 24, 24, 55, 4) - 0.5) * 80
+    return [g + fente * 190, g * 0.86 + fente * fente * 110, g * 0.86 - fente * 30, 255]
+  }
+  // La poussière de la lune et ses petits cratères.
+  if (nom === 'lune') {
+    const trous = Array.from({ length: 46 }, (_, i) => [Math.random(), Math.random(), i < 7 ? 0.07 : 0.014 + Math.random() * 0.026])
+    return (u, v) => {
+      let g = 212 + (nuances(u, v, 6, 6, 56, 4) - 0.5) * 60 + (nuances(u, v, 100, 100, 57, 1) - 0.5) * 24
+      for (const [x, y, r] of trous) {
+        const [dx, dy] = [Math.abs(u - x), Math.abs(v - y)]
+        const d = Math.hypot(Math.min(dx, 1 - dx), Math.min(dy, 1 - dy)) / r
+        if (d < 1) g -= 52 * (1 - d ** 5)
+        else if (d < 1.3) g += (1.3 - d) * 110
+      }
+      return gris(g)
+    }
+  }
+  return (u, v) => gris(196 + (nuances(u, v, 100, 100, 5, 2) - 0.5) * 110 + (nuances(u, v, 4, 4, 5, 3) - 0.5) * 40)
+}
+
+const TAILLE_SOL = 512
+const enPreparation = new Map<Sol, { point: Point; image: ImageData; y: number }>()
+const estPeint = (nom: Sol) => nom === 'herbe' || nom === 'bonbon'
+
+/** Prépare un sol petit à petit (`ms` par image) : sans cela, le jeu se fige un instant quand on change de paysage. */
+export function preparerSol(nom: Sol, ms = 2) {
+  if (estPeint(nom) || sols.has(nom)) return
+  let e = enPreparation.get(nom)
+  if (!e) enPreparation.set(nom, (e = { point: pointDuSol(nom), image: new ImageData(TAILLE_SOL, TAILLE_SOL), y: 0 }))
+  const c = TAILLE_SOL
+  for (const debut = performance.now(); e.y < c && performance.now() - debut < ms; e.y++) {
+    for (let x = 0; x < c; x++) e.image.data.set(e.point(x / c, e.y / c), (e.y * c + x) * 4)
+  }
+}
+
 /** La texture d'un sol, en gris clair : la couleur du paysage est ajoutée par-dessus. */
 export function imageSol(nom: Sol): CanvasTexture {
   let t = sols.get(nom)
   if (!t) {
-    const gris = (g: number): [number, number, number, number] => [g, g, g, 255]
     if (nom === 'herbe') t = imagePeinte(1024, 1024, (ctx) => peindreHerbe(ctx, 9000))
     else if (nom === 'bonbon') {
       // Du sucre glace et des vermicelles.
@@ -225,12 +273,12 @@ export function imageSol(nom: Sol): CanvasTexture {
           ctx.restore()
         }
       })
-    } else if (nom === 'sable') t = imageCalculee(512, 512, (u, v) => gris(214 + Math.sin((v * 9 + nuances(u, v, 3, 3, 2, 3) * 2.4) * 6.283) * 14 + (nuances(u, v, 90, 90, 4, 2) - 0.5) * 62))
-    else if (nom === 'neige') t = imageCalculee(512, 512, (u, v) => {
-      const g = 224 + (nuances(u, v, 5, 5, 3, 4) - 0.5) * 56
-      return [g - 7, g, Math.min(255, g + 12), 255]
-    })
-    else t = imageCalculee(512, 512, (u, v) => gris(196 + (nuances(u, v, 100, 100, 5, 2) - 0.5) * 110 + (nuances(u, v, 4, 4, 5, 3) - 0.5) * 40))
+    } else {
+      preparerSol(nom, Infinity) // finit ce qui n'est pas encore prêt
+      const { image } = enPreparation.get(nom)!
+      t = imagePeinte(TAILLE_SOL, TAILLE_SOL, (ctx) => ctx.putImageData(image, 0, 0))
+      enPreparation.delete(nom)
+    }
     t.colorSpace = SRGBColorSpace
     t.wrapS = t.wrapT = RepeatWrapping
     sols.set(nom, t)

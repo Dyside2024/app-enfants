@@ -81,3 +81,7 @@ Tu as fait {n:2-80} lignes.
 # La fusée : fin de partie (monstres touchés)
 Tu as touché 1 monstre.
 Tu as touché {n:2-200} monstres.
+
+# Salade de fruits : fin de partie (fruits tranchés)
+Tu as tranché 1 fruit.
+Tu as tranché {n:2-250} fruits.

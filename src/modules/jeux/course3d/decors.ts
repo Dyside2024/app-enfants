@@ -16,10 +16,11 @@ import {
   type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { FABRIQUES_PAYSAGES } from './paysages'
 import { auHasard, courber, hasard, imagePeinte, matiereDecor, matiereLumineuse, piece, silhouette, souder } from './outils'
 
 /*
- * Les 4 paysages de la course (on en change tous les 50 mètres, en passant sous une arche),
+ * Les paysages de la course (on en change tous les 50 mètres, en passant sous une arche, dans un ordre tiré au hasard),
  * les objets au bord de la route, les obstacles et les arches.
  */
 
@@ -39,11 +40,23 @@ export interface Decor {
   immeubles: number
   neige: number
   nuit: number
+  /** Le reste ne concerne que certains paysages. Au fond : un grand volcan, un grand château, le traîneau dans le ciel. */
+  volcan?: number
+  chateau?: number
+  traineau?: number
+  /** 1 = ce qui vole dans l'air monte (braises) au lieu de tomber (neige) ; `flocon` = sa couleur. */
+  braises?: number
+  flocon?: string
+  /** La mer à droite de la route. */
+  mer?: boolean
+  /** Ce qui coule dans les rivières (de l'eau si rien n'est dit). */
+  riviere?: 'lave' | 'chocolat'
   /** Objets au bord de la route : près, puis plus loin. Un nom répété sort plus souvent. */
   pres: string[]
   loin: string[]
 }
 
+/** Le grand saut reprend certains de ces paysages par leur numéro : ajouter les nouveaux à la fin. */
 export const DECORS: Decor[] = [
   {
     // La campagne
@@ -55,16 +68,16 @@ export const DECORS: Decor[] = [
   {
     // La plage
     cielHaut: '#1ba3e8', cielBas: '#d8f6ff', sol: '#f3d692', collines: '#7fc4c9', nuages: '#ffffff', soleil: '#fff7c2',
-    lumiere: '#fff0cc', force: 2.1, ambiance: '#d6f0ff', forceAmbiance: 1.1, montagnes: 0.45, immeubles: 0, neige: 0, nuit: 0,
+    lumiere: '#fff0cc', force: 2.1, ambiance: '#d6f0ff', forceAmbiance: 1.1, montagnes: 0.45, immeubles: 0, neige: 0, nuit: 0, mer: true,
     pres: ['palmier', 'palmier', 'parasol', 'parasol', 'chateau', 'bouee', 'cabine'],
     loin: ['palmier', 'palmier', 'cabine', 'rochers'],
   },
   {
-    // La neige
-    cielHaut: '#6fa9dc', cielBas: '#eef6fd', sol: '#f1f7fd', collines: '#a9c5e2', nuages: '#ffffff', soleil: '#fffdf0',
+    // Le pôle Nord
+    cielHaut: '#5fa4e0', cielBas: '#e6f4ff', sol: '#eef6fd', collines: '#a3c8ea', nuages: '#ffffff', soleil: '#fffdf0',
     lumiere: '#fff6ea', force: 1.75, ambiance: '#cfe0f7', forceAmbiance: 1.15, montagnes: 1.5, immeubles: 0, neige: 1, nuit: 0,
-    pres: ['sapinNeige', 'sapinNeige', 'bonhomme', 'rochersNeige', 'sapinNeige'],
-    loin: ['sapinNeige', 'sapinNeige', 'chalet'],
+    pres: ['pingouin', 'pingouin', 'glacons', 'glacons', 'oursBlanc', 'poteauNord', 'rochersNeige', 'bonhomme'],
+    loin: ['igloo', 'igloo', 'glacons', 'sapinNeige', 'sapinNeige', 'oursBlanc'],
   },
   {
     // La ville, la nuit
@@ -72,6 +85,42 @@ export const DECORS: Decor[] = [
     lumiere: '#c9b8ff', force: 1.5, ambiance: '#8f86e0', forceAmbiance: 1.9, montagnes: 0, immeubles: 1, neige: 0, nuit: 1,
     pres: ['lampadaire', 'lampadaire', 'lampadaire', 'arbreVille', 'neon'],
     loin: ['immeuble', 'immeuble', 'immeuble', 'immeuble', 'arbreVille'],
+  },
+  {
+    // Les champs
+    cielHaut: '#4a9fe6', cielBas: '#fff0cf', sol: '#c9c253', collines: '#c2b45c', nuages: '#ffffff', soleil: '#ffe48a',
+    lumiere: '#ffeec2', force: 2.2, ambiance: '#e2e8f0', forceAmbiance: 1.1, montagnes: 0.6, immeubles: 0, neige: 0, nuit: 0,
+    pres: ['tournesols', 'tournesols', 'tournesols', 'ble', 'ble', 'ble', 'epouvantail', 'citrouilles', 'foin'],
+    loin: ['ble', 'ble', 'tournesols', 'tracteur', 'grange', 'foin', 'arbre', 'moulin'],
+  },
+  {
+    // Le village du Père Noël
+    cielHaut: '#0f1f52', cielBas: '#6f9bd0', sol: '#dfeaf8', collines: '#5d7fb5', nuages: '#7f98c4', soleil: '#fff8dc',
+    lumiere: '#d5dcff', force: 1.5, ambiance: '#a9bdf0', forceAmbiance: 1.6, montagnes: 1.2, immeubles: 0, neige: 1, nuit: 0.8, traineau: 1,
+    pres: ['sapinNoel', 'sapinNoel', 'cadeaux', 'cadeaux', 'pereNoel', 'traineau', 'renne', 'sucre', 'bonhomme'],
+    loin: ['sapinNoel', 'sapinNoel', 'chalet', 'chalet', 'sapinNeige', 'sapinNeige'],
+  },
+  {
+    // Le volcan
+    cielHaut: '#5a2038', cielBas: '#ffa05c', sol: '#6b5250', collines: '#6e3b41', nuages: '#8a5a62', soleil: '#ffdf9a',
+    lumiere: '#ffd0a0', force: 2, ambiance: '#ffb59a', forceAmbiance: 1.35, montagnes: 0.8, immeubles: 0, neige: 1, nuit: 0,
+    volcan: 1, braises: 1, flocon: '#ff9a2e', riviere: 'lave',
+    pres: ['rocheLave', 'rocheLave', 'flaqueLave', 'flaqueLave', 'arbreBrule', 'dinosaure', 'palmier'],
+    loin: ['petitVolcan', 'petitVolcan', 'dinosaure', 'rocheLave', 'palmier', 'arbreBrule'],
+  },
+  {
+    // Le château
+    cielHaut: '#5a8fe8', cielBas: '#ffe3f0', sol: '#86cc62', collines: '#8fbf8f', nuages: '#fff5fb', soleil: '#fff0c0',
+    lumiere: '#fff0dc', force: 2.1, ambiance: '#dcdcff', forceAmbiance: 1.15, montagnes: 0.8, immeubles: 0, neige: 0, nuit: 0, chateau: 1,
+    pres: ['etendard', 'etendard', 'chevalier', 'chevalier', 'buissonTaille', 'buissonTaille', 'dragon', 'fleurs'],
+    loin: ['tour', 'tour', 'tente', 'tente', 'chateauFort', 'arbre', 'arbre'],
+  },
+  {
+    // Le pays des bonbons
+    cielHaut: '#ff8fce', cielBas: '#fff0fa', sol: '#ffb9da', collines: '#d79af0', nuages: '#ffffff', soleil: '#fff6b8',
+    lumiere: '#fff2e2', force: 1.9, ambiance: '#ffe0f4', forceAmbiance: 1.15, montagnes: 1, immeubles: 0, neige: 0, nuit: 0, riviere: 'chocolat',
+    pres: ['sucette', 'sucette', 'sucre', 'cupcake', 'guimauve', 'guimauve', 'donut'],
+    loin: ['sucette', 'glace', 'glace', 'cupcake', 'donut', 'maisonPain'],
   },
 ]
 
@@ -369,6 +418,7 @@ const FABRIQUES: Record<string, (() => BufferGeometry)[]> = {
   neon: [() => neon('#ff5cc8'), () => neon('#5cf08a')],
   tribune: [tribune],
   voilier: [voilier],
+  ...FABRIQUES_PAYSAGES,
 }
 
 /*
@@ -543,24 +593,28 @@ export interface Arche {
   groupe: Group
   /** Feux du départ : 0 = éteints, 1 à 3 = rouges allumés un par un, 4 = tous verts. */
   feux: (n: number) => void
+  /** Monte la banderole au-dessus de nos yeux (`oeil` = hauteur de la caméra) : elle ne passe jamais devant la route. */
+  degager: (oeil: number) => void
   liberer: () => void
 }
 
 /** Une grande arche au-dessus de la route : le départ (damier et feux) ou un palier (« 50 m »). */
 export function objetArche(texte: string | null, couleur: string): Arche {
   const groupe = new Group()
+  const haut = new Group() // tout ce qui est en l'air : la banderole, les ballons, les feux
   const p: BufferGeometry[] = []
+  const poteaux: BufferGeometry[] = []
   for (const x of [-6.6, 6.6]) {
-    for (let k = 0; k < 9; k++) p.push(piece(tube(0.42, 0.42, 1.05, 16), k % 2 ? '#ffffff' : couleur, { x, y: 0.52 + k * 1.05 }))
-    p.push(piece(ronde(1.5, 0.5, 1.5, 0.12), '#3a3d48', { x, y: 0.25 }), piece(boule, '#ffd23f', { x, y: 10.7, t: 0.62 }))
+    for (let k = 0; k < 9; k++) poteaux.push(piece(tube(0.42, 0.42, 1.05, 16), k % 2 ? '#ffffff' : couleur, { x, y: 0.52 + k * 1.05 }))
+    poteaux.push(piece(ronde(1.5, 0.5, 1.5, 0.12), '#3a3d48', { x, y: 0.25 }))
+    p.push(piece(boule, '#ffd23f', { x, y: 10.7, t: 0.62 }))
     // Ballons.
     const teintes = ['#e8506a', '#ffd23f', '#2fb380', '#3a8ee6']
     teintes.forEach((c, k) => p.push(piece(boule, c, { x: x + Math.sin(k * 1.7) * 0.8, y: 8.2 + k * 0.55, z: 0.7, t: [0.42, 0.5, 0.42] })))
   }
   p.push(piece(ronde(13.6, 0.35, 0.7, 0.1), couleur, { y: 10.1 }), piece(ronde(13.6, 0.35, 0.7, 0.1), couleur, { y: 7.9 }))
-  const cadre = new Mesh(souder(p), matiereDecor)
-  cadre.castShadow = true
-  cadre.frustumCulled = false
+  const cadre = montrer(souder(p))
+  const pieds = montrer(souder(poteaux))
   const image: CanvasTexture = imagePeinte(1024, 160, (ctx) => {
     if (texte) {
       ctx.fillStyle = couleur
@@ -583,7 +637,8 @@ export function objetArche(texte: string | null, couleur: string): Arche {
   const toile = new Mesh(new PlaneGeometry(12.6, 1.95), matiereToile)
   toile.position.set(0, 9, 0.3)
   toile.frustumCulled = false
-  groupe.add(cadre, toile)
+  haut.add(cadre, toile)
+  groupe.add(pieds, haut)
 
   const ampoules = texte
     ? []
@@ -591,18 +646,25 @@ export function objetArche(texte: string | null, couleur: string): Arche {
         const m = new Mesh(forme('ampoule', () => new SphereGeometry(0.5, 20, 14)), courber(new MeshBasicMaterial({ color: '#4a2020' })))
         m.position.set(x, 6.9, 0.3)
         m.frustumCulled = false
-        groupe.add(m)
+        haut.add(m)
         return m
       })
   if (!texte) {
     const boitier = montrer(forme('boitier', () => piece(ronde(4.8, 1.4, 0.5, 0.2), '#23242b', { y: 7 })))
-    groupe.add(boitier)
+    haut.add(boitier)
   }
   return {
     groupe,
     feux: (n) => ampoules.forEach((m, i) => m.material.color.set(n >= 4 ? '#3dff8a' : i < n ? '#ff3b30' : '#4a2020')),
+    degager(oeil) {
+      // Au départ on est arrêté ; aux paliers, la caméra peut monter en plein saut : on garde plus de marge.
+      const monte = texte ? Math.max(0, oeil + 1.3 - 7.7) : Math.max(0, oeil + 0.4 - 6.2)
+      haut.position.y = monte
+      pieds.scale.y = 1 + monte / 9.5
+    },
     liberer() {
       cadre.geometry.dispose()
+      pieds.geometry.dispose()
       toile.geometry.dispose()
       matiereToile.dispose()
       image.dispose()
@@ -611,9 +673,12 @@ export function objetArche(texte: string | null, couleur: string): Arche {
   }
 }
 
+/** Ceux que l'on doit voir de face, et ceux qui sont plus beaux de profil. */
+const DE_FACE = new Set(['tournesols', 'epouvantail', 'igloo', 'pingouin', 'oursBlanc', 'poteauNord', 'pereNoel', 'rocheLave', 'tour', 'chevalier', 'etendard', 'tente', 'dragon', 'sucre', 'sucette', 'donut', 'maisonPain'])
+const DE_COTE = new Set(['tracteur', 'traineau', 'renne', 'dinosaure'])
+
 /** Ce qui est posé au bord de la route : l'objet, sa place à gauche ou à droite, son orientation. */
-export function poserAuBord(decor: number, cote: -1 | 1, loin: boolean): Mesh {
-  const d = DECORS[decor]
+export function poserAuBord(d: Decor, cote: -1 | 1, loin: boolean): Mesh {
   const nom = auHasard(loin ? d.loin : d.pres)
   const m = objetDecor(nom)
   let x = loin ? hasard(15, 32) : hasard(8.2, 11.5)
@@ -623,6 +688,10 @@ export function poserAuBord(decor: number, cote: -1 | 1, loin: boolean): Mesh {
   else if (nom === 'lampadaire') [x, t, ry] = [7.4, 1, cote > 0 ? 0 : Math.PI]
   else if (nom === 'immeuble') [x, t, ry] = [hasard(15, 24), 1, 0]
   else if (nom === 'neon') [x, t, ry] = [10, 1, -cote * 0.35]
+  else if (nom === 'grange' || nom === 'chateauFort' || nom === 'petitVolcan') [x, ry] = [hasard(19, 32), -cote * hasard(0.1, 0.5)]
+  else if (nom === 'ble') [x, t, ry] = [loin ? hasard(13, 30) : 9.2, 1.2, 0]
+  else if (DE_COTE.has(nom)) [x, ry] = [Math.max(x, 10), hasard(-0.5, 0.5) + (Math.random() < 0.5 ? Math.PI : 0)]
+  else if (DE_FACE.has(nom)) ry = -cote * hasard(0.1, 0.6)
   else if (nom === 'maison' || nom === 'chalet' || nom === 'moulin' || nom === 'cabine' || nom === 'bonhomme') ry = -cote * hasard(0.3, 0.9)
   else if (nom === 'vache') ry = hasard(-0.6, 0.6)
   m.position.x = cote * x

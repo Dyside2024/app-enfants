@@ -22,7 +22,7 @@ export default defineConfig({
     listeMedias(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['icone-apple-v2.png'],
       workbox: {
         // La mise à jour ne contient QUE le code : elle s'installe en quelques secondes.
         // Ne pas y remettre les mp3 ni les svg (plus de 3 600 fichiers) : la nouvelle
@@ -52,9 +52,9 @@ export default defineConfig({
         background_color: '#fff8ec',
         theme_color: '#fff8ec',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icone-192-v2.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icone-512-v2.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icone-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

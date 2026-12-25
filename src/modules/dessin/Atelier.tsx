@@ -333,10 +333,15 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
       <nav className="atelier-outils">
         <button
           className="bouton-atelier"
+          data-retour
           aria-label="Ranger le dessin dans ma galerie"
           onClick={() => {
-            enregistrer()
-            onFini()
+            // On sort toujours, même si l'enregistrement échoue (appareil plein…).
+            try {
+              enregistrer()
+            } finally {
+              onFini()
+            }
           }}
         >
           ⬅️

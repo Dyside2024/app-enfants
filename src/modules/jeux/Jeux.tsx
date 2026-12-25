@@ -5,20 +5,23 @@ import { parler } from '../../ui/parler'
 import { useMusique } from '../../ui/musique'
 import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
-import { Ballons } from './Ballons'
 import { Puzzle } from './Puzzle'
 import { Blocs } from './Blocs'
 import { VignetteJeu } from './VignetteJeu'
 import { personnage } from '../../app/dessinsAccueil'
 import './jeux.css'
 
-// Ces trois jeux sont en 3D : leur code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
+// Ces jeux sont en 3D : leur code, plus lourd, est chargé à part pour que l'app s'ouvre toujours aussi vite.
 const chargerCourse = () => import('./Course')
 const chargerSauts = () => import('./Sauts')
 const chargerFusee = () => import('./Fusee')
+const chargerSalade = () => import('./Salade')
+const chargerBallons = () => import('./Ballons')
 const Course = lazy(() => chargerCourse().then((m) => ({ default: m.Course })))
 const Sauts = lazy(() => chargerSauts().then((m) => ({ default: m.Sauts })))
 const Fusee = lazy(() => chargerFusee().then((m) => ({ default: m.Fusee })))
+const Salade = lazy(() => chargerSalade().then((m) => ({ default: m.Salade })))
+const Ballons = lazy(() => chargerBallons().then((m) => ({ default: m.Ballons })))
 
 interface Props {
   profil: Profil
@@ -39,12 +42,12 @@ export function Jeux({ profil, onRetour }: Props) {
 
   // Les jeux de vitesse ont une musique plus entraînante (la fusée reprend celle de la course).
   const enPartie = niveau ? jeu?.id : undefined
-  useMusique(enPartie === 'course' || enPartie === 'fusee' ? 'course' : enPartie === 'sauts' ? 'saut' : undefined, 1)
+  useMusique(enPartie === 'course' || enPartie === 'fusee' ? 'course' : enPartie === 'sauts' || enPartie === 'fruits' ? 'saut' : undefined, 1)
 
   // On prépare les jeux en 3D dès l'ouverture : pas d'attente au moment de jouer.
   useEffect(() => {
     // Hors ligne la toute première fois : on réessaiera en ouvrant le jeu.
-    for (const charger of [chargerCourse, chargerSauts, chargerFusee]) charger().catch(() => {})
+    for (const charger of [chargerCourse, chargerSauts, chargerFusee, chargerBallons, chargerSalade]) charger().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -63,7 +66,13 @@ export function Jeux({ profil, onRetour }: Props) {
     const communs = { profil, jeu, onRetour: retourAuxJeux }
     const props = { ...communs, niveau }
     if (jeu.id === 'paires') return <Paires {...props} />
-    if (jeu.id === 'ballons') return <Ballons {...props} />
+    if (jeu.id === 'ballons') {
+      return (
+        <Suspense fallback={<main className="ecran jeux jx-ciel" />}>
+          <Ballons {...props} />
+        </Suspense>
+      )
+    }
     if (jeu.id === 'sauts') {
       return (
         <Suspense fallback={<main className="ecran jeux jx-ciel" />}>
@@ -83,6 +92,13 @@ export function Jeux({ profil, onRetour }: Props) {
       return (
         <Suspense fallback={<main className="ecran jeux jx-espace" />}>
           <Fusee {...communs} />
+        </Suspense>
+      )
+    }
+    if (jeu.id === 'fruits') {
+      return (
+        <Suspense fallback={<main className="ecran jeux jx-verger" />}>
+          <Salade {...communs} />
         </Suspense>
       )
     }

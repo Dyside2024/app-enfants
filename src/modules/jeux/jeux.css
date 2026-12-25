@@ -12,11 +12,11 @@
   .jx-barre .jx-compteur { font-size: 1.15rem; padding: 10px 14px; }
 }
 
-/* Menu des jeux : 7 jeux et l'enfant dans sa voiture, soit 8 places */
+/* Menu des jeux : 8 jeux et l'enfant dans sa voiture (couché : 5 colonnes et l'enfant sur deux places ; debout : 3 x 3) */
 .jx-grille {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-auto-rows: minmax(clamp(130px, 22vmin, 200px), 1fr);
   gap: clamp(18px, 3vmin, 30px) clamp(12px, 2.4vmin, 24px);
 }
@@ -36,10 +36,11 @@
 .jx-vignette { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; object-fit: cover; object-position: center 70%; border-radius: 28px 28px 0 0; overflow: hidden; }
 .jx-vignette.fusee { object-position: center 88%; }
 .jx-vignette.sauts { object-position: center top; }
+.jx-vignette.fruits { object-position: 18% center; }
 .jx-tuile-nom { display: grid; place-items: center; min-height: 2.9em; padding: 4px 8px; font-size: clamp(1.05rem, 2.9vmin, 1.5rem); font-weight: 800; line-height: 1.2; text-align: center; }
 .jx-record { font-size: clamp(0.9rem, 2.4vmin, 1.2rem); font-weight: 800; background: #fff3c4; color: #2d2a3e; border-radius: 999px; padding: 4px 12px; }
 .jx-tuile .jx-record { position: absolute; top: 10px; right: 10px; }
-.jx-moi { width: 100%; height: 0; min-height: 100%; object-fit: contain; object-position: center bottom; }
+.jx-moi { grid-column: span 2; width: 100%; height: 0; min-height: 100%; object-fit: contain; object-position: center bottom; }
 
 .jx-v-cartes { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; padding: 12px; background: #cdf0df; container-type: size; }
 .jx-v-cartes i { display: grid; place-items: center; border-radius: 12px; background: #2fb380; font-style: normal; font-size: min(17cqw, 28cqh); line-height: 1; box-shadow: 0 3px 0 #0002; }
@@ -49,7 +50,12 @@
 .jx-v-puzzle i:last-child { transform: translate(5%, 8%) rotate(9deg); outline: 4px solid white; }
 
 @media (orientation: portrait) {
+  .jx-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jx-moi { grid-column: auto; }
+}
+@media (max-width: 560px) and (orientation: portrait) {
   .jx-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jx-moi { grid-column: span 2; }
 }
 
 /* Choix du niveau */
@@ -130,52 +136,37 @@
 .jx-carte.visible .jx-carte-face { transform: rotateY(0); }
 .jx-carte.trouvee .jx-carte-face { background: #e3f8ee; outline: 5px solid #2fb380; }
 
-/* Ballons */
+/* Ballons (le jeu est en 3D : ici, seulement la pancarte de la question) */
 .jx-ciel { background: linear-gradient(#bfe6ff, #fff8ec); }
 .jx-question {
-  align-self: center; background: white; border-radius: 28px; padding: 10px 28px; box-shadow: 0 5px 0 #0002;
-  font-size: clamp(2.4rem, 9vmin, 4.5rem); font-weight: 800; display: flex; align-items: center; gap: 16px; z-index: 2;
-  max-width: 100%;
+  position: relative; z-index: 2; align-self: center; max-width: 100%; min-height: 72px;
+  display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vmin, 16px);
+  background: white; border: 5px solid var(--couleur); border-radius: 28px; padding: 4px clamp(14px, 3vmin, 28px);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 65%, #1d1b29);
+  font-size: clamp(2.4rem, 9vmin, 4.5rem); font-weight: 800; line-height: 1.15; color: #2d2a3e;
+  animation: jx-pancarte 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.jx-question.longue { font-size: clamp(1.6rem, 5vmin, 2.6rem); flex-wrap: wrap; justify-content: center; }
-.jx-reecouter { font-size: 0.6em; }
-.jx-zone-ballons { flex: 1; position: relative; overflow: hidden; }
-.jx-ballon {
-  position: absolute; bottom: 0; width: 20%; max-width: 170px; aspect-ratio: 0.82; padding: 0;
-  border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
-  background: radial-gradient(circle at 32% 28%, #fff8 0 10%, transparent 30%), var(--couleur-ballon);
-  box-shadow: inset -8px -12px 0 #0002;
-  animation-name: jx-monte; animation-timing-function: linear; animation-iteration-count: infinite;
-  display: flex; align-items: center; justify-content: center;
+.jx-question.trouve { background: #e3f8ee; border-color: #2fb380; box-shadow: 0 6px 0 #1d7a56; }
+@keyframes jx-pancarte { from { transform: translateY(-60px) scale(0.7); opacity: 0; } }
+.jx-nombre { font-size: 1.35em; line-height: 1; }
+.jx-reecouter { font-size: 0.55em; background: none; padding: 0; min-width: 60px; min-height: 60px; }
+.jx-egal { color: #1d7a56; animation: jx-pop 0.4s both; }
+/* Les fruits se touchent un par un pour les compter. */
+.jx-fruits { display: flex; flex-wrap: wrap; justify-content: center; max-width: min(100%, 500px); }
+.jx-fruit { background: none; padding: 0; min-width: 60px; min-height: 60px; border-radius: 50%; font-size: clamp(2.2rem, 7vmin, 3.4rem); line-height: 1; transition: background 0.15s; }
+.jx-fruit.compte { background: #ffe58a; animation: jx-compte 0.35s; }
+@keyframes jx-compte { 40% { transform: translateY(-12px) scale(1.25); } }
+/* La suite de nombres à éclater dans l'ordre. */
+.jx-suite { display: flex; gap: clamp(4px, 1.4vmin, 12px); }
+.jx-suite span { display: grid; place-items: center; width: clamp(46px, 11vmin, 84px); aspect-ratio: 1; border-radius: 50%; background: #ece9f5; font-size: 0.75em; }
+.jx-suite .fait { background: #2fb380; color: white; animation: jx-pop 0.35s both; }
+.jx-suite .suivant { background: var(--couleur); color: white; animation: jx-bat 0.8s ease-in-out infinite; }
+@keyframes jx-bat { 50% { transform: scale(1.14); } }
+@media (max-height: 500px) {
+  .jx-question { min-height: 0; padding: 0 16px; font-size: 2.4rem; }
+  .jx-fruits { flex-wrap: nowrap; }
 }
-.jx-ballon::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: 60px; background: #0004; }
-.jx-ballon-nombre { font-size: clamp(2.2rem, 8vmin, 4.2rem); font-weight: 800; color: white; text-shadow: 0 3px 0 #0003; }
-.jx-points { width: 78%; }
-.jx-ballon.secoue { animation-play-state: paused; }
-.jx-ballon.secoue > * { animation: jx-secoue 0.4s; }
-.jx-ballon.eclate { animation-play-state: paused; pointer-events: none; background: none; box-shadow: none; overflow: visible; }
-.jx-ballon.eclate::after { display: none; }
-/* Éclatement : un flash blanc et des morceaux du ballon qui s'envolent */
-.jx-eclats { position: absolute; inset: 0; }
-.jx-eclair {
-  position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 25%, color-mix(in srgb, var(--couleur-ballon) 50%, white) 45%, transparent 70%);
-  transform: translate(-50%, -50%) scale(0.3); animation: jx-flash 0.35s ease-out forwards;
-}
-.jx-eclat {
-  position: absolute; left: 50%; top: 45%; width: 26%; height: 16%; border-radius: 40% 60% 30% 70%;
-  background: var(--couleur-ballon);
-  transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0);
-  animation: jx-eclat 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
-}
-@keyframes jx-flash { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
-@keyframes jx-eclat {
-  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0) scale(1); }
-  60% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(-1 * var(--distance))) rotate(200deg) scale(0.6); }
-}
-@keyframes jx-monte { from { transform: translateY(30%); } to { transform: translateY(calc(-100vh + 100px)); } }
-@keyframes jx-secoue { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
 
 /* Puzzle */
 .jx-images { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(160px, 28vmin, 260px), 1fr)); gap: 16px; align-content: start; overflow-y: auto; }
@@ -216,10 +207,15 @@
 /* La course et le grand saut prennent tout l'écran : la barre du haut est posée sur le ciel. */
 .jx-route > .jx-scene, .jx-plein > .jx-scene { position: absolute; inset: 0; }
 .jx-route:has(> .jx-scene) .jx-titre, .jx-plein:has(> .jx-scene) .jx-titre { visibility: hidden; }
+/* Un palier de 50 mètres : le compteur devient doré un instant, sans rien afficher sur la route. */
+.jx-compteur:has(.jx-palier) { background: #ffd84d; animation: jx-palier 0.45s ease-out; }
+@keyframes jx-palier { 40% { transform: scale(1.1); } }
 
 /* La fusée : la nuit de l'espace */
 .jx-espace { background: linear-gradient(#171338, #3b2a72 70%, #6a4a9c); }
 .jx-espace .jx-titre { visibility: hidden; }
+/* Salade de fruits : le verger magique, le soir */
+.jx-verger { background: linear-gradient(#1a1650, #1f7f8c); }
 
 /* Les blocs : la grille au milieu, les gros boutons dessous (écran debout) ou de chaque côté (écran couché) */
 .jx-blocs {
