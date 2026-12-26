@@ -2,7 +2,6 @@ import {
   AdditiveBlending,
   Color,
   DirectionalLight,
-  Fog,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
@@ -15,7 +14,6 @@ import {
   SpriteMaterial,
   Vector2,
   Vector3,
-  type BufferGeometry,
   type Material,
   type Texture,
 } from 'three'
@@ -23,8 +21,8 @@ import type { Moment } from '../app/moment'
 import { imageHalo, Monde3D } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
 import type { Profil } from '../stockage/db'
-import { imageVue, toitsAutour } from './decor/dehors'
-import { animerMurs, fabriquerMurs, type MurVivant } from './decor/murs'
+import { Dehors, ombreMaison } from './decor/dehors'
+import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/murs'
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
 import { Marcheur, type Point } from './deplacement'
@@ -102,14 +100,11 @@ export class Appartement3D extends Monde3D {
   private plancher = new Plane(new Vector3(0, 1, 0), 0)
   private proche: Acces | null = null
   private distance = 20
-  /** Les toits du dehors se perdent dans la brume : on regarde la maison, pas la ville. */
-  private brume = new Fog('#ffffff')
 
   // Matières communes à tout le décor.
-  private bois = new MeshStandardMaterial({ fog: false, vertexColors: true, roughness: 0.78 })
-  private lampe = new MeshStandardMaterial({ fog: false, vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
-  private vue = new MeshBasicMaterial({ fog: false })
-  private toits = new Mesh<BufferGeometry, MeshBasicMaterial>(undefined, new MeshBasicMaterial({ vertexColors: true }))
+  private bois = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })
+  private lampe = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
+  private dehors = new Dehors()
   private jour = new DirectionalLight('#ffffff', 1)
   private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
   private lampes: { lumiere: PointLight; piece: PieceId | null }[] = []
@@ -120,15 +115,15 @@ export class Appartement3D extends Monde3D {
     this.marcheur = new Marcheur(depart, depart.angle)
     this.piece = pieceEn(depart.x, depart.z)
 
-    const sol = new Mesh(formeSol(), new MeshStandardMaterial({ fog: false, map: imageSolAppartement(), roughness: 0.62 }))
+    const sol = new Mesh(formeSol(), new MeshStandardMaterial({ map: imageSolAppartement(), roughness: 0.62 }))
     sol.receiveShadow = true
-    this.scene.add(sol, this.toits, this.jour, this.jour.target, this.ciel)
+    this.scene.add(sol, new Mesh(formeSocle(), this.bois), ombreMaison(), this.jour, this.jour.target, this.ciel)
 
     // Les lampes éclairent la couleur propre de chaque pièce allumée.
     this.lampe.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
     }
-    this.murs = fabriquerMurs({ mur: this.bois, lumiere: this.lampe, vue: this.vue })
+    this.murs = fabriquerMurs({ mur: this.bois, lumiere: this.lampe, vue: this.dehors.matiere })
     this.scene.add(...this.murs.map((m) => m.groupe))
 
     const poser = (o: Objet, matiere: Material) => {
@@ -198,8 +193,6 @@ export class Appartement3D extends Monde3D {
   changerMoment(moment: Moment) {
     const l = LUMIERES[moment]
     this.scene.background = new Color(l.fond)
-    this.scene.fog = this.brume
-    this.brume.color.set(l.fond)
     this.scene.environmentIntensity = l.ambiance
     this.ciel.color.set(l.ciel)
     this.ciel.groundColor.set(l.sol)
@@ -213,11 +206,7 @@ export class Appartement3D extends Monde3D {
       x.lumiere.visible = l.lampes > 0
       x.piece = null
     }
-    this.vue.map?.dispose()
-    this.vue.map = imageVue(moment)
-    this.vue.needsUpdate = true
-    this.toits.geometry.dispose()
-    this.toits.geometry = toitsAutour(moment)
+    this.dehors.changerMoment(moment)
     this.rendu.shadowMap.needsUpdate = true
   }
 
@@ -286,6 +275,7 @@ export class Appartement3D extends Monde3D {
 
     const neuf = this.dimensionner(l, h)
     this.cadrer(neuf ? 1 : Math.min(1, dt * 4))
+    this.dehors.animer(dt, this.camera, m)
     this.afficher(dt)
   }
 
@@ -351,8 +341,6 @@ export class Appartement3D extends Monde3D {
     // Assez large pour voir une pièce, même sur un téléphone debout.
     const haut = Math.max(7.6, Math.min(6.6 / aspect, 12.5))
     this.distance = haut / (2 * Math.tan((this.camera.fov * Math.PI) / 360))
-    this.brume.near = this.distance + 1
-    this.brume.far = this.distance + 13
     const demi = (haut * aspect) / 2
     const [g, d] = [Math.min(7, demi - 0.9), Math.max(7, 14.9 - demi)]
     const bx = Math.max(g, Math.min(d, x))
@@ -381,6 +369,7 @@ export class Appartement3D extends Monde3D {
       matiere?.dispose()
     })
     this.jour.dispose()
+    this.dehors.liberer()
     super.liberer()
   }
 }

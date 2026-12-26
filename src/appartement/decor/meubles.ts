@@ -260,9 +260,9 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
     const marches = 0.62 // l'escalier est au bout, côté fenêtre
     const long = l - marches
     const x = marches / 2
-    const poteau = (dx: number, dz: number) => boite(0.11, 1.85, 0.11, BOIS, x + dx * (long / 2 - 0.055), 0, dz * (p / 2 - 0.055), {}, 0.03)
+    const poteau = (dx: number, dz: number) => boite(0.11, 1.85, 0.11, '#f7f5f1', x + dx * (long / 2 - 0.055), 0, dz * (p / 2 - 0.055), {}, 0.03)
     const cadre = (y: number): Pieces => [
-      ...[-1, 1].map((c) => boite(long, 0.2, 0.08, '#e3c293', x, y, c * (p / 2 - 0.05), {}, 0.03)), ...[-1, 1].map((c) => boite(0.08, 0.2, p, '#e3c293', x + c * (long / 2 - 0.05), y, 0, {}, 0.03)), boite(long - 0.1, 0.05, p - 0.1, BOIS, x, y, 0, {}, 0.01),
+      ...[-1, 1].map((c) => boite(long, 0.2, 0.08, '#ffffff', x, y, c * (p / 2 - 0.05), {}, 0.03)), ...[-1, 1].map((c) => boite(0.08, 0.2, p, '#ffffff', x + c * (long / 2 - 0.05), y, 0, {}, 0.03)), boite(long - 0.1, 0.05, p - 0.1, '#f7f5f1', x, y, 0, {}, 0.01),
     ]
     const couchage = (y: number, drap: string, oreiller: string) => lit(long - 0.2, p - 0.24, drap, oreiller, y).map((g) => g.rotateY(Math.PI).translate(x, 0, 0))
     return {
@@ -270,9 +270,9 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
         poteau(-1, -1), poteau(1, -1), poteau(-1, 1), poteau(1, 1), ...cadre(0.2), ...cadre(1.14),
         ...couchage(0.3, '#4aa0b5', '#f4c56a'), ...couchage(1.22, '#ef8fb4', '#fff2c9'),
         // La barrière du haut
-        ...[-1, 1].map((c) => boite(long, 0.09, 0.06, '#e3c293', x, 1.7, c * (p / 2 - 0.05), {}, 0.025)), ...[-1, 1].map((c) => boite(0.06, 0.09, p, '#e3c293', x + c * (long / 2 - 0.05), 1.7, 0, {}, 0.025)),
+        ...[-1, 1].map((c) => boite(long, 0.09, 0.06, '#ffffff', x, 1.7, c * (p / 2 - 0.05), {}, 0.025)), ...[-1, 1].map((c) => boite(0.06, 0.09, p, '#ffffff', x + c * (long / 2 - 0.05), 1.7, 0, {}, 0.025)),
         // L'escalier, avec ses tiroirs
-        ...serie(4, (i) => boite(marches, 0.3 * (i + 1), p / 4, i % 2 ? '#e3c293' : BOIS, -l / 2 + marches / 2, 0, p / 2 - (i + 0.5) * (p / 4), {}, 0.025)),
+        ...serie(4, (i) => boite(marches, 0.3 * (i + 1), p / 4, i % 2 ? '#ffffff' : '#eeebe6', -l / 2 + marches / 2, 0, p / 2 - (i + 0.5) * (p / 4), {}, 0.025)),
         // Les doudous
         bille('#c9b8f2', x + 0.55, 1.62, 0.15, [0.14, 0.15, 0.12]), bille('#c9b8f2', x + 0.55, 1.8, 0.15, 0.11), ...[-1, 1].map((c) => bille('#c9b8f2', x + 0.55 + c * 0.05, 1.94, 0.15, [0.03, 0.1, 0.03])),
       ],

@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferAttribute, Color, Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import { souder } from '../../modules/jeux/course3d/outils'
-import { ACCROCHES, EPAISSEUR, HAUTEUR_MUR, MURS, PLACARDS, pieceEn, type Cote, type Mur, type PieceId } from '../plan'
+import { ACCROCHES, EPAISSEUR, HAUTEUR_MUR, MURS, PIECES, PLACARDS, pieceEn, type Cote, type Mur, type PieceId } from '../plan'
 import { ACCROCHABLES } from './accroches'
 import type { Pieces } from './formes'
 
@@ -111,6 +111,12 @@ function construire(mur: Mur): { plein: Pieces; vitres: BufferGeometry[] } {
   pose(debut, 0, -e, mur.a + bord, HAUTEUR_MUR, e, MUR, TRANCHE)
   plinthe(debut, mur.a + bord)
   return { plein, vitres }
+}
+
+/** Le socle sous les pièces : l'appartement est posé comme une maison de poupée. */
+export function formeSocle(): BufferGeometry {
+  const zones = [...PIECES.flatMap((p) => p.zones), ...PLACARDS.map((p) => p.zone)]
+  return souder(zones.map(([x0, z0, x1, z1], i) => bloc(x0 - 0.16, -0.4, z0 - 0.16, x1 + 0.16, -0.02 - i * 0.001, z1 + 0.16, '#b98f66', '#d9bb94')))
 }
 
 let formes: { plein: BufferGeometry; vitres: BufferGeometry | null }[] | null = null

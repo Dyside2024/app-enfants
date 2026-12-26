@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import type { Profil, RecordJeu } from '../../stockage/db'
 import { meilleurDe, recordsDe } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
 import { useMusique } from '../../ui/musique'
+import { AvecChargement } from '../../ui/Chargement'
 import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
 import { Puzzle } from './Puzzle'
@@ -68,38 +69,38 @@ export function Jeux({ profil, onRetour }: Props) {
     if (jeu.id === 'paires') return <Paires {...props} />
     if (jeu.id === 'ballons') {
       return (
-        <Suspense fallback={<main className="ecran jeux jx-ciel" />}>
+        <AvecChargement profil={profil} fond="jx-ciel">
           <Ballons {...props} />
-        </Suspense>
+        </AvecChargement>
       )
     }
     if (jeu.id === 'sauts') {
       return (
-        <Suspense fallback={<main className="ecran jeux jx-ciel" />}>
+        <AvecChargement profil={profil} fond="jx-ciel">
           <Sauts {...communs} />
-        </Suspense>
+        </AvecChargement>
       )
     }
     if (jeu.id === 'course') {
       return (
-        <Suspense fallback={<main className="ecran jeux jx-route" />}>
+        <AvecChargement profil={profil} fond="jx-route">
           <Course {...communs} />
-        </Suspense>
+        </AvecChargement>
       )
     }
     if (jeu.id === 'blocs') return <Blocs {...props} />
     if (jeu.id === 'fusee') {
       return (
-        <Suspense fallback={<main className="ecran jeux jx-espace" />}>
+        <AvecChargement profil={profil} fond="jx-espace">
           <Fusee {...communs} />
-        </Suspense>
+        </AvecChargement>
       )
     }
     if (jeu.id === 'fruits') {
       return (
-        <Suspense fallback={<main className="ecran jeux jx-verger" />}>
+        <AvecChargement profil={profil} fond="jx-verger">
           <Salade {...communs} />
-        </Suspense>
+        </AvecChargement>
       )
     }
     return <Puzzle {...props} />

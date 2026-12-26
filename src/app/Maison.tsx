@@ -1,7 +1,9 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
+import { Component, lazy, useState, type ReactNode } from 'react'
 import type { Espace } from '../modules/espaces'
 import type { Profil } from '../stockage/db'
+import { AvecChargement } from '../ui/Chargement'
 import { Menu } from './Menu'
+import { useMoment } from './moment'
 
 const charger = () => import('../appartement/Appartement')
 const Appartement = lazy(charger)
@@ -33,6 +35,7 @@ let sans3D = false
 /** Chez nous : l'appartement en 3D, ou l'ancien menu si la 3D ne démarre pas. */
 export function Maison({ profil, onOuvrir, onChangerProfil, onHabiller }: Props) {
   const [secours, setSecours] = useState(sans3D)
+  const moment = useMoment()
   if (secours) return <Menu profil={profil} onOuvrir={onOuvrir} onChangerProfil={onChangerProfil} onChoisirAvatar={onHabiller} />
   const passerAuMenu = () => {
     sans3D = true
@@ -40,9 +43,9 @@ export function Maison({ profil, onOuvrir, onChangerProfil, onHabiller }: Props)
   }
   return (
     <Filet secours={passerAuMenu}>
-      <Suspense fallback={<main className="ecran" />}>
+      <AvecChargement profil={profil} fond={`ch-chez-nous ${moment}`} maison>
         <Appartement profil={profil} onOuvrir={onOuvrir} onHabiller={onHabiller} onChangerProfil={onChangerProfil} onSecours={passerAuMenu} />
-      </Suspense>
+      </AvecChargement>
     </Filet>
   )
 }

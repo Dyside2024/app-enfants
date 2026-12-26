@@ -52,9 +52,7 @@
 @keyframes ap-flotte { 50% { transform: translateY(-6px); } }
 @keyframes ap-appelle { 50% { transform: scale(1.08); } }
 
-.ap-attente { position: absolute; inset: 0; display: grid; place-items: center; background: inherit; font-size: 7rem; animation: ap-appelle 0.9s ease-in-out infinite; pointer-events: none; }
-
 @media (max-height: 500px) and (orientation: landscape) {
   .ap-barre { top: max(10px, env(safe-area-inset-top)); }
 }
-@media (prefers-reduced-motion: reduce) { .ap-bulle, .ap-attente { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ap-bulle { animation: none !important; } }

@@ -66,12 +66,13 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Appartement en 3D (écran d'accueil d'un enfant)
 - Il remplace le menu à portes. `src/app/Maison.tsx` le charge à part et retombe sur `Menu.tsx` si la 3D est impossible ou plante : garder `Menu` en état de marche.
-- Code dans `src/appartement/` : `plan.ts` (pièces, murs, meubles, objets à ouvrir : le seul fichier à changer pour déplacer quelque chose), `deplacement.ts` (collisions et chemin), `monde.ts` (scène, caméra, lumière selon l'heure), `Appartement.tsx` (gestes, bulles, boutons), `memoire.ts` (dernière place de chaque enfant), `decor/` (dessin des meubles, murs, sols, toits), `personnages/` (l'enfant en 3D).
+- Code dans `src/appartement/` : `plan.ts` (pièces, murs, meubles, objets à ouvrir : le seul fichier à changer pour déplacer quelque chose), `deplacement.ts` (collisions et chemin), `monde.ts` (scène, caméra, lumière selon l'heure), `Appartement.tsx` (gestes, bulles, boutons), `memoire.ts` (dernière place de chaque enfant), `decor/` (dessin des meubles, murs, sols ; `dehors.ts` et `volants.ts` : la vue animée des fenêtres, avec l'avion, la montgolfière et les pigeons), `personnages/` (l'enfant en 3D).
 - Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres. Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
 - Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
 - Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
 - Un autre personnage : un fichier dans `personnages/`, qui rend un `Personnage` comme `enfant.ts`.
 - Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
+- Écran d'attente : `AvecChargement` (`src/ui/Chargement.tsx`) entoure l'appartement et chaque jeu en 3D. Il s'affiche avant le calcul ; n'y animer que `transform` et `opacity`.
 - Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.
 
 ## Intérieur des onglets

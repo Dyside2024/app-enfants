@@ -1,0 +1,37 @@
+/* L'écran d'attente. Seuls `transform` et `opacity` bougent : l'animation continue pendant que la 3D se prépare. */
+.chargement {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vmin;
+  transition: opacity 0.32s ease-out;
+}
+.chargement.part { opacity: 0; pointer-events: none; }
+.ch-chez-nous { background: radial-gradient(circle at 50% 45%, #fdf6e3, #cfe9f5 70%); }
+.ch-chez-nous.soir { background: radial-gradient(circle at 50% 45%, #ffd9ae, #c98f96 70%); }
+.ch-chez-nous.nuit { background: radial-gradient(circle at 50% 45%, #4c569c, #232a5c 70%); }
+
+.ch-scene { position: relative; display: flex; flex-direction: column; align-items: center; }
+.ch-maison { width: min(58vmin, 340px); height: auto; display: block; }
+.ch-enfant { font-size: min(21vmin, 128px); line-height: 1; transform-origin: 50% 100%; animation: ch-saute 0.9s infinite; will-change: transform; }
+.ch-maison + .ch-enfant { margin-top: -7vmin; }
+.ch-enfant .tete { border: 5px solid white; background: color-mix(in srgb, var(--fond) 28%, white); }
+.ch-ombre { width: min(20vmin, 120px); height: 2.4vmin; margin-top: 1.4vmin; border-radius: 50%; background: #1d1b2933; animation: ch-ombre 0.9s infinite; will-change: transform; }
+.ch-fenetre { animation: ch-allume 1.8s ease-in-out infinite; }
+.ch-fenetre.deux { animation-delay: -0.9s; }
+
+.ch-points { display: flex; gap: 14px; }
+.ch-points i { width: 18px; height: 18px; border-radius: 50%; background: #ffb52e; border: 3px solid white; animation: ch-point 0.9s ease-in-out infinite; will-change: transform; }
+.ch-points i:nth-child(2) { background: #f0629a; animation-delay: 0.15s; }
+.ch-points i:nth-child(3) { background: #43b98f; animation-delay: 0.3s; }
+
+@keyframes ch-saute {
+  0%, 100% { transform: scale(1.1, 0.9); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  15% { transform: translateY(-6%) scale(0.96, 1.05); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  50% { transform: translateY(-42%); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  88% { transform: translateY(-3%) scale(0.97, 1.04); }
+}
+@keyframes ch-ombre { 50% { transform: scale(0.55); opacity: 0.5; } }
+@keyframes ch-allume { 50% { opacity: 0.35; } }
+@keyframes ch-point { 40% { transform: translateY(-12px); } 80% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ch-enfant, .ch-ombre, .ch-points i { animation: none; }
+}

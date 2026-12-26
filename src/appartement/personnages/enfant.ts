@@ -69,7 +69,7 @@ export function fabriquerEnfant(profil: Profil): Personnage {
     }
   }
   const f = gardees.formes
-  const matiere = new MeshStandardMaterial({ fog: false, vertexColors: true, roughness: 0.62, side: DoubleSide })
+  const matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide })
   const groupe = new Group()
   const montrer = (g: BufferGeometry, parent: Group, x = 0, y = 0, z = 0) => {
     const m = new Mesh(g, matiere)

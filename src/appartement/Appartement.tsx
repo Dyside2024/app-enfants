@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
-import { Tete } from '../personnage/Tete'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
 import { Icone } from './icones'
@@ -33,7 +32,6 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
   const monde = useRef<Appartement3D | null>(null)
   const bulles = useRef(new Map<AccesId, HTMLButtonElement>())
   const doigt = useRef<{ id: number; x: number; y: number; debut: number; bouge: boolean } | null>(null)
-  const [pret, setPret] = useState(false)
   const [proche, setProche] = useState<AccesId | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
@@ -82,10 +80,17 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
         // Hors de l'écran, le repère reste au bord et montre la direction.
         const [marge, haut] = [r.proche ? 66 : 38, r.proche ? 66 : 110]
         let x = Math.max(marge, Math.min(l - marge, r.x))
-        const y = Math.max(haut, Math.min(h - marge - 8, r.y))
+        let y = Math.max(haut, Math.min(h - marge - 8, r.y))
         const cache = Math.hypot(x - r.x, y - r.y) > 1
         // Deux repères au même endroit : le second se pousse.
-        if (cache && !r.proche) while (places.some((p) => Math.hypot(p.x - x, p.y - y) < 48)) x += x > l / 2 ? -50 : 50
+        if (cache && !r.proche) {
+          // Toujours du même côté (sinon il hésiterait sans fin) ; au bout de la ligne, il passe à la suivante.
+          const [debut, pas] = [x, x > l / 2 ? -50 : 50]
+          for (let i = 0; i < 12 && places.some((p) => Math.hypot(p.x - x, p.y - y) < 48); i++) {
+            x += pas
+            if (x < marge || x > l - marge) [x, y] = [debut, y + 50]
+          }
+        }
         places.push({ x, y })
         b.dataset.bord = String(cache && !r.proche)
         b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
@@ -100,7 +105,6 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
     image = requestAnimationFrame((t) => {
       avant = t
       boucle(t)
-      setPret(true)
     })
 
     return () => {
@@ -185,7 +189,6 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
           ))}
         </nav>
       </header>
-      {!pret && <div className="ap-attente" aria-hidden><Tete profil={profil} /></div>}
     </main>
   )
 }
