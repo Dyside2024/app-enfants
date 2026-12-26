@@ -16,6 +16,6 @@ export function activitesEnfant(profil: Profil, rang: number): Activite[] {
     { id: 'danse', lieux: ['danse1'], geste: 'danser', image: 'danse', signe: 'note', envie: enJournee(0.7), duree: [30, 60] },
     { id: 'repas', lieux: [chaise], geste: 'manger', objets: ['fourchette'], image: 'assiette', envie: pendant('matin', 'midi', 'diner') },
     { id: 'histoire', lieux: ['tapis2'], geste: 'ecouterAssis', image: 'livre', envie: pendant('histoire') },
-    { id: 'dodo', lieux: [grand && rang === 0 ? 'litHaut' : rang === 0 ? 'litBas' : 'litHaut', 'litBas', 'litHaut'], geste: 'dormir', objets: [grand ? 'couetteRose' : 'couetteBleue'], image: 'lune', dort: true, signe: 'zzz', envie: (h) => (periode(h) === 'nuit' || periode(h) === 'veillee' ? 60 : 0), duree: [900, 900] },
+    { id: 'dodo', lieux: [grand && rang === 0 ? 'litHaut' : rang === 0 ? 'litBas' : 'litHaut', 'litBas', 'litHaut'], geste: 'dormir', objets: [grand ? 'couetteRose' : 'couetteBleue', 'paupieres'], image: 'lune', dort: true, signe: 'zzz', envie: (h) => (periode(h) === 'nuit' || periode(h) === 'veillee' ? 60 : 0), duree: [900, 900] },
   ]
 }

@@ -40,5 +40,5 @@ export const ACTIVITES_MAMAN: Activite[] = [
   { id: 'etirements', lieux: ['fenetre'], geste: 'etirer', image: 'haltere', aide: { geste: 'etirer' }, envie: (h) => (periode(h) === 'jour' ? (h < 10 ? 2 : 0.8) : 0), duree: [40, 70] },
   { id: 'repas', lieux: ['table2'], geste: 'manger', objets: ['fourchette'], image: 'assiette', envie: pendant('matin', 'midi', 'diner') },
   { id: 'veillee', lieux: ['canape2', 'canape1'], geste: 'regarder', image: 'tele', envie: pendant('veillee', 'histoire') },
-  { id: 'dodo', lieux: ['litMaman'], geste: 'dormir', objets: ['couetteRouge'], image: 'lune', dort: true, signe: 'zzz', envie: pendant('nuit'), duree: [900, 900] },
+  { id: 'dodo', lieux: ['litMaman'], geste: 'dormir', objets: ['couetteRouge', 'paupieres'], image: 'lune', dort: true, signe: 'zzz', envie: pendant('nuit'), duree: [900, 900] },
 ]

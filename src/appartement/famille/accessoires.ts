@@ -1,3 +1,6 @@
+import { MathUtils, PlaneGeometry, type BufferGeometry } from 'three'
+import { piece } from '../../modules/jeux/course3d/outils'
+import { YEUX } from '../personnages/chapeaux'
 import { capsule, anneau, boule, cone, deux, perle, rouleau, serie, type Pieces } from '../personnages/formes'
 import { boite } from '../decor/formes'
 import { guitare } from '../decor/meubles'
@@ -18,7 +21,40 @@ const OR = '#e8c766'
 const BOIS = '#c98d52'
 
 const haltere = (): Pieces => [rouleau('#c3c8d0', 0.025, 0.025, 0.3, { y: -0.04, rz: DEBOUT }), ...deux((s) => [rouleau('#e85d9e', 0.095, 0.095, 0.09, { x: s * 0.15, y: -0.04, rz: DEBOUT })])]
-const couette = (c: string): Accessoire => ({ ou: 'corps', forme: () => [boule(c, 0, 0.6, 0.08, [0.64, 1.04, 0.44]), boule('#ffffff', 0, 1.36, 0.1, [0.56, 0.16, 0.34])] })
+/**
+ * Une couette posée sur quelqu'un de couché : elle suit le corps (épaules, ventre, jambes, bout des pieds) et retombe
+ * doucement sur le matelas, avec un drap blanc replié en haut. `torse` = hauteur du revers, `hanche` = haut des jambes.
+ */
+function couette(c: string, torse: number, hanche: number): Accessoire {
+  const forme = (): Pieces => {
+    const [bas, haut, large, fond] = [-0.36, torse, 0.76, -0.07]
+    const doux = (a: number, b: number, v: number) => MathUtils.smoothstep(v, a, b)
+    // La hauteur du corps le long de la couette
+    const corps = (y: number) => 0.25 + 0.12 * Math.exp(-(((y - 0.02) / 0.16) ** 2)) + 0.11 * Math.exp(-(((y - hanche - 0.12) / 0.26) ** 2)) + 0.17 * doux(hanche - 0.25, torse, y)
+    const morceau = (couleur: string, de: number, a: number, plus: number, rangs: number): BufferGeometry => {
+      const g = new PlaneGeometry(large * 2, 1, 40, rangs)
+      const p = g.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i)
+        const v = p.getY(i) + 0.5
+        const y = de + (a - de) * v
+        const cote = 1 - doux(0.3, large, Math.abs(x))
+        const pli = 0.012 * Math.sin(x * 9 + y * 5) * cote
+        const bout = doux(bas, bas + 0.34, y)
+        // Les deux bords du revers sont arrondis vers le bas.
+        const bord = plus ? Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 4)) : 1
+        p.setXYZ(i, x, y, fond + (corps(y) - fond) * cote * bout + pli + plus * bord)
+      }
+      g.computeVertexNormals()
+      return piece(g, couleur, {})
+    }
+    return [morceau(c, bas, haut, 0, 36), morceau('#fffaf2', haut - 0.2, haut + 0.05, 0.05, 10)]
+  }
+  return { ou: 'corps', forme }
+}
+/** Les yeux fermés de celui qui dort : deux petits arcs. */
+const paupieres: Accessoire = { ou: 'tete', forme: () => deux((s) => [anneau('#2a1810', 0.075, 0.016, { x: s * YEUX.x, y: YEUX.y + 0.03, z: 0.5, rz: Math.PI + 0.35, ry: s * 0.35 }, Math.PI - 0.7)]) }
+
 
 export const ACCESSOIRES: Record<string, Accessoire> = {
   cuillere: droite(() => [rouleau(BOIS, 0.022, 0.022, 0.5, { z: -0.18, rx: DEBOUT }), boule(BOIS, 0, 0, -0.44, [0.06, 0.03, 0.08])]),
@@ -45,7 +81,8 @@ export const ACCESSOIRES: Record<string, Accessoire> = {
   balle: droite(() => [boule('#e8483f', 0, -0.14, 0.02, 0.13), anneau('#ffffff', 0.13, 0.018, { y: -0.14, z: 0.02 })]),
   fourchette: droite(() => [rouleau('#c3c8d0', 0.013, 0.013, 0.24, { y: -0.06, z: 0.04, rx: DEBOUT + 0.4 }), boule('#ef8d6b', 0, -0.1, 0.17, 0.035)]),
   langue: { ou: 'tete', forme: () => [boule('#f0708a', 0, -0.36, 0.44, [0.07, 0.11, 0.035], { rx: 0.3 })] },
-  couetteRouge: couette('#c96f55'),
-  couetteRose: couette('#ef8fb4'),
-  couetteBleue: couette('#4aa0b5'),
+  paupieres,
+  couetteRouge: couette('#c96f55', 1.2, 0.78),
+  couetteRose: couette('#ef8fb4', 0.9, 0.5),
+  couetteBleue: couette('#4aa0b5', 0.9, 0.5),
 }

@@ -274,7 +274,7 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
         // L'escalier, avec ses tiroirs
         ...serie(4, (i) => boite(marches, 0.3 * (i + 1), p / 4, i % 2 ? '#ffffff' : '#eeebe6', -l / 2 + marches / 2, 0, p / 2 - (i + 0.5) * (p / 4), {}, 0.025)),
         // Les doudous
-        bille('#c9b8f2', x + 0.55, 1.62, 0.15, [0.14, 0.15, 0.12]), bille('#c9b8f2', x + 0.55, 1.8, 0.15, 0.11), ...[-1, 1].map((c) => bille('#c9b8f2', x + 0.55 + c * 0.05, 1.94, 0.15, [0.03, 0.1, 0.03])),
+        bille('#c9b8f2', x + 0.55, 1.62, -p * 0.32, [0.14, 0.15, 0.12]), bille('#c9b8f2', x + 0.55, 1.8, -p * 0.32, 0.11), ...[-1, 1].map((c) => bille('#c9b8f2', x + 0.55 + c * 0.05, 1.94, -p * 0.32, [0.03, 0.1, 0.03])),
       ],
     }
   },
@@ -365,7 +365,7 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
     // Tête de lit contre le mur : la longueur du lit va de l'arrière vers l'avant.
     pieces: [
       boite(l, 0.24, p, BOIS_FONCE, 0, 0.06, 0, {}, 0.04), boite(l + 0.04, 0.95, 0.12, '#b98f63', 0, 0, -p / 2 + 0.06, {}, 0.05), boite(l - 0.08, 0.24, p - 0.2, '#ffffff', 0, 0.28, 0.06, {}, 0.09), boite(l + 0.02, 0.2, p * 0.62, '#c96f55', 0, 0.36, p * 0.19, {}, 0.08), boite(l + 0.04, 0.1, p * 0.13, '#fdf3e4', 0, 0.48, -p * 0.12, {}, 0.045),
-      ...[-1, 1].map((i) => boite(l * 0.4, 0.17, 0.48, '#fffaf0', i * l * 0.23, 0.5, -p / 2 + 0.42, { rx: -0.2 }, 0.08)), boite(0.4, 0.13, 0.28, '#f2b85c', 0, 0.58, -p / 2 + 0.68, { rx: -0.4 }, 0.055),
+      ...[-1, 1].map((i) => boite(l * 0.4, 0.17, 0.48, '#fffaf0', i * l * 0.23, 0.5, -p / 2 + 0.42, { rx: -0.2 }, 0.08)),
     ],
   }),
   coinSport: (l) => ({

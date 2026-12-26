@@ -17,7 +17,7 @@ export interface Pose {
 export const REPOS: Pose = { dx: 0, dz: 0.3, gx: 0, gz: 0.3, bx: 0, by: 0, bz: 0, tx: -0.24, ty: 0, tz: 0, jd: 0, jg: 0, jz: 0, y: 0 }
 
 export type Geste = (t: number, p: Pose) => void
-const { sin, cos, abs, max, min, PI } = Math
+const { sin, cos, abs, max, PI } = Math
 const mettre = (p: Pose, q: Partial<Pose>) => Object.assign(p, q)
 /** Va de 0 à 1 puis revient, une fois toutes les `tour` secondes, pendant `part` du tour. */
 const parfois = (t: number, tour: number, part: number) => {
@@ -132,5 +132,5 @@ export const GESTES: Record<string, Geste> = {
     mettre(p, { y: k * 0.45, dz: 1.2 + k * 1.2, gz: 1.2 + k * 1.2, jd: -k * 0.7, jg: -k * 0.7, by: sin(t * 1.1) * 0.6 })
   },
   // ---------- Couché ----------
-  dormir: (t, p) => mettre(p, { dx: -0.1, gx: -0.1, dz: 0.12, gz: 0.12, tx: 0, ty: 0.25, tz: 0, y: 0, bx: min(0.02, sin(t * 1.4) * 0.02) }),
+  dormir: (t, p) => mettre(p, { dx: -0.1, gx: -0.1, dz: 0.12, gz: 0.12, tx: -0.04, ty: -0.42, tz: 0, y: 0, bx: 0.17 + sin(t * 1.4) * 0.015 }),
 }

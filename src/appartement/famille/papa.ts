@@ -36,5 +36,5 @@ export const ACTIVITES_PAPA: Activite[] = [
   { id: 'repas', lieux: ['table4'], geste: 'manger', objets: ['fourchette'], image: 'assiette', envie: pendant('matin', 'midi', 'diner') },
   { id: 'histoire', lieux: ['tapis1'], geste: 'raconter', objets: ['livre'], image: 'livre', envie: pendant('histoire') },
   { id: 'tele', lieux: ['canape1', 'canape2'], geste: 'regarder', image: 'tele', envie: pendant('veillee') },
-  { id: 'dodo', lieux: ['litPapa'], geste: 'dormir', objets: ['couetteRouge'], image: 'lune', dort: true, signe: 'zzz', envie: pendant('nuit'), duree: [900, 900] },
+  { id: 'dodo', lieux: ['litPapa'], geste: 'dormir', objets: ['couetteRouge', 'paupieres'], image: 'lune', dort: true, signe: 'zzz', envie: pendant('nuit'), duree: [900, 900] },
 ]

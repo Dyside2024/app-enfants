@@ -169,6 +169,8 @@ export class Pantin implements Personnage {
     this.bras[1].rotation.set(q.gx, 0, q.gz)
     // Il lève un peu le nez : vu d'en haut, on voit mieux son visage.
     this.tete.rotation.set(q.tx, q.ty + this.regard, q.tz)
-    if (this.yeux) this.yeux.scale.y = this.couche ? 0.08 : Math.max(0.08, Math.min(1, Math.abs(((temps + m.echelle * 9) % 3.9) - 0.12) * 11))
+    if (!this.yeux) return
+    this.yeux.visible = !this.couche
+    this.yeux.scale.y = Math.max(0.08, Math.min(1, Math.abs(((temps + m.echelle * 9) % 3.9) - 0.12) * 11))
   }
 }
