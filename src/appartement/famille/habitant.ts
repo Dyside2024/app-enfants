@@ -175,8 +175,8 @@ export class Habitant {
     this.marcheur.angle = tourner(this.marcheur.angle, Math.atan2(p.x - this.x, p.z - this.z) * (this.etat === 'face' ? 0.6 : 1), Math.min(1, dt * 7))
   }
 
-  /** `joueur` : l'enfant qui joue. `balle` : là où court Alma. */
-  image(dt: number, temps: number, joueur: Point, balle: Point | null) {
+  /** `joueur` : l'enfant qui joue. `balle` : là où court Alma. `autres` : tous les habitants. */
+  image(dt: number, temps: number, joueur: Point, balle: Point | null, autres: readonly Habitant[] = []) {
     const m = this.marcheur
     const [ax, az] = [m.x, m.z]
     this.reste -= dt
@@ -215,7 +215,7 @@ export class Habitant {
     const p = this.place?.pose
     if (this.etat !== 'mene') {
       const k = p ? this.installe * this.installe * (3 - 2 * this.installe) : 0
-      this.sEcarter(dt, joueur, k)
+      this.sEcarter(dt, joueur, k, autres)
       g.position.set(m.x + this.ecart.x, this.hausse, m.z + this.ecart.z)
       g.rotation.y = m.angle
       if (p && k > 0) {
@@ -231,14 +231,31 @@ export class Habitant {
     this.corps.animer(dt, temps, this.pas, m.elan)
   }
 
-  /** L'enfant passe toujours : celui qui est debout sur son chemin se pousse un peu. */
-  private sEcarter(dt: number, joueur: Point, assis: number) {
+  /** Debout par terre : il prend de la place. */
+  private get debout() {
+    return this.genre !== 'chat' && this.installe === 0 && this.etat !== 'mene'
+  }
+
+  /** L'enfant passe toujours : celui qui est debout sur son chemin se pousse un peu. Deux adultes debout ne se superposent pas non plus. */
+  private sEcarter(dt: number, joueur: Point, assis: number, autres: readonly Habitant[]) {
     const m = this.marcheur
     const [dx, dz] = [m.x - joueur.x, m.z - joueur.z]
     const d = Math.hypot(dx, dz) || 1
     const force = this.etat === 'face' || assis > 0 ? 0 : Math.max(0, 0.62 - d)
     let [x, z] = [(dx / d) * force, (dz / d) * force]
-    if (force && !estLibre(m.x + x, m.z + z, 0.2)) [x, z] = [0, 0]
+    if (this.debout && this.etat !== 'face')
+      for (const o of autres) {
+        if (o === this || !o.debout) continue
+        const [ox, oz] = [m.x - o.marcheur.x, m.z - o.marcheur.z]
+        const l = Math.hypot(ox, oz)
+        // Chacun fait la moitié du chemin ; tout, si l'autre parle avec l'enfant.
+        const pousse = Math.max(0, 0.85 - l) * (o.etat === 'face' ? 1 : 0.5)
+        if (!pousse) continue
+        // Exactement au même endroit : l'un va à gauche, l'autre à droite.
+        x += (l > 0.05 ? ox / l : this.id < o.id ? -1 : 1) * pousse
+        z += (l > 0.05 ? oz / l : 0) * pousse
+      }
+    if ((x || z) && !estLibre(m.x + x, m.z + z, 0.2)) [x, z] = [0, 0]
     const k = Math.min(1, dt * 8)
     this.ecart.x += (x - this.ecart.x) * k
     this.ecart.z += (z - this.ecart.z) * k

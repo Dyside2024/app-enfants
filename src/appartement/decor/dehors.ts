@@ -7,7 +7,7 @@ import { peindreVolants, type Volant } from './volants'
 /*
  * Dehors : une ville inventée, vue par les fenêtres, avec la tour Eiffel au loin. Rien d'autre ne ressemble à un vrai quartier.
  * Le ciel, les nuages et trois rangées d'immeubles sont des images séparées, plus ou moins loin derrière la vitre :
- * elles glissent les unes devant les autres quand l'enfant marche. Un avion, une montgolfière et des oiseaux passent.
+ * les plus proches glissent un peu quand l'enfant marche, le fond et la tour Eiffel restent fixes. Un avion, une montgolfière et des oiseaux passent.
  */
 
 const CIELS: Record<Moment, [string, string, string]> = {
@@ -71,64 +71,102 @@ function nuages(moment: Moment) {
   })
 }
 
-/** La tour Eiffel, seule sur son image : elle ne se répète pas. */
-const TOUR = { large: 0.52, bas: 0.14 }
+/** La tour Eiffel : une seule, toujours à la même place, derrière la grande fenêtre du séjour. */
+const TOUR = { x: 2.33, large: 0.86, haut: 1.14, bas: 0.11 }
+/** La moitié de sa largeur (en mètres) à chaque hauteur, comme la vraie. */
+const PROFIL: [haut: number, demi: number][] = [[0, 62], [20, 52], [40, 43], [57, 36], [80, 27.5], [100, 22], [115, 19], [140, 14], [170, 10.5], [210, 7.6], [250, 5.4], [276, 4.4]]
+/** Et le vide entre ses pieds, jusqu'à ce qu'ils se rejoignent. */
+const VIDE: [haut: number, demi: number][] = [[0, 37], [20, 31], [40, 25], [57, 20], [80, 13.5], [100, 9], [115, 6.5], [140, 2.5], [158, 0]]
+const lire = (courbe: [number, number][], h: number) => {
+  const i = Math.max(1, courbe.findIndex(([y]) => y >= h))
+  const [[a, u], [b, v]] = [courbe[i - 1], courbe[i]]
+  return h >= courbe[courbe.length - 1][0] ? courbe[courbe.length - 1][1] : u + ((v - u) * (h - a)) / (b - a)
+}
+
 export function tour(moment: Moment) {
-  const [l, h] = [256, 512]
+  const [l, h] = [512, 1024]
   return imagePeinte(l, h, (ctx) => {
-    const [clair, sombre] = { jour: ['#8a6d5e', '#6b5249'], soir: ['#8a5f63', '#6b4a5c'], nuit: ['#ffcf6b', '#d9913f'] }[moment]
-    // La moitié de la largeur à chaque hauteur : pieds écartés, puis une flèche toute fine.
-    const demi = (y: number) => 4 + 108 * ((y - 60) / 440) ** 2.3
-    const cote = (c: number, de: number, a: number, dedans: (y: number) => number) => {
+    const [clair, moyen, sombre] = { jour: ['#b08a6a', '#8f6c52', '#6d5040'], soir: ['#b57d6a', '#8c5d5c', '#64434f'], nuit: ['#ffdf8a', '#f2b14c', '#b9762f'] }[moment]
+    // 330 mètres de haut sur l'image, le pied en bas.
+    const u = 3
+    const X = (x: number) => 256 + x * u * 1.12
+    const Y = (y: number) => 1012 - y * u
+    const trait = (...p: [number, number][]) => {
       ctx.beginPath()
-      for (let y = de; y <= a; y += 4) ctx.lineTo(128 + c * demi(y), y)
-      for (let y = a; y >= de; y -= 4) ctx.lineTo(128 + c * dedans(y), y)
-      ctx.fill()
+      p.forEach(([x, y]) => ctx.lineTo(X(x), Y(y)))
+      ctx.stroke()
     }
-    ctx.fillStyle = clair
+    ctx.lineJoin = ctx.lineCap = 'round'
+    // Le fond des piliers, un peu transparent : on devine le ciel à travers la dentelle de fer.
     for (const c of [-1, 1]) {
-      cote(c, 60, 300, () => 0)
-      cote(c, 300, 396, (y) => demi(y) * 0.42)
-      cote(c, 396, 500, (y) => demi(y) * 0.5)
-    }
-    // Les croisillons
-    ctx.strokeStyle = sombre
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    for (let y = 130; y < 300; y += 26) {
-      ctx.moveTo(128 - demi(y), y)
-      ctx.lineTo(128 + demi(y + 26), y + 26)
-      ctx.moveTo(128 + demi(y), y)
-      ctx.lineTo(128 - demi(y + 26), y + 26)
-    }
-    for (const c of [-1, 1])
-      for (let y = 312; y < 486; y += 24) {
-        ctx.moveTo(128 + c * demi(y), y)
-        ctx.lineTo(128 + c * demi(y + 24) * 0.5, y + 24)
-        ctx.moveTo(128 + c * demi(y) * 0.45, y)
-        ctx.lineTo(128 + c * demi(y + 24), y + 24)
+      ctx.beginPath()
+      for (let y = 0; y <= 276; y += 4) ctx.lineTo(X(c * lire(PROFIL, y)), Y(y))
+      for (let y = 276; y >= 0; y -= 4) ctx.lineTo(X(c * lire(VIDE, y)), Y(y))
+      ctx.globalAlpha = moment === 'nuit' ? 0.75 : 0.62
+      ctx.fillStyle = c < 0 ? clair : moyen
+      ctx.fill()
+      ctx.globalAlpha = 1
+      // Les croisillons, de plus en plus serrés vers le haut.
+      ctx.strokeStyle = sombre
+      for (let y = 2; y < 270; ) {
+        const [d0, v0] = [lire(PROFIL, y), lire(VIDE, y)]
+        const pas = Math.max(6, (d0 - v0) * 0.62)
+        const [d1, v1] = [lire(PROFIL, y + pas), lire(VIDE, y + pas)]
+        ctx.lineWidth = y < 115 ? 4 : 3
+        trait([c * d0, y], [c * v1, y + pas])
+        trait([c * v0, y], [c * d1, y + pas])
+        trait([c * v1, y + pas], [c * d1, y + pas])
+        y += pas
       }
-    ctx.stroke()
-    // L'arche entre les pieds, les trois étages et l'antenne
-    ctx.lineWidth = 7
+      // Les arêtes, bien nettes
+      ctx.strokeStyle = moyen
+      ctx.lineWidth = 7
+      trait(...PROFIL.map(([y, d]): [number, number] => [c * d, y]))
+      ctx.lineWidth = 5
+      trait(...VIDE.map(([y, d]): [number, number] => [c * d, y]))
+      // Les socles de pierre
+      ctx.fillStyle = sombre
+      ctx.fillRect(X(c * 50) - 48, Y(3), 96, 12)
+    }
+    // La grande arche, avec ses rayons
     ctx.strokeStyle = clair
+    for (const [r, e] of [[38, 8], [32, 5]]) {
+      ctx.lineWidth = e
+      ctx.beginPath()
+      ctx.ellipse(256, Y(12), r * u * 1.12, r * u, 0, Math.PI, 0)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 3
+    for (let a = 0.12; a < 3.1; a += 0.2) trait([Math.cos(a) * 32, 12 + Math.sin(a) * 32], [Math.cos(a) * 38, 12 + Math.sin(a) * 38])
+    // Les trois étages : une galerie claire sur une ceinture sombre
+    for (const [y, d, e] of [[55, 41, 9], [113, 23, 7], [274, 8, 6]]) {
+      ctx.fillStyle = sombre
+      ctx.fillRect(X(-d), Y(y + e), X(d) - X(-d), e * u)
+      ctx.fillStyle = clair
+      ctx.fillRect(X(-d) - 4, Y(y + e) - 3, X(d) - X(-d) + 8, 8)
+      for (let x = -d + 2; x < d - 1; x += 4) ctx.fillRect(X(x), Y(y + e * 0.62), 5, e * u * 0.4)
+    }
+    // Le sommet : la petite coupole et l'antenne
+    ctx.fillStyle = moyen
     ctx.beginPath()
-    ctx.ellipse(128, 484, 52, 72, 0, Math.PI, 0)
-    ctx.stroke()
-    ctx.fillStyle = sombre
-    for (const [y, d, e] of [[392, demi(392) + 9, 13], [292, demi(292) + 7, 10], [82, 9, 9]]) ctx.fillRect(128 - d, y, d * 2, e)
-    ctx.fillRect(125.5, 26, 5, 60)
+    ctx.ellipse(256, Y(281), 5.5 * u, 8 * u, 0, Math.PI, 0)
+    ctx.fill()
+    ctx.fillRect(253, Y(326), 6, 40 * u)
+    ctx.fillRect(249, Y(304), 14, 14)
     if (moment === 'nuit') {
-      ctx.fillStyle = '#fffbe6'
-      for (let i = 0; i < 60; i++) {
-        const y = 90 + alea(i + 400) * 390
-        const large = demi(y) * (y > 300 ? 0.5 + alea(i + 500) * 0.45 : alea(i + 500))
-        ctx.fillRect(126 + (i % 2 ? 1 : -1) * large, y, 5, 5)
+      // Elle scintille.
+      ctx.fillStyle = '#fffdf0'
+      for (let i = 0; i < 90; i++) {
+        const y = 4 + alea(i + 400) * 268
+        const [d, v] = [lire(PROFIL, y), lire(VIDE, y)]
+        ctx.beginPath()
+        ctx.arc(X((i % 2 ? 1 : -1) * (v + (d - v) * alea(i + 500))), Y(y), 3.5, 0, 7)
+        ctx.fill()
       }
       return
     }
     ctx.globalCompositeOperation = 'source-atop'
-    ctx.globalAlpha = 0.25
+    ctx.globalAlpha = 0.12
     ctx.fillStyle = BRUMES[moment]
     ctx.fillRect(0, 0, l, h)
   })
@@ -196,8 +234,11 @@ export function rangee(moment: Moment, rang: number) {
   })
 }
 
-/** Loin derrière la vitre, dans l'ordre : nuages, puis les trois rangées. */
-const LOIN = [16, 11, 6, 2.6]
+/**
+ * Combien chaque image glisse quand l'enfant marche, dans l'ordre : nuages, puis les trois rangées.
+ * Le fond de la ville et la tour Eiffel ne bougent jamais (demande des parents) ; seuls les toits les plus proches glissent un peu.
+ */
+const LOIN = [0, 0, 0, -1.6]
 /** Le bas et le haut des vitres. */
 const [BAS, HAUT] = [0.85, 2.15]
 const PLACES = 7
@@ -212,7 +253,7 @@ void main() {
 
 const POINTS = `
 uniform sampler2D uCiel, uNuages, uRang0, uRang1, uRang2, uVolants, uTour;
-uniform float uTemps, uPente, uTourX;
+uniform float uTemps, uPente;
 uniform vec4 uLoin;
 uniform vec3 uTeinte;
 uniform vec4 uOu[${PLACES}];   // milieu x, y puis demi-largeur (négative = retourné) et demi-hauteur
@@ -225,10 +266,8 @@ vec4 couche(sampler2D image, float d, float glisse) {
   vec2 p = vec2(pos.x + regard.x * d + glisse, pos.y - clamp((regard.y - uPente) * d, -0.26, 0.2));
   return texture2D(image, vec2(p.x / ${LARGE.toFixed(1)}, clamp(p.y, 0.004, 0.996)));
 }
-// Très loin : elle suit presque le regard, et on la retrouve par toutes les fenêtres.
 vec4 tour() {
-  vec2 p = vec2(pos.x - uTourX, pos.y - clamp((regard.y - uPente) * 11.0, -0.26, 0.2));
-  vec2 uv = vec2(p.x / ${TOUR.large.toFixed(2)} + 0.5, (p.y - ${TOUR.bas}) / ${((TOUR.large * 2) / (HAUT - BAS)).toFixed(3)});
+  vec2 uv = vec2((pos.x - ${TOUR.x.toFixed(2)}) / ${TOUR.large.toFixed(2)} + 0.5, (pos.y - ${TOUR.bas}) / ${(TOUR.haut / (HAUT - BAS)).toFixed(3)});
   return texture2D(uTour, clamp(uv, 0.004, 0.996)) * step(abs(uv.x - 0.5), 0.49) * step(abs(uv.y - 0.5), 0.49);
 }
 vec3 poser(vec3 fond, vec4 c) { return c.rgb + fond * (1.0 - c.a); }
@@ -244,14 +283,14 @@ void main() {
   pos = vec2(vMonde.x, (vMonde.y - ${BAS}) / ${(HAUT - BAS).toFixed(2)});
   vec3 d = vMonde - cameraPosition;
   regard = vec2(d.x, -d.y) / max(0.5, abs(d.z));
-  vec3 c = texture2D(uCiel, vec2((pos.x + regard.x * 20.0) / ${LARGE.toFixed(1)}, pos.y)).rgb;
+  vec3 c = texture2D(uCiel, vec2(pos.x / ${LARGE.toFixed(1)}, pos.y)).rgb;
   c = poser(c, couche(uNuages, uLoin.x, uTemps * 0.12));
   c = volant(volant(c, uOu[0], uQuoi[0]), uOu[1], uQuoi[1]); // avion, étoile filante
   c = poser(c, couche(uRang0, uLoin.y, 0.0));
+  c = poser(c, couche(uRang1, uLoin.z, 0.0));
   c = poser(c, tour());
   c = volant(c, uOu[2], uQuoi[2]); // montgolfière
   c = volant(c, uOu[3], uQuoi[3]); // oiseaux au loin
-  c = poser(c, couche(uRang1, uLoin.z, 0.0));
   c = poser(c, couche(uRang2, uLoin.w, 0.0));
   for (int i = 4; i < ${PLACES}; i++) c = volant(c, uOu[i], uQuoi[i]); // pigeons
   gl_FragColor = vec4(c, 1.0);
@@ -290,7 +329,6 @@ export class Dehors {
         uRang2: { value: null },
         uVolants: { value: null },
         uTour: { value: null },
-        uTourX: { value: 7 },
         uTemps: { value: 0 },
         uPente: { value: 0.8 },
         uLoin: { value: new Vector4(...LOIN) },
@@ -340,7 +378,6 @@ export class Dehors {
     this.cameraX = camera.position.x
     this.distance = Math.max(4, camera.position.z)
     this.matiere.uniforms.uTemps.value = t
-    this.matiere.uniforms.uTourX.value = this.cameraX + 0.3 + (7 - this.cameraX) * 0.04
     // La hauteur du regard vers le milieu de la vitre, quand l'enfant est au milieu de la pièce.
     this.matiere.uniforms.uPente.value = (camera.position.y - 1.5) / Math.max(4, camera.position.z - enfant.z + 4)
     const nuit = this.moment === 'nuit'

@@ -1,6 +1,6 @@
 import { Vector3, type Mesh, type Scene } from 'three'
 import { fabriquerProche, type ProcheId } from '../../mondes/personnages/proches'
-import { nomLocal } from '../../stockage/essai'
+import { ESSAI, nomLocal } from '../../stockage/essai'
 import { jouerSonnette } from '../../ui/bruitages'
 import { enJournee, periode, type Activite } from './activites'
 import { Habitant } from './habitant'
@@ -14,9 +14,9 @@ import type { Signes } from './signes'
 
 /** Ceux qui viennent ensemble. */
 const GROUPES: ProcheId[][] = [['corinne', 'sabine'], ['papiGuitare', 'fany'], ['cathy', 'guy'], ['tristan']]
-/** Une fois sur combien de retours à la maison, et le repos entre deux visites (en heures). */
-const UNE_FOIS_SUR = 6
-const REPOS = 3
+/** Une fois sur combien de retours à la maison, et le repos entre deux visites (en heures). Dans l'app Essai, à chaque retour : le parent peut vérifier. */
+const UNE_FOIS_SUR = ESSAI ? 1 : 6
+const REPOS = ESSAI ? 0 : 3
 /** Ils sonnent après tant de secondes, attendent à la porte, puis restent un moment. */
 const [AVANT, ATTENTE, SEJOUR] = [[25, 60], [60, 60], [150, 230]] as const
 const PORTE = { x: 3.47, z: 10.85 }
@@ -46,7 +46,9 @@ const AVION: Jeu = { id: 'avion', image: 'avion', nom: "Faire l'avion", duree: 6
 const GRIMACE: Jeu = { id: 'grimace', image: 'grimace', nom: 'Faire une grimace', duree: 4, distance: 0.9, eux: 'grimace', objetsEux: ['langue'], enfant: 'rire', son: 'rire', rythme: 1.4 }
 const jeuxDe = (id: ProcheId): Jeu[] => [PARLER, CALIN, ...(id === 'tristan' ? [AVION, GRIMACE] : id === 'guy' ? [GRIMACE] : [DANSER])]
 
-const BONJOUR: Activite = { id: 'bonjour', lieux: [], geste: 'saluer', image: 'main', bouge: 'suivre', signe: 'coeur' }
+/** Ils disent bonjour dans l'entrée, chacun à sa place, puis vivent leur vie : ils ne suivent jamais l'enfant. */
+const ACCUEIL = ['accueil1', 'accueil2'] as const
+const BONJOUR: Activite = { id: 'bonjour', lieux: ACCUEIL, geste: 'saluer', image: 'main', signe: 'coeur' }
 const AU_REVOIR: Activite = { id: 'auRevoir', lieux: [], geste: '', image: 'main' }
 const activitesDe = (id: ProcheId): Activite[] => [
   id === 'papiGuitare'
@@ -54,7 +56,7 @@ const activitesDe = (id: ProcheId): Activite[] => [
     : { id: 'canape', lieux: ['canape1', 'canape2'], geste: 'ecouterAssis', image: 'parler', envie: enJournee(2) },
   { id: 'cafe', lieux: ['cafe'], geste: 'boire', objets: ['tasse'], image: 'tasse', envie: enJournee(1), duree: [40, 60] },
   { id: 'vue', lieux: ['fenetre'], geste: 'saluer', image: 'soleil', envie: enJournee(0.8), duree: [20, 35] },
-  { id: 'promenade', lieux: [], geste: 'parler', image: 'parler', bouge: 'promenade', envie: enJournee(1.2), duree: [40, 70] },
+  { id: 'gouter', lieux: ['table1', 'table2', 'table3'], geste: 'boire', objets: ['tasse'], image: 'tasse', envie: enJournee(2.5), duree: [50, 90] },
 ]
 
 export class Visites {
@@ -63,6 +65,9 @@ export class Visites {
   private dernierCoup = 0
   private groupe = 0
   private gens: Habitant[] = []
+  /** Ceux qui sont encore sur le palier, et le temps avant que le suivant entre. */
+  private aVenir: ProcheId[] = []
+  private suivant = 0
   private scene: Scene
   private habitants: Habitant[]
   private signes: Signes
@@ -96,16 +101,23 @@ export class Visites {
     retenir(this.groupe)
     this.etat = 'la'
     this.t = entre(SEJOUR)
-    this.gens = GROUPES[this.groupe].map((id, i) => {
-      const h = new Habitant(id, ['tristan', 'papiGuitare', 'guy'].includes(id) ? 'papa' : 'maman', fabriquerProche(id), activitesDe(id), this.scene)
-      h.jeux = jeuxDe(id)
-      Object.assign(h.marcheur, { x: PORTE.x + (i ? 0.75 : 0), z: PORTE.z - i * 0.15, angle: Math.PI })
-      h.commencer(BONJOUR, null, 12 + i * 5)
-      this.habitants.push(h)
-      return h
-    })
+    this.aVenir = [...GROUPES[this.groupe]]
+    this.entrer()
     for (let i = 0; i < 9; i++) this.signes.lancer(i % 2 ? 'etoile' : 'coeur', new Vector3(PORTE.x + (Math.random() - 0.5) * 1.6, 0.9 + Math.random() * 0.8, PORTE.z), 0.4)
     return true
+  }
+
+  /** Ils entrent l'un après l'autre. */
+  private entrer() {
+    const id = this.aVenir.shift()!
+    const rang = this.gens.length
+    const h = new Habitant(id, ['tristan', 'papiGuitare', 'guy'].includes(id) ? 'papa' : 'maman', fabriquerProche(id), activitesDe(id), this.scene)
+    h.jeux = jeuxDe(id)
+    Object.assign(h.marcheur, { x: PORTE.x, z: PORTE.z, angle: Math.PI })
+    h.commencer(BONJOUR, ACCUEIL[rang], 9 + rang * 3)
+    this.gens.push(h)
+    this.habitants.push(h)
+    this.suivant = 1.1
   }
 
   /** `occupe` : celui avec qui l'enfant est en ce moment. */
@@ -129,7 +141,8 @@ export class Visites {
       if (this.t <= 0) this.etat = 'rien'
       return
     }
-    if (this.etat === 'la' && (this.t <= 0 || !jour) && !(occupe && this.gens.includes(occupe))) {
+    if (this.aVenir.length && (this.suivant -= dt) <= 0) this.entrer()
+    if (this.etat === 'la' && !this.aVenir.length && (this.t <= 0 || !jour) && !(occupe && this.gens.includes(occupe))) {
       this.etat = 'part'
       this.gens.forEach((h) => h.commencer(AU_REVOIR, null, 999))
     }

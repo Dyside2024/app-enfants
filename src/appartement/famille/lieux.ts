@@ -38,6 +38,9 @@ export const LIEUX = {
   danse2: { ou: [3.15, 4.2], angle: GAUCHE },
   // Entrée
   entree: { ou: [4.4, 9], angle: 0.2 },
+  // Les invités s'y arrêtent pour dire bonjour, l'un à côté de l'autre.
+  accueil1: { ou: [3.3, 9.1], angle: 0.75 },
+  accueil2: { ou: [4.35, 8.6], angle: 0.25 },
   // Chambre des parents
   coiffeuse: { ou: [12.9, 21.1], angle: DROITE },
   penderie: { ou: [12.4, 16.35], angle: FOND },

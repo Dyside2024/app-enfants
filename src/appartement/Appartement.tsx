@@ -152,7 +152,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
     if (a.id === 'sortir') {
       if (!monde.current?.famille.visites.ouvrir()) onSortir()
       // Il recule pour laisser entrer les invités.
-      else monde.current.marcheur.aller({ x: 4.5, z: 8.7 }, true)
+      else monde.current.marcheur.aller({ x: 4.55, z: 10 }, true)
     } else if (a.id === 'habiller') onHabiller()
     else onOuvrir(ESPACES.find((e) => e.id === a.id)!)
   }

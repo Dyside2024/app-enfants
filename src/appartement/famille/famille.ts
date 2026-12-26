@@ -507,7 +507,7 @@ export class Famille {
     if (chasse) this.rouler(dt, chasse)
     else if (this.rencontre?.jeu?.id !== 'balle') this.balle.visible = false
 
-    for (const h of this.habitants) h.image(dt, temps, this.joueur, chasse ? this.roule : null)
+    for (const h of this.habitants) h.image(dt, temps, this.joueur, chasse ? this.roule : null, this.habitants)
     if (this.rencontre) this.avecLui(dt)
     else this.hausse = 0
 

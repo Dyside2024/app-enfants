@@ -91,7 +91,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Pendant un jeu qui a un `cadre`, les arbres et les gens placés devant la caméra disparaissent ; `degage` enlève tous les arbres.
 - Devoirs depuis la classe : l'espace Devoirs s'ouvre, et « Retour » ramène à l'école, à la même place.
 - Un seul monde 3D à la fois : `liberer()` en sortant.
-- Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu.
+- Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu. Les invités entrent l'un après l'autre, chacun a sa place (`accueil1`, `accueil2`), puis ils s'occupent : ils ne suivent jamais l'enfant. Deux adultes debout s'écartent toujours (`sEcarter`).
 
 ## Intérieur des onglets
 - Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.
