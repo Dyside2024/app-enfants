@@ -131,6 +131,14 @@ export const GESTES: Record<string, Geste> = {
     const k = abs(sin(t * 3.2))
     mettre(p, { y: k * 0.45, dz: 1.2 + k * 1.2, gz: 1.2 + k * 1.2, jd: -k * 0.7, jg: -k * 0.7, by: sin(t * 1.1) * 0.6 })
   },
+  // ---------- Dans les coins de l'appartement ----------
+  sauterLit: (t, p) => {
+    const k = abs(sin(t * 4.2))
+    const grand = sin(t * 1.05) > 0.3 ? 1 : 0
+    mettre(p, { y: k * 0.62, dz: 1.1 + k * 1.5, gz: 1.1 + k * 1.5, jz: grand * k * 0.55, jd: -k * 0.5 * (1 - grand), jg: -k * 0.5 * (1 - grand), by: sin(t * 0.8) * 0.5, tx: -0.24, tz: sin(t * 2.1) * 0.08 })
+  },
+  dents: (t, p) => mettre(p, { dx: -1.95 + sin(t * 11) * 0.12, dz: -0.1 + sin(t * 11) * 0.05, gx: -0.3, gz: 0.35, tz: sin(t * 5.5) * 0.05, ty: 0.05 + sin(t * 1.2) * 0.12, tx: -0.26 }),
+  bain: (t, p) => mettre(p, { y: sin(t * 1.6) * 0.02, dz: 0.05, gz: 0.05, tx: -0.42 + sin(t * 1.1) * 0.05, ty: sin(t * 0.7) * 0.35, tz: sin(t * 1.3) * 0.1 }),
   // ---------- Couché ----------
   dormir: (t, p) => mettre(p, { dx: -0.1, gx: -0.1, dz: 0.12, gz: 0.12, tx: -0.04, ty: -0.42, tz: 0, y: 0, bx: 0.17 + sin(t * 1.4) * 0.015 }),
 }

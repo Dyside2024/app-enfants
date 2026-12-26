@@ -81,6 +81,9 @@ export const ACCESSOIRES: Record<string, Accessoire> = {
   balle: droite(() => [boule('#e8483f', 0, -0.14, 0.02, 0.13), anneau('#ffffff', 0.13, 0.018, { y: -0.14, z: 0.02 })]),
   fourchette: droite(() => [rouleau('#c3c8d0', 0.013, 0.013, 0.24, { y: -0.06, z: 0.04, rx: DEBOUT + 0.4 }), boule('#ef8d6b', 0, -0.1, 0.17, 0.035)]),
   langue: { ou: 'tete', forme: () => [boule('#f0708a', 0, -0.36, 0.44, [0.07, 0.11, 0.035], { rx: 0.3 })] },
+  // La brosse est dans la bouche ; la main bouge au bout du manche.
+  brosseADents: { ou: 'tete', forme: () => [rouleau('#3a8ee6', 0.022, 0.026, 0.42, { x: -0.2, y: -0.3, z: 0.53, rz: DEBOUT - 0.25 }), boite(0.13, 0.05, 0.05, '#ffffff', 0, -0.27, 0.49, {}, 0.015), ...serie(9, (i) => perle('#ffffff', (i - 4) * 0.035, -0.29 - (i % 3) * 0.022, 0.485, 0.034 + (i % 2) * 0.01))] },
+  mousseTete: { ou: 'tete', forme: () => serie(11, (i) => boule(i % 4 ? '#ffffff' : '#e6f5fb', Math.sin(i * 2.4) * 0.2, 0.62 + (i % 3) * 0.05 + (i > 8 ? 0.1 : 0), 0.05 + Math.cos(i * 2.4) * 0.18, 0.12)) },
   paupieres,
   couetteRouge: couette('#c96f55', 1.2, 0.78),
   couetteRose: couette('#ef8fb4', 0.9, 0.5),

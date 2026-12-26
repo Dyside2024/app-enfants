@@ -17,6 +17,8 @@ export interface Adulte {
   haut: Choix
   bas: string
   chaussures: string
+  /** De hautes bottes, de la couleur des chaussures. */
+  bottes?: boolean
   /** Ce qui s'ajoute au visage : coiffure, barbe, bijoux. */
   tete: Pieces
   /** Ce qui s'ajoute aux vêtements. */
@@ -31,6 +33,7 @@ const etirer = (g: Pieces, x: number, y: number): Pieces => g.map((p) => p.scale
 function jambe(a: Adulte, cote: number): Pieces {
   return [
     capsule(a.bas, 0.135, 0.46, { y: -0.32, x: cote * 0.01 }), boule(a.chaussures, 0, -0.69, 0.07, [0.14, 0.1, 0.22]), boule(fonce(a.chaussures, 0.18), 0, -0.745, 0.07, [0.145, 0.035, 0.225]),
+    ...(a.bottes ? [capsule(a.chaussures, 0.145, 0.2, { y: -0.52, x: cote * 0.01 })] : []),
   ]
 }
 

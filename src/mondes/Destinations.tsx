@@ -1,0 +1,27 @@
+import type { MondeId } from './base/types'
+import { Image } from './Image'
+import './mondes.css'
+
+const LIEUX: { id: MondeId; nom: string; couleur: string }[] = [
+  { id: 'ecole', nom: "L'école", couleur: '#e8685a' },
+  { id: 'parc', nom: 'Le parc', couleur: '#2fb380' },
+  { id: 'poneys', nom: 'Les poneys', couleur: '#c98d52' },
+]
+
+/** On ouvre la porte d'entrée : trois grandes images pour choisir où aller. */
+export function Destinations({ onAller, onRetour }: { onAller: (id: MondeId) => void; onRetour: () => void }) {
+  return (
+    <div className="sortie" role="dialog" aria-label="Où va-t-on ?">
+      <header className="barre">
+        <button className="bouton-retour" onClick={onRetour} aria-label="Retour à la maison">⬅️</button>
+      </header>
+      <div className="so-lieux">
+        {LIEUX.map((l) => (
+          <button key={l.id} aria-label={l.nom} style={{ '--couleur': l.couleur } as React.CSSProperties} onClick={() => onAller(l.id)}>
+            <Image id={l.id} />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

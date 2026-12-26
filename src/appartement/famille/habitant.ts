@@ -2,7 +2,7 @@ import { Mesh, type Scene } from 'three'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { estLibre, Marcheur, pointAuHasard, type Point } from '../deplacement'
 import type { Activite } from './activites'
-import type { Genre } from './jeux'
+import type { Genre, Jeu } from './jeux'
 import { LIEUX, type Lieu, type LieuId } from './lieux'
 import type { Personnage } from './pantin'
 
@@ -27,6 +27,8 @@ export class Habitant {
   etat: Etat = 'fait'
   /** Secondes avant de changer d'activité. */
   reste = 0
+  /** Un visiteur : ce que l'on peut faire avec lui. */
+  jeux: Jeu[] | null = null
   /** Hauteur ajoutée par une scène. */
   hausse = 0
   /** Ce qu'il attend avant de repartir, quand il se promène. */
@@ -161,6 +163,12 @@ export class Habitant {
     this.lieu = null
     this.etat = 'fait'
     this.corps.faire()
+  }
+
+  /** Le visiteur est reparti. */
+  quitterLaScene() {
+    this.corps.groupe.removeFromParent()
+    this.ombre.removeFromParent()
   }
 
   regarderVers(p: Point, dt: number) {

@@ -69,6 +69,9 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Code dans `src/appartement/` : `plan.ts` (pièces, murs, meubles, objets à ouvrir : le seul fichier à changer pour déplacer quelque chose), `deplacement.ts` (collisions et chemin), `monde.ts` (scène, caméra, lumière selon l'heure), `Appartement.tsx` (gestes, bulles, boutons), `memoire.ts` (dernière place de chaque enfant), `decor/` (dessin des meubles, murs, sols ; `dehors.ts` et `volants.ts` : la vue animée des fenêtres, avec l'avion, la montgolfière et les pigeons), `personnages/` (l'enfant en 3D).
 - Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres (la tour Eiffel au loin est voulue). Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
 - Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
+- Bulles : visibles seulement quand l'objet est à l'écran. Pas de pastille gardée au bord de l'écran (demande des parents), y compris dans les mondes.
+- Un coin où l'enfant fait quelque chose sur place (sauter sur le lit des parents, dents, bain) : une ligne dans `COINS` (`plan.ts`), son jeu dans `coins.ts`, un geste, une icône. Sa bulle ne se montre que dans la même pièce. Toucher l'écran l'arrête.
+- Alma vit sa vie : elle ne suit l'enfant que rarement et peu de temps (`alma.ts`).
 - Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
 - La famille est dans `src/appartement/famille/`, un fichier par personnage (`papa.ts`, `maman.ts`, `alma.ts`, `fratrie.ts` pour les autres enfants), avec son apparence et la liste de ses activités. `famille.ts` choisit qui fait quoi (selon `periode(heure)`, jamais deux au même endroit), lance les scènes à deux et les rencontres avec l'enfant ; `habitant.ts` fait bouger un personnage ; `pantin.ts` (corps articulé) et `chat.ts` (Alma) jouent les gestes.
 - Ajouter une activité : une ligne dans la liste du personnage, avec un `geste` (`gestes.ts`), ses `objets` (`accessoires.ts`), un ou plusieurs `lieux` (`lieux.ts`, où `ou` doit être un point libre) et une `image` (`images.ts`). Ajouter un jeu avec quelqu'un : une ligne dans `jeux.ts`.
@@ -77,6 +80,18 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
 - Écran d'attente : `AvecChargement` (`src/ui/Chargement.tsx`) entoure l'appartement et chaque jeu en 3D. Il s'affiche avant le calcul ; n'y animer que `transform` et `opacity`.
 - Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.
+
+## Mondes en 3D (école, parc, poney-club)
+
+- On y va par la porte d'entrée de l'appartement (accès `sortir` de `plan.ts`), qui ouvre `src/mondes/Destinations.tsx`. `App.tsx` garde le lieu ; `Monde.tsx` dessine bulles, boutons et compteur au-dessus de la 3D.
+- `base/monde.ts` (`MondeLibre`) : marche, caméra, décor soudé, lumières du moment, coins, rencontres. Chaque monde a son `plan.ts` (mesures, obstacles), son `decor.ts` et ses jeux, qui suivent l'interface `Partie` de `base/types.ts`.
+- Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder, et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
+- Pas de voix : petits sons de `ui/bruitages.ts` seulement.
+- Les proches des histoires sont dans `personnages/proches.ts` ; `base/proches.ts` en invite deux ou trois groupes au hasard au parc et au poney-club, jamais à l'école.
+- Pendant un jeu qui a un `cadre`, les arbres et les gens placés devant la caméra disparaissent ; `degage` enlève tous les arbres.
+- Devoirs depuis la classe : l'espace Devoirs s'ouvre, et « Retour » ramène à l'école, à la même place.
+- Un seul monde 3D à la fois : `liberer()` en sortant.
+- Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu.
 
 ## Intérieur des onglets
 - Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.

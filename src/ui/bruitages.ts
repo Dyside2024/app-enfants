@@ -321,9 +321,106 @@ export function jouerTape() {
   souffle({ duree: 0.09, volume: 1, type: 'bandpass', de: 1500, a: 900, q: 0.8, retard: 0.28 })
 }
 
+/** Le ressort du matelas, tout doux. */
+export function jouerRessort() {
+  note('sine', 170, 330, 0.16, 0.22)
+}
+
+/** L'eau du bain qui clapote, et une bulle qui éclate. */
+export function jouerClapotis() {
+  souffle({ duree: 0.45, volume: 0.3, type: 'bandpass', de: 500, a: 1300, q: 1.2, forme: 'bosse' })
+  note('sine', 500, 1100, 0.06, 0.16, 0.5)
+  note('sine', 700, 1400, 0.05, 0.12, 0.72)
+}
+
 /** Un coup de brosse. */
 export function jouerBrosse() {
   souffle({ duree: 0.3, volume: 0.35, type: 'bandpass', de: 2200, a: 3400, q: 0.8, forme: 'bosse' })
+}
+
+/** Une lame de xylophone : la note `f`, claire et ronde. */
+export function jouerNote(f: number) {
+  note('sine', f, f, 0.7, 0.4)
+  note('triangle', f * 3, f * 3, 0.16, 0.07)
+  note('sine', f * 4, f * 4, 0.08, 0.06)
+}
+
+/** La cloche de l'école : trois coups. */
+export function jouerCloche() {
+  if (!pasTropSouvent('cloche', 900)) return
+  for (let i = 0; i < 4; i++)
+    for (const [k, v] of [[1, 0.2], [2.4, 0.11], [3.1, 0.06]]) note('sine', 660 * k, 657 * k, 0.8, v, i * 0.32)
+}
+
+/** « Ding dong » : quelqu'un sonne à la porte. */
+export function jouerSonnette() {
+  note('sine', 784, 784, 0.7, 0.35)
+  note('triangle', 1568, 1568, 0.3, 0.06)
+  note('sine', 622, 622, 1.1, 0.35, 0.42)
+  note('triangle', 1244, 1244, 0.4, 0.06, 0.42)
+}
+
+/** La craie ou la brosse qui frotte. */
+export function jouerCraie() {
+  if (!pasTropSouvent('craie', 130)) return
+  souffle({ duree: 0.1, volume: 0.1, type: 'bandpass', de: 3200 + Math.random() * 900, q: 1.5, forme: 'bosse' })
+}
+
+/** Deux billes qui se cognent. `force` de 0 à 1. */
+export function jouerBille(force = 1) {
+  if (!pasTropSouvent('bille', 25)) return
+  note('sine', 2300 + Math.random() * 500, 2100, 0.05, 0.04 + 0.16 * force)
+}
+
+/** Le poney hennit. */
+export function jouerHennir() {
+  if (!pasTropSouvent('hennir', 1200)) return
+  for (let i = 0; i < 9; i++) note('sawtooth', 880 - i * 48 + (i % 2) * 90, 820 - i * 52, 0.085, 0.055 - i * 0.003, i * 0.075)
+  souffle({ duree: 0.35, volume: 0.35, type: 'lowpass', de: 700, a: 300, retard: 0.68, forme: 'bosse' })
+}
+
+/** Un sabot qui se pose : « cloc ». */
+export function jouerSabot(sable = true) {
+  if (!pasTropSouvent('sabot', 90)) return
+  if (sable) souffle({ duree: 0.07, volume: 0.55, type: 'lowpass', de: 420, a: 160 })
+  else note('sine', 520 + Math.random() * 90, 300, 0.05, 0.22)
+}
+
+/** « Coin coin ! » */
+export function jouerCoin() {
+  if (!pasTropSouvent('coin', 350)) return
+  for (const r of [0, 0.19]) {
+    note('sawtooth', 430, 300, 0.12, 0.09, r)
+    note('square', 860, 600, 0.09, 0.025, r)
+  }
+}
+
+/** « Cot cot » : une poule. */
+export function jouerPoule() {
+  if (!pasTropSouvent('poule', 400)) return
+  for (const [r, f] of [[0, 420], [0.13, 400], [0.27, 620]]) note('sawtooth', f, f * 0.72, 0.09, 0.07, r)
+}
+
+/** Une petite musique de manège : quelques notes de limonaire. */
+let tourLimonaire = 0
+export function jouerLimonaire() {
+  const air = [523, 659, 784, 659, 698, 587, 494, 587, 523, 659, 784, 1047, 988, 784, 523, 0]
+  const f = air[tourLimonaire++ % air.length]
+  if (!f) return
+  note('square', f, f, 0.2, 0.035)
+  note('triangle', f / 2, f / 2, 0.24, 0.12)
+  note('sine', f * 2, f * 2, 0.16, 0.04)
+}
+
+/** Des gens qui applaudissent. */
+export function jouerApplaudir() {
+  for (let i = 0; i < 26; i++) souffle({ duree: 0.05, volume: 0.28, type: 'bandpass', de: 1100 + Math.random() * 900, q: 1, retard: i * 0.045 + Math.random() * 0.04 })
+}
+
+/** Un anneau de métal qu'on décroche. */
+export function jouerAnneau() {
+  note('sine', 1760, 1760, 0.4, 0.2)
+  note('sine', 2637, 2637, 0.6, 0.14, 0.05)
 }
 
 /**

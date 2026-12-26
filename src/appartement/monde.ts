@@ -26,11 +26,12 @@ import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/m
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
 import { Marcheur, type Point } from './deplacement'
+import { Coins } from './coins'
 import { Famille, type Rencontre } from './famille/famille'
 import type { Habitant } from './famille/habitant'
 import type { Pantin } from './famille/pantin'
 import { fabriquerEnfant } from './personnages/enfant'
-import { ACCES, pieceEn, PIECES, type Acces, type Meuble, type PieceId } from './plan'
+import { ACCES, COINS, pieceEn, PIECES, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
 
 /*
  * L'appartement en 3D : il assemble le décor, l'enfant, la caméra et la lumière de l'heure.
@@ -66,10 +67,12 @@ export interface Place extends Point {
 
 /** Où dessiner la bulle d'un objet, en points de l'écran. */
 export interface Repere {
-  acces: Acces
+  acces: Acces | Coin
   x: number
   y: number
   proche: boolean
+  /** Hors de l'écran, ou dans une autre pièce pour un coin : pas de bulle. */
+  visible: boolean
 }
 
 interface Haut {
@@ -88,6 +91,7 @@ interface Vedette {
 export class Appartement3D extends Monde3D {
   readonly marcheur: Marcheur
   readonly famille: Famille
+  readonly coins: Coins
   private enfant: Pantin
   private ombre: Mesh
   private murs: MurVivant[]
@@ -95,13 +99,15 @@ export class Appartement3D extends Monde3D {
   private vedettes: Vedette[] = []
   private piece: PieceId | null
   private temps = 0
+  private pres = 0
+  private plongee = 0
   private pas = 0
   private doigt: Vector2 | null = null
   private nouveau = false
   private vise = new Vector3()
   private rayon = new Raycaster()
   private plancher = new Plane(new Vector3(0, 1, 0), 0)
-  private proche: Acces | null = null
+  private proche: Acces | Coin | null = null
   private distance = 20
 
   // Matières communes à tout le décor.
@@ -113,7 +119,7 @@ export class Appartement3D extends Monde3D {
   private lampes: { lumiere: PointLight; piece: PieceId | null }[] = []
   private forceLampes = 0
 
-  constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, surRencontre: (r: Rencontre | null) => void) {
+  constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, surRencontre: (r: Rencontre | null) => void, surCoin: (id: CoinId | null) => void) {
     super(27, 0.4, true)
     this.marcheur = new Marcheur(depart, depart.angle)
     this.piece = pieceEn(depart.x, depart.z)
@@ -148,6 +154,7 @@ export class Appartement3D extends Monde3D {
     this.ombre = ombreContact(1, 0.9, 0.5)
     this.scene.add(this.enfant.groupe, this.ombre)
     this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, surRencontre)
+    this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, surCoin)
 
     // Le soleil : l'ombre des meubles ne se recalcule que quand un mur bouge.
     this.jour.castShadow = true
@@ -169,7 +176,7 @@ export class Appartement3D extends Monde3D {
     this.vise.set(depart.x, 0, depart.z)
   }
 
-  /** Les cinq objets à ouvrir : chacun a sa matière (il brille), son halo et un rond au sol. */
+  /** Les objets à ouvrir : chacun a sa matière (il brille), son halo et un rond au sol. */
   private poserVedettes() {
     vedettes ??= ACCES.map((a) => objetDe([a.meuble], a.meuble))
     const halo = imageHalo()
@@ -221,6 +228,7 @@ export class Appartement3D extends Monde3D {
       return
     }
     this.famille.quitter()
+    this.coins.quitter()
     this.doigt = new Vector2(doigt.x * 2 - 1, 1 - doigt.y * 2)
     this.nouveau = true
   }
@@ -239,7 +247,7 @@ export class Appartement3D extends Monde3D {
   }
 
   /** L'objet tout près est-il sous ce point de l'écran ? */
-  toucheObjet(x: number, y: number): Acces | null {
+  toucheObjet(x: number, y: number): Acces | Coin | null {
     if (!this.proche) return null
     const r = this.reperes().find((q) => q.proche)!
     const u = this.largeur / this.vueLarge()
@@ -289,7 +297,7 @@ export class Appartement3D extends Monde3D {
     this.temps += dt
     const m = this.marcheur
     // Le doigt : on vise un point du sol, et on le garde jusqu'à y être. Doigt immobile, on repart alors plus loin.
-    if (this.doigt && (this.nouveau || m.arrive)) {
+    if (this.doigt && !this.coins.installe && (this.nouveau || m.arrive)) {
       const p = this.pointSous(this.doigt)
       if (p) m.aller(p)
       this.nouveau = false
@@ -304,6 +312,8 @@ export class Appartement3D extends Monde3D {
     e.groupe.position.set(m.x, this.famille.hausse, m.z)
     e.groupe.rotation.y = m.angle
     e.animer(dt, this.temps, this.pas, m.elan)
+    this.coins.image(dt)
+    this.ombre.visible = e.groupe.position.y < 0.3 && e.groupe.position.y > -0.05
     this.ombre.position.set(m.x, 0.05, m.z)
 
     if (animerMurs(this.murs, this.piece, m.z, dt)) this.rendu.shadowMap.needsUpdate = true
@@ -322,7 +332,7 @@ export class Appartement3D extends Monde3D {
     const { x, z } = this.marcheur
     for (const { meuble: { zone: [x0, z0, x1], cache = 0 }, matiere } of this.hauts) {
       const derriere = x > x0 - 0.4 && x < x1 + 0.4 && z < z0 + 0.1 && z > z0 - cache
-      const but = derriere ? 0.4 : 1
+      const but = derriere ? (this.coins.installe ? 0.12 : 0.4) : 1
       if (matiere.opacity === but) continue
       matiere.opacity += (but - matiere.opacity) * Math.min(1, dt * 7)
       if (Math.abs(but - matiere.opacity) < 0.01) matiere.opacity = but
@@ -337,9 +347,9 @@ export class Appartement3D extends Monde3D {
   /** L'objet le plus proche s'allume pour de bon ; les autres scintillent doucement, pour se repérer de loin. */
   private briller(dt: number) {
     const { x, z } = this.marcheur
-    const loin = (a: Acces) => Math.hypot(a.devant[0] - x, a.devant[1] - z) - (a === this.proche ? 0.2 : 0)
-    const candidats = ACCES.filter((a) => a.meuble.piece === this.piece && loin(a) < PORTEE).sort((a, b) => loin(a) - loin(b))
-    this.proche = candidats[0] ?? null
+    const loin = (a: Acces | Coin) => Math.hypot(a.devant[0] - x, a.devant[1] - z) - (a === this.proche ? 0.2 : 0)
+    const candidats = [...ACCES.filter((a) => a.meuble.piece === this.piece), ...COINS.filter((c) => c.piece === this.piece && this.coinLibre(c))]
+    this.proche = candidats.filter((a) => loin(a) < PORTEE).sort((a, b) => loin(a) - loin(b))[0] ?? null
     this.vedettes.forEach((v, i) => {
       const pres = v.acces === this.proche
       v.eclat += ((pres ? 1 : 0) - v.eclat) * Math.min(1, dt * 6)
@@ -374,10 +384,14 @@ export class Appartement3D extends Monde3D {
   }
 
   private cadrer(part: number) {
-    const { x, z } = this.marcheur
+    // Occupé dans un coin, l'enfant est vu de plus près, et de plus haut dans le bain, par-dessus l'armoire.
+    this.pres += ((this.coins.installe ? 1 : 0) - this.pres) * Math.min(1, part * 0.7)
+    this.plongee += ((this.coins.installe && this.coins.coin?.id === 'bain' ? 0.14 : 0) - this.plongee) * Math.min(1, part * 0.7)
+    const pente = PENTE + this.plongee
+    const { x, z } = this.pres > 0.02 ? this.enfant.groupe.position : this.marcheur
     const aspect = this.camera.aspect
     // Assez large pour voir une pièce, même sur un téléphone debout.
-    const haut = Math.max(7.6, Math.min(6.6 / aspect, 12.5))
+    const haut = Math.max(7.6, Math.min(6.6 / aspect, 12.5)) * (1 - 0.42 * this.pres)
     this.distance = haut / (2 * Math.tan((this.camera.fov * Math.PI) / 360))
     // L'enfant reste près du milieu, même dans les pièces du bord : la caméra va jusqu'au centre des chambres.
     const demi = (haut * aspect) / 2
@@ -385,15 +399,38 @@ export class Appartement3D extends Monde3D {
     const bz = Math.max(2.4, Math.min(20.6, z - 0.35))
     this.vise.x += (bx - this.vise.x) * part
     this.vise.z += (bz - this.vise.z) * part
-    this.camera.position.set(this.vise.x, Math.sin(PENTE) * this.distance + 0.4, this.vise.z + Math.cos(PENTE) * this.distance)
+    this.camera.position.set(this.vise.x, Math.sin(pente) * this.distance + 0.4, this.vise.z + Math.cos(pente) * this.distance)
     this.camera.lookAt(this.vise.x, 0.4, this.vise.z)
+  }
+
+  /** On ne saute pas sur le lit quand quelqu'un y dort. */
+  private coinLibre(c: Coin) {
+    return c.id !== 'sauter' || !this.famille.endormi('litPapa', 'litMaman')
+  }
+
+  /** On sonne : l'enfant va jusqu'à la porte d'entrée. */
+  allerPorte() {
+    this.famille.quitter()
+    this.coins.quitter()
+    const [x, z] = ACCES.find((a) => a.id === 'sortir')!.devant
+    this.marcheur.aller({ x, z }, true)
+  }
+
+  /** L'enfant va sauter sur le lit, se laver les dents ou prendre son bain. */
+  faireCoin(c: Coin) {
+    this.famille.quitter()
+    if (c.id === 'sauter') this.famille.faireSortir('litDesParents')
+    this.coins.commencer(c)
   }
 
   /** La place des bulles à l'écran, relue à chaque image. */
   reperes(): Repere[] {
-    return ACCES.map((acces) => {
+    return [...ACCES, ...COINS].map((acces) => {
       const p = new Vector3(acces.objet[0], acces.objet[1] + (acces.bulle === 'dessus' ? 0.25 : -0.45), acces.objet[2]).project(this.camera)
-      return { acces, x: ((p.x + 1) / 2) * this.largeur, y: ((1 - p.y) / 2) * this.hauteur, proche: acces === this.proche }
+      const [x, y] = [((p.x + 1) / 2) * this.largeur, ((1 - p.y) / 2) * this.hauteur]
+      const proche = acces === this.proche
+      const ici = !('piece' in acces) || (acces.piece === this.piece && this.coinLibre(acces))
+      return { acces, x, y, proche, visible: proche || (ici && x > 34 && x < this.largeur - 34 && y > 34 && y < this.hauteur - 34) }
     })
   }
 

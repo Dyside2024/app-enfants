@@ -1,0 +1,581 @@
+import { Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
+import type { Moment } from '../../app/moment'
+import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
+import type { Pantin } from '../../appartement/famille/pantin'
+import { Signes } from '../../appartement/famille/signes'
+import { fabriquerEnfant } from '../../appartement/personnages/enfant'
+import type { Rect } from '../../appartement/plan'
+import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
+import { Monde3D } from '../../modules/jeux/scene3d/base'
+import { ombreContact } from '../../modules/jeux/scene3d/textures'
+import type { Profil } from '../../stockage/db'
+import { baisserMusique } from '../../ui/musique'
+import { Horizon } from '../decor/horizon'
+import { lampadaire, place, type Arbre } from '../decor/nature'
+import '../gestes'
+import { Groupe, vers, type Echange, type Passant, type Poste } from './gens'
+import { Rencontre } from './rencontre'
+import type { Bouton, Cadre, Coin, Doigt, Indice, Partie } from './types'
+
+/*
+ * Un monde en plein air : l'enfant s'y promène comme dans l'appartement, croise des gens et lance des activités.
+ * L'école, le parc et le poney-club en héritent : chacun pose son décor dans `construire()` et vit dans `vivre()`.
+ * Même repère que l'appartement : x vers la droite, z vers nous, y vers le haut ; un enfant mesure environ 1,5.
+ */
+
+const VITESSE = 3.6
+const PORTEE = 1.35
+const PENTE = 0.72
+
+interface Lumiere {
+  ciel: string
+  sol: string
+  ambiance: number
+  force: number
+  soleil: string
+  puissance: number
+  position: [number, number, number]
+  lampes: number
+  brume: string
+}
+const LUMIERES: Record<Moment, Lumiere> = {
+  jour: { ciel: '#ffffff', sol: '#d8cfae', ambiance: 0.32, force: 0.85, soleil: '#fff1d6', puissance: 2, position: [-10, 19, 9], lampes: 0, brume: '#d8eef7' },
+  soir: { ciel: '#ffd9c4', sol: '#a57a66', ambiance: 0.28, force: 0.75, soleil: '#ffab6b', puissance: 1.5, position: [-17, 11, 7], lampes: 9, brume: '#f0b39c' },
+  nuit: { ciel: '#9aa8ee', sol: '#474a78', ambiance: 0.18, force: 0.9, soleil: '#a5b6ff', puissance: 0.75, position: [-8, 19, 10], lampes: 15, brume: '#39427f' },
+}
+
+export interface PlanMonde {
+  taille: [large: number, profond: number]
+  /** Peint le sol : le crayon est déjà à l'échelle, une unité = une unité du monde. */
+  sol: (ctx: CanvasRenderingContext2D) => void
+  /** La couleur du sol au-delà. */
+  autour: string
+  horizon: 'paris' | 'campagne'
+  /** Où l'on peut marcher, et ce qui gêne. */
+  zones: Rect[]
+  murs: Rect[]
+  ronds: Rond[]
+  depart: [x: number, z: number, angle: number]
+}
+
+/** Ce que l'écran doit montrer par-dessus la 3D. */
+export interface Ecran {
+  partie: boolean
+  boutons: Bouton[]
+  actif: string | null
+  compteur: boolean
+  echanges: Echange[] | null
+  /** L'enfant est avec quelqu'un : les bulles se cachent. */
+  avec: boolean
+}
+
+interface Haut {
+  objet: Mesh
+  matiere: MeshStandardMaterial
+  /** L'enfant est derrière quand il est dans ce rectangle. */
+  derriere: Rect
+}
+export interface Voisin {
+  p: Passant
+  x: number
+  y: number
+  bas: number
+  avec: boolean
+}
+
+export abstract class MondeLibre extends Monde3D {
+  readonly plan: PlanMonde
+  readonly profil: Profil
+  readonly terrain: Terrain
+  readonly marcheur: Marcheur
+  readonly joueur: Pantin
+  readonly signes: Signes
+  coins: Coin[] = []
+  passants: Passant[] = []
+  protected groupes: Groupe[] = []
+  /** Les gens ne changent plus de place tout seuls (tout le monde est en classe…). */
+  protected figes = false
+  private pris = new Set<Poste[]>()
+  partie: Partie | null = null
+  rencontre: Rencontre | null = null
+  temps = 0
+  /** Hauteur ajoutée à l'enfant. */
+  hausse = 0
+  /** Pendant une activité : à quel point l'enfant marche ou court (0 à 1). */
+  elan = 0
+  pas = 0
+  vitesse = VITESSE
+  /** Où est l'enfant quand il n'est pas à pied (sur un poney). */
+  proche: Coin | null = null
+
+  readonly matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })
+  readonly lueur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
+  protected moment: Moment = 'jour'
+  private fixes: BufferGeometry[] = []
+  private lumieres: BufferGeometry[] = []
+  private hauts: Haut[] = []
+  private lampes: Point[] = []
+  private feux: PointLight[] = []
+  private forceLampes = 0
+  private ombre: Mesh
+  private ronds: Mesh<RingGeometry, MeshBasicMaterial>[] = []
+  private jour = new DirectionalLight('#ffffff', 1)
+  private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
+  private horizon: Horizon
+  private doigt: Vector2 | null = null
+  private nouveau = false
+  private vise: Required<Cadre>
+  private rayon = new Raycaster()
+  private plancher = new Plane(new Vector3(0, 1, 0), 0)
+  private prevenir: (e: Ecran) => void
+  private dernier = ''
+  /** L'enfant va tout seul vers un coin qu'il a touché de loin. */
+  private vaVers: Coin | null = null
+  onDemande: (quoi: 'devoirs' | 'sortir') => void = () => {}
+
+  constructor(plan: PlanMonde, profil: Profil, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
+    super(27, 0.4, true)
+    this.plan = plan
+    this.profil = profil
+    this.prevenir = prevenir
+    const [l, p] = plan.taille
+    const [dx, dz, da] = plan.depart
+    const d = depart ?? { x: dx, z: dz, angle: da }
+    this.terrain = new Terrain(plan.zones, plan.murs, plan.ronds, 0.25)
+    this.marcheur = new Marcheur(d, d.angle, this.terrain)
+
+    // Le sol, puis ce qu'il y a au-delà.
+    const px = Math.min(64, 2600 / l, 2600 / p)
+    const image = imagePeinte(Math.round(l * px), Math.round(p * px), (ctx) => {
+      ctx.scale(px, px)
+      plan.sol(ctx)
+    })
+    const sol = new Mesh(new PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(l / 2, 0, p / 2), new MeshStandardMaterial({ map: image, roughness: 0.92 }))
+    sol.receiveShadow = true
+    const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), new MeshStandardMaterial({ color: plan.autour, roughness: 1 }))
+    loin.receiveShadow = true
+    this.horizon = new Horizon(plan.horizon, l / 2, p / 2)
+    this.scene.add(sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
+
+    this.lueur.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
+    }
+    this.signes = new Signes(this.scene)
+    this.joueur = fabriquerEnfant(profil)
+    this.ombre = ombreContact(1, 0.9, 0.5)
+    this.scene.add(this.joueur.groupe, this.ombre)
+
+    this.jour.castShadow = true
+    const demi = Math.max(l, p) / 2 + 4
+    this.jour.shadow.mapSize.set(2048, 2048)
+    Object.assign(this.jour.shadow.camera, { left: -demi, right: demi, top: demi, bottom: -demi, near: 1, far: 70 })
+    this.jour.shadow.normalBias = 0.07
+    this.jour.shadow.radius = 3
+    this.jour.target.position.set(l / 2, 0, p / 2)
+    this.rendu.shadowMap.autoUpdate = false
+    for (let i = 0; i < 3; i++) {
+      const f = new PointLight('#ffc67d', 0, 9, 1.2)
+      this.feux.push(f)
+      this.scene.add(f)
+    }
+    this.vise = { ...this.cadreMarche(), large: 0, tour: 0 } as Required<Cadre>
+  }
+
+  /** À appeler à la fin du constructeur de chaque monde, quand tout est posé. */
+  protected pret(moment: Moment) {
+    if (this.fixes.length) {
+      const o = new Mesh(souder(this.fixes), this.matiere)
+      o.castShadow = o.receiveShadow = true
+      this.scene.add(o)
+      this.fixes = []
+    }
+    if (this.lumieres.length) this.scene.add(new Mesh(souder(this.lumieres), this.lueur))
+    for (const c of this.coins) {
+      const rond = new Mesh(new RingGeometry(0.36, 0.5, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: c.couleur, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }))
+      rond.position.set(c.devant[0], 0.03, c.devant[1])
+      this.ronds.push(rond)
+      this.scene.add(rond)
+    }
+    this.changerMoment(moment)
+  }
+
+  // ---------- Poser le décor ----------
+  /** Ce qui ne bouge jamais : tout est soudé en un seul objet. */
+  protected poser(g: BufferGeometry[], x = 0, y = 0, z = 0, ry = 0) {
+    this.fixes.push(...place(g, x, y, z, ry))
+  }
+  protected eclairer(g: BufferGeometry[], x = 0, y = 0, z = 0) {
+    this.lumieres.push(...place(g, x, y, z))
+  }
+  /** Un objet qui bouge : à garder et à animer soi-même. */
+  objet(g: BufferGeometry[], x = 0, y = 0, z = 0, ombre = false, matiere: Material = this.matiere): Mesh {
+    const o = new Mesh(souder(g), matiere)
+    o.position.set(x, y, z)
+    o.receiveShadow = true
+    o.castShadow = ombre
+    this.scene.add(o)
+    return o
+  }
+  /** Quelque chose de haut : il devient transparent quand l'enfant passe derrière. */
+  protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect) {
+    const matiere = this.matiere.clone()
+    this.hauts.push({ objet: this.objet(g, x, y, z, true, matiere), matiere, derriere })
+  }
+  protected planter(a: Arbre, x: number, z: number, derriere: Rect = [x - a.rayon - 0.5, z - a.rayon * 4.2, x + a.rayon + 0.5, z - 0.2]) {
+    this.poserHaut([...a.tronc, ...a.feuilles], x, 0, z, derriere)
+  }
+  protected poserLampe(x: number, z: number) {
+    const { corps, lumiere } = lampadaire()
+    this.poser(corps, x, 0, z)
+    this.eclairer(lumiere, x, 0, z)
+    this.lampes.push({ x, z })
+  }
+  /** Un petit halo d'ombre sous un objet qui bouge. */
+  ombreSous(l: number, p: number, force = 0.4): Mesh {
+    const o = ombreContact(l, p, force)
+    this.scene.add(o)
+    return o
+  }
+  reunir(membres: Passant[], arrets: Poste[][]) {
+    this.passants.push(...membres)
+    this.groupes.push(new Groupe(membres, arrets, this.pris))
+  }
+
+  changerMoment(moment: Moment) {
+    this.moment = moment
+    const l = LUMIERES[moment]
+    this.scene.background = new Color(l.brume)
+    this.scene.fog = new Fog(l.brume, 45, 130)
+    this.scene.environmentIntensity = l.ambiance
+    this.ciel.color.set(l.ciel)
+    this.ciel.groundColor.set(l.sol)
+    this.ciel.intensity = l.force
+    this.jour.color.set(l.soleil)
+    this.jour.intensity = l.puissance
+    this.jour.position.set(...l.position).multiplyScalar(1.5).add(this.jour.target.position)
+    this.lueur.emissiveIntensity = moment === 'jour' ? 0 : moment === 'soir' ? 0.7 : 1
+    this.forceLampes = l.lampes
+    for (const f of this.feux) f.visible = l.lampes > 0
+    this.horizon.changerMoment(moment)
+    this.rendu.shadowMap.needsUpdate = true
+  }
+
+  // ---------- Le doigt ----------
+  private pointSous(doigt: Vector2): Point {
+    this.rayon.setFromCamera(doigt, this.camera)
+    const p = this.rayon.ray.intersectPlane(this.plancher, new Vector3())
+    // Au-dessus de l'horizon, on vise loin devant.
+    if (!p) return { x: this.marcheur.x + this.rayon.ray.direction.x * 20, z: this.marcheur.z - 20 }
+    return { x: p.x, z: p.z }
+  }
+  /** Le point touché sur un objet, et sa place dans l'image de l'objet. */
+  viser(ecran: Vector2, ...objets: Object3D[]) {
+    this.rayon.setFromCamera(ecran, this.camera)
+    return this.rayon.intersectObjects(objets, true)[0] ?? null
+  }
+  /** Le point sous le doigt, sur un plan debout ou couché. */
+  surPlan(ecran: Vector2, plan: Plane): Vector3 | null {
+    this.rayon.setFromCamera(ecran, this.camera)
+    return this.rayon.ray.intersectPlane(plan, new Vector3())
+  }
+  /** Le doigt est-il à moins de `d` (en unités du monde) d'un point ? */
+  pres(ecran: Vector2, x: number, y: number, z: number, d: number): boolean {
+    this.rayon.setFromCamera(ecran, this.camera)
+    return this.rayon.ray.distanceToPoint(new Vector3(x, y, z)) < d
+  }
+
+  toucher(sorte: Doigt['sorte'], x: number, y: number) {
+    const ecran = new Vector2(x * 2 - 1, 1 - y * 2)
+    if (this.partie && !this.partie.marche) {
+      this.partie.toucher?.({ sorte, ecran, sol: this.pointSous(ecran) })
+      return
+    }
+    this.vaVers = null
+    if (sorte === 'leve') {
+      this.doigt = null
+      this.marcheur.arreter()
+      return
+    }
+    if (this.rencontre) this.quitterRencontre()
+    this.doigt = ecran
+    this.nouveau = true
+  }
+
+  /** Un petit toucher : sur quelqu'un, ou sur un coin. */
+  petitToucher(px: number, py: number): void {
+    if (this.partie) return
+    const u = this.largeur / this.vueLarge()
+    let [mieux, distance] = [null as Passant | null, Infinity]
+    for (const p of this.passants) {
+      if (p.muet || !p.corps.groupe.visible) continue
+      const e = this.surEcran(p.x, p.y + p.corps.hauteur * 0.55, p.z)
+      const d = Math.hypot(px - e.x, py - e.y)
+      if (d < Math.max(38, u * 0.75) && d < distance) [mieux, distance] = [p, d]
+    }
+    if (mieux) this.aborder(mieux)
+  }
+
+  aborder(p: Passant) {
+    if (this.partie || this.rencontre?.p === p) return
+    this.quitterRencontre()
+    this.rencontre = new Rencontre(this, p)
+  }
+  quitterRencontre() {
+    const r = this.rencontre
+    if (!r) return
+    this.rencontre = null
+    r.finir()
+  }
+
+  /** Touché de loin : l'enfant y va tout seul, puis cela s'ouvre. */
+  allerVers(c: Coin) {
+    if (this.partie) return
+    this.quitterRencontre()
+    this.doigt = null
+    if (Math.hypot(this.marcheur.x - c.devant[0], this.marcheur.z - c.devant[1]) < PORTEE) this.ouvrir(c)
+    else {
+      this.vaVers = c
+      this.marcheur.aller({ x: c.devant[0], z: c.devant[1] }, true)
+    }
+  }
+
+  ouvrir(c: Coin) {
+    this.vaVers = null
+    this.quitterRencontre()
+    this.marcheur.arreter()
+    const quoi = c.ouvrir()
+    if (quoi === 'devoirs' || quoi === 'sortir') this.onDemande(quoi)
+    else if (quoi) this.commencer(quoi)
+  }
+  commencer(p: Partie) {
+    this.arreterPartie()
+    this.doigt = null
+    this.elan = 0
+    this.partie = p
+  }
+  arreterPartie() {
+    const p = this.partie
+    if (!p) return
+    this.partie = null
+    p.finir()
+    this.hausse = 0
+    this.joueur.faire()
+    this.joueur.coucher(false)
+    this.joueur.groupe.visible = true
+    this.joueur.groupe.rotation.set(0, this.marcheur.angle, 0)
+    this.marcheur.arreter()
+    baisserMusique(false)
+  }
+
+  /** Pose l'enfant quelque part en quittant un jeu. */
+  placer(x: number, z: number) {
+    this.marcheur.x = x
+    this.marcheur.z = z
+    this.marcheur.angle = this.joueur.groupe.rotation.y
+  }
+  feter(p: { x: number; z: number }, n: number, y = 1.2) {
+    for (let i = 0; i < n; i++) this.signes.lancer('etoile', new Vector3(p.x + (Math.random() - 0.5) * 1.2, y + Math.random() * 0.8, p.z + (Math.random() - 0.5) * 0.4), 0.34)
+  }
+
+  /** Amène l'enfant en douceur à une place (pendant une activité). */
+  glisser(x: number, y: number, z: number, angle: number, dt: number, vite = 9) {
+    const g = this.joueur.groupe
+    const k = Math.min(1, dt * vite)
+    g.position.set(g.position.x + (x - g.position.x) * k, g.position.y + (y - g.position.y) * k, g.position.z + (z - g.position.z) * k)
+    g.rotation.y = vers(g.rotation.y, angle, k)
+  }
+
+  // ---------- À chaque image ----------
+  /** La vie propre à chaque monde. */
+  protected abstract vivre(dt: number): void
+
+  image(dt: number, l: number, h: number) {
+    this.temps += dt
+    const neuf = this.dimensionner(l, h)
+    const m = this.marcheur
+    const g = this.joueur.groupe
+    const libre = !this.partie || !!this.partie.marche
+    if (libre) {
+      if (this.doigt && (this.nouveau || m.arrive)) {
+        m.aller(this.pointSous(this.doigt))
+        this.nouveau = false
+      }
+      const [ax, az] = [m.x, m.z]
+      m.avancer(dt, this.vitesse)
+      this.pas += Math.hypot(m.x - ax, m.z - az) * 4.4
+      this.elan = m.elan
+      if (this.vaVers && m.arrive) {
+        const c = this.vaVers
+        this.vaVers = null
+        if (Math.hypot(m.x - c.devant[0], m.z - c.devant[1]) < PORTEE) this.ouvrir(c)
+      }
+    }
+    if (this.rencontre && !this.rencontre.image(dt)) this.quitterRencontre()
+    if (!this.partie || this.partie.marche) {
+      g.position.set(m.x, this.hausse, m.z)
+      g.rotation.y = m.angle
+    }
+    this.partie?.image(dt)
+    if (!this.figes && !this.partie) for (const q of this.groupes) q.image(dt, this.pris)
+    for (const p of this.passants) p.image(dt, this.temps, m)
+    this.vivre(dt)
+    this.joueur.animer(dt, this.temps, this.pas, this.elan)
+    this.ombre.visible = g.visible
+    this.ombre.position.set(g.position.x, 0.035, g.position.z)
+    ;(this.ombre.material as MeshBasicMaterial).opacity = 0.5 * Math.max(0.25, 1 - Math.max(0, g.position.y) * 0.35)
+
+    this.signes.animer(dt)
+    this.eclaircir(dt)
+    this.reperer()
+    this.allumer(dt)
+    this.horizon.animer(dt)
+    this.cadrer(neuf && this.temps < 0.1 ? 1 : Math.min(1, dt * (this.partie && !this.partie.marche ? 3.5 : 5)))
+    this.annoncer()
+    this.afficher(dt)
+  }
+
+  /** Prévient l'écran quand il doit changer. */
+  private annoncer() {
+    const p = this.partie
+    const e: Ecran = { partie: !!p, boutons: p?.boutons ?? [], actif: this.actif, compteur: !!p?.compte, echanges: this.rencontre?.echanges ?? null, avec: !!this.rencontre }
+    const cle = JSON.stringify([e.partie, e.boutons, e.actif, e.compteur, e.echanges?.map((x) => x.id), this.rencontre?.p.id])
+    if (cle === this.dernier) return
+    this.dernier = cle
+    this.prevenir(e)
+  }
+  /** Le bouton choisi, à montrer enfoncé. */
+  actif: string | null = null
+
+  private effaces = new Set<Passant>()
+  /** Est-ce que ce point est devant la caméra, sur le chemin du regard ? */
+  private gene(x: number, z: number, large: number, jusque: number): boolean {
+    const { x: cx, z: cz } = this.camera.position
+    const [dx, dz] = [this.vise.x - cx, this.vise.z - cz]
+    const l = Math.hypot(dx, dz)
+    const k = ((x - cx) * dx + (z - cz) * dz) / (l * l)
+    if (k < -0.15 || k > jusque) return false
+    // Le champ s'élargit en s'éloignant de la caméra.
+    return Math.abs((x - cx) * dz - (z - cz) * dx) / l < large + Math.max(0, k) * this.vueLarge() * 0.42
+  }
+
+  private eclaircir(dt: number) {
+    const { x, z } = this.joueur.groupe.position
+    // Pendant un jeu, rien ne doit se mettre entre la caméra et l'enfant.
+    const scene = !!this.partie?.cadre
+    for (const p of this.passants) {
+      const cache = scene && this.gene(p.x, p.z, 0.75, 0.8)
+      if (cache || this.effaces.has(p)) p.corps.groupe.visible = !cache
+      if (cache) this.effaces.add(p)
+      else this.effaces.delete(p)
+    }
+    for (const { objet, matiere, derriere: [x0, z0, x1, z1] } of this.hauts) {
+      objet.visible = !(scene && (this.partie?.degage || this.gene(objet.position.x, objet.position.z, 1.9, 0.9)))
+      const but = x > x0 && x < x1 && z > z0 && z < z1 ? 0.3 : 1
+      if (matiere.opacity === but) continue
+      matiere.opacity += (but - matiere.opacity) * Math.min(1, dt * 7)
+      if (Math.abs(but - matiere.opacity) < 0.01) matiere.opacity = but
+      const transparent = matiere.opacity < 1
+      if (matiere.transparent !== transparent) {
+        matiere.transparent = transparent
+        matiere.needsUpdate = true
+      }
+    }
+  }
+
+  private reperer() {
+    const { x, z } = this.marcheur
+    const loin = (c: Coin) => Math.hypot(c.devant[0] - x, c.devant[1] - z) - (c === this.proche ? 0.2 : 0)
+    this.proche = this.partie || this.rencontre ? null : (this.coins.filter((c) => !c.cache?.() && loin(c) < PORTEE).sort((a, b) => loin(a) - loin(b))[0] ?? null)
+    this.ronds.forEach((r, i) => {
+      const onde = 0.5 + 0.5 * Math.sin(this.temps * 2.6 + i)
+      r.visible = !this.partie && !this.coins[i].cache?.()
+      r.material.opacity = 0.4 + onde * 0.35
+      r.scale.setScalar(1 + onde * 0.12)
+    })
+  }
+
+  /** Le soir, les lampadaires les plus proches éclairent vraiment. */
+  private allumer(dt: number) {
+    if (!this.forceLampes || !this.lampes.length) return
+    const { x, z } = this.joueur.groupe.position
+    const tri = [...this.lampes].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, this.feux.length)
+    for (const f of this.feux) {
+      const garde = tri.some((t) => t.x === f.position.x && t.z === f.position.z)
+      if (!garde && f.intensity < 0.05) {
+        const t = tri.find((q) => !this.feux.some((o) => o.position.x === q.x && o.position.z === q.z))
+        if (t) f.position.set(t.x, 2.9, t.z)
+      }
+      f.intensity += ((garde ? this.forceLampes : 0) - f.intensity) * Math.min(1, dt * 5)
+    }
+  }
+
+  // ---------- La caméra ----------
+  private cadreMarche(): Cadre {
+    const { x, z } = this.joueur ? this.joueur.groupe.position : { x: this.marcheur.x, z: this.marcheur.z }
+    const aspect = this.camera.aspect
+    const haut = Math.max(9, Math.min(7.6 / aspect, 14))
+    const [l, p] = this.plan.taille
+    const demi = (haut * aspect) / 2
+    const cx = Math.max(Math.min(l / 2, demi - 1.2), Math.min(Math.max(l / 2, l + 1.2 - demi), x))
+    // Près du fond, on lève un peu les yeux pour voir la façade.
+    const fond = Math.max(0, Math.min(1, (6.5 - z) / 5.5))
+    return { x: cx, y: 0.5 + fond * 0.75, z: Math.max(1.4, Math.min(p - 3.6, z - 0.5)), haut, pente: PENTE - fond * 0.1 }
+  }
+  private cadrer(part: number) {
+    const c = this.partie?.cadre?.() ?? this.cadreMarche()
+    const v = this.vise
+    const haut = Math.max(c.haut, (c.large ?? 0) / this.camera.aspect)
+    const but = { x: c.x, y: c.y, z: c.z, haut, pente: c.pente ?? PENTE, tour: c.tour ?? 0 }
+    for (const cle of ['x', 'y', 'z', 'haut', 'pente', 'tour'] as const) v[cle] += (but[cle] - v[cle]) * part
+    const d = v.haut / (2 * Math.tan((this.camera.fov * Math.PI) / 360))
+    const plat = Math.cos(v.pente) * d
+    this.camera.position.set(v.x + Math.sin(v.tour) * plat, v.y + Math.sin(v.pente) * d, v.z + Math.cos(v.tour) * plat)
+    this.camera.lookAt(v.x, v.y, v.z)
+    this.camera.updateMatrixWorld()
+  }
+  private vueLarge() {
+    return this.vise.haut * this.camera.aspect
+  }
+  surEcran(x: number, y: number, z: number) {
+    const p = new Vector3(x, y, z).project(this.camera)
+    return { x: ((p.x + 1) / 2) * this.largeur, y: ((1 - p.y) / 2) * this.hauteur }
+  }
+
+  /** Où dessiner la bulle de chaque coin. */
+  reperes(): { coin: Coin; x: number; y: number; proche: boolean }[] {
+    return this.coins.filter((c) => !c.cache?.()).map((coin) => ({ coin, ...this.surEcran(...coin.objet), proche: coin === this.proche }))
+  }
+  /** Celui à qui l'on peut parler, ou celui avec qui l'on est. */
+  voisin(): Voisin | null {
+    if (this.partie) return null
+    const r = this.rencontre
+    const { x, z } = this.marcheur
+    const d = (p: Passant) => Math.hypot(p.x - x, p.z - z)
+    const p = r?.p ?? (this.proche ? null : (this.passants.filter((q) => !q.muet && q.corps.groupe.visible && d(q) < 1.6).sort((a, b) => d(a) - d(b))[0] ?? null))
+    if (!p) return null
+    const e = this.surEcran(p.x, p.y + p.corps.hauteur + 0.1, p.z)
+    if (r) e.y = Math.min(e.y, this.surEcran(x, this.joueur.hauteur + 0.1, z).y)
+    return { ...e, bas: this.surEcran(p.x, p.y, p.z + 0.3).y, p, avec: !!r }
+  }
+  indice(): { de: { x: number; y: number }; vers: { x: number; y: number } | null } | null {
+    const i: Indice | null = this.partie?.indice?.() ?? null
+    return i && { de: this.surEcran(...i.de), vers: i.vers ? this.surEcran(...i.vers) : null }
+  }
+
+  liberer() {
+    this.quitterRencontre()
+    this.arreterPartie()
+    baisserMusique(false)
+    this.signes.liberer()
+    this.horizon.liberer()
+    this.scene.traverse((o) => {
+      const m = o as Mesh
+      m.geometry?.dispose()
+      const matiere = m.material as (Material & { map?: Texture | null }) | undefined
+      matiere?.map?.dispose()
+      matiere?.dispose()
+    })
+    this.jour.dispose()
+    super.liberer()
+  }
+}

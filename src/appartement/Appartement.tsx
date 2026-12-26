@@ -8,7 +8,7 @@ import type { Rencontre } from './famille/famille'
 import { Icone } from './icones'
 import { garderPlace, placeDe } from './memoire'
 import { Appartement3D } from './monde'
-import { ACCES, type Acces, type AccesId } from './plan'
+import { ACCES, COINS, type Acces, type AccesId, type Coin, type CoinId } from './plan'
 import './appartement.css'
 
 interface Props {
@@ -17,12 +17,18 @@ interface Props {
   autres: Profil[]
   onOuvrir: (espace: Espace) => void
   onHabiller: () => void
+  /** L'enfant ouvre la porte d'entrée pour sortir. */
+  onSortir: () => void
   onChangerProfil: () => void
   /** La 3D ne démarre pas sur cet appareil : on montre l'ancien menu. */
   onSecours: () => void
 }
 
-const NOMS: Record<AccesId, string> = { histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller" }
+type BulleId = AccesId | CoinId
+const NOMS: Record<BulleId, string> = {
+  sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain',
+  histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
+}
 /** Un petit toucher, et non une marche : durée (ms) et mouvement (px) au plus. */
 const TOUCHER = { duree: 280, bouge: 14 }
 
@@ -30,17 +36,21 @@ const TOUCHER = { duree: 280, bouge: 14 }
  * Chez nous : l'enfant se promène dans l'appartement et ouvre ses espaces en allant vers les vrais objets.
  * Doigt gardé appuyé : il marche vers le doigt. Tout se comprend sans lire.
  */
-export default function Appartement({ profil, autres, onOuvrir, onHabiller, onChangerProfil, onSecours }: Props) {
+export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSortir, onChangerProfil, onSecours }: Props) {
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<Appartement3D | null>(null)
-  const bulles = useRef(new Map<AccesId, HTMLButtonElement>())
+  const bulles = useRef(new Map<BulleId, HTMLButtonElement>())
   const doigt = useRef<{ id: number; x: number; y: number; debut: number; bouge: boolean } | null>(null)
-  const [proche, setProche] = useState<AccesId | null>(null)
+  const [proche, setProche] = useState<BulleId | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
   const [rencontre, setRencontre] = useState<Rencontre | null>(null)
+  /** Le coin où l'enfant est occupé (lit, lavabo, baignoire). */
+  const [coin, setCoin] = useState<CoinId | null>(null)
   const [voisin, setVoisin] = useState<string | null>(null)
+  /** Quelqu'un sonne à la porte. */
+  const [sonne, setSonne] = useState(false)
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
   const secours = useRef(onSecours)
@@ -56,7 +66,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
     const boite = cadre.current!
     let m: Appartement3D
     try {
-      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), setRencontre)
+      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), setRencontre, setCoin)
     } catch (panne) {
       console.warn('Appartement en 3D impossible, retour au menu', panne)
       secours.current()
@@ -74,8 +84,9 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
 
     let image = 0
     let avant = performance.now()
-    let dernier: AccesId | null = null
+    let dernier: BulleId | null = null
     let dernierVoisin: string | null = null
+    let sonnait = false
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
       const dt = Math.min(0.05, (t - avant) / 1000)
@@ -83,27 +94,14 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
       const [l, h] = [boite.clientWidth, boite.clientHeight]
       if (!l || !h) return
       m.image(dt, l, h)
-      let pres: AccesId | null = null
-      const places: { x: number; y: number }[] = []
+      let pres: BulleId | null = null
       for (const r of m.reperes()) {
         const b = bulles.current.get(r.acces.id)
         if (!b) continue
-        // Hors de l'écran, le repère reste au bord et montre la direction.
-        const [marge, haut] = [r.proche ? 66 : 38, r.proche ? 66 : 110]
-        let x = Math.max(marge, Math.min(l - marge, r.x))
-        let y = Math.max(haut, Math.min(h - marge - 8, r.y))
-        const cache = Math.hypot(x - r.x, y - r.y) > 1
-        // Deux repères au même endroit : le second se pousse.
-        if (cache && !r.proche) {
-          // Toujours du même côté (sinon il hésiterait sans fin) ; au bout de la ligne, il passe à la suivante.
-          const [debut, pas] = [x, x > l / 2 ? -50 : 50]
-          for (let i = 0; i < 12 && places.some((p) => Math.hypot(p.x - x, p.y - y) < 48); i++) {
-            x += pas
-            if (x < marge || x > l - marge) [x, y] = [debut, y + 50]
-          }
-        }
-        places.push({ x, y })
-        b.dataset.bord = String(cache && !r.proche)
+        // Hors de l'écran, pas de bulle : elle ne servirait à rien.
+        b.dataset.visible = String(r.visible)
+        if (!r.visible) continue
+        const [x, y] = r.proche ? [Math.max(66, Math.min(l - 66, r.x)), Math.max(66, Math.min(h - 74, r.y))] : [r.x, r.y]
         b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
         if (r.proche) pres = r.acces.id
       }
@@ -118,6 +116,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
         const y = p.y - ch - 14 > 84 ? p.y - ch - 14 : Math.min(h - ch - 14, p.bas + 14)
         choix.current.style.transform = `translate(${(x - cl / 2).toFixed(1)}px, ${y.toFixed(1)}px)`
       }
+      if (m.famille.visites.sonne !== sonnait) setSonne((sonnait = !sonnait))
       if (pres !== dernier) {
         dernier = pres
         setProche(pres)
@@ -137,7 +136,9 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
       m.liberer()
       monde.current = null
       setRencontre(null)
+      setCoin(null)
       setVoisin(null)
+      setSonne(false)
       doigt.current = null
     }
     // Le profil entier : une nouvelle tenue doit se voir tout de suite.
@@ -145,9 +146,14 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
 
-  const ouvrir = (a: Acces) => {
+  const ouvrir = (a: Acces | Coin) => {
+    if ('piece' in a) return monde.current?.faireCoin(a)
     monde.current?.placerDevant(a)
-    if (a.id === 'habiller') onHabiller()
+    if (a.id === 'sortir') {
+      if (!monde.current?.famille.visites.ouvrir()) onSortir()
+      // Il recule pour laisser entrer les invités.
+      else monde.current.marcheur.aller({ x: 4.5, z: 8.7 }, true)
+    } else if (a.id === 'habiller') onHabiller()
     else onOuvrir(ESPACES.find((e) => e.id === a.id)!)
   }
 
@@ -171,7 +177,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
   }
 
   return (
-    <main className={'appartement' + (rencontre ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
+    <main className={'appartement' + (rencontre || coin ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <div
         ref={cadre}
         className="ap-scene"
@@ -192,21 +198,21 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
         onLostPointerCapture={lever}
       />
       <div className="ap-bulles">
-        {ACCES.map((a) => (
+        {[...ACCES, ...COINS].map((a) => (
           <button
             key={a.id}
             ref={(el) => void (el ? bulles.current.set(a.id, el) : bulles.current.delete(a.id))}
-            className={`ap-repere ${a.bulle}` + (proche === a.id ? ' proche' : '')}
+            className={`ap-repere ${a.bulle}` + (proche === a.id ? ' proche' : '') + (sonne && a.id === 'sortir' ? ' sonne' : '')}
             style={{ '--couleur': a.couleur } as React.CSSProperties}
-            aria-label={NOMS[a.id]}
+            aria-label={sonne && a.id === 'sortir' ? 'Ouvrir la porte' : NOMS[a.id]}
             tabIndex={proche === a.id ? 0 : -1}
             onClick={() => ouvrir(a)}
           >
-            <span className="ap-bulle"><Icone id={a.id} /></span>
+            <span className="ap-bulle"><Icone id={sonne && a.id === 'sortir' ? 'sonnette' : a.id} /></span>
           </button>
         ))}
       </div>
-      {voisin && !rencontre && !proche && (
+      {voisin && !rencontre && !coin && !proche && (
         <BulleParler ref={parler} chat={voisin === 'alma'} onToucher={() => {
           const f = monde.current?.famille
           const h = f?.habitants.find((q) => q.id === voisin)
@@ -222,6 +228,11 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCh
               <Icone id={id} />
             </button>
           ))}
+          {sonne && (
+            <button className="ap-porte" aria-label="Aller ouvrir la porte" onClick={() => monde.current?.allerPorte()}>
+              <Icone id="sonnette" />
+            </button>
+          )}
         </nav>
       </header>
     </main>

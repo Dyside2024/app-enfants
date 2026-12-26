@@ -1,7 +1,7 @@
-import type { AccesId } from './plan'
+import type { AccesId, CoinId } from './plan'
 
 /** Les images des bulles et des raccourcis : dessinées pour être comprises sans lire. */
-const DESSINS: Record<AccesId, React.ReactNode> = {
+const DESSINS: Record<AccesId | CoinId | 'sonnette', React.ReactNode> = {
   histoires: (
     <>
       <path d="M6 14Q19 8 32 14Q45 8 58 14V52Q45 46 32 52Q19 46 6 52Z" fill="#6a4bd0" stroke="#6a4bd0" strokeWidth="4" strokeLinejoin="round" />
@@ -39,6 +39,25 @@ const DESSINS: Record<AccesId, React.ReactNode> = {
       <rect x="21" y="43" width="22" height="11" rx="4" fill="#7dbbf7" />
     </>
   ),
+  sortir: (
+    <>
+      <rect x="10" y="4" width="36" height="56" rx="4" fill="#8a5a36" />
+      <path d="M15 9h26v51H15z" fill="#a8e0f7" />
+      <circle cx="35" cy="20" r="6" fill="#ffc94a" />
+      <path d="M15 44q13-9 26 0v16H15z" fill="#7cc46a" />
+      <path d="M15 9l15 7v48l-15-4z" fill="#5fae9a" />
+      <circle cx="26" cy="39" r="2.6" fill="#ffe08a" />
+      <path d="M44 40h12M51 33l7 7-7 7" stroke="#d99a2b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  sonnette: (
+    <>
+      <path d="M32 8a4 4 0 0 1 4 4q12 3 12 17 0 12 6 17H10q6-5 6-17 0-14 12-17a4 4 0 0 1 4-4z" fill="#ffc531" />
+      <path d="M22 30q0-9 8-11" stroke="#fff3b8" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <circle cx="32" cy="53" r="6" fill="#d99a2b" />
+      <path d="M7 16q-4 8-2 17M57 16q4 8 2 17" stroke="#e8483f" strokeWidth="4.500" strokeLinecap="round" fill="none" />
+    </>
+  ),
   habiller: (
     <>
       <path d="M32 20v-4q6-2 4-7-4-5-8-1" fill="none" stroke="#7b8398" strokeWidth="3.4" strokeLinecap="round" />
@@ -46,9 +65,39 @@ const DESSINS: Record<AccesId, React.ReactNode> = {
       <path d="M32 50C20 42 24 32 32 38c8-6 12 4 0 12z" fill="#fff" />
     </>
   ),
+  sauter: (
+    <>
+      <path d="M5 30v28M5 46h54v12" stroke="#a9713f" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <rect x="8" y="42" width="50" height="10" rx="5" fill="#fff" stroke="#d9cdbb" strokeWidth="2" />
+      <path d="M24 41h30q5 0 5 6v5H24z" fill="#e8704a" />
+      <circle cx="34" cy="11" r="7" fill="#8d5637" />
+      <path d="M34 19v10M34 20l-10-7M34 20l10-7M34 29l-7 6M34 29l7 6" stroke="#f0803c" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d="M14 34l-4-5M54 34l4-5" stroke="#ffc94a" strokeWidth="3.4" strokeLinecap="round" />
+    </>
+  ),
+  dents: (
+    <>
+      <path d="M13 14C20 7 27 13 32 13s12-6 19 1 3 20 0 27c-2 5-4 13-8 13s-4-14-11-14-7 14-11 14-6-8-8-13c-3-7-7-20 0-27z" fill="#fff" stroke="#a9c9dc" strokeWidth="3" />
+      <path d="M58 20 30 40" stroke="#2fb380" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M34 28 22 37l4 6 12-9z" fill="#7cc7ee" stroke="#7cc7ee" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 24l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffc94a" />
+    </>
+  ),
+  bain: (
+    <>
+      <circle cx="30" cy="20" r="10" fill="#8d5637" />
+      <path d="M20 18q0-11 10-11t10 11q-10-6-20 0z" fill="#2e1a12" />
+      <path d="M26 22q4 4 8 0" stroke="#2e1a12" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M6 36h52v5q0 14-14 14H20Q6 55 6 41z" fill="#3a8ee6" />
+      <path d="M16 54l-3 5M48 54l3 5" stroke="#2c74c4" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M7 38a6 6 0 0 1 5-9 7 7 0 0 1 12-1 7 7 0 0 1 12 0 7 7 0 0 1 12 0 6 6 0 0 1 9 10z" fill="#fff" stroke="#bfe3f2" strokeWidth="2" />
+      <circle cx="50" cy="16" r="4.5" fill="#bfe9f7" />
+      <circle cx="57" cy="7" r="3" fill="#bfe9f7" />
+    </>
+  ),
 }
 
-export function Icone({ id }: { id: AccesId }) {
+export function Icone({ id }: { id: AccesId | CoinId | 'sonnette' }) {
   return (
     <svg className="ap-icone" viewBox="0 0 64 64" aria-hidden>
       {DESSINS[id]}

@@ -148,7 +148,6 @@ export const MEUBLES: Meuble[] = [
   m('enfants', 'coffre', [9.5, 2.35, 10.2, 3.45], 'droite'),
   m('enfants', 'litSuperpose', [12.1, 0.5, 13.9, 4.45], 'gauche', { cache: 1.8 }),
   // Entrée
-  m('entree', 'paillasson', [2.95, 10.65, 4, 11.25], 'bas', { libre: true }),
   m('entree', 'meubleChaussures', [5.1, 10.75, 6.7, 11.3], 'haut'),
   m('entree', 'carton', [6.78, 10.72, 7.4, 11.3], 'haut'),
   // Couloir et petites pièces
@@ -205,7 +204,7 @@ export const ACCROCHES: Accroche[] = [
   a('tableaux', 9.4, 18.35, 'droite', 1.5),
 ]
 
-export type AccesId = EspaceId | 'habiller'
+export type AccesId = EspaceId | 'habiller' | 'sortir'
 
 /** Un objet que l'enfant ouvre en s'approchant. */
 export interface Acces {
@@ -241,6 +240,29 @@ export const ACCES: Acces[] = [
     id: 'habiller', bulle: 'dessous', couleur: '#e85d9e', objet: [12.55, 1.35, 7.15], devant: [11.8, 6.35],
     meuble: m('enfants', 'armoireEnfants', [11.3, 6.75, 13.9, 7.7], 'haut', { cache: 1.3 }),
   },
+  {
+    // La porte d'entrée : on sort, ou l'on ouvre à une visite surprise.
+    id: 'sortir', bulle: 'dessous', couleur: '#d99a2b', objet: [3.47, 0.6, 11.3], devant: [3.47, 10.4],
+    meuble: m('entree', 'paillasson', [2.95, 10.65, 4, 11.25], 'bas', { libre: true }),
+  },
+]
+
+export type CoinId = 'sauter' | 'dents' | 'bain'
+
+/** Un coin où l'enfant fait quelque chose sur place (voir coins.ts). Sa bulle ne se montre que dans la même pièce. */
+export interface Coin {
+  id: CoinId
+  piece: PieceId
+  bulle: 'dessus' | 'dessous'
+  couleur: string
+  objet: [x: number, y: number, z: number]
+  devant: [x: number, z: number]
+}
+
+export const COINS: Coin[] = [
+  { id: 'sauter', piece: 'parents', bulle: 'dessus', couleur: '#f0803c', objet: [11.6, 0.75, 18.35], devant: [12.95, 18.35] },
+  { id: 'dents', piece: 'bain', bulle: 'dessus', couleur: '#2fb380', objet: [12.55, 1, 11.5], devant: [12.5, 12.25] },
+  { id: 'bain', piece: 'bain', bulle: 'dessus', couleur: '#3a8ee6', objet: [12.6, 0.7, 14.4], devant: [12.6, 13.5] },
 ]
 
 /** Où l'enfant arrive la première fois : au milieu du séjour. */

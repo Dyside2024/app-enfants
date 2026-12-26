@@ -4,13 +4,14 @@ import { adresseImage, type ImageId } from './images'
 
 /* Ce qui flotte au-dessus des personnages : cœurs, notes de musique, « zzz », et les bulles avec une image dedans. */
 
-export type Signe = 'coeur' | 'note' | 'zzz' | 'etoile' | 'miette'
+export type Signe = 'coeur' | 'note' | 'zzz' | 'etoile' | 'miette' | 'savon'
 
 const DESSINS: Record<Signe, [couleur: string, chemin: string]> = {
   coeur: ['#ef4f7f', 'M32 57C6 39 3 25 10 16 17 7 28 9 32 19 36 9 47 7 54 16 61 25 58 39 32 57z'],
   note: ['#6a4bd0', 'M24 10l28-6v36a9 8 0 1 1-7-8V17l-14 3v28a9 8 0 1 1-7-8z'],
   zzz: ['#7d8be0', 'M8 30h22v6L18 50h13v7H7v-6l12-14H8zM36 8h20v6L46 26h11v7H35v-6l10-12h-9z'],
   etoile: ['#ffc531', 'M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z'],
+  savon: ['#8fd6f2', 'M32 6a26 26 0 1 0 .1 0zM22 16a14 14 0 0 0-8 12l5 1a10 10 0 0 1 6-9z'],
   miette: ['#a8703f', 'M32 14a18 18 0 1 0 .1 0z'],
 }
 

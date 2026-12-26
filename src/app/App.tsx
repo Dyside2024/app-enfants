@@ -5,7 +5,7 @@ import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
 import { chargerProfils, enregistrerProfil } from '../stockage/profils'
 import { lireReglages, modifierReglages } from '../stockage/reglages'
 import { suivreDonneesRecues } from '../stockage/synchro'
-import type { Espace } from '../modules/espaces'
+import { ESPACES, type Espace } from '../modules/espaces'
 import { QuiJoue } from '../profils/QuiJoue'
 import { ChoixAvatar } from '../profils/ChoixAvatar'
 import { CodeParent } from '../profils/CodeParent'
@@ -13,6 +13,8 @@ import { EspaceParent } from '../profils/EspaceParent'
 import { reglerVoix } from '../ui/parler'
 import { reglerMusique, useMusique } from '../ui/musique'
 import { Maison } from './Maison'
+import { Dehors } from './Dehors'
+import type { MondeId } from '../mondes/base/types'
 import { EspaceBientot } from './EspaceBientot'
 import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
@@ -28,6 +30,8 @@ export function App() {
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT)
   const [profilId, setProfilId] = useState<string | null>(null)
   const [espace, setEspace] = useState<Espace | null>(null)
+  /** Où est l'enfant : chez lui, ou dehors. */
+  const [lieu, setLieu] = useState<'maison' | MondeId>('maison')
   const [choixAvatar, setChoixAvatar] = useState(false)
   const [parent, setParent] = useState<EcranParent>('aucun')
 
@@ -92,6 +96,8 @@ export function App() {
     )
   }
 
+  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu })
+
   const profil = profils.find((p) => p.id === profilId)
   if (!profil) {
     return <QuiJoue profils={profils} onChoisir={(p) => setProfilId(p.id)} onParent={() => setParent('code')} />
@@ -127,6 +133,7 @@ export function App() {
       profil={profil}
       onChoisir={(p) => {
         setEspace(null)
+        setLieu('maison')
         setProfilId(p.id)
       }}
     />
@@ -135,6 +142,15 @@ export function App() {
     <>
       {espace ? (
         ecranEspace(espace)
+      ) : lieu !== 'maison' ? (
+        <Dehors
+          key={`${profil.id} ${lieu}`}
+          id={lieu}
+          profil={profil}
+          autres={profils.filter((p) => p.id !== profil.id)}
+          onDevoirs={() => setEspace(ESPACES.find((e) => e.id === 'devoirs')!)}
+          onRentrer={() => setLieu('maison')}
+        />
       ) : (
         <Maison
           key={profil.id}
@@ -143,6 +159,7 @@ export function App() {
           onOuvrir={setEspace}
           onChangerProfil={() => setProfilId(null)}
           onHabiller={() => setChoixAvatar(true)}
+          onAller={setLieu}
         />
       )}
       {changerEnfant}

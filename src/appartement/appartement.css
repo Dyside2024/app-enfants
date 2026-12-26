@@ -18,6 +18,7 @@
   border: 3px solid var(--couleur);
   box-shadow: 0 4px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29);
 }
+.ap-raccourcis .ap-porte { --couleur: #e8483f; animation: ap-sonne 1s ease-in-out infinite; }
 .ap-raccourcis button:active { transform: translateY(3px); box-shadow: none; }
 .ap-icone { width: 100%; height: 100%; display: block; }
 
@@ -36,8 +37,8 @@
   animation: ap-flotte 2.4s ease-in-out infinite;
   transition: width 0.2s, height 0.2s, left 0.2s, top 0.2s, opacity 0.2s;
 }
-.ap-repere[data-bord='true'] .ap-bulle { --taille: 44px; padding: 6px; border-width: 3px; opacity: 0.72; animation: none; }
-.ap-repere.proche { pointer-events: auto; z-index: 3; }
+.ap-repere:not([data-visible='true']) .ap-bulle { opacity: 0; }
+.ap-repere.proche[data-visible='true'] { pointer-events: auto; z-index: 3; }
 .ap-repere.proche .ap-bulle { --taille: clamp(104px, 17vmin, 140px); padding: 16px; border-width: 6px; opacity: 1; animation: ap-appelle 0.9s ease-in-out infinite; }
 /* La queue de la bulle montre l'objet. */
 .ap-bulle::after {
@@ -45,14 +46,17 @@
   border: 9px solid transparent; border-top-color: var(--couleur); border-bottom: 0;
 }
 .ap-repere.dessous .ap-bulle::after { bottom: auto; top: -13px; border: 9px solid transparent; border-bottom-color: var(--couleur); border-top: 0; }
-.ap-repere[data-bord='true'] .ap-bulle::after { display: none; }
 .ap-repere.dessus.proche .ap-bulle { top: calc(var(--taille) * -0.85); }
 .ap-repere.dessous.proche .ap-bulle { top: calc(var(--taille) * -0.15); }
 .ap-repere.proche:active .ap-bulle { filter: brightness(0.93); }
+/* On sonne à la porte : la bulle grossit et s'agite ; de loin, un bouton en haut de l'écran mène à la porte. */
+.ap-repere.sonne { z-index: 2; }
+.ap-repere.sonne[data-visible='true'] .ap-bulle { --taille: 84px; padding: 10px; border-width: 5px; border-color: #e8483f; opacity: 1; animation: ap-sonne 1s ease-in-out infinite; }
+@keyframes ap-sonne { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(-14deg) scale(1.1); } 20%, 40% { transform: rotate(14deg) scale(1.1); } }
 @keyframes ap-flotte { 50% { transform: translateY(-6px); } }
 @keyframes ap-appelle { 50% { transform: scale(1.08); } }
 
-/* Pendant qu'on est avec quelqu'un, on ne voit plus que les images de la rencontre. */
+/* Avec quelqu'un, ou occupé sur le lit, au lavabo ou dans le bain : pas de bulles. */
 .appartement.avec .ap-bulles { opacity: 0; pointer-events: none; }
 .appartement.avec .ap-bulles * { pointer-events: none; }
 .ap-bulles { transition: opacity 0.2s; }

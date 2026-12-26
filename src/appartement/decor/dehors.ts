@@ -73,7 +73,7 @@ function nuages(moment: Moment) {
 
 /** La tour Eiffel, seule sur son image : elle ne se répète pas. */
 const TOUR = { large: 0.52, bas: 0.14 }
-function tour(moment: Moment) {
+export function tour(moment: Moment) {
   const [l, h] = [256, 512]
   return imagePeinte(l, h, (ctx) => {
     const [clair, sombre] = { jour: ['#8a6d5e', '#6b5249'], soir: ['#8a5f63', '#6b4a5c'], nuit: ['#ffcf6b', '#d9913f'] }[moment]
@@ -135,7 +135,7 @@ function tour(moment: Moment) {
 }
 
 /** Une rangée d'immeubles sur fond transparent ; `rang` 0 = tout au fond. */
-function rangee(moment: Moment, rang: number) {
+export function rangee(moment: Moment, rang: number) {
   return imagePeinte(L, H, (ctx) => {
     const taille = [0.72, 1, 1.45][rang]
     const base = [146, 178, 214][rang]
