@@ -274,7 +274,7 @@ export class Appartement3D extends Monde3D {
     this.allumer(dt)
 
     const neuf = this.dimensionner(l, h)
-    this.cadrer(neuf ? 1 : Math.min(1, dt * 4))
+    this.cadrer(neuf ? 1 : Math.min(1, dt * 5))
     this.dehors.animer(dt, this.camera, m)
     this.afficher(dt)
   }
@@ -341,9 +341,9 @@ export class Appartement3D extends Monde3D {
     // Assez large pour voir une pièce, même sur un téléphone debout.
     const haut = Math.max(7.6, Math.min(6.6 / aspect, 12.5))
     this.distance = haut / (2 * Math.tan((this.camera.fov * Math.PI) / 360))
+    // L'enfant reste près du milieu, même dans les pièces du bord : la caméra va jusqu'au centre des chambres.
     const demi = (haut * aspect) / 2
-    const [g, d] = [Math.min(7, demi - 0.9), Math.max(7, 14.9 - demi)]
-    const bx = Math.max(g, Math.min(d, x))
+    const bx = Math.max(Math.min(3.1, demi - 0.9), Math.min(Math.max(11.5, 14.9 - demi), x))
     const bz = Math.max(2.4, Math.min(20.6, z - 0.35))
     this.vise.x += (bx - this.vise.x) * part
     this.vise.z += (bz - this.vise.z) * part
