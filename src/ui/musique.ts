@@ -162,14 +162,31 @@ export function useMusique(nom: NomMusique | null | undefined, priorite = 0) {
   }, [nom, priorite])
 }
 
+let voixEnregistree = false
+let autreSon = false
+
+/** Baisse la musique pendant un autre son (la guitare de Papa, quelqu'un qui parle dans l'appartement). */
+export function baisserMusique(oui: boolean) {
+  if (oui === autreSon) return
+  autreSon = oui
+  regler()
+}
+
 suivreVoix((parle) => {
+  voixEnregistree = parle
+  regler()
+})
+
+function regler() {
+  const parle = voixEnregistree || autreSon
+  if (parle === voixParle) return
   voixParle = parle
   if (!baisse) return
   const t = baisse.context.currentTime
   baisse.gain.cancelScheduledValues(t)
   // Baisse vite quand la voix commence, remonte doucement après.
   baisse.gain.setTargetAtTime(parle ? SOUS_LA_VOIX : 1, parle ? t : t + 0.3, parle ? 0.06 : 0.4)
-})
+}
 
 // App en arrière-plan ou écran éteint : silence tout de suite, reprise au retour.
 document.addEventListener('visibilitychange', () => {

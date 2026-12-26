@@ -139,6 +139,7 @@ export function App() {
         <Maison
           key={profil.id}
           profil={profil}
+          autres={profils.filter((p) => p.id !== profil.id)}
           onOuvrir={setEspace}
           onChangerProfil={() => setProfilId(null)}
           onHabiller={() => setChoixAvatar(true)}

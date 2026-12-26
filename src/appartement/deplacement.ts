@@ -198,7 +198,7 @@ function jusquAuMur(a: Point, b: Point): Point {
   return dernier
 }
 
-/** Un personnage qui marche vers un but, en contournant tout. Servira aussi à Papa, Maman et Alma. */
+/** Un personnage qui marche vers un but, en contournant tout. Sert aussi à Papa, Maman et Alma. */
 export class Marcheur {
   x: number
   z: number
@@ -222,8 +222,10 @@ export class Marcheur {
     return !this.etapes.length
   }
 
-  /** Nouveau but. Un très long détour (derrière un mur) attend un peu : l'enfant voulait peut-être juste s'approcher du mur. */
-  aller(but: Point) {
+  /** Nouveau but. Un très long détour (derrière un mur) attend un peu : l'enfant voulait peut-être juste s'approcher du mur.
+   *  `franc` : sans hésiter (la famille sait où elle va). */
+  aller(but: Point, franc = false) {
+    if (franc) this.detour = true
     if (this.but && Math.hypot(but.x - this.but.x, but.z - this.but.z) < 0.12 && this.etapes.length) return
     this.but = but
     const direct = Math.hypot(but.x - this.x, but.z - this.z)
@@ -273,4 +275,14 @@ export class Marcheur {
       if (!this.etapes.length) this.detour = false
     }
   }
+}
+
+/** Un endroit libre au hasard, pas trop loin (pour se promener ou lancer une balle). */
+export function pointAuHasard(p: Point, rayon: number): Point {
+  for (let i = 0; i < 40; i++) {
+    const [a, r] = [Math.random() * Math.PI * 2, rayon * (0.4 + Math.random() * 0.6)]
+    const q = { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }
+    if (estLibre(q.x, q.z)) return q
+  }
+  return { x: p.x, z: p.z }
 }

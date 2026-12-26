@@ -1,0 +1,73 @@
+/*
+ * Les endroits où la famille s'installe. Deux personnages ne prennent jamais le même.
+ * `ou` = où l'on se tient debout (un point libre du sol) ; `angle` = vers où l'on regarde (0 = vers nous).
+ * `pose` = la place finale quand on monte sur un meuble : assis, couché, ou perché pour Alma.
+ */
+
+export interface Lieu {
+  ou: [x: number, z: number]
+  angle: number
+  pose?: { x: number; y: number; z: number; angle: number; couche?: boolean }
+}
+
+const GAUCHE = -Math.PI / 2
+const DROITE = Math.PI / 2
+const FOND = Math.PI
+/** `y` = la hauteur du siège. */
+const siege = (ou: [number, number], x: number, y: number, z: number, angle: number): Lieu => ({ ou, angle, pose: { x, y, z, angle } })
+const lit = (ou: [number, number], x: number, y: number, z: number, angle: number): Lieu => ({ ou, angle, pose: { x, y, z, angle, couche: true } })
+
+export const LIEUX = {
+  // Cuisine
+  gaziniere: { ou: [7.3, 3.45], angle: GAUCHE },
+  evier: { ou: [7.3, 2.35], angle: GAUCHE },
+  plan: { ou: [8.05, 2.7], angle: DROITE },
+  cafe: { ou: [7.7, 5.2], angle: 0.2 },
+  // Séjour
+  canape1: siege([3.95, 3.7], 4.88, 0.5, 3.72, GAUCHE),
+  canape2: siege([3.95, 4.85], 4.88, 0.5, 4.78, GAUCHE),
+  bureau: siege([4.3, 1.5], 4.86, 0.5, 1.2, DROITE),
+  table1: siege([2.55, 2.55], 2.14, 0.5, 2.14, -2.36),
+  table2: siege([2.6, 0.7], 2.14, 0.5, 1.06, -0.785),
+  table3: siege([1.35, 2.98], 1.06, 0.5, 2.14, 2.36),
+  table4: siege([2.92, 1.6], 1.06, 0.5, 1.06, 0.785),
+  autourTable: { ou: [2.95, 1.7], angle: GAUCHE },
+  plante: { ou: [1.25, 5.35], angle: GAUCHE },
+  fenetre: { ou: [3.5, 0.55], angle: FOND },
+  danse1: { ou: [2.3, 4.2], angle: DROITE },
+  danse2: { ou: [3.15, 4.2], angle: GAUCHE },
+  // Entrée
+  entree: { ou: [4.4, 9], angle: 0.2 },
+  // Chambre des parents
+  coiffeuse: { ou: [12.9, 21.1], angle: DROITE },
+  penderie: { ou: [12.4, 16.35], angle: FOND },
+  sport: { ou: [11.4, 21.1], angle: 0 },
+  litPapa: lit([12.95, 19], 11.75, 0.42, 18.8, DROITE),
+  litMaman: lit([12.95, 17.7], 11.7, 0.42, 17.9, DROITE),
+  // Chambre des enfants
+  coffre: siege([10.85, 2.95], 10.75, 0.02, 2.95, -0.7),
+  tapis1: siege([11.65, 3.1], 11.6, 0.03, 3.2, -0.6),
+  tapis2: siege([10.8, 3.6], 10.85, 0.03, 3.6, 0.9),
+  dessin: siege([11.2, 4.45], 10.46, 0.48, 4.42, GAUCHE),
+  piscine: { ou: [11.3, 2.35], angle: 0.4, pose: { x: 10.5, y: -0.02, z: 1.12, angle: 0.4 } },
+  litHaut: lit([11.75, 1.6], 13, 1.32, 2.55, FOND),
+  litBas: lit([11.75, 3.9], 13, 0.4, 2.55, FOND),
+  coiffee: siege([11.4, 3.9], 10.95, 0.03, 3.85, 0.2),
+  derriere: { ou: [10.85, 3.32], angle: 0.2 },
+  // Les coins d'Alma
+  gamelle: { ou: [4.4, 2.18], angle: DROITE },
+  griffoir: { ou: [4.68, 6.55], angle: DROITE },
+  arbreHaut: siege([4.65, 6.6], 5.47, 1.47, 6.43, -0.6),
+  arbreBas: siege([4.65, 6.9], 5.25, 0.75, 6.66, -0.4),
+  coussin: siege([3.95, 4.3], 4.95, 0.56, 4.25, -1.1),
+  rebord: siege([3.05, 0.55], 3, 0.88, 0.17, 0.5),
+  carton: siege([7, 10.4], 7.08, 0.04, 11, 0),
+  soleil: { ou: [2, 3.2], angle: 0.5 },
+  teleHaut: siege([1.25, 4.4], 0.5, 0.49, 4.4, DROITE),
+  litDesParents: siege([12.95, 18.3], 12, 0.56, 18.35, 0.6),
+  surBureau: siege([4.45, 0.75], 5.18, 0.8, 1.12, -1),
+  planHaut: siege([8.05, 3.6], 8.8, 0.94, 3.45, -1.1),
+  bordPiscine: { ou: [11.6, 2.2], angle: -2.2 },
+} satisfies Record<string, Lieu>
+
+export type LieuId = keyof typeof LIEUX

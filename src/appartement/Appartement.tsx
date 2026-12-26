@@ -3,6 +3,8 @@ import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
+import { BulleParler, Choix } from './Bulles'
+import type { Rencontre } from './famille/famille'
 import { Icone } from './icones'
 import { garderPlace, placeDe } from './memoire'
 import { Appartement3D } from './monde'
@@ -11,6 +13,8 @@ import './appartement.css'
 
 interface Props {
   profil: Profil
+  /** Les autres enfants de la maison : ils sont là aussi. */
+  autres: Profil[]
   onOuvrir: (espace: Espace) => void
   onHabiller: () => void
   onChangerProfil: () => void
@@ -26,7 +30,7 @@ const TOUCHER = { duree: 280, bouge: 14 }
  * Chez nous : l'enfant se promène dans l'appartement et ouvre ses espaces en allant vers les vrais objets.
  * Doigt gardé appuyé : il marche vers le doigt. Tout se comprend sans lire.
  */
-export default function Appartement({ profil, onOuvrir, onHabiller, onChangerProfil, onSecours }: Props) {
+export default function Appartement({ profil, autres, onOuvrir, onHabiller, onChangerProfil, onSecours }: Props) {
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<Appartement3D | null>(null)
@@ -35,10 +39,16 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
   const [proche, setProche] = useState<AccesId | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
+  const [rencontre, setRencontre] = useState<Rencontre | null>(null)
+  const [voisin, setVoisin] = useState<string | null>(null)
+  const choix = useRef<HTMLDivElement>(null)
+  const parler = useRef<HTMLButtonElement>(null)
   const secours = useRef(onSecours)
+  const famille = useRef(autres)
   const premierMoment = useRef(moment)
   useEffect(() => {
     secours.current = onSecours
+    famille.current = autres
     premierMoment.current = moment
   })
 
@@ -46,7 +56,7 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
     const boite = cadre.current!
     let m: Appartement3D
     try {
-      m = new Appartement3D(profil, premierMoment.current, placeDe(profil.id))
+      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), setRencontre)
     } catch (panne) {
       console.warn('Appartement en 3D impossible, retour au menu', panne)
       secours.current()
@@ -65,6 +75,7 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
     let image = 0
     let avant = performance.now()
     let dernier: AccesId | null = null
+    let dernierVoisin: string | null = null
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
       const dt = Math.min(0.05, (t - avant) / 1000)
@@ -96,6 +107,17 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
         b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
         if (r.proche) pres = r.acces.id
       }
+      // Les images d'une rencontre au-dessus de la tête, ou dessous s'il n'y a pas la place.
+      const p = m.reperePersonne()
+      const qui = p && !p.avec ? p.h.id : null
+      if (qui !== dernierVoisin) setVoisin((dernierVoisin = qui))
+      if (p && !p.avec && parler.current) parler.current.style.transform = `translate(${Math.max(40, Math.min(l - 40, p.x)).toFixed(1)}px, ${Math.max(118, p.y - 26).toFixed(1)}px)`
+      if (p?.avec && choix.current) {
+        const { offsetWidth: cl, offsetHeight: ch } = choix.current
+        const x = Math.max(cl / 2 + 8, Math.min(l - cl / 2 - 8, p.x))
+        const y = p.y - ch - 14 > 84 ? p.y - ch - 14 : Math.min(h - ch - 14, p.bas + 14)
+        choix.current.style.transform = `translate(${(x - cl / 2).toFixed(1)}px, ${y.toFixed(1)}px)`
+      }
       if (pres !== dernier) {
         dernier = pres
         setProche(pres)
@@ -114,6 +136,8 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
       m.toile.removeEventListener('webglcontextlost', perdue)
       m.liberer()
       monde.current = null
+      setRencontre(null)
+      setVoisin(null)
       doigt.current = null
     }
     // Le profil entier : une nouvelle tenue doit se voir tout de suite.
@@ -139,12 +163,15 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
     // Un petit toucher sur l'objet lui-même l'ouvre aussi, comme sa bulle.
     if (e.type !== 'pointerup' || d.bouge || performance.now() - d.debut > TOUCHER.duree) return
     const r = cadre.current!.getBoundingClientRect()
-    const a = monde.current?.toucheObjet(e.clientX - r.left, e.clientY - r.top)
-    if (a) ouvrir(a)
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+    const a = monde.current?.toucheObjet(x, y)
+    const h = monde.current?.touchePersonne(x, y)
+    if (h) monde.current!.famille.aborder(h)
+    else if (a) ouvrir(a)
   }
 
   return (
-    <main className="appartement" data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
+    <main className={'appartement' + (rencontre ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <div
         ref={cadre}
         className="ap-scene"
@@ -179,6 +206,14 @@ export default function Appartement({ profil, onOuvrir, onHabiller, onChangerPro
           </button>
         ))}
       </div>
+      {voisin && !rencontre && !proche && (
+        <BulleParler ref={parler} chat={voisin === 'alma'} onToucher={() => {
+          const f = monde.current?.famille
+          const h = f?.habitants.find((q) => q.id === voisin)
+          if (h) f!.aborder(h)
+        }} />
+      )}
+      {rencontre && <Choix ref={choix} rencontre={rencontre} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
       <header className="barre ap-barre">
         <button className="bouton-retour" onClick={onChangerProfil} aria-label="Retour : changer de joueur">⬅️</button>
         <nav className="ap-raccourcis">

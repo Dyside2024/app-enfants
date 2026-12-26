@@ -71,7 +71,7 @@ const chaise = (x: number, z: number, ry: number, assise: string, pieds: string)
 }
 
 /** Une guitare électrique noire, couchée à plat dans le plan (x, y), le manche vers le haut. */
-function guitare(corps: string): Pieces {
+export function guitare(corps: string): Pieces {
   const s = new Shape()
   s.moveTo(0, -0.34)
   s.bezierCurveTo(0.24, -0.36, 0.33, -0.18, 0.22, -0.03)
@@ -317,6 +317,13 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
   }),
   meubleChaussures: (l, p) => ({
     pieces: [boite(l, 0.56, p, BLANC, 0, 0.02, 0, {}, 0.03), ...[-1, 1].map((i) => boite(l / 2 - 0.05, 0.44, 0.03, '#ffffff', i * (l / 4), 0.08, p / 2, {}, 0.015)), ...[-1, 1].map((i) => boite(0.2, 0.025, 0.03, BOIS, i * (l / 4), 0.44, p / 2 + 0.015, {}, 0.01)), tube(0.12, 0.08, 0.06, '#7fb7a4', -l / 2 + 0.3, 0.58, 0), bille(METAL, -l / 2 + 0.3, 0.64, 0, [0.05, 0.02, 0.03]), ...[-0.12, 0.12].map((x) => bille('#f0803c', x - 0.35, 0.05, p / 2 + 0.17, [0.075, 0.06, 0.14]))],
+  }),
+  // La cachette d'Alma : un carton ouvert.
+  carton: (l, p) => ({
+    pieces: [
+      boite(l, 0.03, p, '#b98a56', 0, 0, 0, {}, 0.008), ...[-1, 1].map((c) => boite(0.025, 0.32, p, '#cfa06a', c * (l / 2 - 0.012), 0, 0, {}, 0.008)), boite(l, 0.32, 0.025, '#c4945e', 0, 0, -p / 2 + 0.012, {}, 0.008), boite(l, 0.26, 0.025, '#d8ab76', 0, 0, p / 2 - 0.012, {}, 0.008),
+      ...[-1, 1].map((c) => boite(0.2, 0.02, p - 0.04, '#dcb283', c * (l / 2 + 0.07), 0.27, 0, { rz: -c * 0.6 }, 0.006)), bille('#e85d9e', 0, 0.13, p / 2, [0.05, 0.045, 0.01]), ...[-0.055, -0.02, 0.02, 0.055].map((x) => bille('#e85d9e', x, 0.19 - Math.abs(x) * 0.35, p / 2, [0.018, 0.022, 0.01])),
+    ],
   }),
   // Posé sur le meuble à chaussures.
   cartable: () => ({

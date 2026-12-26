@@ -67,10 +67,13 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 ## Appartement en 3D (écran d'accueil d'un enfant)
 - Il remplace le menu à portes. `src/app/Maison.tsx` le charge à part et retombe sur `Menu.tsx` si la 3D est impossible ou plante : garder `Menu` en état de marche.
 - Code dans `src/appartement/` : `plan.ts` (pièces, murs, meubles, objets à ouvrir : le seul fichier à changer pour déplacer quelque chose), `deplacement.ts` (collisions et chemin), `monde.ts` (scène, caméra, lumière selon l'heure), `Appartement.tsx` (gestes, bulles, boutons), `memoire.ts` (dernière place de chaque enfant), `decor/` (dessin des meubles, murs, sols ; `dehors.ts` et `volants.ts` : la vue animée des fenêtres, avec l'avion, la montgolfière et les pigeons), `personnages/` (l'enfant en 3D).
-- Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres. Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
+- Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres (la tour Eiffel au loin est voulue). Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
 - Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
 - Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
-- Un autre personnage : un fichier dans `personnages/`, qui rend un `Personnage` comme `enfant.ts`.
+- La famille est dans `src/appartement/famille/`, un fichier par personnage (`papa.ts`, `maman.ts`, `alma.ts`, `fratrie.ts` pour les autres enfants), avec son apparence et la liste de ses activités. `famille.ts` choisit qui fait quoi (selon `periode(heure)`, jamais deux au même endroit), lance les scènes à deux et les rencontres avec l'enfant ; `habitant.ts` fait bouger un personnage ; `pantin.ts` (corps articulé) et `chat.ts` (Alma) jouent les gestes.
+- Ajouter une activité : une ligne dans la liste du personnage, avec un `geste` (`gestes.ts`), ses `objets` (`accessoires.ts`), un ou plusieurs `lieux` (`lieux.ts`, où `ou` doit être un point libre) et une `image` (`images.ts`). Ajouter un jeu avec quelqu'un : une ligne dans `jeux.ts`.
+- Pas de voix pour Chloé et Liam (demande des parents) : seulement de petits sons (`famille/sons.ts`, `ui/bruitages.ts`). `baisserMusique` baisse la musique pendant la guitare et quand on parle.
+- Alma montre parfois une envie : jamais de tristesse ni de punition si l'enfant n'y répond pas. On ne réveille pas quelqu'un qui dort.
 - Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
 - Écran d'attente : `AvecChargement` (`src/ui/Chargement.tsx`) entoure l'appartement et chaque jeu en 3D. Il s'affiche avant le calcul ; n'y animer que `transform` et `opacity`.
 - Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.

@@ -12,6 +12,8 @@ export const preparerAppartement = () => void charger().catch(() => {})
 
 interface Props {
   profil: Profil
+  /** Les autres enfants, qui vivent aussi dans l'appartement. */
+  autres: Profil[]
   onOuvrir: (espace: Espace) => void
   onChangerProfil: () => void
   onHabiller: () => void
@@ -33,7 +35,7 @@ class Filet extends Component<{ secours: () => void; children: ReactNode }, { pa
 let sans3D = false
 
 /** Chez nous : l'appartement en 3D, ou l'ancien menu si la 3D ne démarre pas. */
-export function Maison({ profil, onOuvrir, onChangerProfil, onHabiller }: Props) {
+export function Maison({ profil, autres, onOuvrir, onChangerProfil, onHabiller }: Props) {
   const [secours, setSecours] = useState(sans3D)
   const moment = useMoment()
   if (secours) return <Menu profil={profil} onOuvrir={onOuvrir} onChangerProfil={onChangerProfil} onChoisirAvatar={onHabiller} />
@@ -44,7 +46,7 @@ export function Maison({ profil, onOuvrir, onChangerProfil, onHabiller }: Props)
   return (
     <Filet secours={passerAuMenu}>
       <AvecChargement profil={profil} fond={`ch-chez-nous ${moment}`} maison>
-        <Appartement profil={profil} onOuvrir={onOuvrir} onHabiller={onHabiller} onChangerProfil={onChangerProfil} onSecours={passerAuMenu} />
+        <Appartement profil={profil} autres={autres} onOuvrir={onOuvrir} onHabiller={onHabiller} onChangerProfil={onChangerProfil} onSecours={passerAuMenu} />
       </AvecChargement>
     </Filet>
   )

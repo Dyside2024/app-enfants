@@ -26,7 +26,10 @@ import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/m
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
 import { Marcheur, type Point } from './deplacement'
-import { fabriquerEnfant, type Personnage } from './personnages/enfant'
+import { Famille, type Rencontre } from './famille/famille'
+import type { Habitant } from './famille/habitant'
+import type { Pantin } from './famille/pantin'
+import { fabriquerEnfant } from './personnages/enfant'
 import { ACCES, pieceEn, PIECES, type Acces, type Meuble, type PieceId } from './plan'
 
 /*
@@ -35,7 +38,6 @@ import { ACCES, pieceEn, PIECES, type Acces, type Meuble, type PieceId } from '.
  */
 
 const VITESSE = 3.2
-const TAILLE = { cp: 0.7, maternelle: 0.64 }
 /** L'inclinaison de la caméra (en radians) : assez haute pour voir les pièces, assez basse pour voir les visages. */
 const PENTE = 0.8
 /** À partir de quand un objet propose sa bulle. */
@@ -85,7 +87,8 @@ interface Vedette {
 
 export class Appartement3D extends Monde3D {
   readonly marcheur: Marcheur
-  private enfant: Personnage
+  readonly famille: Famille
+  private enfant: Pantin
   private ombre: Mesh
   private murs: MurVivant[]
   private hauts: Haut[] = []
@@ -110,7 +113,7 @@ export class Appartement3D extends Monde3D {
   private lampes: { lumiere: PointLight; piece: PieceId | null }[] = []
   private forceLampes = 0
 
-  constructor(profil: Profil, moment: Moment, depart: Place) {
+  constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, surRencontre: (r: Rencontre | null) => void) {
     super(27, 0.4, true)
     this.marcheur = new Marcheur(depart, depart.angle)
     this.piece = pieceEn(depart.x, depart.z)
@@ -142,9 +145,9 @@ export class Appartement3D extends Monde3D {
     this.poserVedettes()
 
     this.enfant = fabriquerEnfant(profil)
-    this.enfant.groupe.scale.setScalar(TAILLE[profil.niveau])
     this.ombre = ombreContact(1, 0.9, 0.5)
     this.scene.add(this.enfant.groupe, this.ombre)
+    this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, surRencontre)
 
     // Le soleil : l'ombre des meubles ne se recalcule que quand un mur bouge.
     this.jour.castShadow = true
@@ -217,6 +220,7 @@ export class Appartement3D extends Monde3D {
       this.marcheur.arreter()
       return
     }
+    this.famille.quitter()
     this.doigt = new Vector2(doigt.x * 2 - 1, 1 - doigt.y * 2)
     this.nouveau = true
   }
@@ -244,6 +248,39 @@ export class Appartement3D extends Monde3D {
     return Math.hypot(x - px, y - py) < u * 0.7 ? r.acces : null
   }
 
+  /** La personne (ou Alma) sous ce point de l'écran. */
+  touchePersonne(x: number, y: number): Habitant | null {
+    const u = this.largeur / this.vueLarge()
+    let [mieux, distance] = [null as Habitant | null, Infinity]
+    for (const h of this.famille.habitants) {
+      const p = this.surEcran(h.x, h.y + h.corps.hauteur * (h.dort ? 0.3 : 0.55), h.z)
+      let d = Math.hypot(x - p.x, y - p.y)
+      if (h.genre === 'chat' && this.famille.envieVisible) {
+        // Sa bulle compte aussi : on a envie de la toucher.
+        const b = this.surEcran(h.x, h.y + 1, h.z)
+        d = Math.min(d, Math.hypot(x - b.x, y - b.y))
+      }
+      if (d < Math.max(38, u * (h.genre === 'chat' ? 0.55 : 0.75)) && d < distance) [mieux, distance] = [h, d]
+    }
+    return mieux
+  }
+
+  private surEcran(x: number, y: number, z: number) {
+    const p = new Vector3(x, y, z).project(this.camera)
+    return { x: ((p.x + 1) / 2) * this.largeur, y: ((1 - p.y) / 2) * this.hauteur }
+  }
+
+  /** Où montrer les images d'une rencontre, ou la petite bulle de celui à qui l'on peut parler. */
+  reperePersonne(): { x: number; y: number; bas: number; h: Habitant; avec: boolean } | null {
+    const avec = this.famille.occupe
+    const h = avec ? avec.h : this.proche ? null : this.famille.proche()
+    if (!h || (h.genre === 'chat' && this.famille.envieVisible)) return null
+    const p = this.surEcran(h.x, h.y + h.corps.hauteur + 0.1, h.z)
+    // Les images passent au-dessus des deux têtes.
+    if (avec) p.y = Math.min(p.y, this.surEcran(this.marcheur.x, this.enfant.hauteur + 0.1, this.marcheur.z).y)
+    return { ...p, bas: this.surEcran(h.x, h.y, h.z + 0.3).y, h, avec: !!avec }
+  }
+
   private vueLarge() {
     return 2 * this.distance * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect
   }
@@ -263,9 +300,10 @@ export class Appartement3D extends Monde3D {
     this.piece = pieceEn(m.x, m.z) ?? this.piece
 
     const e = this.enfant
-    e.groupe.position.set(m.x, 0, m.z)
+    this.famille.image(dt, this.temps)
+    e.groupe.position.set(m.x, this.famille.hausse, m.z)
     e.groupe.rotation.y = m.angle
-    e.animer(this.temps, this.pas, m.elan)
+    e.animer(dt, this.temps, this.pas, m.elan)
     this.ombre.position.set(m.x, 0.05, m.z)
 
     if (animerMurs(this.murs, this.piece, m.z, dt)) this.rendu.shadowMap.needsUpdate = true
@@ -360,6 +398,7 @@ export class Appartement3D extends Monde3D {
   }
 
   liberer() {
+    this.famille.liberer()
     // Tout ce qui est sur la carte graphique est rendu ; les formes restent en mémoire pour revenir vite.
     this.scene.traverse((o) => {
       const m = o as Mesh

@@ -1,9 +1,10 @@
-import { DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, type BufferGeometry } from 'three'
+import { Mesh, MeshPhysicalMaterial, SphereGeometry } from 'three'
 import { souder } from '../../modules/jeux/course3d/outils'
 import { fonce, luminosite, melange } from '../../personnage/dessin'
 import { avecCils } from '../../personnage/scenes'
 import { tenueDe, type Tenue } from '../../personnage/tenue'
 import type { Profil } from '../../stockage/db'
+import { Pantin, type Corps } from '../famille/pantin'
 import { lunettes, TETE, YEUX } from './chapeaux'
 import { cheveux } from './cheveux'
 import { anneau, boule, capsule, deux, perle, surface, type Pieces } from './formes'
@@ -14,7 +15,7 @@ import { bras, corps, habitsDe, jambe } from './habits'
  * choisie dans la garde-robe. Marche pour n'importe quel profil. Il regarde vers les z positifs, les pieds en y = 0.
  */
 
-function visage(t: Tenue, cils: boolean): Pieces {
+export function visage(t: Pick<Tenue, 'peau' | 'cheveux'>, cils: boolean): Pieces {
   const { peau } = t
   const mat = luminosite(peau) < 0.42
   const trait = mat ? '#2e1810' : '#5a2f1c'
@@ -35,85 +36,42 @@ function visage(t: Tenue, cils: boolean): Pieces {
   ]
 }
 
-const yeux = (): Pieces =>
+export const yeux = (): Pieces =>
   deux((s) => {
     const z = surface(TETE, YEUX.x, YEUX.y)
     return [boule('#24170f', s * YEUX.x, 0, z - 0.002, [0.066, 0.088, 0.045], { ry: s * 0.3 }), perle('#ffffff', s * YEUX.x + 0.026, 0.034, z + 0.036, 0.024), perle('#ffffff', s * YEUX.x - 0.02, -0.03, z + 0.038, 0.011)]
   })
 
-/** Ce que tout personnage de l'appartement sait faire (les parents et Alma suivront le même modèle). */
-export interface Personnage {
-  groupe: Group
-  /** `pas` : avancée des pas ; `elan` de 0 (arrêté) à 1 (il marche). */
-  animer: (temps: number, pas: number, elan: number) => void
-}
-
 /** Les formes d'une tenue sont gardées : revenir dans l'appartement est immédiat. */
-let gardees: { cle: string; formes: Record<string, BufferGeometry> } | null = null
+const gardees = new Map<string, { cle: string; formes: Corps }>()
+const TAILLE = { cp: 0.7, maternelle: 0.64 }
 
-export function fabriquerEnfant(profil: Profil): Personnage {
+export function fabriquerEnfant(profil: Profil): Pantin {
   const t = tenueDe(profil)
   const h = habitsDe(t)
-  const cle = profil.id + JSON.stringify(t)
-  if (gardees?.cle !== cle) {
-    gardees = {
+  const cle = JSON.stringify(t)
+  let g = gardees.get(profil.id)
+  if (g?.cle !== cle) {
+    // Des lunettes de soleil ou à motif cachent les vrais yeux.
+    const caches = ['soleil', 'etoiles', 'coeurs'].includes(t.yeux.forme)
+    g = {
       cle,
       formes: {
         corps: souder(corps(h, t.peau)),
         tete: souder([...visage(t, avecCils(profil.id)), ...cheveux(t.cheveux, t.peau, h.couvre, h.capuche), ...h.tete, ...lunettes(t.yeux)]),
-        yeux: souder(yeux()),
+        yeux: caches ? null : souder(yeux()),
         bras: souder(bras(h, t.peau)),
         gauche: souder(jambe(h, t.peau, -1)),
         droite: souder(jambe(h, t.peau, 1)),
       },
     }
+    gardees.set(profil.id, g)
   }
-  const f = gardees.formes
-  const matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide })
-  const groupe = new Group()
-  const montrer = (g: BufferGeometry, parent: Group, x = 0, y = 0, z = 0) => {
-    const m = new Mesh(g, matiere)
-    m.receiveShadow = true
-    m.position.set(x, y, z)
-    parent.add(m)
-    return m
-  }
-  const buste = new Group()
-  const tete = new Group()
-  buste.position.y = 0.84
-  tete.position.set(0, 0.93, 0.02)
-  groupe.add(buste)
-  buste.add(tete)
-  montrer(f.corps, buste)
-  montrer(f.tete, tete)
-  // Des lunettes de soleil ou à motif cachent les vrais yeux.
-  const regard = ['soleil', 'etoiles', 'coeurs'].includes(t.yeux.forme) ? null : montrer(f.yeux, tete, 0, YEUX.y)
-  const jambes = [montrer(f.gauche, groupe, -0.165, 0.5), montrer(f.droite, groupe, 0.165, 0.5)]
-  const lesBras = [-1, 1].map((c) => montrer(f.bras, buste, c * 0.345, 0.22))
+  const e = new Pantin(g.formes, { echelle: TAILLE[profil.niveau], hanche: 0.5, buste: 0.84, tete: 0.93, tailleTete: 1, epaule: [0.345, 0.22], bras: 0.37, yeux: YEUX.y })
   if (h.vitre) {
     const v = new Mesh(new SphereGeometry(0.76, 28, 20), new MeshPhysicalMaterial({ color: '#cfeaff', transparent: true, opacity: 0.17, roughness: 0.05, depthWrite: false }))
     v.position.set(0, 0.03, 0.02)
-    tete.add(v)
+    e.tete.add(v)
   }
-
-  return {
-    groupe,
-    animer(temps, pas, elan) {
-      jambes.forEach((j, i) => {
-        j.rotation.x = Math.sin(pas + i * Math.PI) * 0.75 * elan
-        j.position.y = 0.5 + Math.max(0, Math.cos(pas + i * Math.PI)) * 0.07 * elan
-      })
-      lesBras.forEach((b, i) => {
-        const c = i ? 1 : -1
-        b.rotation.x = -Math.sin(pas + i * Math.PI) * 0.8 * elan
-        b.rotation.z = c * (0.3 + Math.sin(temps * 1.8) * 0.03 * (1 - elan))
-      })
-      buste.position.y = 0.84 + Math.abs(Math.sin(pas)) * 0.06 * elan + Math.sin(temps * 2.2) * 0.012 * (1 - elan)
-      buste.rotation.set(0.07 * elan, Math.sin(pas) * 0.09 * elan, 0)
-      // À l'arrêt, l'enfant regarde un peu autour de lui. Il lève un peu le nez : vu d'en haut, on voit mieux son visage.
-      tete.rotation.set(-0.24 - 0.05 * elan, Math.sin(temps * 0.7) * 0.22 * (1 - elan), Math.sin(temps * 1.1) * 0.035)
-      // Un clignement d'yeux toutes les quatre secondes environ.
-      if (regard) regard.scale.y = Math.max(0.08, Math.min(1, Math.abs((temps % 3.9) - 0.12) * 11))
-    },
-  }
+  return e
 }

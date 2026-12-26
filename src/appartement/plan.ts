@@ -150,6 +150,7 @@ export const MEUBLES: Meuble[] = [
   // Entrée
   m('entree', 'paillasson', [2.95, 10.65, 4, 11.25], 'bas', { libre: true }),
   m('entree', 'meubleChaussures', [5.1, 10.75, 6.7, 11.3], 'haut'),
+  m('entree', 'carton', [6.78, 10.72, 7.4, 11.3], 'haut'),
   // Couloir et petites pièces
   m('rangement', 'etageres', [13.2, 7.9, 13.9, 9.3], 'gauche', { cache: 1.8 }),
   m('wc', 'toilettes', [12.75, 9.85, 13.9, 10.65], 'gauche'),

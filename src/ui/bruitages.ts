@@ -268,6 +268,64 @@ export function jouerArrivee() {
   note('triangle', 784, 784, 0.4, 0.35, 0.3)
 }
 
+/** Alma ronronne : un grondement tout doux, qui va et vient. */
+export function jouerRonron() {
+  for (let i = 0; i < 30; i++) {
+    const force = Math.sin(((i % 15) / 15) * Math.PI)
+    if (force > 0.1) note('triangle', i < 15 ? 58 : 50, i < 15 ? 52 : 45, 0.045, 0.32 * force, i * 0.052)
+  }
+}
+
+/** Un petit miaulement. */
+export function jouerMiaou() {
+  if (!pasTropSouvent('miaou', 1500)) return
+  note('sawtooth', 620, 940, 0.14, 0.05)
+  note('sawtooth', 940, 520, 0.34, 0.06, 0.13)
+  note('sine', 930, 520, 0.34, 0.16, 0.13)
+}
+
+/** Un petit rire : « hi hi hi ». `hauteur` : grave pour Papa, aigu pour un enfant. */
+export function jouerRire(hauteur = 1) {
+  for (let i = 0; i < 4; i++) note('triangle', (430 - i * 18) * hauteur, (330 - i * 16) * hauteur, 0.09, 0.2, i * 0.13)
+}
+
+/** Quelqu'un parle, sans vrais mots : quelques notes douces. */
+export function jouerMots(hauteur = 1) {
+  const n = 3 + Math.floor(Math.random() * 3)
+  for (let i = 0; i < n; i++) {
+    const f = (240 + Math.random() * 130) * hauteur
+    note('triangle', f, f * (0.85 + Math.random() * 0.3), 0.13, 0.16, i * 0.16)
+  }
+}
+
+/** Trois ou quatre notes de guitare, toujours justes entre elles. */
+let accord = 0
+export function jouerGuitare() {
+  if (!pasTropSouvent('guitare', 700)) return
+  const accords = [[196, 247, 294, 392], [165, 196, 247, 330], [131, 196, 262, 330], [147, 220, 294, 370]]
+  const a = accords[Math.floor(accord++ / 2) % accords.length]
+  for (let i = 0; i < 4; i++) {
+    const f = a[(i * 3 + accord) % 4]
+    note('triangle', f, f * 0.998, 0.7, 0.2, i * 0.17)
+    note('sine', f * 2, f * 2, 0.3, 0.05, i * 0.17)
+  }
+}
+
+/** Des croquettes qui tombent dans la gamelle. */
+export function jouerCroquettes() {
+  for (let i = 0; i < 6; i++) souffle({ duree: 0.035, volume: 0.5, type: 'bandpass', de: 1900 + Math.random() * 1500, q: 3, retard: i * 0.07 + Math.random() * 0.03 })
+}
+
+/** Deux mains qui se tapent. */
+export function jouerTape() {
+  souffle({ duree: 0.09, volume: 1, type: 'bandpass', de: 1500, a: 900, q: 0.8, retard: 0.28 })
+}
+
+/** Un coup de brosse. */
+export function jouerBrosse() {
+  souffle({ duree: 0.3, volume: 0.35, type: 'bandpass', de: 2200, a: 3400, q: 0.8, forme: 'bosse' })
+}
+
 /**
  * Le « tic » sur tous les boutons de l'app, sauf ceux qui ont déjà leur propre son
  * (cartes, ballons, morceaux de puzzle, zones des histoires) ou marqués data-muet.
