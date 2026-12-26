@@ -1,11 +1,13 @@
 /** Le garage du jeu de course : la voiture et la couleur choisies par chaque enfant (gardées sur l'appareil). */
 
+import { nomLocal } from './essai'
+
 export interface ChoixVoiture {
   type: string
   couleur: string
 }
 
-const cle = (profilId: string) => `garage:${profilId}`
+const cle = (profilId: string) => nomLocal(`garage:${profilId}`)
 
 export function voitureChoisie(profilId: string): ChoixVoiture | null {
   try {

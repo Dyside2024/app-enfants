@@ -1,0 +1,5 @@
+2026-12-26 : première version publiée avec ce système (mise en place de la version d'essai)
+
+L'app des enfants reste sur le code du dernier commit qui a modifié CE fichier.
+Tout le reste n'arrive que dans la version d'essai.
+Pour publier : ajouter une ligne datée en haut de ce fichier, puis Commit et Push.

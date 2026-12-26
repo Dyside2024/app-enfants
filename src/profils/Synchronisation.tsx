@@ -8,6 +8,7 @@ import {
   suivreSynchro,
   synchroniser,
 } from '../stockage/synchro'
+import { ESSAI } from '../stockage/essai'
 import regles from '../../docs/firebase-regles.json?raw'
 import './synchronisation.css'
 
@@ -63,6 +64,18 @@ export function Synchronisation() {
     await arreterSynchro()
     setCode('')
     setMessage('')
+  }
+
+  if (ESSAI) {
+    return (
+      <section className="synchro">
+        <h2>Synchronisation</h2>
+        <p className="aide">
+          Coupée dans la version d’essai : rien de ce que vous faites ici n’arrive dans l’app des enfants. Pour essayer avec leurs
+          données, faites « Sauvegarder les données » dans la vraie app, puis « Restaurer une sauvegarde » ici.
+        </p>
+      </section>
+    )
   }
 
   if (etat.active) {

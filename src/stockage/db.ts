@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Tenue } from '../personnage/tenue'
+import { nomLocal } from './essai'
 
 /** Niveau scolaire, utilisé pour filtrer jeux, fiches et histoires. */
 export type Niveau = 'maternelle' | 'cp'
@@ -108,7 +109,7 @@ class BaseApp extends Dexie {
   etatSynchro!: Table<EtatSynchro, string>
 
   constructor() {
-    super('app-enfants')
+    super(nomLocal('app-enfants'))
     this.version(1).stores({
       profils: 'id',
     })

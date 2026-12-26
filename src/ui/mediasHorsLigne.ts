@@ -2,7 +2,9 @@
 // Ils sont chargés petit à petit, en arrière-plan, quand l'app est ouverte. Si l'app
 // est fermée en route, on reprend là où on s'était arrêté à l'ouverture suivante.
 
-const CACHE_MEDIAS = 'medias' // même nom dans vite.config.ts (runtimeCaching)
+import { nomLocal } from '../stockage/essai'
+
+const CACHE_MEDIAS = nomLocal('medias') // même nom dans vite.config.ts (runtimeCaching)
 const DEPART_MS = 8_000 // on laisse d'abord l'app s'ouvrir et se mettre à jour
 const PAUSE_ERREUR_MS = 60_000
 const EN_MEME_TEMPS = 4

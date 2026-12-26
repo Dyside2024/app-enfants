@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/verifier-noms.mjs && node scripts/verifier-textes.mjs && tsc -b && vite build",
+    "build:essai": "npm run build -- --mode essai",
     "lint": "oxlint",
     "preview": "vite preview"
   },

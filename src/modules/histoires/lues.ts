@@ -1,5 +1,6 @@
+import { nomLocal } from '../../stockage/essai'
 // Les histoires déjà lues jusqu'au bout, pour chaque enfant (gardées sur l'appareil).
-const cle = (profilId: string) => `app-enfants-histoires-lues-${profilId}`
+const cle = (profilId: string) => nomLocal(`app-enfants-histoires-lues-${profilId}`)
 
 export function histoiresLues(profilId: string): Set<string> {
   try {

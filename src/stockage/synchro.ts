@@ -2,6 +2,7 @@ import { db, type Dessin, type EtatSynchro } from './db'
 import { ecrireCode, hasard, lireAdresse, lireCode, ouvrirCoffre, type CodeFamille, type Coffre } from './coffre'
 import { empreinte, estProfilDeDepart, fusionner, type Sorte } from './fusion'
 import { nouvelIdDessin } from './dessins'
+import { ESSAI } from './essai'
 
 /*
  * Synchronisation entre les appareils de la famille, par une base Firebase (Realtime Database).
@@ -288,6 +289,7 @@ function programmer() {
 
 /** À appeler une fois au lancement de l'app. */
 export function activerSynchro(): void {
+  if (ESSAI) return // la version d'essai n'envoie jamais rien à la famille
   for (const table of TABLES) {
     db.table(table).hook('creating', () => programmer())
     db.table(table).hook('updating', () => programmer())
@@ -311,6 +313,7 @@ export function activerSynchro(): void {
 }
 
 async function brancher(code: CodeFamille): Promise<void> {
+  if (ESSAI) throw new Error('Pas de synchronisation dans la version d’essai.')
   await db.transaction('rw', [db.synchro, db.etatSynchro], async () => {
     await db.etatSynchro.clear()
     await db.synchro.put({ id: 'app', code: ecrireCode(code), curseur: 0 })

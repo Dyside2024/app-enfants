@@ -1,6 +1,7 @@
+import { nomLocal } from '../../stockage/essai'
 // Les histoires « nouvelles » : apparues depuis la dernière ouverture de l'app, pour chaque enfant.
 // On garde sur l'appareil la liste des histoires déjà vues sur l'étagère.
-const cle = (profilId: string) => `app-enfants-histoires-connues-${profilId}`
+const cle = (profilId: string) => nomLocal(`app-enfants-histoires-connues-${profilId}`)
 
 // Les 5 histoires de l'étagère avant que toutes deviennent libres (21/12/2026) :
 // la première fois, toutes les autres sont donc « nouvelles ».

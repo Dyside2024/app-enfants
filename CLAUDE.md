@@ -17,6 +17,15 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 ## Commandes
 - `npm run dev` : lancer en local
 - `npm run build` : construire (publié sur GitHub Pages sous `/app-enfants/`)
+- `npm run build:essai` : construire la version d'essai (sous `/app-enfants/essai/`, dossier `dist-essai/`)
+
+## Version d'essai et publication
+- Un push sur `main` ne met à jour QUE la version d'essai (https://dyside2024.github.io/app-enfants/essai/). L'app des enfants reste sur le code du dernier commit qui a modifié `version-enfants.txt`.
+- Livrer une nouveauté : ne pas toucher à `version-enfants.txt`. Publier, seulement quand le propriétaire le demande : ajouter une ligne datée en haut de ce fichier, puis commit et push. TOUT ce qui est sur `main` part alors chez les enfants.
+- Corriger l'app des enfants pendant qu'un chantier est en essai : cacher le chantier derrière `ESSAI` (`src/stockage/essai.ts`), puis publier la correction.
+- Les deux apps ont la même origine : tout nouveau nom de base, de cache ou de clé `localStorage` / `sessionStorage` passe par `nomLocal()`. La synchronisation est coupée en essai.
+- `scripts/publier-site.sh` prépare le site. L'app des enfants construite est gardée dans la release GitHub `version-enfants` (ne pas la supprimer) : elle est remise à l'identique à chaque push.
+- Icônes de l'essai : `public-essai/`, mêmes noms de fichiers que dans `public/`. Un nouveau logo se change dans les deux.
 
 ## Voix enregistrées
 - Les textes connus d'avance (mots des histoires, devoirs, consignes) sont lus avec des MP3 de `content/voix/` (voix libre Kyutai Pocket TTS « french_24l »), via `src/ui/voixEnregistrees.ts`. La voix de synthèse de l'appareil n'est JAMAIS utilisée (demande ferme de l'utilisateur) : une phrase sans MP3 est dite par morceaux enregistrés (prénom, nombre, morceau fixe), et ce qui manque reste muet. Pour une phrase qui change (prénom, score), garder les morceaux fixes dans le code et ajouter au besoin un modèle dans `liste-extras.txt` ({prenom}, {n:2-20}).

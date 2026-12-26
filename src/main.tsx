@@ -8,6 +8,7 @@ import { activerMiseAJourAuto } from './ui/miseAJour'
 import { activerTicBoutons } from './ui/bruitages'
 import { activerBoutonsRetour } from './ui/boutonRetour'
 import { activerSynchro } from './stockage/synchro'
+import { afficherEtiquetteEssai } from './stockage/essai'
 
 verrouillerDefilement()
 afficherQuandEcranStable()
@@ -15,6 +16,7 @@ activerMiseAJourAuto()
 activerTicBoutons()
 activerBoutonsRetour()
 activerSynchro()
+afficherEtiquetteEssai()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

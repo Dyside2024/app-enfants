@@ -5,8 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# L'app des enfants ne change que si version-enfants.txt a changé ; le reste va dans
+# la version d'essai (/app-enfants/essai/). Voir scripts/publier-site.sh.
 permissions:
-  contents: read
+  contents: write # garder les versions publiées dans une release
   pages: write
   id-token: write
 
@@ -19,15 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tout l'historique, pour retrouver la version des enfants
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
+      - run: bash scripts/publier-site.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build
