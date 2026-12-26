@@ -9,7 +9,7 @@ import { MondeLibre, type Ecran } from '../base/monde'
 import { inviter } from '../base/proches'
 import type { Coin } from '../base/types'
 import { arbre, banc, buisson, grille, massif, serie, touffe } from '../decor/nature'
-import { fabriquerCopain } from '../personnages/camarades'
+import { PRENOMS, fabriquerCopain } from '../personnages/camarades'
 import { ENTRE_ENFANTS } from '../personnages/echanges'
 import { ampoules, auvent, barres, bordBassin, brasAnneau, cadreSable, canard, chariot, chevalDeBois, imageEau, kiosque, MARIONNETTES, matiereOnde, nacelle, petitBanc, plateau, portique, PLACES_MANEGE, socleManege, theatre, toboggan, toile, toitManege, trampoline, voilier } from './decor'
 import { ANNEAU, Balancoire, Bateau, Canards, Chateau, Concert, Glace, Guignol, Manege, surCheval, Toboggan, Trampoline } from './jeux'
@@ -136,7 +136,7 @@ export class Parc extends MondeLibre {
 
     // Le bassin, ses voiliers et ses canards
     this.poser(bordBassin(BASSIN.r), BASSIN.x, 0, BASSIN.z)
-    this.eau = new Mesh(new CircleGeometry(BASSIN.r + 0.12, 48).rotateX(-PI / 2), new MeshStandardMaterial({ map: imageEau(), roughness: 0.15, metalness: 0.05 }))
+    this.eau = new Mesh(new CircleGeometry(BASSIN.r + 0.12, 48).rotateX(-PI / 2), this.eclairage.matiere('eau', { map: imageEau(), roughness: 0.12 }))
     this.eau.position.set(BASSIN.x, 0.2, BASSIN.z)
     this.eau.receiveShadow = true
     this.scene.add(this.eau)
@@ -177,7 +177,7 @@ export class Parc extends MondeLibre {
   private peupler(autres: Profil[]) {
     const { terrain, scene } = this
     const enfants = autres.filter((p) => p.id !== this.profil.id).slice(0, 2).map((p) => new Passant({ id: p.id, nom: p.prenom, corps: fabriquerEnfant(p), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
-    const copains = [4, 6].map((i) => new Passant({ id: `copain-${i}`, nom: 'Un copain', corps: fabriquerCopain(i), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
+    const copains = [4, 6].map((i) => new Passant({ id: `copain-${i}`, nom: PRENOMS[i], corps: fabriquerCopain(i), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
     const jeux: Poste[][] = [
       [{ ou: [SABLE.x + 0.4, SABLE.z + SABLE.p / 2 + 0.55], angle: PI, geste: 'accroupi' }], [{ ou: [10.4, 12.4], angle: 0.6, geste: 'danser' }], [{ ou: [9, 13.6], angle: -1.2, geste: 'saluer' }], [{ ou: [21.4, 10.8], angle: -1.1, geste: 'saluer' }],
       [{ ou: [16, 5.6], angle: PI, geste: 'applaudir', ...siege(16, 4.98, 0.44) }], [{ ou: [24.7, 18.2], angle: 0, geste: 'encourager' }], [{ ou: [27.4, 13.6], angle: 1.3, geste: 'lecher', objets: ['glace'] }], [{ ou: [14, 8], angle: 0.9, geste: 'lancer' }], [{ ou: [8.4, 19.6], angle: -1.3, geste: 'rire' }],

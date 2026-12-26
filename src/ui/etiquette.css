@@ -1,0 +1,12 @@
+/* Le nom au-dessus d'un personnage : une petite pastille, avec sa pointe vers la tête. */
+.etiquette { position: absolute; left: 0; top: 0; z-index: 3; transform: translate(-900px, 0); padding-bottom: 9px; pointer-events: none; }
+.etiquette span {
+  position: relative; display: block; padding: 5px 16px 6px; white-space: nowrap;
+  background: #fffdf8; color: #2d2a3e; border-radius: 999px; box-shadow: 0 3px 12px #1d1b2940, inset 0 0 0 2px #2d2a3e14;
+  font-size: clamp(1.05rem, 2.7vmin, 1.5rem); font-weight: 800; line-height: 1.2; letter-spacing: 0.01em;
+  transform-origin: 50% 130%; animation: etiquette-arrive 0.34s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.etiquette span::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border-radius: 2px; transform: rotate(45deg); z-index: -1; }
+@keyframes etiquette-arrive { from { transform: scale(0.3) translateY(12px); opacity: 0; } }
+[data-moment='nuit'] .etiquette span { background: #fff6e2; box-shadow: 0 3px 14px #0006; }
+@media (prefers-reduced-motion: reduce) { .etiquette span { animation: none; } }

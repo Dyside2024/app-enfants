@@ -14,51 +14,74 @@ import {
   SpriteMaterial,
   Vector2,
   Vector3,
+  Vector4,
   type Material,
   type Texture,
 } from 'three'
 import type { Moment } from '../app/moment'
-import { imageHalo, Monde3D } from '../modules/jeux/scene3d/base'
+import { jouerMiaou } from '../ui/bruitages'
+import { imageHalo, Monde3D, reglage } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
+import { Eclairage, type Reglage } from '../rendu/eclairage'
+import { Volume } from '../rendu/volume'
 import type { Profil } from '../stockage/db'
 import { Dehors, ombreMaison } from './decor/dehors'
 import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/murs'
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
-import { Marcheur, type Point } from './deplacement'
+import { estLibre, Marcheur, type Point } from './deplacement'
 import { Coins } from './coins'
 import { Famille, type Rencontre } from './famille/famille'
 import type { Habitant } from './famille/habitant'
 import type { Pantin } from './famille/pantin'
+import { Balles } from './jouets/balles'
+import { Jouets, type Chose, type Tenu } from './jouets/jouets'
+import { Maison } from './maison'
+import type { Vue } from './minijeux/partie'
 import { fabriquerEnfant } from './personnages/enfant'
-import { ACCES, COINS, pieceEn, PIECES, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
+import { ACCES, coinsDe, pieceEn, PIECES, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
 
 /*
  * L'appartement en 3D : il assemble le décor, l'enfant, la caméra et la lumière de l'heure.
  * Le plan est dans plan.ts, les règles de marche dans deplacement.ts.
  */
 
+/** Chaque pièce, un rectangle à la fois : pour allumer ses lampes à elle. */
+const ZONES = PIECES.flatMap((p) => p.zones.map((zone) => ({ id: p.id, zone })))
 const VITESSE = 3.2
 /** L'inclinaison de la caméra (en radians) : assez haute pour voir les pièces, assez basse pour voir les visages. */
 const PENTE = 0.8
 /** À partir de quand un objet propose sa bulle. */
 const PORTEE = 1.15
 
-interface Lumiere {
+interface Lumiere extends Reglage {
   fond: string
-  ciel: string
-  sol: string
-  ambiance: number
-  force: number
-  soleil: string
-  puissance: number
-  position: [number, number, number]
   lampes: number
 }
 const LUMIERES: Record<Moment, Lumiere> = {
-  jour: { fond: '#cfe9f5', ciel: '#ffffff', sol: '#d9c3a4', ambiance: 0.3, force: 0.8, soleil: '#fff0d8', puissance: 1.75, position: [-7, 15, 6], lampes: 0 },
-  soir: { fond: '#c98f96', ciel: '#ffd9c0', sol: '#a9785e', ambiance: 0.26, force: 0.62, soleil: '#ffab6b', puissance: 1.25, position: [-13, 9, 5], lampes: 5.5 },
-  nuit: { fond: '#232a5c', ciel: '#8f9ee6', sol: '#4a4470', ambiance: 0.13, force: 0.62, soleil: '#93a6f5', puissance: 0.5, position: [-6, 15, 7], lampes: 9 },
+  jour: {
+    fond: '#cfe9f5', soleil: '#fff0d6', puissance: 3.3, position: [-7, 15, 6], ciel: '#e6f0ff', sol: '#cbb79c', force: 1.6,
+    ambiance: 0.6, haut: '#a9d2f2', horizon: '#ffffff', eclat: 9, fenetres: 2.6, rebond: 1.1, lampe: '#ffc67d', exposition: 1.06, lampes: 0,
+  },
+  soir: {
+    fond: '#c98f96', soleil: '#ffa25e', puissance: 2.4, position: [-13, 9, 5], ciel: '#c9b4e6', sol: '#a9785e', force: 0.95,
+    ambiance: 0.5, haut: '#7d6fb8', horizon: '#ffb98c', eclat: 9, fenetres: 1.6, rebond: 2.4, lampe: '#ffb765', exposition: 1.05, lampes: 4,
+  },
+  nuit: {
+    fond: '#232a5c', soleil: '#93a6f5', puissance: 0.7, position: [-6, 15, 7], ciel: '#8c98e6', sol: '#4a4470', force: 0.8,
+    ambiance: 0.35, haut: '#26306e', horizon: '#6a70b0', eclat: 3, fenetres: 0.35, rebond: 4.6, lampe: '#ffbe78', exposition: 1.12, visage: 0.3, lampes: 5,
+  },
+}
+
+/** Un écran posé sur l'appartement : le miroir ou le xylophone. */
+export type Panneau = 'miroir' | 'xylo'
+/** Ce que l'appartement dit à l'écran. */
+export interface Ecran {
+  rencontre: (r: Rencontre | null) => void
+  coin: (id: CoinId | null) => void
+  tenu: (t: Tenu | null) => void
+  panneau: (p: Panneau) => void
+  mini: (v: Vue | null) => void
 }
 
 export interface Place extends Point {
@@ -92,6 +115,15 @@ export class Appartement3D extends Monde3D {
   readonly marcheur: Marcheur
   readonly famille: Famille
   readonly coins: Coins
+  readonly jouets: Jouets
+  readonly maison: Maison
+  private balles: Balles
+  /** Les coins de cet enfant. */
+  private listeCoins: Coin[]
+  /** Ce que l'enfant va toucher, dès qu'il y sera. */
+  private envie: { id: string; t: number } | null = null
+  private clin = 2
+  private plongeAlma = 0
   private enfant: Pantin
   private ombre: Mesh
   private murs: MurVivant[]
@@ -111,29 +143,46 @@ export class Appartement3D extends Monde3D {
   private distance = 20
 
   // Matières communes à tout le décor.
-  private bois = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })
+  private bois: MeshStandardMaterial
   private lampe = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
+  private eclairage: Eclairage
+  private forces = { value: ZONES.map(() => 0) }
   private dehors = new Dehors()
   private jour = new DirectionalLight('#ffffff', 1)
   private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
   private lampes: { lumiere: PointLight; piece: PieceId | null }[] = []
   private forceLampes = 0
 
-  constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, surRencontre: (r: Rencontre | null) => void, surCoin: (id: CoinId | null) => void) {
-    super(27, 0.4, true)
+  constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, ecran: Ecran) {
+    super(27, 0.4, true, false)
     this.marcheur = new Marcheur(depart, depart.angle)
+    this.listeCoins = coinsDe(profil.niveau)
     this.piece = pieceEn(depart.x, depart.z)
 
-    const sol = new Mesh(formeSol(), new MeshStandardMaterial({ map: imageSolAppartement(), roughness: 0.62 }))
+    const volume = new Volume(new Vector3(-0.6, 0, -0.6), new Vector3(14.6, 3.2, 22.9), 0.2)
+    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, volume, 6, 6))
+    if (reglage.sobre) this.alleger()
+    this.bois = e.matiere('objet', { vertexColors: true, roughness: 0.6 })
+    const sol = new Mesh(formeSol(), e.matiere('sol', { map: imageSolAppartement(), roughness: 0.42 }))
     sol.receiveShadow = true
     this.scene.add(sol, new Mesh(formeSocle(), this.bois), ombreMaison(), this.jour, this.jour.target, this.ciel)
 
     // Les lampes éclairent la couleur propre de chaque pièce allumée.
     this.lampe.onBeforeCompile = (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
+      // Et chaque pièce s'allume à part : on regarde dans laquelle se trouve la lampe.
+      Object.assign(s.uniforms, { uZones: { value: ZONES.map((z) => new Vector4(...z.zone)) }, uForces: this.forces })
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOu = (modelMatrix * vec4(position, 1.0)).xz;')
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec2 vOu;\nuniform vec4 uZones[${ZONES.length}];\nuniform float uForces[${ZONES.length}];`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float force = 0.0;
+          for (int i = 0; i < ${ZONES.length}; i++) if (vOu.x >= uZones[i].x && vOu.y >= uZones[i].y && vOu.x < uZones[i].z && vOu.y < uZones[i].w) force = uForces[i];
+          totalEmissiveRadiance *= vColor.rgb * force;`)
     }
-    this.murs = fabriquerMurs({ mur: this.bois, lumiere: this.lampe, vue: this.dehors.matiere })
+    this.murs = fabriquerMurs({ mur: e.matiere('mur', { vertexColors: true, roughness: 0.9 }), objet: this.bois, lumiere: this.lampe, vue: this.dehors.matiere })
     this.scene.add(...this.murs.map((m) => m.groupe))
+    for (const m of this.murs) volume.occuper(m.boites)
+    for (const p of PIECES) for (const z of p.zones) volume.teindreSol(p.sol === 'noir' ? '#2a2a32' : '#c49763', z)
 
     const poser = (o: Objet, matiere: Material) => {
       const corps = new Mesh(o.corps, matiere)
@@ -142,19 +191,30 @@ export class Appartement3D extends Monde3D {
       if (o.lumieres) this.scene.add(new Mesh(o.lumieres, this.lampe))
     }
     const { pieces, hauts } = mobilier()
+    for (const o of [...pieces, ...hauts]) volume.occuper(o.boites)
     for (const o of pieces) poser(o, this.bois)
     for (const o of hauts) {
-      const matiere = this.bois.clone()
+      const matiere = e.matiere('objet', { vertexColors: true, roughness: 0.6 })
       poser(o, matiere)
       this.hauts.push({ meuble: o.meuble!, matiere })
     }
     this.poserVedettes()
+    for (const v of vedettes!) volume.occuper(v.boites)
+    e.lampes = PIECES.map(({ lampe: [x, y, z] }) => ({ x, y, z, force: 1 }))
 
     this.enfant = fabriquerEnfant(profil)
     this.ombre = ombreContact(1, 0.9, 0.5)
     this.scene.add(this.enfant.groupe, this.ombre)
-    this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, surRencontre)
-    this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, surCoin)
+    this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, ecran.rencontre)
+    this.famille.surVue = ecran.mini
+    this.balles = new Balles(this.scene)
+    this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, this.balles, profil.niveau === 'cp', (id) => {
+      this.famille.prise = id === 'balles' ? 'piscine' : id === 'sauter' ? 'litDesParents' : id === 'fenetre' ? 'fenetre' : id === 'lit' ? (profil.niveau === 'cp' ? 'litHaut' : 'litBas') : null
+      this.plongeAlma = 7
+      ecran.coin(id)
+    })
+    this.jouets = new Jouets(this.scene, this.marcheur, this.enfant, this.famille, ecran.tenu, () => ecran.panneau('xylo'))
+    this.maison = new Maison(this.scene, this.famille, () => this.reglerLampes(), () => ecran.panneau('miroir'))
 
     // Le soleil : l'ombre des meubles ne se recalcule que quand un mur bouge.
     this.jour.castShadow = true
@@ -164,12 +224,14 @@ export class Appartement3D extends Monde3D {
     this.jour.shadow.radius = 3
     this.jour.target.position.set(7, 0, 11)
     this.rendu.shadowMap.autoUpdate = false
-    for (let i = 0; i < 3; i++) {
-      const lumiere = new PointLight('#ffc67d', 0, 7.5, 1.3)
+    // Une seule vraie lampe, dans la pièce de l'enfant : les autres pièces sont éclairées par la lumière calculée d'avance.
+    for (let i = 0; i < 1; i++) {
+      const lumiere = new PointLight('#ffb765', 0, 7.5, 1.3)
       this.scene.add(lumiere)
       this.lampes.push({ lumiere, piece: null })
     }
 
+    this.eclairage.adopter(this.scene)
     this.changerMoment(moment)
     animerMurs(this.murs, this.piece, depart.z, 10)
     this.rendu.shadowMap.needsUpdate = true
@@ -181,7 +243,7 @@ export class Appartement3D extends Monde3D {
     vedettes ??= ACCES.map((a) => objetDe([a.meuble], a.meuble))
     const halo = imageHalo()
     ACCES.forEach((acces, i) => {
-      const matiere = this.bois.clone()
+      const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.6 })
       matiere.emissive.set(acces.couleur)
       const ecran = new MeshBasicMaterial({ vertexColors: true })
       const corps = new Mesh(vedettes![i].corps, matiere)
@@ -203,14 +265,11 @@ export class Appartement3D extends Monde3D {
   changerMoment(moment: Moment) {
     const l = LUMIERES[moment]
     this.scene.background = new Color(l.fond)
-    this.scene.environmentIntensity = l.ambiance
-    this.ciel.color.set(l.ciel)
-    this.ciel.groundColor.set(l.sol)
-    this.ciel.intensity = l.force
-    this.jour.color.set(l.soleil)
-    this.jour.intensity = l.puissance
     this.jour.position.set(...l.position).add(this.jour.target.position)
-    this.lampe.emissiveIntensity = moment === 'jour' ? 0 : moment === 'soir' ? 0.8 : 1.05
+    this.lampe.emissiveIntensity = moment === 'jour' ? 0.9 : moment === 'soir' ? 0.8 : 1.05
+    this.maison.changerMoment(moment)
+    this.compterLampes()
+    this.eclairage.regler(l)
     this.forceLampes = l.lampes
     for (const x of this.lampes) {
       x.lumiere.visible = l.lampes > 0
@@ -220,6 +279,17 @@ export class Appartement3D extends Monde3D {
     this.rendu.shadowMap.needsUpdate = true
   }
 
+  /** Les lampes de chaque pièce, allumées ou éteintes. */
+  private compterLampes() {
+    this.forces.value = ZONES.map((z) => (this.maison.allumee(z.id) ? 1 : 0))
+    PIECES.forEach((p, i) => (this.eclairage.lampes[i].force = this.maison.allumee(p.id) ? 1 : 0))
+  }
+
+  private reglerLampes() {
+    this.compterLampes()
+    this.eclairage.rallumer()
+  }
+
   /** Le doigt posé sur l'écran (de 0 à 1 en largeur et en hauteur), ou `null` quand il se lève. */
   toucher(doigt: { x: number; y: number } | null) {
     if (!doigt) {
@@ -227,9 +297,19 @@ export class Appartement3D extends Monde3D {
       this.marcheur.arreter()
       return
     }
-    this.famille.quitter()
+    const vers = new Vector2(doigt.x * 2 - 1, 1 - doigt.y * 2)
+    const partie = this.famille.partie
+    this.envie = null
+    // Pendant un petit jeu, le doigt déplace la lumière, ou fait marcher pour chercher ; il n'arrête jamais le jeu.
+    if (partie?.viser) {
+      const p = this.pointSous(vers)
+      if (p) partie.viser(p)
+      return
+    }
+    if (partie?.surPlace) return
+    if (!partie) this.famille.quitter()
     this.coins.quitter()
-    this.doigt = new Vector2(doigt.x * 2 - 1, 1 - doigt.y * 2)
+    this.doigt = vers
     this.nouveau = true
   }
 
@@ -273,20 +353,93 @@ export class Appartement3D extends Monde3D {
     return mieux
   }
 
+  /** Le jouet ou l'objet de la maison sous ce point de l'écran. */
+  toucheChose(x: number, y: number): Chose | null {
+    if (this.famille.partie) return null
+    const u = this.largeur / this.vueLarge()
+    const portee = Math.max(36, u * 0.42)
+    const loin = (c: Chose) => {
+      const p = this.surEcran(c.x, c.y, c.z)
+      return Math.hypot(x - p.x, y - p.y)
+    }
+    return this.choses().filter((c) => loin(c) < portee).sort((a, b) => loin(a) - loin(b))[0] ?? null
+  }
+
+  private choses() {
+    return [...this.jouets.choses, ...this.maison.choses]
+  }
+
+  /** L'enfant va jusqu'à cette chose, puis s'en sert. */
+  allerFaire(c: Chose) {
+    this.famille.quitter()
+    this.coins.quitter()
+    this.envie = { id: c.id, t: 0 }
+    this.marcheur.aller(c.devant ?? this.aCote(c), true)
+  }
+
+  /** Juste à côté d'un jouet, du côté où l'on arrive. */
+  private aCote(c: Point): Point {
+    const m = this.marcheur
+    const a0 = Math.atan2(m.x - c.x, m.z - c.z)
+    for (const d of [0, 0.7, -0.7, 1.4, -1.4, 2.3, -2.3, 3.1]) {
+      const p = { x: c.x + Math.sin(a0 + d) * 0.6, z: c.z + Math.cos(a0 + d) * 0.6 }
+      if (estLibre(p.x, p.z)) return p
+    }
+    return c
+  }
+
+  private suivreEnvie(dt: number) {
+    const e = this.envie
+    const m = this.marcheur
+    if (e) {
+      const c = this.choses().find((q) => q.id === e.id)
+      e.t += dt
+      if (!c || e.t > 14) this.envie = null
+      else {
+        const but = c.devant ?? c
+        const d = Math.hypot(but.x - m.x, but.z - m.z)
+        if (d < (c.devant ? 0.3 : 0.75) || (m.arrive && e.t > 0.3 && d < 1.5)) {
+          m.arreter()
+          m.angle = Math.atan2(c.x - m.x, c.z - m.z)
+          this.envie = null
+          c.agir()
+        } else if (m.arrive && e.t > 0.3) m.aller(c.devant ?? this.aCote(c), true)
+      }
+    }
+    // De temps en temps, une petite étoile sur ce qu'on peut toucher tout près.
+    this.clin -= dt
+    if (this.clin > 0) return
+    this.clin = 2.6
+    if (this.famille.occupe || this.coins.coin || this.jouets.tenu) return
+    const pres = this.choses().filter((c) => Math.hypot((c.devant ?? c).x - m.x, (c.devant ?? c).z - m.z) < 2.6 && pieceEn((c.devant ?? c).x, (c.devant ?? c).z) === this.piece)
+    const c = pres[Math.floor(Math.random() * pres.length)]
+    if (c) this.famille.signes.lancer('etoile', new Vector3(c.x, c.y + 0.15, c.z), 0.17)
+  }
+
+  /** Alma plonge aussi dans la piscine, de temps en temps. */
+  private jouerAvecAlma(dt: number) {
+    if (this.coins.coin?.id !== 'balles' || !this.coins.installe) return
+    this.plongeAlma -= dt
+    if (this.plongeAlma > 0) return
+    this.plongeAlma = 25
+    if (this.famille.almaPlonge()) jouerMiaou()
+  }
+
   private surEcran(x: number, y: number, z: number) {
     const p = new Vector3(x, y, z).project(this.camera)
     return { x: ((p.x + 1) / 2) * this.largeur, y: ((1 - p.y) / 2) * this.hauteur }
   }
 
   /** Où montrer les images d'une rencontre, ou la petite bulle de celui à qui l'on peut parler. */
-  reperePersonne(): { x: number; y: number; bas: number; h: Habitant; avec: boolean } | null {
+  reperePersonne(): { x: number; y: number; tete: number; bas: number; h: Habitant; avec: boolean; ensemble: boolean } | null {
     const avec = this.famille.occupe
     const h = avec ? avec.h : this.proche ? null : this.famille.proche()
     if (!h || (h.genre === 'chat' && this.famille.envieVisible)) return null
     const p = this.surEcran(h.x, h.y + h.corps.hauteur + 0.1, h.z)
+    const tete = p.y
     // Les images passent au-dessus des deux têtes.
     if (avec) p.y = Math.min(p.y, this.surEcran(this.marcheur.x, this.enfant.hauteur + 0.1, this.marcheur.z).y)
-    return { ...p, bas: this.surEcran(h.x, h.y, h.z + 0.3).y, h, avec: !!avec }
+    return { ...p, tete, bas: this.surEcran(h.x, h.y, h.z + 0.3).y, h, avec: !!avec, ensemble: !!avec && avec.etape !== 'approche' }
   }
 
   private vueLarge() {
@@ -313,7 +466,12 @@ export class Appartement3D extends Monde3D {
     e.groupe.rotation.y = m.angle
     e.animer(dt, this.temps, this.pas, m.elan)
     this.coins.image(dt)
-    this.ombre.visible = e.groupe.position.y < 0.3 && e.groupe.position.y > -0.05
+    this.suivreEnvie(dt)
+    this.jouets.image(dt, !this.famille.occupe && !this.coins.coin)
+    this.maison.image(dt, this.piece)
+    this.balles.image(dt, this.piece === 'enfants')
+    this.jouerAvecAlma(dt)
+    this.ombre.visible = !(this.coins.installe && this.coins.coin?.id === 'balles') && e.groupe.position.y < 0.3 && e.groupe.position.y > -0.05
     this.ombre.position.set(m.x, 0.05, m.z)
 
     if (animerMurs(this.murs, this.piece, m.z, dt)) this.rendu.shadowMap.needsUpdate = true
@@ -324,6 +482,7 @@ export class Appartement3D extends Monde3D {
     const neuf = this.dimensionner(l, h)
     this.cadrer(neuf ? 1 : Math.min(1, dt * 5))
     this.dehors.animer(dt, this.camera, m)
+    this.eclairage.image(dt, m.x, m.z, [e.groupe, ...this.famille.habitants.map((q) => q.corps.groupe)])
     this.afficher(dt)
   }
 
@@ -348,7 +507,7 @@ export class Appartement3D extends Monde3D {
   private briller(dt: number) {
     const { x, z } = this.marcheur
     const loin = (a: Acces | Coin) => Math.hypot(a.devant[0] - x, a.devant[1] - z) - (a === this.proche ? 0.2 : 0)
-    const candidats = [...ACCES.filter((a) => a.meuble.piece === this.piece), ...COINS.filter((c) => c.piece === this.piece && this.coinLibre(c))]
+    const candidats = [...ACCES.filter((a) => a.meuble.piece === this.piece), ...this.listeCoins.filter((c) => c.piece === this.piece && this.coinLibre(c))]
     this.proche = candidats.filter((a) => loin(a) < PORTEE).sort((a, b) => loin(a) - loin(b))[0] ?? null
     this.vedettes.forEach((v, i) => {
       const pres = v.acces === this.proche
@@ -363,7 +522,7 @@ export class Appartement3D extends Monde3D {
     })
   }
 
-  /** Le soir, trois vraies lumières suivent l'enfant de pièce en pièce ; elles s'éteignent avant de changer de place. */
+  /** Le soir, une vraie lumière suit l'enfant de pièce en pièce ; elle s'éteint avant de changer de place. */
   private allumer(dt: number) {
     if (!this.forceLampes) return
     const { x, z } = this.marcheur
@@ -378,15 +537,16 @@ export class Appartement3D extends Monde3D {
         l.piece = voulues.find((v) => !this.lampes.some((o) => o.piece === v)) ?? null
         if (l.piece) l.lumiere.position.set(...PIECES.find((p) => p.id === l.piece)!.lampe)
       }
-      const but = l.piece && voulues.includes(l.piece) ? this.forceLampes : 0
+      const but = l.piece && voulues.includes(l.piece) && this.maison.allumee(l.piece) ? this.forceLampes : 0
       l.lumiere.intensity += (but - l.lumiere.intensity) * Math.min(1, dt * 5)
     }
   }
 
   private cadrer(part: number) {
     // Occupé dans un coin, l'enfant est vu de plus près, et de plus haut dans le bain, par-dessus l'armoire.
-    this.pres += ((this.coins.installe ? 1 : 0) - this.pres) * Math.min(1, part * 0.7)
-    this.plongee += ((this.coins.installe && this.coins.coin?.id === 'bain' ? 0.14 : 0) - this.plongee) * Math.min(1, part * 0.7)
+    const dehors = this.coins.installe && this.coins.coin?.id === 'fenetre'
+    this.pres += ((this.coins.installe ? 1 : this.famille.partie?.surPlace ? 0.7 : 0) - this.pres) * Math.min(1, part * 0.7)
+    this.plongee += ((this.coins.installe && this.coins.coin?.id === 'bain' ? 0.14 : dehors ? -0.42 : 0) - this.plongee) * Math.min(1, part * 0.7)
     const pente = PENTE + this.plongee
     const { x, z } = this.pres > 0.02 ? this.enfant.groupe.position : this.marcheur
     const aspect = this.camera.aspect
@@ -396,7 +556,7 @@ export class Appartement3D extends Monde3D {
     // L'enfant reste près du milieu, même dans les pièces du bord : la caméra va jusqu'au centre des chambres.
     const demi = (haut * aspect) / 2
     const bx = Math.max(Math.min(3.1, demi - 0.9), Math.min(Math.max(11.5, 14.9 - demi), x))
-    const bz = Math.max(2.4, Math.min(20.6, z - 0.35))
+    const bz = dehors ? 0.6 : Math.max(2.4, Math.min(20.6, z - 0.35))
     this.vise.x += (bx - this.vise.x) * part
     this.vise.z += (bz - this.vise.z) * part
     this.camera.position.set(this.vise.x, Math.sin(pente) * this.distance + 0.4, this.vise.z + Math.cos(pente) * this.distance)
@@ -405,6 +565,7 @@ export class Appartement3D extends Monde3D {
 
   /** On ne saute pas sur le lit quand quelqu'un y dort. */
   private coinLibre(c: Coin) {
+    if (c.id === 'lit') return !this.famille.endormi(this.listeCoins.some((q) => q.id === 'lit' && q.objet[1] > 1) ? 'litHaut' : 'litBas')
     return c.id !== 'sauter' || !this.famille.endormi('litPapa', 'litMaman')
   }
 
@@ -420,12 +581,14 @@ export class Appartement3D extends Monde3D {
   faireCoin(c: Coin) {
     this.famille.quitter()
     if (c.id === 'sauter') this.famille.faireSortir('litDesParents')
+    if (c.id === 'balles') this.famille.faireSortir('piscine')
+    if (c.id === 'fenetre') this.famille.faireSortir('fenetre')
     this.coins.commencer(c)
   }
 
   /** La place des bulles à l'écran, relue à chaque image. */
   reperes(): Repere[] {
-    return [...ACCES, ...COINS].map((acces) => {
+    return [...ACCES, ...this.listeCoins].map((acces) => {
       const p = new Vector3(acces.objet[0], acces.objet[1] + (acces.bulle === 'dessus' ? 0.25 : -0.45), acces.objet[2]).project(this.camera)
       const [x, y] = [((p.x + 1) / 2) * this.largeur, ((1 - p.y) / 2) * this.hauteur]
       const proche = acces === this.proche
@@ -434,7 +597,13 @@ export class Appartement3D extends Monde3D {
     })
   }
 
+  protected override alleger() {
+    this.eclairage.sansOmbresMobiles()
+  }
+
   liberer() {
+    this.jouets.liberer()
+    this.balles.liberer()
     this.famille.liberer()
     // Tout ce qui est sur la carte graphique est rendu ; les formes restent en mémoire pour revenir vite.
     this.scene.traverse((o) => {
@@ -445,6 +614,7 @@ export class Appartement3D extends Monde3D {
       matiere?.dispose()
     })
     this.jour.dispose()
+    this.eclairage.liberer()
     this.dehors.liberer()
     super.liberer()
   }

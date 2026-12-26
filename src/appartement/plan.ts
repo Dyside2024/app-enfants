@@ -247,7 +247,7 @@ export const ACCES: Acces[] = [
   },
 ]
 
-export type CoinId = 'sauter' | 'dents' | 'bain'
+export type CoinId = 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre'
 
 /** Un coin où l'enfant fait quelque chose sur place (voir coins.ts). Sa bulle ne se montre que dans la même pièce. */
 export interface Coin {
@@ -260,10 +260,17 @@ export interface Coin {
 }
 
 export const COINS: Coin[] = [
+  { id: 'balles', piece: 'enfants', bulle: 'dessus', couleur: '#2f9e62', objet: [10.5, 0.75, 1.1], devant: [11.35, 2.2] },
+  { id: 'lit', piece: 'enfants', bulle: 'dessus', couleur: '#8e6cef', objet: [13, 0.8, 2.6], devant: [11.75, 3.9] },
+  { id: 'fenetre', piece: 'sejour', bulle: 'dessus', couleur: '#3a8ee6', objet: [2.85, 1.35, 0.15], devant: [2.95, 0.6] },
   { id: 'sauter', piece: 'parents', bulle: 'dessus', couleur: '#f0803c', objet: [11.6, 0.75, 18.35], devant: [12.95, 18.35] },
   { id: 'dents', piece: 'bain', bulle: 'dessus', couleur: '#2fb380', objet: [12.55, 1, 11.5], devant: [12.5, 12.25] },
   { id: 'bain', piece: 'bain', bulle: 'dessus', couleur: '#3a8ee6', objet: [12.6, 0.7, 14.4], devant: [12.6, 13.5] },
 ]
+
+/** Les coins de cet enfant : au CP, son lit est celui du haut. */
+export const coinsDe = (niveau: string): Coin[] =>
+  COINS.map((c) => (c.id === 'lit' && niveau === 'cp' ? { ...c, objet: [13, 1.75, 2.6], devant: [11.75, 1.6] } : c))
 
 /** Où l'enfant arrive la première fois : au milieu du séjour. */
 export const DEPART: [x: number, z: number] = [3.5, 6.3]

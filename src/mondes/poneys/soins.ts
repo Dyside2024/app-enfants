@@ -65,7 +65,7 @@ export class Pansage implements Partie {
     for (let i = 0; i < 6; i++) this.m.signes.lancer('coeur', new Vector3(this.x - 0.6 + i * 0.25, 1.6, this.z + 0.3), 0.34)
   }
   image(dt: number) {
-    this.m.glisser(this.x + 1.35, 0, this.z + 0.62, PI + 0.75, dt)
+    this.m.glisser(this.x + 1.45, 0, this.z + 0.7, PI + 0.75, dt)
     this.frotte -= dt
     this.m.joueur.faire(this.fini > 0 ? 'encourager' : 'brosserPoney')
     if (this.fini > 0 && (this.fini -= dt) <= 0) {
@@ -161,7 +161,9 @@ export class Carottes implements Partie {
     for (const v of [...this.vols]) {
       v.t = Math.min(1, v.t + dt / 0.6)
       const [x, y, z] = [PORTES[v.i], 1.42, ECURIE.z + 0.72]
-      v.o.position.set(g.x + (x - g.x) * v.t, 0.9 + (y - 0.9) * v.t + 4 * v.t * (1 - v.t) * 0.7, g.z + (z - g.z) * v.t)
+      // Elle part de la main, devant l'enfant.
+      const [x0, y0, z0] = [g.x + 0.3, 0.75, g.z - 0.5]
+      v.o.position.set(x0 + (x - x0) * v.t, y0 + (y - y0) * v.t + 4 * v.t * (1 - v.t) * 0.6, z0 + (z - z0) * v.t)
       v.o.rotation.set(v.t * 9, 0, 0)
       if (v.t < 1) continue
       v.o.removeFromParent()
@@ -247,7 +249,7 @@ export class Menage implements Partie {
   image(dt: number) {
     const { m } = this
     const b = m.brouette.position
-    m.glisser(BOX.x1 + 0.75, 0, BOX.z1 + 0.35, PI + 0.9, dt)
+    m.glisser(BOX.x1 + 0.5, 0, BOX.z1 + 0.95, PI + 0.9, dt)
     for (const p of this.tas) {
       if (p.t < 0 || p.t >= 1) continue
       const [x0, z0] = [p.o.position.x, p.o.position.z]

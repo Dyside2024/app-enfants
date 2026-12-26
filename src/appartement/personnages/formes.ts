@@ -1,4 +1,5 @@
 import { CapsuleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three'
+import { finesse } from '../decor/formes'
 import { piece, type Place } from '../../modules/jeux/course3d/outils'
 
 /* Les petites formes rondes dont sont faits les personnages, leurs cheveux et leurs habits. */
@@ -6,12 +7,12 @@ import { piece, type Place } from '../../modules/jeux/course3d/outils'
 export type Pieces = BufferGeometry[]
 type Trois = [number, number, number]
 
-const fine = new SphereGeometry(1, 28, 20)
-const simple = new SphereGeometry(1, 14, 10)
+/** Des boules plus ou moins fines, selon leur taille : la tête est très lisse, une boucle de cheveux en demande moins. */
+const BOULES = [new SphereGeometry(1, 10, 7), new SphereGeometry(1, 16, 11), new SphereGeometry(1, 36, 26)]
 /** Une boule étirée selon `t`. */
-export const boule = (c: string, x: number, y: number, z: number, t: number | Trois, plus: Place = {}): BufferGeometry => piece(fine, c, { x, y, z, t, ...plus })
+export const boule = (c: string, x: number, y: number, z: number, t: number | Trois, plus: Place = {}): BufferGeometry => piece(BOULES[finesse(t, 0.07, 0.28)], c, { x, y, z, t, ...plus })
 /** Une petite boule (boucle, perle, pois) : moins de détails, car il y en a beaucoup. */
-export const perle = (c: string, x: number, y: number, z: number, t: number | Trois, plus: Place = {}): BufferGeometry => piece(simple, c, { x, y, z, t, ...plus })
+export const perle = (c: string, x: number, y: number, z: number, t: number | Trois, plus: Place = {}): BufferGeometry => piece(BOULES[finesse(t, 0.12, 9)], c, { x, y, z, t, ...plus })
 export const capsule = (c: string, r: number, h: number, p: Place): BufferGeometry => piece(new CapsuleGeometry(r, h, 6, 16), c, p)
 export const cone = (c: string, r: number, h: number, p: Place): BufferGeometry => piece(new ConeGeometry(r, h, 22), c, p)
 export const rouleau = (c: string, haut: number, bas: number, h: number, p: Place, ouvert = false): BufferGeometry => piece(new CylinderGeometry(haut, bas, h, 32, 1, ouvert), c, p)

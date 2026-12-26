@@ -3,6 +3,7 @@ import { useMoment, type Moment } from '../app/moment'
 import type { Point } from '../appartement/deplacement'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
+import { Etiquette, poserRencontre } from '../ui/Etiquette'
 import type { Ecran, MondeLibre } from './base/monde'
 import type { Coin, MondeId } from './base/types'
 import { Ecole } from './ecole/ecole'
@@ -44,12 +45,15 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const bulles = useRef(new Map<string, HTMLButtonElement>())
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
+  const etiquette = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLDivElement>(null)
   const compteur = useRef<HTMLDivElement>(null)
   const [coins, setCoins] = useState<Coin[]>([])
   const [ecran, setEcran] = useState<Ecran>(RIEN)
   const [proche, setProche] = useState<string | null>(null)
   const [voisin, setVoisin] = useState<string | null>(null)
+  /** Le nom de celui avec qui l'enfant est. */
+  const [nom, setNom] = useState<string | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
   const dernieres = useRef({ autres, moment, onDevoirs, onRentrer, onSecours })
@@ -92,6 +96,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     let avant = performance.now()
     let dernierProche: string | null = null
     let dernierVoisin: string | null = null
+    let dernierNom: string | null = null
     let nombre = -1
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
@@ -122,11 +127,9 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       const qui = p && !p.avec ? p.p.id : null
       if (qui !== dernierVoisin) setVoisin((dernierVoisin = qui))
       if (p && !p.avec) placer(parler.current, Math.max(40, Math.min(l - 40, p.x)), Math.max(118, p.y - 26))
-      if (p?.avec && choix.current) {
-        const { offsetWidth: cl, offsetHeight: ch } = choix.current
-        const x = Math.max(cl / 2 + 8, Math.min(l - cl / 2 - 8, p.x))
-        placer(choix.current, x - cl / 2, p.y - ch - 14 > 84 ? p.y - ch - 14 : Math.min(h - ch - 14, p.bas + 14))
-      }
+      const avecQui = p?.ensemble ? p.p.nom : null
+      if (avecQui !== dernierNom) setNom((dernierNom = avecQui))
+      if (p?.avec) poserRencontre(etiquette.current, choix.current, p, l, h)
 
       // La main animée montre quoi faire.
       const i = m.indice()
@@ -161,6 +164,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       monde.current = null
       setEcran(RIEN)
       setVoisin(null)
+      setNom(null)
       setProche(null)
       doigt.current = null
     }
@@ -238,6 +242,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
           <span><Image id="parler" /></span>
         </button>
       )}
+      {nom && <Etiquette ref={etiquette} nom={nom} />}
       {echanges && (
         <div ref={choix} className="mo-choix">
           {echanges.map((x, i) => (

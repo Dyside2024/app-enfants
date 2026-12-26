@@ -18,8 +18,18 @@ export class Rencontre {
     this.monde = monde
     this.p = p
     p.faireFace()
-    this.place = this.autour(1)
+    this.place = this.autour(p.recul)
     monde.marcheur.aller(this.place, true)
+  }
+
+  /** À la bonne distance, du côté où il est déjà : il ne passe jamais à travers l'autre. */
+  private surPlace(d: number) {
+    const { p, monde: m } = this
+    const j = m.marcheur
+    const l = Math.hypot(j.x - p.x, j.z - p.z)
+    if (l < 0.3) return this.autour(d)
+    const q = { x: p.x + ((j.x - p.x) / l) * d, z: p.z + ((j.z - p.z) / l) * d }
+    return m.terrain.estLibre(q.x, q.z, 0.2) ? q : this.autour(d)
   }
 
   private autour(d: number) {
@@ -35,6 +45,11 @@ export class Rencontre {
     return { x: m.marcheur.x, z: m.marcheur.z }
   }
 
+  /** Ils sont l'un à côté de l'autre : on peut montrer son nom. */
+  get ensemble() {
+    return this.etape !== 'approche'
+  }
+
   choisir(e: Echange) {
     if (this.etape !== 'menu') return
     this.echanges = null
@@ -47,7 +62,7 @@ export class Rencontre {
     this.jeu = e
     this.t = 0
     this.dernier = -9
-    this.place = this.autour(e.distance)
+    this.place = this.surPlace(e.distance)
     this.p.corps.faire(e.eux, e.objetsEux)
     this.monde.joueur.faire(e.enfant, e.objetsEnfant)
   }
@@ -82,9 +97,12 @@ export class Rencontre {
     j.z += (this.place.z - j.z) * k
     if (e.porte) {
       p.marcheur.angle += dt * 0.9
-      m.hausse = e.porte * Math.min(1, this.t * 2, Math.max(0, e.duree - this.t) * 2.5)
-      j.x = p.x + Math.sin(p.marcheur.angle) * 0.22
-      j.z = p.z + Math.cos(p.marcheur.angle) * 0.22
+      // Il monte devant l'adulte, puis vole au-dessus de sa tête : jamais à travers.
+      const monte = Math.min(1, this.t * 2, Math.max(0, e.duree - this.t) * 2.5)
+      const devant = 0.36 + 0.79 * (1 - monte * monte)
+      m.hausse = (p.corps.hauteur - 0.04) * monte
+      j.x = p.x + Math.sin(p.marcheur.angle) * devant
+      j.z = p.z + Math.cos(p.marcheur.angle) * devant
       j.angle = p.marcheur.angle + Math.sin(this.t * 1.2) * 0.3
     }
     if (e.son && this.t - this.dernier > (e.rythme ?? 99)) {
@@ -95,7 +113,7 @@ export class Rencontre {
     if (this.t < e.duree) return true
     if (e.porte) {
       m.hausse = 0
-      const q = this.autour(0.7)
+      const q = this.autour(1.15)
       j.x = q.x
       j.z = q.z
     }

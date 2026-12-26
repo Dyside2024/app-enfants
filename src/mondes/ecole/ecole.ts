@@ -9,7 +9,7 @@ import { Passant, type Poste } from '../base/gens'
 import { MondeLibre, type Ecran } from '../base/monde'
 import type { Coin } from '../base/types'
 import { arbre, banc, debout, grille, pave, serie } from '../decor/nature'
-import { fabriquerCopain } from '../personnages/camarades'
+import { PRENOMS, fabriquerCopain } from '../personnages/camarades'
 import { echangesAvec, ENTRE_ENFANTS } from '../personnages/echanges'
 import { fabriquerProche } from '../personnages/proches'
 import { Craie, fabriquerXylo, Tableau, tableXylo, Xylo } from './classe'
@@ -123,7 +123,7 @@ export class Ecole extends MondeLibre {
 
   private peupler(autres: Profil[]) {
     const { terrain, scene } = this
-    this.eleves = serie(6, (i) => new Passant({ id: `copain-${i}`, nom: 'Un copain', corps: fabriquerCopain(i), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
+    this.eleves = serie(6, (i) => new Passant({ id: `copain-${i}`, nom: PRENOMS[i], corps: fabriquerCopain(i), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
     const frere = autres.find((p) => p.id !== this.profil.id)
     if (frere) this.eleves.push(new Passant({ id: frere.id, nom: frere.prenom, corps: fabriquerEnfant(frere), terrain, echanges: () => ENTRE_ENFANTS, hauteur: 1.45, vitesse: 1.9 }, scene))
     this.reunir(this.eleves.slice(0, 2), [POSTES_CORDE])
@@ -187,6 +187,8 @@ export class Ecole extends MondeLibre {
     this.corde.visible = la
     if (la && !this.jeuDeCorde) this.angleCorde += dt * 3.4
     this.corde.rotation.x = this.angleCorde
+    // En bas elle frôle le sol ; en haut elle passe bien au-dessus de la tête et du chapeau.
+    this.corde.scale.y = 1.42 - 0.42 * Math.cos(this.angleCorde)
     this.branle = Math.max(0, this.branle - dt)
     this.battant.rotation.z = Math.sin(this.temps * 14) * 0.5 * Math.min(1, this.branle)
     if (this.sonnerie > 0) {

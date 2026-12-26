@@ -10,11 +10,17 @@ import { periode, type Activite } from './activites'
 import { activitesEnfant } from './fratrie'
 import { Habitant } from './habitant'
 import type { ImageId } from './images'
-import { jeuxAvec, type Jeu, type Son } from './jeux'
+import { CacheCache } from '../minijeux/cacheCache'
+import { Guitare } from '../minijeux/guitare'
+import { Lumiere } from '../minijeux/lumiere'
+import type { Partie, Vue } from '../minijeux/partie'
+import { Sport } from '../minijeux/sport'
+import { jeuxAvec, type Jeu, type MiniId, type Son } from './jeux'
 import { LIEUX, type LieuId } from './lieux'
 import { ACTIVITES_MAMAN, fabriquerMaman } from './maman'
 import { ACTIVITES_PAPA, fabriquerPapa } from './papa'
 import type { Pantin } from './pantin'
+import { dire } from './paroles'
 import { Signes, type Bulle } from './signes'
 import { Visites } from './visites'
 import { baisserMusique } from '../../ui/musique'
@@ -45,16 +51,21 @@ export const heureActuelle = () => {
 /** Ce que l'écran doit montrer quand l'enfant est avec quelqu'un. */
 export interface Rencontre {
   qui: string
+  /** Les images à toucher ; aucune pendant un petit jeu. */
   jeux: Jeu[]
 }
+const MINIS: Record<MiniId, new (t: ConstructorParameters<typeof Guitare>[0]) => Partie> = { guitare: Guitare, sport: Sport, lumiere: Lumiere, cache: CacheCache }
+
 interface EnCours {
   h: Habitant
-  etape: 'approche' | 'menu' | 'trajet' | 'jeu'
+  etape: 'approche' | 'menu' | 'trajet' | 'jeu' | 'mini'
   t: number
   jeu: Jeu | null
   /** Où l'enfant se place. */
   place: Point
   dernierSon: number
+  /** Il répond avec sa voix. */
+  parle: boolean
 }
 interface Scene2 {
   membres: Habitant[]
@@ -99,10 +110,19 @@ export class Famille {
   /** Ceux qui sonnent à la porte. */
   readonly visites: Visites
   private prevenir: (r: Rencontre | null) => void
+  /** Le petit jeu en cours, et ce que l'écran en montre. */
+  partie: Partie | null = null
+  surVue: (v: Vue | null) => void = () => {}
+  /** L'endroit que l'enfant occupe en ce moment (la piscine, un lit) : personne d'autre ne s'y installe. */
+  prise: LieuId | null = null
+  /** Ce qu'Alma poursuit : un jouet qui roule, des bulles. */
+  private proie: Point | null = null
+  private niveau: string
 
   constructor(scene: Scene, profil: Profil, autres: Profil[], joueur: Marcheur, pantin: Pantin, prevenir: (r: Rencontre | null) => void, heure = heureActuelle) {
     this.joueur = joueur
     this.pantin = pantin
+    this.niveau = profil.niveau
     this.prevenir = prevenir
     this.heure = heure
     this.moment = periode(heure())
@@ -137,7 +157,7 @@ export class Famille {
     return (a.envie ?? (() => 1))(this.heure())
   }
   private libre(l: LieuId, pour: Habitant) {
-    return l !== this.interdit && !this.habitants?.some((h) => h !== pour && h.lieu === l)
+    return l !== this.interdit && l !== this.prise && !this.habitants?.some((h) => h !== pour && h.lieu === l)
   }
   private membre(id: string) {
     return this.habitants.find((h) => h.id === id)!
@@ -154,6 +174,22 @@ export class Famille {
     const lieu = c.lieux.length ? c.lieux[Math.floor(Math.random() * c.lieux.length)] : null
     // Au début, chacun en est à un moment différent : ils ne changent pas tous ensemble.
     h.commencer(c.a, lieu, entre(c.a.duree ?? [60, 180]) * (direct ? 0.2 + Math.random() * 0.8 : 1), direct)
+  }
+
+  /** Alma court après quelque chose qui bouge, si elle en a envie. */
+  almaCourt(cible: Point) {
+    const alma = this.membre('alma')
+    if (alma.dort || alma.lieu || alma.etat !== 'fait' || this.rencontre?.h === alma || this.scene2?.membres.includes(alma) || Math.hypot(alma.x - cible.x, alma.z - cible.z) > 6) return
+    alma.commencer(alma.activites.find((a) => a.id === 'balle')!, null, 7)
+    this.proie = cible
+  }
+
+  /** Alma plonge avec l'enfant dans la piscine à balles. Faux si elle est occupée. */
+  almaPlonge(): boolean {
+    const alma = this.membre('alma')
+    if (alma.dort || alma.etat !== 'fait' || this.rencontre?.h === alma || this.scene2?.membres.includes(alma) || pieceEn(alma.x, alma.z) === null) return false
+    alma.commencer({ id: 'plonge', lieux: ['dansPiscine'], geste: 'attraper', image: 'balles', signe: 'coeur' }, 'dansPiscine', 14)
+    return true
   }
 
   endormi(...lieux: LieuId[]) {
@@ -321,7 +357,7 @@ export class Famille {
       this.signes.lancer('zzz', new Vector3(h.x, h.y + 0.7, h.z), 0.32)
       return
     }
-    this.rencontre = { h, etape: 'approche', t: 0, jeu: null, place: { x: this.joueur.x, z: this.joueur.z }, dernierSon: 0 }
+    this.rencontre = { h, etape: 'approche', t: 0, jeu: null, place: { x: this.joueur.x, z: this.joueur.z }, dernierSon: 0, parle: false }
     h.faireFace()
   }
 
@@ -330,6 +366,9 @@ export class Famille {
     const r = this.rencontre
     if (!r) return
     this.rencontre = null
+    this.partie?.finir?.()
+    if (this.partie) this.surVue(null)
+    this.partie = null
     this.pantin.faire()
     r.h.hausse = 0
     r.h.corps.regard = 0
@@ -345,6 +384,17 @@ export class Famille {
     r.jeu = jeu
     r.t = 0
     r.dernierSon = -9
+    // La voix répond au geste de l'enfant ; sinon, ce sont les petits sons du jeu.
+    r.parle = jeu.id === 'parler' ? dire(r.h, r.h.activite?.id) || dire(r.h, 'bonjour') : jeu.id === 'calin' || jeu.id === 'avion' ? dire(r.h, jeu.id) : false
+    if (jeu.mini) {
+      r.etape = 'mini'
+      r.place = this.placeAutour(r.h, jeu.distance)
+      r.h.corps.faire(jeu.eux, jeu.objetsEux)
+      this.pantin.faire(jeu.enfant)
+      this.partie = new MINIS[jeu.mini]({ h: r.h, joueur: this.joueur, pantin: this.pantin, signes: this.signes, niveau: this.niveau, montrer: (v) => this.surVue(v) })
+      this.prevenir({ qui: r.h.id, jeux: [] })
+      return
+    }
     if (jeu.id === 'nourrir') {
       // On va ensemble à la gamelle.
       r.etape = 'trajet'
@@ -394,7 +444,8 @@ export class Famille {
       if (j.arrive || r.t > 105) {
         r.etape = 'menu'
         r.t = 0
-        jouerSon(h.genre === 'chat' ? 'miaou' : 'pop')
+        // Papa et Maman disent bonjour, ou parlent de ce qu'ils font.
+        if (!dire(h, 'bonjour', h.activite?.id)) jouerSon(h.genre === 'chat' ? 'miaou' : 'pop')
         this.prevenir({ qui: h.id, jeux: h.jeux ?? jeuxAvec(h.genre, h.activite) })
       }
       return
@@ -404,6 +455,17 @@ export class Famille {
       seTourner(vers)
       if (r.t > 1.6) h.corps.faire(h.genre === 'chat' ? 'assise' : undefined)
       if (r.t > 25) this.quitter()
+      return
+    }
+    if (r.etape === 'mini') {
+      if (this.partie!.surPlace) {
+        const k = Math.min(1, dt * 7)
+        j.x += (r.place.x - j.x) * k
+        j.z += (r.place.z - j.z) * k
+        seTourner(vers)
+        h.regarderVers(j, dt)
+      }
+      if (!this.partie!.image(dt)) this.quitter()
       return
     }
     const jeu = r.jeu!
@@ -442,7 +504,7 @@ export class Famille {
     }
     if (r.t - r.dernierSon > (jeu.rythme ?? 99)) {
       r.dernierSon = r.t
-      jouerSon(jeu.son as Son, h.genre)
+      if (!r.parle || jeu.son !== 'mots') jouerSon(jeu.son as Son, h.genre)
     }
     if (jeu.signe && Math.random() < dt * 3) this.signes.lancer(jeu.signe, new Vector3((h.x + j.x) / 2, Math.max(h.corps.hauteur + h.y, 1) + 0.05 + this.hausse * 0.5, (h.z + j.z) / 2 + 0.1))
     if (r.t < jeu.duree) return
@@ -504,10 +566,12 @@ export class Famille {
 
     this.couverts.visible = ['matin', 'midi', 'diner'].includes(p)
     const chasse = this.habitants.find((h) => h.activite?.bouge === 'balle' && h.etat === 'fait' && h !== this.rencontre?.h)
-    if (chasse) this.rouler(dt, chasse)
+    if (chasse && this.proie) this.balle.visible = false
+    else if (chasse) this.rouler(dt, chasse)
     else if (this.rencontre?.jeu?.id !== 'balle') this.balle.visible = false
+    if (!chasse) this.proie = null
 
-    for (const h of this.habitants) h.image(dt, temps, this.joueur, chasse ? this.roule : null, this.habitants)
+    for (const h of this.habitants) h.image(dt, temps, this.joueur, chasse ? (this.proie ?? this.roule) : null, this.habitants)
     if (this.rencontre) this.avecLui(dt)
     else this.hausse = 0
 
@@ -525,7 +589,7 @@ export class Famille {
       }
     }
     const guitare = this.membre('papa')
-    baisserMusique(this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
+    baisserMusique(this.rencontre?.jeu?.mini === 'guitare' || this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
     this.envies(dt, temps)
     this.signes.animer(dt)
   }

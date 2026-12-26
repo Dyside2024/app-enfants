@@ -1,5 +1,7 @@
 import { fonce } from '../../personnage/dessin'
-import { anneau, boule, calotte, capsule, deux, serie, type Pieces } from '../personnages/formes'
+import { anneau, boule, calotte, capsule, deux, perle, serie, surface, type Pieces } from '../personnages/formes'
+import { BUSTE } from '../personnages/habits'
+import { en } from '../personnages/soin'
 import { entre, enJournee, pendant, periode, type Activite } from './activites'
 import { barbeCourte, fabriquerAdulte } from './adultes'
 
@@ -19,8 +21,13 @@ function coiffure(): Pieces {
 export const fabriquerPapa = () =>
   fabriquerAdulte({
     echelle: 0.77, peau: PEAU, cheveux: { forme: 'courts', couleur: BRUN }, cils: false, carrure: 1.08,
-    haut: { forme: 'pull', couleur: '#3f74ad' }, bas: '#2f3d5c', chaussures: '#f4f1ea',
-    tete: [...coiffure(), ...barbeCourte(PEAU, BRUN), ...deux((s) => [capsule('#7a5138', 0.022, 0.09, { x: s * 0.06, y: -0.185, z: 0.488, rz: Math.PI / 2 + s * 0.2 })]), anneau('#4a2415', 0.1, 0.021, { y: -0.245, z: 0.485, rz: Math.PI + 0.45, rx: 0.25 }, Math.PI - 0.9)],
+    haut: { forme: 'pull', couleur: '#3f74ad' },
+    // Sa chemise en jean : le col, la patte et ses boutons, une poche.
+    corps: [
+      ...deux((s) => [boule('#5b8fc4', s * 0.1, 0.32, 0.215, [0.1, 0.045, 0.05], { rz: s * 0.55, rx: 0.3 })]), boule('#3a6ca2', 0, -0.02, 0.045, [0.032, 0.36, 0.275]), ...[0.2, 0.08, -0.04, -0.16].map((y) => perle('#f1ead9', 0, y, surface(BUSTE, 0, y) + 0.018, 0.017)),
+      boule('#3a6ca2', 0.17, 0.1, 0.232, [0.075, 0.07, 0.03], { ry: 0.55 }),
+    ], bas: '#2f3d5c', chaussures: '#f4f1ea',
+    tete: [...coiffure(), ...barbeCourte(PEAU, BRUN), ...deux((s) => [capsule('#8a5f43', 0.013, 0.09, { x: s * 0.06, y: -0.185, z: 0.488, rz: Math.PI / 2 + s * 0.2 })]), ...en('peau', [anneau('#4a2415', 0.1, 0.021, { y: -0.245, z: 0.485, rz: Math.PI + 0.45, rx: 0.25 }, Math.PI - 0.9)])],
   })
 
 export const ACTIVITES_PAPA: Activite[] = [

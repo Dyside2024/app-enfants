@@ -30,9 +30,9 @@ interface Poule {
   attente: number
   saute: number
 }
-const CARESSE: Echange = { id: 'caresse', image: 'main', nom: 'Caresser', duree: 4, distance: 1.05, eux: 'content', enfant: 'brosserPoney', signe: 'coeur' }
-const CALIN: Echange = { id: 'calin', image: 'calin', nom: 'Faire un câlin', duree: 4.5, distance: 0.95, eux: 'content', enfant: 'calin', signe: 'coeur', son: () => jouerHennir(), rythme: 9 }
-const CAROTTE: Echange = { id: 'carotte', image: 'carotte', nom: 'Donner une carotte', duree: 4, distance: 1.25, eux: 'manger', enfant: 'donner', objetsEnfant: ['carotte'], signe: 'coeur', son: () => jouerCroquettes(), rythme: 0.8 }
+const CARESSE: Echange = { id: 'caresse', image: 'main', nom: 'Caresser', duree: 4, distance: 1.75, eux: 'content', enfant: 'brosserPoney', signe: 'coeur' }
+const CALIN: Echange = { id: 'calin', image: 'calin', nom: 'Faire un câlin', duree: 4.5, distance: 1.75, eux: 'content', enfant: 'calin', signe: 'coeur', son: () => jouerHennir(), rythme: 9 }
+const CAROTTE: Echange = { id: 'carotte', image: 'carotte', nom: 'Donner une carotte', duree: 4, distance: 1.8, eux: 'manger', enfant: 'donner', objetsEnfant: ['carotte'], signe: 'coeur', son: () => jouerCroquettes(), rythme: 0.8 }
 
 export class Centre extends MondeLibre {
   readonly terrainPoney = new Terrain(PLAN_PONEYS.zones, MURS, RONDS, 0.3, 0.5)
@@ -68,7 +68,7 @@ export class Centre extends MondeLibre {
       c('carottes', 'Donner des carottes', 'carotte', '#f0803c', [PORTES[1], 2.3, ECURIE.z + 0.5], [PORTES[1], ECURIE.z + 1.9], () => new Carottes(this)),
       c('menage', 'Nettoyer le box', 'fourche', '#8f7a3a', [14.3, 1.5, 3.4], [BOX.x1 + 0.8, BOX.z1 + 0.5], () => new Menage(this)),
       c('poules', 'Les poules', 'poule', '#e8483f', [POULAILLER.x, 2.3, 2.2], [POULAILLER.x1 - 0.3, 5], () => new Poules(this)),
-      c('rosyla', 'Rosyla', 'calin', '#6a5a8e', [ROSYLA[0], 2.4, ROSYLA[1]], [ROSYLA[0] - 0.4, ROSYLA[1] + 1.3], () => void this.aborder(this.rosyla)),
+      c('rosyla', 'Rosyla', 'calin', '#6a5a8e', [ROSYLA[0], 2.4, ROSYLA[1]], [ROSYLA[0] - 0.6, ROSYLA[1] + 1.8], () => void this.aborder(this.rosyla)),
       c('sortir', 'Sortir', 'maison', '#5fae9a', [25, 1.9, PROFOND - 0.6], [25, PROFOND - 1.1], () => 'sortir'),
     ]
   }
@@ -111,7 +111,7 @@ export class Centre extends MondeLibre {
   }
 
   private poney(robe: string, poste: Poste, echanges: () => Echange[]): Passant {
-    const p = new Passant({ id: robe, nom: 'Un poney', corps: fabriquerPoney(robe), terrain: this.terrainPoney, echanges, hauteur: 0.6, ombre: [1.15, 2], vitesse: 2.4 }, this.scene)
+    const p = new Passant({ id: robe, nom: robe[0].toUpperCase() + robe.slice(1), corps: fabriquerPoney(robe), terrain: this.terrainPoney, echanges, hauteur: 0.6, ombre: [1.15, 2], vitesse: 2.4, recul: 1.9 }, this.scene)
     p.aller(poste, true)
     this.passants.push(p)
     return p

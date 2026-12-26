@@ -1,13 +1,16 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
+import { AdditiveBlending, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Sprite, SpriteMaterial, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
 import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
 import type { Pantin } from '../../appartement/famille/pantin'
 import { Signes } from '../../appartement/famille/signes'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import type { Rect } from '../../appartement/plan'
-import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
-import { Monde3D } from '../../modules/jeux/scene3d/base'
+import { imagePeinte } from '../../modules/jeux/course3d/outils'
+import { imageHalo, Monde3D, reglage } from '../../modules/jeux/scene3d/base'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
+import { Eclairage, type Reglage } from '../../rendu/eclairage'
+import { souderMatieres } from '../../rendu/matieres'
+import { boitesDe, Volume } from '../../rendu/volume'
 import type { Profil } from '../../stockage/db'
 import { baisserMusique } from '../../ui/musique'
 import { Horizon } from '../decor/horizon'
@@ -27,21 +30,23 @@ const VITESSE = 3.6
 const PORTEE = 1.35
 const PENTE = 0.72
 
-interface Lumiere {
-  ciel: string
-  sol: string
-  ambiance: number
-  force: number
-  soleil: string
-  puissance: number
-  position: [number, number, number]
+interface Lumiere extends Reglage {
   lampes: number
   brume: string
 }
 const LUMIERES: Record<Moment, Lumiere> = {
-  jour: { ciel: '#ffffff', sol: '#d8cfae', ambiance: 0.32, force: 0.85, soleil: '#fff1d6', puissance: 2, position: [-10, 19, 9], lampes: 0, brume: '#d8eef7' },
-  soir: { ciel: '#ffd9c4', sol: '#a57a66', ambiance: 0.28, force: 0.75, soleil: '#ffab6b', puissance: 1.5, position: [-17, 11, 7], lampes: 9, brume: '#f0b39c' },
-  nuit: { ciel: '#9aa8ee', sol: '#474a78', ambiance: 0.18, force: 0.9, soleil: '#a5b6ff', puissance: 0.75, position: [-8, 19, 10], lampes: 15, brume: '#39427f' },
+  jour: {
+    soleil: '#fff0d2', puissance: 3.3, position: [-10, 17, 9], ciel: '#cfe4ff', sol: '#b7ab84', force: 1.35,
+    ambiance: 0.75, haut: '#5fb0ea', horizon: '#f4fbff', eclat: 14, fenetres: 0, rebond: 0.9, lampe: '#ffc67d', exposition: 1.0, lampes: 0, brume: '#d8eef7',
+  },
+  soir: {
+    soleil: '#ffb070', puissance: 3, position: [-17, 11, 7], ciel: '#b9a9e8', sol: '#a57a66', force: 1.05,
+    ambiance: 0.7, haut: '#6a62b8', horizon: '#ffb98a', eclat: 12, fenetres: 0, rebond: 1.6, lampe: '#ffb765', exposition: 0.98, lampes: 6, brume: '#f0b39c',
+  },
+  nuit: {
+    soleil: '#b9c4ff', puissance: 1.2, position: [-8, 19, 10], ciel: '#a9b2ec', sol: '#50527a', force: 1.2,
+    ambiance: 0.55, haut: '#1b2358', horizon: '#5a68b8', eclat: 5, fenetres: 0, rebond: 3.4, lampe: '#ffc27c', exposition: 1.14, visage: 0.55, lampes: 8, brume: '#39427f',
+  },
 }
 
 export interface PlanMonde {
@@ -79,8 +84,12 @@ export interface Voisin {
   p: Passant
   x: number
   y: number
+  /** Le haut de sa tête (`y` : le plus haut des deux). */
+  tete: number
   bas: number
   avec: boolean
+  /** L'enfant l'a rejoint. */
+  ensemble: boolean
 }
 
 export abstract class MondeLibre extends Monde3D {
@@ -108,7 +117,10 @@ export abstract class MondeLibre extends Monde3D {
   /** Où est l'enfant quand il n'est pas à pied (sur un poney). */
   proche: Coin | null = null
 
-  readonly matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })
+  readonly matiere: MeshStandardMaterial
+  protected readonly eclairage: Eclairage
+  private volume: Volume
+  private halos: Sprite[] = []
   readonly lueur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
   protected moment: Moment = 'jour'
   private fixes: BufferGeometry[] = []
@@ -134,7 +146,7 @@ export abstract class MondeLibre extends Monde3D {
   onDemande: (quoi: 'devoirs' | 'sortir') => void = () => {}
 
   constructor(plan: PlanMonde, profil: Profil, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
-    super(27, 0.4, true)
+    super(27, 0.4, true, false)
     this.plan = plan
     this.profil = profil
     this.prevenir = prevenir
@@ -144,15 +156,21 @@ export abstract class MondeLibre extends Monde3D {
     this.terrain = new Terrain(plan.zones, plan.murs, plan.ronds, 0.25)
     this.marcheur = new Marcheur(d, d.angle, this.terrain)
 
+    this.volume = new Volume(new Vector3(-1.2, 0, -1.2), new Vector3(l + 1.2, 5.6, p + 1.2), 0.4)
+    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5))
+    if (reglage.sobre) this.alleger()
+    this.matiere = e.matiere('objet', { vertexColors: true, roughness: 0.7 })
+
     // Le sol, puis ce qu'il y a au-delà.
     const px = Math.min(64, 2600 / l, 2600 / p)
     const image = imagePeinte(Math.round(l * px), Math.round(p * px), (ctx) => {
       ctx.scale(px, px)
       plan.sol(ctx)
     })
-    const sol = new Mesh(new PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(l / 2, 0, p / 2), new MeshStandardMaterial({ map: image, roughness: 0.92 }))
+    const sol = new Mesh(new PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(l / 2, 0, p / 2), e.matiere('terrain', { map: image, roughness: 0.95 }))
     sol.receiveShadow = true
-    const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), new MeshStandardMaterial({ color: plan.autour, roughness: 1 }))
+    this.volume.peindreSol(image.image as HTMLCanvasElement, l, p)
+    const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), e.matiere('terrain', { color: plan.autour, roughness: 1 }))
     loin.receiveShadow = true
     this.horizon = new Horizon(plan.horizon, l / 2, p / 2)
     this.scene.add(sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
@@ -173,8 +191,9 @@ export abstract class MondeLibre extends Monde3D {
     this.jour.shadow.radius = 3
     this.jour.target.position.set(l / 2, 0, p / 2)
     this.rendu.shadowMap.autoUpdate = false
-    for (let i = 0; i < 3; i++) {
-      const f = new PointLight('#ffc67d', 0, 9, 1.2)
+    // Une seule vraie lampe, la plus proche : la lueur de toutes les autres est calculée d'avance (rendu/volume.ts).
+    for (let i = 0; i < 1; i++) {
+      const f = new PointLight('#ffb765', 0, 9, 1.2)
       this.feux.push(f)
       this.scene.add(f)
     }
@@ -184,32 +203,47 @@ export abstract class MondeLibre extends Monde3D {
   /** À appeler à la fin du constructeur de chaque monde, quand tout est posé. */
   protected pret(moment: Moment) {
     if (this.fixes.length) {
-      const o = new Mesh(souder(this.fixes), this.matiere)
+      const o = new Mesh(souderMatieres(this.fixes), this.matiere)
       o.castShadow = o.receiveShadow = true
       this.scene.add(o)
       this.fixes = []
     }
-    if (this.lumieres.length) this.scene.add(new Mesh(souder(this.lumieres), this.lueur))
+    if (this.lumieres.length) this.scene.add(new Mesh(souderMatieres(this.lumieres), this.lueur))
     for (const c of this.coins) {
       const rond = new Mesh(new RingGeometry(0.36, 0.5, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: c.couleur, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }))
       rond.position.set(c.devant[0], 0.03, c.devant[1])
       this.ronds.push(rond)
       this.scene.add(rond)
     }
+    // Un halo doux autour de chaque lampadaire, le soir.
+    this.eclairage.lampes = this.lampes.map(({ x, z }) => ({ x, y: 2.9, z, force: 1 }))
+    if (this.lampes.length) {
+      const lueur = new SpriteMaterial({ map: imageHalo(), color: '#ffc27c', blending: AdditiveBlending, transparent: true, opacity: 0.6, depthWrite: false, fog: false })
+      this.halos = this.lampes.map(({ x, z }) => {
+        const h = new Sprite(lueur)
+        h.position.set(x, 2.95, z)
+        h.scale.setScalar(2.6)
+        this.scene.add(h)
+        return h
+      })
+    }
+    this.eclairage.adopter(this.scene)
     this.changerMoment(moment)
   }
 
   // ---------- Poser le décor ----------
   /** Ce qui ne bouge jamais : tout est soudé en un seul objet. */
   protected poser(g: BufferGeometry[], x = 0, y = 0, z = 0, ry = 0) {
-    this.fixes.push(...place(g, x, y, z, ry))
+    const pieces = place(g, x, y, z, ry)
+    this.volume.occuper(boitesDe(pieces))
+    this.fixes.push(...pieces)
   }
   protected eclairer(g: BufferGeometry[], x = 0, y = 0, z = 0) {
     this.lumieres.push(...place(g, x, y, z))
   }
   /** Un objet qui bouge : à garder et à animer soi-même. */
   objet(g: BufferGeometry[], x = 0, y = 0, z = 0, ombre = false, matiere: Material = this.matiere): Mesh {
-    const o = new Mesh(souder(g), matiere)
+    const o = new Mesh(souderMatieres(g), matiere)
     o.position.set(x, y, z)
     o.receiveShadow = true
     o.castShadow = ombre
@@ -218,7 +252,8 @@ export abstract class MondeLibre extends Monde3D {
   }
   /** Quelque chose de haut : il devient transparent quand l'enfant passe derrière. */
   protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect) {
-    const matiere = this.matiere.clone()
+    const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
+    this.volume.occuper(boitesDe(g), x, y, z)
     this.hauts.push({ objet: this.objet(g, x, y, z, true, matiere), matiere, derriere })
   }
   protected planter(a: Arbre, x: number, z: number, derriere: Rect = [x - a.rayon - 0.5, z - a.rayon * 4.2, x + a.rayon + 0.5, z - 0.2]) {
@@ -246,12 +281,9 @@ export abstract class MondeLibre extends Monde3D {
     const l = LUMIERES[moment]
     this.scene.background = new Color(l.brume)
     this.scene.fog = new Fog(l.brume, 45, 130)
-    this.scene.environmentIntensity = l.ambiance
-    this.ciel.color.set(l.ciel)
-    this.ciel.groundColor.set(l.sol)
-    this.ciel.intensity = l.force
-    this.jour.color.set(l.soleil)
-    this.jour.intensity = l.puissance
+    for (const x of this.eclairage.lampes) x.force = moment === 'jour' ? 0 : 1
+    this.eclairage.regler(l)
+    for (const h of this.halos) h.visible = moment !== 'jour'
     this.jour.position.set(...l.position).multiplyScalar(1.5).add(this.jour.target.position)
     this.lueur.emissiveIntensity = moment === 'jour' ? 0 : moment === 'soir' ? 0.7 : 1
     this.forceLampes = l.lampes
@@ -352,6 +384,7 @@ export abstract class MondeLibre extends Monde3D {
     this.doigt = null
     this.elan = 0
     this.partie = p
+    this.arrive = true
   }
   arreterPartie() {
     const p = this.partie
@@ -377,10 +410,13 @@ export abstract class MondeLibre extends Monde3D {
     for (let i = 0; i < n; i++) this.signes.lancer('etoile', new Vector3(p.x + (Math.random() - 0.5) * 1.2, y + Math.random() * 0.8, p.z + (Math.random() - 0.5) * 0.4), 0.34)
   }
 
-  /** Amène l'enfant en douceur à une place (pendant une activité). */
+  /** Vrai à la première image d'une activité. */
+  private arrive = false
+  /** Amène l'enfant à sa place : tout de suite au début (il ne traverse ni mur ni poney), puis en douceur. */
   glisser(x: number, y: number, z: number, angle: number, dt: number, vite = 9) {
     const g = this.joueur.groupe
-    const k = Math.min(1, dt * vite)
+    const k = this.arrive ? 1 : Math.min(1, dt * vite)
+    this.arrive = false
     g.position.set(g.position.x + (x - g.position.x) * k, g.position.y + (y - g.position.y) * k, g.position.z + (z - g.position.z) * k)
     g.rotation.y = vers(g.rotation.y, angle, k)
   }
@@ -417,7 +453,8 @@ export abstract class MondeLibre extends Monde3D {
     }
     this.partie?.image(dt)
     if (!this.figes && !this.partie) for (const q of this.groupes) q.image(dt, this.pris)
-    for (const p of this.passants) p.image(dt, this.temps, m)
+    // Ils se poussent de là où est vraiment l'enfant, même pendant une activité.
+    for (const p of this.passants) p.image(dt, this.temps, g.position)
     this.vivre(dt)
     this.joueur.animer(dt, this.temps, this.pas, this.elan)
     this.ombre.visible = g.visible
@@ -431,7 +468,13 @@ export abstract class MondeLibre extends Monde3D {
     this.horizon.animer(dt)
     this.cadrer(neuf && this.temps < 0.1 ? 1 : Math.min(1, dt * (this.partie && !this.partie.marche ? 3.5 : 5)))
     this.annoncer()
+    this.eclairage.image(dt, g.position.x, g.position.z, [g, ...this.vivants()])
     this.afficher(dt)
+  }
+
+  /** Ceux qui bougent et font une ombre, en plus de l'enfant. */
+  protected vivants(): Object3D[] {
+    return this.passants.map((p) => p.corps.groupe)
   }
 
   /** Prévient l'écran quand il doit changer. */
@@ -554,12 +597,17 @@ export abstract class MondeLibre extends Monde3D {
     const p = r?.p ?? (this.proche ? null : (this.passants.filter((q) => !q.muet && q.corps.groupe.visible && d(q) < 1.6).sort((a, b) => d(a) - d(b))[0] ?? null))
     if (!p) return null
     const e = this.surEcran(p.x, p.y + p.corps.hauteur + 0.1, p.z)
+    const tete = e.y
     if (r) e.y = Math.min(e.y, this.surEcran(x, this.joueur.hauteur + 0.1, z).y)
-    return { ...e, bas: this.surEcran(p.x, p.y, p.z + 0.3).y, p, avec: !!r }
+    return { ...e, tete, bas: this.surEcran(p.x, p.y, p.z + 0.3).y, p, avec: !!r, ensemble: !!r?.ensemble }
   }
   indice(): { de: { x: number; y: number }; vers: { x: number; y: number } | null } | null {
     const i: Indice | null = this.partie?.indice?.() ?? null
     return i && { de: this.surEcran(...i.de), vers: i.vers ? this.surEcran(...i.vers) : null }
+  }
+
+  protected override alleger() {
+    this.eclairage.sansOmbresMobiles()
   }
 
   liberer() {
@@ -576,6 +624,7 @@ export abstract class MondeLibre extends Monde3D {
       matiere?.dispose()
     })
     this.jour.dispose()
+    this.eclairage.liberer()
     super.liberer()
   }
 }

@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
-import { souder } from '../../modules/jeux/course3d/outils'
-import { boule, capsule, cone, deux, perle, serie } from '../personnages/formes'
+import { souderMatieres } from '../../rendu/matieres'
+import { anneau, boule, capsule, cone, deux, perle, serie } from '../personnages/formes'
+import { en } from '../personnages/soin'
 import type { Personnage } from './pantin'
 
 /* Alma, la petite chatte rousse : son dessin et ses poses. Elle regarde vers les z positifs, les pattes en y = 0. */
@@ -49,6 +50,7 @@ const GESTES: Record<string, Geste> = {
   clavier: (t, p) => mettre(p, { y: 0.27, av: sin(t * 6) * 0.25, pat: sin(t * 6) * -0.5, tx: 0.35, ty: sin(t * 0.8) * 0.6, qx: 1.2, qy: sin(t * 2.2) * 0.5 }),
 }
 
+const souder = (p: BufferGeometry[]) => souderMatieres(p, 'pelage')
 let formes: Record<'corps' | 'tete' | 'yeux' | 'patte' | 'queue' | 'bout', BufferGeometry> | null = null
 
 function dessiner() {
@@ -65,8 +67,13 @@ function dessiner() {
         boule(RAYURE, s * 0.045, 0.115, 0.09, [0.013, 0.045, 0.02], { rx: -0.6, rz: -s * 0.15 }), boule(RAYURE, s * 0.16, 0.01, 0.03, [0.02, 0.016, 0.05]),
       ]),
       boule(RAYURE, 0, 0.12, 0.092, [0.013, 0.05, 0.02], { rx: -0.6 }),
+      // Ses joues, et son collier bleu avec sa médaille
+      ...deux((s) => [boule('#f2a07a', s * 0.118, -0.045, 0.095, [0.03, 0.02, 0.02])]), ...en('cuir', [anneau('#3f7fd6', 0.108, 0.016, { y: -0.125, z: -0.03, rx: Math.PI / 2 + 0.35 }, Math.PI * 2, 24)]), ...en('or', [boule('#f2c14e', 0, -0.165, 0.085, 0.026)]),
     ]),
-    yeux: souder(deux((s) => [boule('#8fc75a', s * 0.075, 0, 0.128, [0.036, 0.042, 0.02], { ry: s * 0.4 }), boule('#1d1b22', s * 0.076, 0, 0.142, [0.018, 0.034, 0.014], { ry: s * 0.4 }), perle('#ffffff', s * 0.076 + 0.012, 0.016, 0.154, 0.0085)])),
+    yeux: souder(en('oeil', deux((s) => [
+      boule('#1f3a1a', s * 0.075, 0, 0.125, [0.041, 0.047, 0.02], { ry: s * 0.4 }), boule('#8fd45a', s * 0.075, 0, 0.129, [0.036, 0.042, 0.02], { ry: s * 0.4 }), boule('#15131a', s * 0.076, 0, 0.142, [0.016, 0.034, 0.014], { ry: s * 0.4 }),
+      perle('#ffffff', s * 0.076 + 0.012, 0.016, 0.154, 0.0095), perle('#ffffff', s * 0.076 - 0.01, -0.014, 0.153, 0.005),
+    ]))),
     patte: souder([capsule(ROUX, 0.043, 0.13, { y: -0.1 }), boule(CREME, 0, -0.2, 0.018, [0.05, 0.037, 0.062])]),
     queue: souder([capsule(ROUX, 0.034, 0.15, { z: -0.09, rx: Math.PI / 2 }), anneauQueue(-0.1)]),
     bout: souder([capsule(ROUX, 0.033, 0.15, { z: -0.08, rx: Math.PI / 2 }), anneauQueue(-0.06), boule(CREME, 0, 0, -0.18, [0.034, 0.034, 0.05])]),

@@ -2,6 +2,7 @@ import { clair, contraste, fonce, luminosite, melange } from '../../personnage/d
 import type { Choix, Tenue } from '../../personnage/tenue'
 import { chapeau, couronne, guirlande, NUIT, TETE } from './chapeaux'
 import { anneau, boule, calotte, capsule, coeur, cone, deux, etoile, perle, rouleau, serie, surface, type Pieces } from './formes'
+import { en } from './soin'
 
 /*
  * Les habits en 3D : toutes les formes de la garde-robe (src/personnage/tenue.ts). Une forme ajoutée là-bas
@@ -190,7 +191,7 @@ export function corps(h: Habits, peau: string): Pieces {
   const { forme: b, couleur: cb } = h.bas
   const sur = contraste(c)
   const robe = ROBES.includes(f)
-  const g: Pieces = [boule(c, 0, 0, 0, BUSTE), boule(robe ? c : cb, 0, -0.27, 0, [0.352, 0.2, 0.3]), rouleau(peau, 0.13, 0.15, 0.16, { y: 0.42 })]
+  const g: Pieces = [boule(c, 0, 0, 0, BUSTE), boule(robe ? c : cb, 0, -0.27, 0, [0.352, 0.2, 0.3]), ...en('peau', [rouleau(fonce(peau, 0.08), 0.13, 0.15, 0.16, { y: 0.42 })])]
   let col = h.sansCol ? [] : collier(f === 'pull' && c === '#2f8f7a' ? OR : sur, 0.042)
 
   if (f === 'rayures') g.push(...[0.24, 0.1, -0.04].flatMap((y) => tour(sur, y, 0.03, -0.012)))
@@ -230,9 +231,10 @@ export function corps(h: Habits, peau: string): Pieces {
 /** Un bras, accroché à l'épaule (y = 0) et qui pend. */
 export function bras(h: Habits, peau: string): Pieces {
   const { forme, couleur: c } = h.haut
-  const main = boule(peau, 0, -0.37, 0.01, [0.1, 0.105, 0.1])
-  if (MANCHES_COURTES.includes(forme)) return [capsule(peau, 0.08, 0.2, { y: -0.2 }), capsule(c, 0.118, 0.06, { y: -0.06 }), main]
-  const g = [capsule(c, 0.105, 0.2, { y: -0.14 }), main, anneau(forme === 'rayures' || forme === 'pois' ? contraste(c) : fonce(c, 0.12), 0.092, 0.024, { y: -0.285, rx: Math.PI / 2 })]
+  // La main, avec son petit pouce.
+  const main = en('peau', [boule(peau, 0, -0.37, 0.01, [0.1, 0.105, 0.1]), boule(peau, 0, -0.35, 0.095, [0.04, 0.06, 0.04], { rx: 0.35 })])
+  if (MANCHES_COURTES.includes(forme)) return [...en('peau', [capsule(peau, 0.08, 0.2, { y: -0.2 })]), anneau(fonce(c, 0.12), 0.106, 0.016, { y: -0.115, rx: Math.PI / 2 }), capsule(c, 0.118, 0.06, { y: -0.06 }), ...main]
+  const g = [capsule(c, 0.105, 0.2, { y: -0.14 }), ...main, anneau(forme === 'rayures' || forme === 'pois' ? contraste(c) : fonce(c, 0.12), 0.092, 0.024, { y: -0.285, rx: Math.PI / 2 })]
   if (forme === 'rayures') g.push(...[-0.06, -0.17].map((y) => anneau(contraste(c), 0.092, 0.024, { y, rx: Math.PI / 2 })))
   return g
 }
@@ -241,7 +243,7 @@ export function bras(h: Habits, peau: string): Pieces {
 export function jambe(h: Habits, peau: string, cote: number): Pieces {
   const { forme: f, couleur: c } = h.bas
   const nue = f === 'short' || f === 'jupe'
-  const g: Pieces = [capsule(nue ? peau : c, nue ? 0.098 : 0.122, 0.22, { y: -0.2 })]
+  const g: Pieces = en(nue ? 'peau' : 'habit', [capsule(nue ? peau : c, nue ? 0.098 : 0.122, 0.22, { y: -0.2 })])
   if (f === 'short') g.push(rouleau(c, 0.14, 0.155, 0.2, { y: -0.1 }))
   if (f === 'jogging') g.push(capsule(contraste(c), 0.02, 0.2, { x: cote * 0.115, y: -0.19 }), anneau(fonce(c, 0.2), 0.108, 0.026, { y: -0.32, rx: Math.PI / 2 }))
   if (f === 'salopette') g.push(anneau(clair(c, 0.35), 0.112, 0.03, { y: -0.31, rx: Math.PI / 2 }))
@@ -249,11 +251,12 @@ export function jambe(h: Habits, peau: string, cote: number): Pieces {
 
   const { forme: p, couleur: k } = h.pieds
   const pied = (x: number, y: number, z: number) => boule(k, 0, -0.41, 0.06, [x, y, z])
-  if (p === 'baskets') g.push(pied(0.15, 0.1, 0.21), boule(contraste(k), 0, -0.465, 0.06, [0.158, 0.04, 0.22]), ...[0.08, 0.14].map((z) => capsule(contraste(k), 0.013, 0.09, { y: -0.31 - (z - 0.08) * 0.35, z: z + 0.02, rz: Math.PI / 2 })))
-  else if (p === 'bottes') g.push(pied(0.15, 0.1, 0.205), rouleau(k, 0.142, 0.135, 0.2, { y: -0.32 }), anneau(clair(k, 0.35), 0.138, 0.034, { y: -0.215, rx: Math.PI / 2 }))
-  else if (p === 'ballerines') g.push(boule(nue ? peau : c, 0, -0.38, 0.03, [0.1, 0.08, 0.13]), boule(k, 0, -0.435, 0.06, [0.14, 0.065, 0.2]), perle(clair(k, 0.6), 0, -0.375, 0.19, 0.036))
-  else if (p === 'lapins') g.push(pied(0.165, 0.11, 0.23), ...deux((s) => [boule(k, s * 0.07, -0.25, 0.1, [0.042, 0.11, 0.03], { rz: -s * 0.25 }), boule('#f6b3cd', s * 0.07, -0.25, 0.125, [0.022, 0.075, 0.016], { rz: -s * 0.25 }), perle(NUIT, s * 0.055, -0.375, 0.26, 0.02)]), perle('#e8687f', 0, -0.41, 0.29, 0.023))
-  else g.push(pied(0.147, 0.1, 0.2))
+  const chausser = (...x: Pieces) => g.push(...en(p === 'lapins' ? 'tissu' : 'cuir', x))
+  if (p === 'baskets') chausser(pied(0.15, 0.1, 0.21), boule(contraste(k), 0, -0.465, 0.06, [0.158, 0.04, 0.22]), ...[0.08, 0.14].map((z) => capsule(contraste(k), 0.013, 0.09, { y: -0.31 - (z - 0.08) * 0.35, z: z + 0.02, rz: Math.PI / 2 })))
+  else if (p === 'bottes') chausser(pied(0.15, 0.1, 0.205), rouleau(k, 0.142, 0.135, 0.2, { y: -0.32 }), anneau(clair(k, 0.35), 0.138, 0.034, { y: -0.215, rx: Math.PI / 2 }))
+  else if (p === 'ballerines') chausser(boule(nue ? peau : c, 0, -0.38, 0.03, [0.1, 0.08, 0.13]), boule(k, 0, -0.435, 0.06, [0.14, 0.065, 0.2]), perle(clair(k, 0.6), 0, -0.375, 0.19, 0.036))
+  else if (p === 'lapins') chausser(pied(0.165, 0.11, 0.23), ...deux((s) => [boule(k, s * 0.07, -0.25, 0.1, [0.042, 0.11, 0.03], { rz: -s * 0.25 }), boule('#f6b3cd', s * 0.07, -0.25, 0.125, [0.022, 0.075, 0.016], { rz: -s * 0.25 }), perle(NUIT, s * 0.055, -0.375, 0.26, 0.02)]), perle('#e8687f', 0, -0.41, 0.29, 0.023))
+  else chausser(pied(0.147, 0.1, 0.2))
   return g
 }
 

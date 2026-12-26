@@ -1,6 +1,6 @@
 import { CanvasTexture, CatmullRomCurve3, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3 } from 'three'
 import type { Point } from '../../appartement/deplacement'
-import { bille, boite } from '../../appartement/decor/formes'
+import { anneau, bille, boite } from '../../appartement/decor/formes'
 import { imagePeinte, piece } from '../../modules/jeux/course3d/outils'
 import { jouerBille, jouerBravo, jouerClic, jouerJuste, jouerPaire, jouerRebond, jouerRire, jouerSaut, jouerSerie, jouerTape } from '../../ui/bruitages'
 import type { Passant, Poste } from '../base/gens'
@@ -135,7 +135,9 @@ export class Marelle implements Partie {
       this.lance = Math.min(1, this.lance + dt / 0.9)
       const [a, b] = [lieuDe(0), lieuDe(this.caillou)]
       m.glisser(a.x, 0, a.z, PI, dt)
-      this.palet.position.set(a.x + (b.x + 0.2 - a.x) * this.lance, 0.06 + cloche(this.lance) * 1.1, a.z + (b.z + 0.2 - a.z) * this.lance)
+      // Il part de la main, devant l'enfant.
+      const [x0, z0] = [a.x + 0.3, a.z - 0.5]
+      this.palet.position.set(x0 + (b.x + 0.2 - x0) * this.lance, 0.06 + 0.7 * (1 - this.lance) + cloche(this.lance) * 0.8, z0 + (b.z + 0.2 - z0) * this.lance)
       if (this.lance === 1) jouerClic()
     }
     if (this.vers) {
@@ -202,7 +204,7 @@ export class Marelle implements Partie {
 export function fabriquerCorde(m: Ecole): Mesh {
   const points = Array.from({ length: 13 }, (_, i) => {
     const u = (i / 12) * 2 - 1
-    return new Vector3(u * (CORDE.demi - 0.3), -0.83 * (1 - u * u) ** 0.8, 0)
+    return new Vector3(u * (CORDE.demi - 0.32), -0.83 * (1 - u * u) ** 0.8, 0)
   })
   const o = m.objet([piece(new TubeGeometry(new CatmullRomCurve3(points), 30, 0.028, 6), '#e85d9e')], CORDE.x, 0.85, CORDE.z)
   return o
@@ -221,7 +223,7 @@ export class Corde implements Partie {
     this.m = m
     m.tournerCorde(true)
   }
-  cadre = (): Cadre => ({ x: CORDE.x, y: 0.95, z: CORDE.z, haut: 3.6, large: 4.6, pente: 0.32 })
+  cadre = (): Cadre => ({ x: CORDE.x, y: 0.95, z: CORDE.z, haut: 3.9, large: 5, pente: 0.32 })
   compte = () => this.sauts
 
   toucher(d: Doigt) {
@@ -537,7 +539,8 @@ export class Panier implements Partie {
 
   constructor(m: Ecole) {
     this.m = m
-    this.ballon = m.objet([bille('#f0803c', 0, 0, 0, 0.17), ...[0, 1, 2].map((i) => boite(0.345, 0.012, 0.345, '#7a3a1c', 0, -0.006, 0, i ? { rz: i * 1.05, rx: PI / 2 } : {}, 0.005)).slice(0, 1)], PANIER.tir + 0.3, 1.4, PANIER.z)
+    m.joueur.faire('viser')
+    this.ballon = m.objet([bille('#f0803c', 0, 0, 0, 0.17), anneau(0.168, 0.007, '#7a3a1c', {}), anneau(0.168, 0.007, '#7a3a1c', { ry: PI / 2 }), anneau(0.168, 0.007, '#7a3a1c', { rx: PI / 2 })], PANIER.tir + 0.3, 1.4, PANIER.z)
     this.points = Array.from({ length: 11 }, (_, i) => {
       const o = m.objet([bille('#ffffff', 0, 0, 0, 0.075 - i * 0.002)], 0, 0, 0, false, new MeshBasicMaterial({ color: '#ffffff' }))
       return o
@@ -547,10 +550,17 @@ export class Panier implements Partie {
   compte = () => this.paniers
 
   /** La courbe du ballon : `force` = 0 tombe pile dans le panier. */
-  private courbe(t: number, force: number): [number, number] {
-    const [x0, y0] = [PANIER.tir + 0.35, 1.55]
+  private courbe(t: number, force: number): [number, number, number] {
+    const { x: x0, y: y0, z: z0 } = this.mains
     const portee = PANIER.x - 0.62 - x0 + force
-    return [x0 + portee * t, y0 + (PANIER.y - y0) * t + 5.4 * t * (1 - t)]
+    return [x0 + portee * t, y0 + (PANIER.y - y0) * t + 6.4 * t * (1 - t), z0 + (PANIER.z - z0) * t]
+  }
+  /** Entre les deux mains, devant la poitrine : là où est le ballon avant de partir. */
+  private mains = new Vector3()
+  private tenir() {
+    const g = this.m.joueur.groupe
+    g.updateMatrixWorld()
+    g.localToWorld(this.mains.set(0, 1.08, 0.6))
   }
   private get force() {
     return Math.sin(this.phase) * 1.35
@@ -573,12 +583,13 @@ export class Panier implements Partie {
       if (this.pause <= 0) {
         this.phase += dt * (1.5 + Math.min(1, this.paniers * 0.06))
         m.joueur.faire('viser')
-        this.ballon.position.set(PANIER.tir + 0.3, 1.45, PANIER.z)
       }
+      this.tenir()
+      this.ballon.position.copy(this.mains)
     } else {
       v.t += dt / 0.95
-      const [x, y] = this.courbe(Math.min(v.t, 1), v.force)
-      if (v.t <= 1) this.ballon.position.set(x, y, PANIER.z)
+      const [x, y, z] = this.courbe(Math.min(v.t, 1), v.force)
+      if (v.t <= 1) this.ballon.position.set(x, y, z)
       else {
         // Il traverse le filet, ou rebondit par terre.
         const s = v.t - 1
@@ -609,8 +620,8 @@ export class Panier implements Partie {
     }
     this.points.forEach((o, i) => {
       o.visible = !v && this.pause <= 0
-      const [x, y] = this.courbe((i + 1) / 11.5, this.force)
-      o.position.set(x, y, PANIER.z)
+      const [x, y, z] = this.courbe((i + 1.6) / 12, this.force)
+      o.position.set(x, y, z)
       ;(o.material as MeshBasicMaterial).color.set(bon ? '#5fe08a' : '#ffffff')
     })
   }

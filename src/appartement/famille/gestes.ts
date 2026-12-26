@@ -83,6 +83,22 @@ export const GESTES: Record<string, Geste> = {
   caresser: (t, p) => mettre(p, { y: -0.2, bx: 0.62, jd: -0.75, jg: 0.35, dx: -1.35 + sin(t * 3) * 0.22, dz: -0.05, gx: -0.4, gz: 0.2, tx: -0.35, ty: 0 }),
   plumeau: (t, p) => mettre(p, { bx: 0.12, dx: -1.35 + sin(t * 3.4) * 0.32, dz: 0.1 + sin(t * 2.1) * 0.35, gz: 0.4, tx: -0.05, ty: sin(t * 2.1) * -0.15 }),
   servir: (t, p) => mettre(p, { bx: 0.45, y: -0.08, jd: -0.4, dx: -1.35, dz: 0.05 + sin(t * 9) * 0.06, tx: -0.2, ty: 0 }),
+  // ---------- Avec les jouets et les mini-jeux ----------
+  tenir: (_, p) => mettre(p, { dx: -1.12, dz: -0.22, gx: -1.12, gz: -0.22 }),
+  guitareDebout: (t, p) => mettre(p, { gx: -1.25 + sin(t * 0.8) * 0.05, gz: 0.3 + sin(t * 0.8) * 0.1, dx: -0.72 + sin(t * 7) * 0.16, dz: -0.28, tx: -0.12 + sin(t * 3.5) * 0.06, tz: 0.08, by: sin(t * 1.7) * 0.1, y: abs(sin(t * 3.5)) * 0.015 }),
+  brasHaut: (t, p) => mettre(p, { dx: -2.9 + sin(t * 6) * 0.12, gx: -2.9 - sin(t * 6) * 0.12, dz: 0.25, gz: 0.25, y: max(0, sin(t * 6)) * 0.1, tx: -0.35, ty: 0 }),
+  accroupi: (t, p) => {
+    const k = 0.5 - cos(t * 4) * 0.5
+    mettre(p, { y: -0.2 * k, jd: -0.95 * k, jg: -0.95 * k, jz: 0.22, bx: 0.25 * k, dx: -1.45 * k, gx: -1.45 * k, dz: 0.05, gz: 0.05, tx: -0.24 - 0.2 * k, ty: 0 })
+  },
+  etoileSaut: (t, p) => {
+    const k = abs(sin(t * 5))
+    mettre(p, { y: k * 0.22, jz: k * 0.6, dz: 0.3 + k * 2.1, gz: 0.3 + k * 2.1, ty: 0 })
+  },
+  flamant: (t, p) => mettre(p, { dz: 1.5, gz: 1.5, jg: -1.1, bz: sin(t * 3) * 0.12, tz: sin(t * 3) * -0.1, ty: 0 }),
+  cache: (t, p) => mettre(p, { y: -0.24, jd: -1.2, jg: -1.2, bx: 0.4, dx: -1.9, gx: -1.9, dz: -0.3, gz: -0.3, tx: -0.2, ty: sin(t * 1.3) * 0.4 }),
+  yeuxCaches: (t, p) => mettre(p, { dx: -2.35, gx: -2.35, dz: -0.42, gz: -0.42, tx: 0.1, ty: 0, bz: sin(t * 3) * 0.05 }),
+  regarderDehors: (t, p) => mettre(p, { dx: -1.15, dz: 0.12, gx: -1.15, gz: 0.12, tx: -0.2, ty: sin(t * 0.6) * 0.5, y: max(0, sin(t * 0.9)) * 0.03 }),
   // ---------- Assis ----------
   guitare: (t, p) => {
     assis(p)

@@ -1,6 +1,7 @@
 import { clair, contraste, fonce } from '../../personnage/dessin'
 import type { Choix } from '../../personnage/tenue'
 import { anneau, boule, calotte, capsule, coeur, cone, deux, etoile, perle, rouleau, serie, surface, type Pieces } from './formes'
+import { en } from './soin'
 
 /* Chapeaux et lunettes en 3D, posés sur une tête centrée en 0. */
 
@@ -50,12 +51,13 @@ export function chapeau({ forme, couleur: c }: Choix, volume: boolean): { pieces
 
 export const YEUX = { x: 0.205, y: -0.02 }
 
-export function lunettes({ forme, couleur: c }: Choix): Pieces {
+export const lunettes = (choix: Choix): Pieces => en('laque', monture(choix))
+function monture({ forme, couleur: c }: Choix): Pieces {
   if (forme === 'rien') return []
   const { x, y } = YEUX
   const z = surface(TETE, x, y) + 0.1
   const plus = deux((s) => [capsule(c, 0.018, 0.4, { x: s * 0.455, y: y + 0.03, z: 0.27, rx: Math.PI / 2, rz: s * 0.37 })])
-  const pont = capsule(c, 0.02, 0.06, { y: y + 0.02, z: z + 0.02, rz: Math.PI / 2 })
+  const pont = capsule(c, 0.02, forme === 'carrees' ? 0.13 : 0.06, { y: y + 0.02, z: z + 0.02, rz: Math.PI / 2 })
   const verre = (s: number, t: number, forme3: 'rond' | 'carre'): Pieces =>
     forme3 === 'rond' ? [anneau(c, t, 0.024, { x: s * x, y, z, ry: s * 0.3 })] : [anneau(c, t * 1.22, 0.026, { x: s * x, y, z, ry: s * 0.3, rz: Math.PI / 4, t: [1, 1, 1] }, Math.PI * 2, 4)]
   const pupille = (s: number): Pieces => [perle('#24170f', s * x, y, z + 0.055, [0.042, 0.055, 0.03]), perle('#ffffff', s * x + 0.018, y + 0.022, z + 0.082, 0.015)]

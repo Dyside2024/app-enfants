@@ -1,6 +1,6 @@
 import { clair, luminosite, melange } from '../../personnage/dessin'
 import type { Choix } from '../../personnage/tenue'
-import { anneau, boule, calotte, capsule, cone, deux, perle, serie, type Pieces } from './formes'
+import { anneau, boule, calotte, cone, deux, perle, serie, type Pieces } from './formes'
 
 /* Les coiffures en 3D, autour d'une tête centrée en 0 (rayons 0,54 × 0,56 × 0,51). */
 
@@ -24,7 +24,7 @@ export function cheveux({ forme, couleur: c }: Choix, peau: string, couvert: boo
         const [x, z] = [Math.sin(a) * r, Math.cos(a) * r]
         // On dégage le visage, et le dessous d'un chapeau.
         if (z > 0.18 && y < 0.56 && Math.abs(x) < 0.86) continue
-        if (couvert && y > 0.12) continue
+        if (couvert && y > 0.04 + z * 0.26) continue
         const t = 0.125 + ((i * 7) % 5) * 0.009
         g.push(perle(i % 3 ? c : reflet, x * 0.575, y * 0.56 + 0.03, z * 0.545 - 0.02, t))
       }
@@ -34,11 +34,10 @@ export function cheveux({ forme, couleur: c }: Choix, peau: string, couvert: boo
     }
     case 'longs':
       return [
-        ...coiffe(c), boule(c, 0, -0.32, -0.36, [0.52, 0.72, 0.2]), ...deux((s) => [boule(c, s * 0.5, -0.24, -0.04, [0.13, 0.56, 0.2]), boule(c, s * 0.27, 0.41, 0.33, [0.27, 0.13, 0.13], { rz: -s * 0.5 })]),
-        ...(couvert ? [] : [capsule(reflet, 0.02, 0.2, { x: 0.12, y: 0.57, z: 0.2, rz: 1.35 })]),
+        ...coiffe(c), boule(c, 0, -0.32, -0.36, [0.52, 0.72, 0.2]), ...deux((s) => [boule(c, s * 0.5, -0.24, -0.04, [0.13, 0.56, 0.2]), couvert ? boule(c, s * 0.24, 0.26, 0.38, [0.2, 0.06, 0.07], { rz: -s * 0.3 }) : boule(c, s * 0.27, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.5 })]),
       ]
     case 'carre':
-      return [...coiffe(c), boule(c, 0, -0.08, -0.2, [0.6, 0.46, 0.4]), ...deux((s) => [boule(c, s * 0.52, -0.14, 0.04, [0.13, 0.36, 0.24]), boule(c, s * 0.25, 0.42, 0.33, [0.28, 0.13, 0.13], { rz: -s * 0.4 })])]
+      return [...coiffe(c), boule(c, 0, -0.08, -0.2, [0.6, 0.46, 0.4]), ...deux((s) => [boule(c, s * 0.52, -0.14, 0.04, [0.13, 0.36, 0.24]), couvert ? boule(c, s * 0.24, 0.26, 0.38, [0.2, 0.06, 0.07], { rz: -s * 0.3 }) : boule(c, s * 0.25, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.4 })])]
     case 'tresses':
       return [
         ...coiffe(c), ...deux((s) => [...serie(6, (i) => perle(i % 2 ? reflet : c, s * (0.55 + (i % 2) * 0.025), -0.1 - i * 0.135, -0.02 + i * 0.012, [0.105 - i * 0.004, 0.1, 0.1])), anneau('#e85d9e', 0.065, 0.028, { x: s * 0.56, y: -0.88, z: 0.05, rx: Math.PI / 2 }), perle(c, s * 0.56, -0.97, 0.05, [0.075, 0.1, 0.075])]),

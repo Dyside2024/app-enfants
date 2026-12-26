@@ -3,12 +3,19 @@ import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
-import { BulleParler, Choix } from './Bulles'
+import { Etiquette, poserRencontre } from '../ui/Etiquette'
+import { NOMS as PROCHES, type ProcheId } from '../mondes/personnages/proches'
+import { BulleParler, Choix, Dessin } from './Bulles'
+import { GESTES_BALLES } from './coins'
 import type { Rencontre } from './famille/famille'
 import { Icone } from './icones'
+import type { Tenu } from './jouets/jouets'
+import { Miroir, Xylophone } from './jouets/Panneaux'
 import { garderPlace, placeDe } from './memoire'
-import { Appartement3D } from './monde'
-import { ACCES, COINS, type Acces, type AccesId, type Coin, type CoinId } from './plan'
+import { MiniJeu } from './minijeux/MiniJeu'
+import type { Vue } from './minijeux/partie'
+import { Appartement3D, type Panneau } from './monde'
+import { ACCES, coinsDe, type Acces, type AccesId, type Coin, type CoinId } from './plan'
 import './appartement.css'
 
 interface Props {
@@ -26,9 +33,10 @@ interface Props {
 
 type BulleId = AccesId | CoinId
 const NOMS: Record<BulleId, string> = {
-  sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain',
+  sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre',
   histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
 }
+const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }
 /** Un petit toucher, et non une marche : durée (ms) et mouvement (px) au plus. */
 const TOUCHER = { duree: 280, bouge: 14 }
 
@@ -45,14 +53,21 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
   const [proche, setProche] = useState<BulleId | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
+  /** Celui avec qui l'enfant est : son nom s'affiche. */
+  const [avec, setAvec] = useState<string | null>(null)
   const [rencontre, setRencontre] = useState<Rencontre | null>(null)
   /** Le coin où l'enfant est occupé (lit, lavabo, baignoire). */
   const [coin, setCoin] = useState<CoinId | null>(null)
+  /** Le jouet qu'il tient, le petit jeu en cours, et l'objet regardé de près. */
+  const [tenu, setTenu] = useState<Tenu | null>(null)
+  const [mini, setMini] = useState<Vue | null>(null)
+  const [panneau, setPanneau] = useState<Panneau | null>(null)
   const [voisin, setVoisin] = useState<string | null>(null)
   /** Quelqu'un sonne à la porte. */
   const [sonne, setSonne] = useState(false)
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
+  const etiquette = useRef<HTMLDivElement>(null)
   const secours = useRef(onSecours)
   const famille = useRef(autres)
   const premierMoment = useRef(moment)
@@ -66,7 +81,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
     const boite = cadre.current!
     let m: Appartement3D
     try {
-      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), setRencontre, setCoin)
+      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), { rencontre: setRencontre, coin: setCoin, tenu: setTenu, mini: setMini, panneau: setPanneau })
     } catch (panne) {
       console.warn('Appartement en 3D impossible, retour au menu', panne)
       secours.current()
@@ -86,6 +101,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
     let avant = performance.now()
     let dernier: BulleId | null = null
     let dernierVoisin: string | null = null
+    let dernierAvec: string | null = null
     let sonnait = false
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
@@ -110,12 +126,9 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
       const qui = p && !p.avec ? p.h.id : null
       if (qui !== dernierVoisin) setVoisin((dernierVoisin = qui))
       if (p && !p.avec && parler.current) parler.current.style.transform = `translate(${Math.max(40, Math.min(l - 40, p.x)).toFixed(1)}px, ${Math.max(118, p.y - 26).toFixed(1)}px)`
-      if (p?.avec && choix.current) {
-        const { offsetWidth: cl, offsetHeight: ch } = choix.current
-        const x = Math.max(cl / 2 + 8, Math.min(l - cl / 2 - 8, p.x))
-        const y = p.y - ch - 14 > 84 ? p.y - ch - 14 : Math.min(h - ch - 14, p.bas + 14)
-        choix.current.style.transform = `translate(${(x - cl / 2).toFixed(1)}px, ${y.toFixed(1)}px)`
-      }
+      const avecQui = p?.ensemble ? p.h.id : null
+      if (avecQui !== dernierAvec) setAvec((dernierAvec = avecQui))
+      if (p?.avec) poserRencontre(etiquette.current, choix.current, p, l, h)
       if (m.famille.visites.sonne !== sonnait) setSonne((sonnait = !sonnait))
       if (pres !== dernier) {
         dernier = pres
@@ -136,7 +149,11 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
       m.liberer()
       monde.current = null
       setRencontre(null)
+      setAvec(null)
       setCoin(null)
+      setTenu(null)
+      setMini(null)
+      setPanneau(null)
       setVoisin(null)
       setSonne(false)
       doigt.current = null
@@ -170,10 +187,14 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
     if (e.type !== 'pointerup' || d.bouge || performance.now() - d.debut > TOUCHER.duree) return
     const r = cadre.current!.getBoundingClientRect()
     const [x, y] = [e.clientX - r.left, e.clientY - r.top]
-    const a = monde.current?.toucheObjet(x, y)
-    const h = monde.current?.touchePersonne(x, y)
-    if (h) monde.current!.famille.aborder(h)
+    const m = monde.current
+    if (!m || m.famille.partie) return
+    const a = m.toucheObjet(x, y)
+    const h = m.touchePersonne(x, y)
+    const c = m.toucheChose(x, y)
+    if (h) m.famille.aborder(h)
     else if (a) ouvrir(a)
+    else if (c) m.allerFaire(c)
   }
 
   return (
@@ -198,7 +219,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
         onLostPointerCapture={lever}
       />
       <div className="ap-bulles">
-        {[...ACCES, ...COINS].map((a) => (
+        {[...ACCES, ...coinsDe(profil.niveau)].map((a) => (
           <button
             key={a.id}
             ref={(el) => void (el ? bulles.current.set(a.id, el) : bulles.current.delete(a.id))}
@@ -219,7 +240,24 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
           if (h) f!.aborder(h)
         }} />
       )}
-      {rencontre && <Choix ref={choix} rencontre={rencontre} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
+      {avec && !mini && <Etiquette ref={etiquette} nom={GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
+      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
+      {coin === 'balles' && !rencontre && (
+        <div className="ap-gestes">
+          {GESTES_BALLES.map((g) => (
+            <button key={g.id} data-muet aria-label={g.nom} onClick={() => monde.current?.coins.agir(g.id)}><Dessin id={g.image} /></button>
+          ))}
+        </div>
+      )}
+      {tenu && !rencontre && !coin && (
+        <div className="ap-gestes">
+          <button data-muet aria-label={tenu.nom} onClick={() => monde.current?.jouets.jouer()}><Dessin id={tenu.image} /></button>
+          <button data-muet className="petit" aria-label="Poser le jouet" onClick={() => monde.current?.jouets.poser()}><Dessin id="poser" /></button>
+        </div>
+      )}
+      {mini && <MiniJeu vue={mini} onToucher={(i) => monde.current?.famille.partie?.toucherBouton?.(i)} onFermer={() => monde.current?.famille.quitter()} />}
+      {panneau === 'miroir' && <Miroir profil={profil} onFermer={() => setPanneau(null)} />}
+      {panneau === 'xylo' && <Xylophone onFermer={() => setPanneau(null)} />}
       <header className="barre ap-barre">
         <button className="bouton-retour" onClick={onChangerProfil} aria-label="Retour : changer de joueur">⬅️</button>
         <nav className="ap-raccourcis">

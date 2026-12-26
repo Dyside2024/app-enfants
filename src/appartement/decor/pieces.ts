@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three'
-import { souder } from '../../modules/jeux/course3d/outils'
+import { souderMatieres } from '../../rendu/matieres'
+import { boitesDe, type Boite } from '../../rendu/volume'
 import { MEUBLES, PIECES, type Meuble } from '../plan'
 import type { Pieces } from './formes'
 import { FORMES } from './meubles'
@@ -11,6 +12,8 @@ export interface Objet {
   corps: BufferGeometry
   /** Ce qui s'allume le soir. */
   lumieres: BufferGeometry | null
+  /** La boîte et la couleur de chaque pièce, pour la lumière qui rebondit. */
+  boites: Boite[]
   meuble?: Meuble
 }
 
@@ -26,7 +29,8 @@ export function poserMeuble(m: Meuble): { pieces: Pieces; lumieres: Pieces } {
 export function objetDe(liste: Meuble[], meuble?: Meuble): Objet {
   const poses = liste.map(poserMeuble)
   const lumieres = poses.flatMap((p) => p.lumieres)
-  return { corps: souder(poses.flatMap((p) => p.pieces)), lumieres: lumieres.length ? souder(lumieres) : null, meuble }
+  const pieces = poses.flatMap((p) => p.pieces)
+  return { corps: souderMatieres(pieces), lumieres: lumieres.length ? souderMatieres(lumieres) : null, boites: boitesDe(pieces), meuble }
 }
 
 let gardes: { pieces: Objet[]; hauts: Objet[] } | null = null

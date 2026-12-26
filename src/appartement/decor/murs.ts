@@ -1,5 +1,7 @@
 import { BoxGeometry, BufferAttribute, Color, Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import { souder } from '../../modules/jeux/course3d/outils'
+import { habiller, souderMatieres } from '../../rendu/matieres'
+import { boitesDe, type Boite } from '../../rendu/volume'
 import { ACCROCHES, EPAISSEUR, HAUTEUR_MUR, MURS, PIECES, PLACARDS, pieceEn, type Cote, type Mur, type PieceId } from '../plan'
 import { ACCROCHABLES } from './accroches'
 import type { Pieces } from './formes'
@@ -44,10 +46,13 @@ export interface MurVivant {
   couche: boolean
   voisines: Set<PieceId | null>
   hauteur: number
+  boites: Boite[]
 }
 
 export interface MatieresMurs {
   mur: Material
+  /** Ce qui est accroché aux murs. */
+  objet: Material
   lumiere: Material
   vue: Material
 }
@@ -116,15 +121,15 @@ function construire(mur: Mur): { plein: Pieces; vitres: BufferGeometry[] } {
 /** Le socle sous les pièces : l'appartement est posé comme une maison de poupée. */
 export function formeSocle(): BufferGeometry {
   const zones = [...PIECES.flatMap((p) => p.zones), ...PLACARDS.map((p) => p.zone)]
-  return souder(zones.map(([x0, z0, x1, z1], i) => bloc(x0 - 0.16, -0.4, z0 - 0.16, x1 + 0.16, -0.02 - i * 0.001, z1 + 0.16, '#b98f66', '#d9bb94')))
+  return souderMatieres(zones.map(([x0, z0, x1, z1], i) => bloc(x0 - 0.16, -0.4, z0 - 0.16, x1 + 0.16, -0.02 - i * 0.001, z1 + 0.16, '#b98f66', '#d9bb94')))
 }
 
-let formes: { plein: BufferGeometry; vitres: BufferGeometry | null }[] | null = null
+let formes: { plein: BufferGeometry; boites: Boite[]; vitres: BufferGeometry | null }[] | null = null
 
 export function fabriquerMurs(mat: MatieresMurs): MurVivant[] {
   formes ??= MURS.map((mur) => {
     const { plein, vitres } = construire(mur)
-    return { plein: souder(plein), vitres: vitres.length ? souder(vitres) : null }
+    return { plein: souderMatieres(plein), boites: boitesDe(plein), vitres: vitres.length ? souder(vitres) : null }
   })
   const murs = MURS.map((mur, i): MurVivant => {
     const groupe = new Group()
@@ -136,7 +141,7 @@ export function fabriquerMurs(mat: MatieresMurs): MurVivant[] {
     // Les pièces de chaque côté.
     const voisines = new Set<PieceId | null>()
     for (let u = mur.de + 0.3; u < mur.a; u += 0.4) for (const c of [-0.3, 0.3]) voisines.add(couche ? pieceEn(u, mur.en + c) : pieceEn(mur.en + c, u))
-    return { groupe, accroches: [], fixe: !!mur.fixe, z: mur.en, couche, voisines, hauteur: 1 }
+    return { groupe, accroches: [], fixe: !!mur.fixe, z: mur.en, couche, voisines, hauteur: 1, boites: formes![i].boites }
   })
   for (const a of ACCROCHES) {
     const i = MURS.findIndex((mur) => (mur.sens === 'couche' ? mur.en === a.z && a.x > mur.de && a.x < mur.a : mur.en === a.x && a.z > mur.de && a.z < mur.a))
@@ -144,23 +149,23 @@ export function fabriquerMurs(mat: MatieresMurs): MurVivant[] {
     const d = EPAISSEUR / 2
     const [dx, dz] = { bas: [0, d], haut: [0, -d], droite: [d, 0], gauche: [-d, 0] }[a.face]
     const poser = (pieces: Pieces, matiere: Material) => {
-      const o = new Mesh(souder(pieces), matiere)
+      const o = new Mesh(souderMatieres(pieces), matiere)
       o.position.set(a.x + dx, 0, a.z + dz)
       o.rotation.y = TOUR[a.face]
       o.receiveShadow = true
       murs[i].groupe.add(o)
       murs[i].accroches.push(o)
     }
-    poser(forme.pieces, mat.mur)
+    poser(forme.pieces, mat.objet)
     if (forme.lumieres) poser(forme.lumieres, mat.lumiere)
   }
   // Les placards fermés se comportent comme des murs épais.
   for (const { zone: [x0, z0, x1, z1] } of PLACARDS) {
-    const corps = new Mesh(bloc(x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, HAUTEUR_MUR - 0.02, z1 - 0.02, MUR, '#d8cab5'), mat.mur)
+    const corps = new Mesh(habiller(bloc(x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, HAUTEUR_MUR - 0.02, z1 - 0.02, MUR, '#d8cab5')), mat.mur)
     corps.castShadow = corps.receiveShadow = true
     const groupe = new Group()
     groupe.add(corps)
-    murs.push({ groupe, accroches: [], fixe: false, z: z0, couche: true, voisines: new Set<PieceId | null>(['entree']), hauteur: 1 })
+    murs.push({ groupe, accroches: [], fixe: false, z: z0, couche: true, voisines: new Set<PieceId | null>(['entree']), hauteur: 1, boites: boitesDe([corps.geometry]) })
   }
   return murs
 }

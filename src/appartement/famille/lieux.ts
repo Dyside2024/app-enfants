@@ -70,6 +70,7 @@ export const LIEUX = {
   litDesParents: siege([12.95, 18.3], 12, 0.56, 18.35, 0.6),
   surBureau: siege([4.45, 0.75], 5.18, 0.8, 1.12, -1),
   planHaut: siege([8.05, 3.6], 8.8, 0.94, 3.45, -1.1),
+  dansPiscine: siege([11.35, 1.75], 10.92, 0.34, 1.3, 0.7),
   bordPiscine: { ou: [11.6, 2.2], angle: -2.2 },
 } satisfies Record<string, Lieu>
 

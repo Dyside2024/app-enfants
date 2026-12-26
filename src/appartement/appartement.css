@@ -65,7 +65,7 @@
 .ap-parler { transform: translate(-300px, 0); position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; background: none; z-index: 2; }
 .ap-parler span { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; padding: 11px; display: block; background: white; border: 4px solid #4bb7d8; border-radius: 50%; box-shadow: 0 4px 0 #2b7f9b, 0 6px 16px #0003; animation: ap-flotte 1.6s ease-in-out infinite; }
 .ap-parler svg, .ap-choix svg { width: 100%; height: 100%; display: block; }
-.ap-choix { transform: translate(-900px, 0); position: absolute; left: 0; top: 0; z-index: 4; display: flex; gap: 10px; }
+.ap-choix { transform: translate(-900px, 0); position: absolute; left: 0; top: 0; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 16px); }
 .ap-choix button {
   width: clamp(80px, 13vmin, 118px); height: clamp(80px, 13vmin, 118px); padding: 14px;
   background: white; border-radius: 50%;
@@ -78,4 +78,54 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .ap-barre { top: max(10px, env(safe-area-inset-top)); }
 }
-@media (prefers-reduced-motion: reduce) { .ap-bulle, .ap-parler span, .ap-choix button { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ap-bulle, .ap-parler span, .ap-choix button, .ap-gestes button { animation: none !important; } }
+
+/* En bas de l'écran : ce qu'on fait avec un jouet, ou dans la piscine à balles. */
+.ap-gestes { position: absolute; z-index: 4; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 22px; pointer-events: none; }
+.ap-gestes button {
+  width: clamp(84px, 14vmin, 122px); height: clamp(84px, 14vmin, 122px); padding: 15px;
+  background: white; border-radius: 50%; pointer-events: auto;
+  border: 5px solid #ffb52e; box-shadow: 0 5px 0 #c9851a, 0 8px 18px #0003;
+  animation: ap-surgit 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.ap-gestes button.petit { border-color: #4bb7d8; box-shadow: 0 5px 0 #2b7f9b, 0 8px 18px #0003; }
+.ap-gestes button:active { transform: translateY(4px); box-shadow: none; }
+.ap-gestes svg { width: 100%; height: 100%; display: block; }
+
+/* La croix pour arrêter, toujours au même endroit. */
+.ap-fermer { position: absolute; z-index: 9; right: calc(max(14px, env(safe-area-inset-right)) + 74px); top: max(14px, env(safe-area-inset-top)); width: 64px; height: 64px; padding: 14px; background: #e8483f; border-radius: 50%; border: 4px solid white; box-shadow: 0 4px 0 #a52c25, 0 6px 16px #0003; }
+.ap-fermer:active { transform: translateY(3px); }
+.ap-fermer svg { width: 100%; height: 100%; display: block; }
+
+/* Les petits jeux */
+.ap-mini { position: absolute; z-index: 5; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+.ap-ronds { display: flex; gap: 10px; padding: 8px 14px; background: #ffffffd9; border-radius: 99px; }
+.ap-ronds i { width: 20px; height: 20px; border-radius: 50%; background: #d9dce6; transition: background 0.2s, transform 0.2s; }
+.ap-ronds i.fait { background: #ffb52e; transform: scale(1.2); }
+.ap-touches { display: flex; gap: clamp(6px, 1.6vw, 20px); padding: 0 8px; }
+.ap-touches button {
+  width: clamp(62px, 15.5vmin, 132px); height: clamp(62px, 15.5vmin, 132px); padding: 0;
+  pointer-events: auto; touch-action: none;
+  border-radius: 50%; border: 5px solid white; background: var(--couleur);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29), 0 9px 18px #0003;
+  transition: transform 0.12s, filter 0.2s;
+}
+.ap-touches button.image { background: white; border-color: var(--couleur); padding: 12px; width: clamp(76px, 16vmin, 136px); height: clamp(76px, 16vmin, 136px); }
+.ap-touches svg { width: 100%; height: 100%; display: block; }
+.ap-touches.attend button { filter: saturate(0.55) brightness(0.9); pointer-events: none; }
+.ap-touches button.allume, .ap-touches.attend button.allume { transform: scale(1.18) translateY(-8px); filter: brightness(1.18); box-shadow: 0 0 0 7px #ffffffb0, 0 0 34px 10px var(--couleur); }
+.ap-touches button.aide { animation: ap-appelle 0.7s ease-in-out infinite; }
+
+/* Cache-cache : les yeux fermés, puis on cherche. */
+.ap-yeux { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; background: #1d1b38; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+.ap-yeux.fermes { opacity: 0.985; pointer-events: auto; }
+.ap-yeux b { font-size: min(46vmin, 300px); line-height: 1; color: #ffd15c; animation: ap-surgit 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+/* Le miroir et le xylophone, vus de tout près. */
+.ap-panneau { position: absolute; inset: 0; z-index: 8; display: grid; grid-template: 100% / 100%; place-items: center; background: #1d1b3899; animation: ap-paraitre 0.2s; }
+.ap-miroir { height: min(86%, 820px); aspect-ratio: 0.62; max-width: 88%; padding: 3% 4%; background: linear-gradient(125deg, #e6f5fb 0 30%, #fbfeff 38% 46%, #d6ecf6 54%); border: 16px solid #d9a866; border-radius: 48% / 34%; box-shadow: inset 0 0 0 5px #b9854a, 0 14px 40px #0006; animation: ap-surgit 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ap-miroir img { width: 100%; height: 100%; object-fit: contain; display: block; transform: scale(1.35); }
+.ap-xylo { width: min(92%, 860px); height: min(58%, 440px); padding: 3% 2.5%; display: flex; align-items: center; justify-content: center; gap: 2%; background: linear-gradient(#0000 24%, #c98d52 24% 31%, #0000 31% 69%, #c98d52 69% 76%, #0000 76%); border-radius: 24px; touch-action: none; }
+.ap-xylo button { flex: 1; min-width: 44px; padding: 0; border-radius: 16px; background: radial-gradient(circle at 50% 9%, #fff 0 7px, #0000 8px), radial-gradient(circle at 50% 91%, #fff 0 7px, #0000 8px), linear-gradient(90deg, #fff3, #fff0 40%), var(--couleur); box-shadow: 0 7px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29); touch-action: none; transition: transform 0.1s; }
+.ap-xylo button.frappe { transform: translateY(5px) scale(1.03); filter: brightness(1.25); }
+@keyframes ap-paraitre { from { opacity: 0; } }

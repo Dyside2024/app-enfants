@@ -103,7 +103,7 @@ export class Bateau implements Partie {
     const { m } = this
     const b = m.bateaux[0]
     m.glisser(BASSIN.x - 1.2, 0, BASSIN.z + BASSIN.r + 0.85, PI, dt)
-    if (this.bouge) m.joueur.faire('photo')
+    if (this.bouge) m.joueur.faire('commander')
     // Le vent pousse le voilier vers le doigt.
     if (this.but) {
       const [dx, dz] = [this.but.x - b.x, this.but.z - b.z]
@@ -160,7 +160,7 @@ export class Canards implements Partie {
     const l = Math.hypot(dx, dz)
     if (l > BASSIN.r - 0.5) [dx, dz] = [(dx / l) * (BASSIN.r - 0.5), (dz / l) * (BASSIN.r - 0.5)]
     const o = m.objet(serie(6, (i) => bille('#ffd97a', Math.sin(i * 2.4) * 0.14, 0, Math.cos(i * 2.4) * 0.14, [0.045, 0.03, 0.045])), 0, -9, 0)
-    this.grains.push({ o, t: 0, de: new Vector3(m.joueur.groupe.position.x - 0.3, 0.9, m.joueur.groupe.position.z), a: new Vector3(BASSIN.x + dx, 0.3, BASSIN.z + dz) })
+    this.grains.push({ o, t: 0, de: new Vector3(m.joueur.groupe.position.x - 0.6, 0.75, m.joueur.groupe.position.z), a: new Vector3(BASSIN.x + dx, 0.3, BASSIN.z + dz) })
     this.jetes++
     this.geste = 0.45
     m.joueur.faire('lancerGraines', ['graines'])
@@ -310,7 +310,7 @@ export class Balancoire implements Partie {
       this.v -= Math.sin(this.a) * (6.4 / L) * (dt / 3)
       this.v *= 1 - 0.09 * (dt / 3)
       this.a += this.v * (dt / 3)
-      if (Math.abs(this.a) > 1.15) this.v *= 0.93
+      if (Math.abs(this.a) > 0.9) this.v *= 0.9
     }
     m.nacelles[0].rotation.x = -this.a
     const g = m.joueur.groupe
@@ -321,7 +321,7 @@ export class Balancoire implements Partie {
     g.rotation.set(-this.a, 0, 0)
     if (Math.sign(this.v) !== this.sens) {
       this.sens = Math.sign(this.v)
-      if (Math.abs(this.a) > 0.95) {
+      if (Math.abs(this.a) > 0.8) {
         jouerRire(1.45)
         m.feter({ x: g.position.x, z: g.position.z }, 3, g.position.y + 1.2)
       }
@@ -537,8 +537,10 @@ export class Glace implements Partie {
     const avant = this.mange
     this.mange += dt
     o.position.x += (GLACIER.x - 0.27 - o.position.x) * Math.min(1, dt * 6)
-    o.position.y += (0.86 - this.boules.length * 0.13 - o.position.y) * Math.min(1, dt * 6)
-    o.position.z += (GLACIER.z + 1.86 - o.position.z) * Math.min(1, dt * 6)
+    // La boule du haut arrive juste devant la bouche, sans entrer dans le visage.
+    const taille = m.joueur.groupe.scale.y
+    o.position.y += (taille * 1.5 - 0.4 - Math.max(0, this.boules.length - 1) * 0.21 - o.position.y) * Math.min(1, dt * 6)
+    o.position.z += (GLACIER.z + 1.35 + taille * 0.55 + 0.3 - o.position.z) * Math.min(1, dt * 6)
     o.rotation.set(-0.25 + Math.sin(this.mange * 3) * 0.1, 0, 0)
     if (Math.floor(avant / 1.1) !== Math.floor(this.mange / 1.1)) {
       if (this.boules.length) {

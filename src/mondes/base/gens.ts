@@ -63,16 +63,19 @@ export class Passant {
   /** Quand une activité le déplace : à quel point il marche (plus de 1 = au galop). */
   allure = 0
   private assis = 0
+  /** À quelle distance l'enfant s'arrête pour lui parler. */
+  readonly recul: number
   private ombre: Mesh
   private ecart: Point = { x: 0, z: 0 }
 
-  constructor(o: { id: string; nom: string; corps: Personnage; terrain: Terrain; echanges?: () => Echange[]; hauteur?: number; ombre?: [number, number]; vitesse?: number }, scene: Scene) {
+  constructor(o: { id: string; nom: string; corps: Personnage; terrain: Terrain; echanges?: () => Echange[]; hauteur?: number; ombre?: [number, number]; vitesse?: number; recul?: number }, scene: Scene) {
     this.id = o.id
     this.nom = o.nom
     this.corps = o.corps
     this.echanges = o.echanges ?? (() => [])
     this.hauteur = o.hauteur ?? 1
     this.vitesse = o.vitesse ?? 1.5
+    this.recul = o.recul ?? 1.1
     this.marcheur = new Marcheur({ x: 0, z: 0 }, 0, o.terrain)
     const [l, p] = o.ombre ?? [1, 0.9]
     this.ombre = ombreContact(l, p, 0.45)
@@ -93,6 +96,7 @@ export class Passant {
   aller(p: Poste, direct = false) {
     this.poste = p
     this.corps.faire()
+    this.marcheur.arreter()
     if (direct) {
       ;[this.marcheur.x, this.marcheur.z] = p.ou
       this.marcheur.angle = p.angle
@@ -100,7 +104,6 @@ export class Passant {
       this.sInstaller()
     } else {
       this.etat = 'route'
-      this.marcheur.arreter()
       this.marcheur.aller({ x: p.ou[0], z: p.ou[1] }, true)
     }
   }
@@ -143,9 +146,9 @@ export class Passant {
       // Celui qui est sur le chemin de l'enfant se pousse un peu.
       const [dx, dz] = [m.x - joueur.x, m.z - joueur.z]
       const d = Math.hypot(dx, dz) || 1
-      const force = this.etat === 'face' || k > 0 ? 0 : Math.max(0, 0.6 - d)
-      this.ecart.x += ((dx / d) * force - this.ecart.x) * Math.min(1, dt * 8)
-      this.ecart.z += ((dz / d) * force - this.ecart.z) * Math.min(1, dt * 8)
+      const force = this.etat === 'face' || k > 0 ? 0 : Math.max(0, 0.95 - d)
+      this.ecart.x += ((dx / d) * force - this.ecart.x) * Math.min(1, dt * 16)
+      this.ecart.z += ((dz / d) * force - this.ecart.z) * Math.min(1, dt * 16)
       const [x, z] = [m.x + this.ecart.x, m.z + this.ecart.z]
       if (s) g.position.set(x + (s.x - x) * k, this.hausse + (s.y - this.corps.assise) * k, z + (s.z - z) * k)
       else g.position.set(x, this.hausse, z)

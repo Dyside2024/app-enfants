@@ -1,0 +1,36 @@
+{
+  "papa": {
+    "bonjour": ["Coucou, toi !", "Ah, te voilà !", "Ça me fait plaisir de te voir."],
+    "calin": ["Oh, le bon gros câlin !", "Je t’aime très fort."],
+    "avion": ["Attention au décollage !", "Tu voles comme un oiseau !"],
+    "cuisine": ["Ça sent bon, tu ne trouves pas ?", "Je prépare un bon petit plat."],
+    "danseCuisine": ["Moi, je cuisine en dansant !"],
+    "guitare": ["J’adore jouer cette chanson.", "Tu entends comme c’est joli ?"],
+    "bureau": ["Encore un petit message, et j’ai fini.", "Alma adore marcher sur mon clavier !"],
+    "cafe": ["Hum, il est bien chaud, mon café."],
+    "lecture": ["Mon livre est vraiment passionnant."],
+    "table": ["On va bientôt manger, j’ai une faim de loup !"],
+    "plantes": ["Les plantes avaient très soif."],
+    "vaisselle": ["Regarde toute cette mousse !"],
+    "repas": ["Miam, c’est délicieux !"],
+    "histoire": ["J’adore lire des histoires avec toi."],
+    "tele": ["On est bien, tous ensemble."],
+    "bravo": ["Bravo, quelle belle musique !"]
+  },
+  "maman": {
+    "bonjour": ["Coucou, mon cœur !", "Te voilà, mon trésor !", "Je suis contente de te voir."],
+    "calin": ["Viens là, mon cœur.", "J’adore tes câlins."],
+    "sport": ["On est vraiment très forts !"],
+    "maquillage": ["Un peu de rouge à lèvres, et voilà !"],
+    "halteres": ["Regarde comme je suis forte !"],
+    "lecture": ["Encore une page, et je m’arrête."],
+    "telephone": ["Mamie te fait un gros bisou !"],
+    "tenue": ["Elle est jolie, cette robe, non ?"],
+    "gateau": ["Ce gâteau va être délicieux !", "On va bientôt se régaler."],
+    "musique": ["J’adore cette musique !"],
+    "etirements": ["Ça fait du bien de s’étirer."],
+    "repas": ["Bon appétit, mon cœur !"],
+    "veillee": ["On est bien, sur le canapé."],
+    "bravo": ["Bravo, quelle belle séance de sport !"]
+  }
+}

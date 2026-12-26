@@ -311,6 +311,45 @@ export function jouerGuitare() {
   }
 }
 
+/** Une corde de guitare pincée. */
+export function jouerCorde(f: number) {
+  note('triangle', f, f * 0.998, 0.9, 0.34)
+  note('sawtooth', f, f, 0.16, 0.05)
+  note('sine', f * 2, f * 2, 0.5, 0.08)
+}
+
+/** Le petit dinosaure rugit : grave, mais pas effrayant. */
+export function jouerRugir() {
+  if (!pasTropSouvent('rugir', 700)) return
+  note('sawtooth', 210, 95, 0.75, 0.16)
+  note('square', 150, 70, 0.7, 0.07, 0.04)
+  souffle({ duree: 0.7, volume: 0.4, type: 'lowpass', de: 900, a: 250, forme: 'bosse' })
+}
+
+/** La petite voiture démarre. */
+export function jouerVroum() {
+  if (!pasTropSouvent('vroum', 400)) return
+  note('sawtooth', 90, 230, 0.7, 0.13)
+  note('square', 180, 460, 0.55, 0.03)
+}
+
+/** « Tchou tchou ! » */
+export function jouerTchou() {
+  if (!pasTropSouvent('tchou', 900)) return
+  for (const r of [0, 0.38]) for (const f of [587, 740]) note('triangle', f, f * 0.985, r ? 0.55 : 0.28, 0.15, r)
+}
+
+/** Un petit « clic » d'interrupteur. */
+export function jouerInterrupteur() {
+  note('square', 1500, 900, 0.025, 0.1)
+  note('sine', 420, 300, 0.05, 0.2, 0.02)
+}
+
+/** Une tour de cubes qui s'écroule. */
+export function jouerEcroule() {
+  for (let i = 0; i < 6; i++) note('triangle', 260 + Math.random() * 220, 140, 0.08, 0.26, 0.12 + i * 0.075 + Math.random() * 0.04)
+}
+
 /** Des croquettes qui tombent dans la gamelle. */
 export function jouerCroquettes() {
   for (let i = 0; i < 6; i++) souffle({ duree: 0.035, volume: 0.5, type: 'bandpass', de: 1900 + Math.random() * 1500, q: 3, retard: i * 0.07 + Math.random() * 0.03 })

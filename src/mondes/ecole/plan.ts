@@ -8,7 +8,7 @@ const { x0, x1, z1 } = CLASSE
 export const PUPITRES: [number, number][] = [4.1, 6.5].flatMap((z) => [20.5, 22.6, 24.7, 26.8].map((x): [number, number] => [x, z]))
 export const MA_PLACE = 1
 export const MARELLE = { x: 10.6, bas: 16.2 }
-export const CORDE = { x: 4.4, z: 13.2, demi: 1.5 }
+export const CORDE = { x: 4.4, z: 13.2, demi: 1.85 }
 export const BILLES = { x: 14.9, z: 7.6 }
 export const PANIER = { x: 27.75, y: 2.12, z: 14.6, tir: 23.7 }
 export const XYLO = { x: 26.6, z: 8.45 }

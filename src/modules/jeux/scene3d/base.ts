@@ -125,6 +125,9 @@ export class Particules {
   }
 }
 
+/** Trouvé pendant la visite, oublié en quittant l'app. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart de calcul en moins. */
+export const reglage = { finesse: 1.75, sobre: false }
+
 /** Une surface 3D prête à l'emploi. Toujours appeler liberer() : iOS n'en autorise que quelques-unes à la fois. */
 export class Monde3D {
   readonly toile = document.createElement('canvas')
@@ -135,17 +138,23 @@ export class Monde3D {
   protected hauteur = 0
   private lentes = 0
   private finesse = Math.min(window.devicePixelRatio || 1, 2)
+  /** L'appartement et les mondes : le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre. */
+  private garde: boolean
 
-  constructor(angle: number, ambiance: number, ombres: boolean) {
+  /** `reflets` : l'ambiance toute faite des jeux ; l'appartement et les mondes ont la leur (src/rendu/). */
+  constructor(angle: number, ambiance: number, ombres: boolean, reflets = true) {
     this.camera = new PerspectiveCamera(angle, 1, 0.5, 900)
     this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: true, powerPreference: 'high-performance' })
     this.rendu.shadowMap.enabled = ombres
     this.rendu.shadowMap.type = PCFShadowMap
+    this.toile.className = 'jx-canvas'
+    this.garde = !reflets
+    if (this.garde) this.finesse = Math.min(this.finesse, reglage.finesse)
+    if (!reflets) return
     const pmrem = new PMREMGenerator(this.rendu)
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     this.scene.environmentIntensity = ambiance
     pmrem.dispose()
-    this.toile.className = 'jx-canvas'
   }
 
   /** Adapte la surface à l'écran ; vrai si la taille a changé. */
@@ -164,11 +173,19 @@ export class Monde3D {
     this.rendu.render(this.scene, this.camera)
     // Sur un appareil ancien, on affiche un peu moins fin plutôt que de saccader.
     this.lentes = dt > 1 / 40 ? this.lentes + 1 : Math.max(0, this.lentes - 2)
-    if (this.lentes < 45 || this.finesse <= 1) return
+    if (this.lentes < 45 || (this.finesse <= 1 && (!this.garde || reglage.sobre))) return
     this.lentes = -120 // on laisse le temps de juger le nouveau réglage
+    if (this.garde && !reglage.sobre) {
+      reglage.sobre = true
+      this.alleger()
+    }
     this.finesse = Math.max(1, this.finesse - 0.35)
+    if (this.garde) reglage.finesse = this.finesse
     this.rendu.setPixelRatio(this.finesse)
   }
+
+  /** Appareil trop lent : ce qu'on peut enlever sans que cela se voie beaucoup. */
+  protected alleger() {}
 
   liberer() {
     this.scene.environment?.dispose()

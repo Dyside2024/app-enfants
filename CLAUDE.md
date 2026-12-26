@@ -70,11 +70,15 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres (la tour Eiffel au loin est voulue). Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
 - Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
 - Bulles : visibles seulement quand l'objet est à l'écran. Pas de pastille gardée au bord de l'écran (demande des parents), y compris dans les mondes.
-- Un coin où l'enfant fait quelque chose sur place (sauter sur le lit des parents, dents, bain) : une ligne dans `COINS` (`plan.ts`), son jeu dans `coins.ts`, un geste, une icône. Sa bulle ne se montre que dans la même pièce. Toucher l'écran l'arrête.
+- Un coin où l'enfant fait quelque chose sur place (sauter sur le lit des parents, dents, bain, piscine à balles, son lit, la fenêtre) : une ligne dans `COINS` (`plan.ts`), son jeu dans `coins.ts`, un geste, une icône. Sa bulle ne se montre que dans la même pièce. Toucher l'écran l'arrête.
 - Alma vit sa vie : elle ne suit l'enfant que rarement et peu de temps (`alma.ts`).
 - Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
 - La famille est dans `src/appartement/famille/`, un fichier par personnage (`papa.ts`, `maman.ts`, `alma.ts`, `fratrie.ts` pour les autres enfants), avec son apparence et la liste de ses activités. `famille.ts` choisit qui fait quoi (selon `periode(heure)`, jamais deux au même endroit), lance les scènes à deux et les rencontres avec l'enfant ; `habitant.ts` fait bouger un personnage ; `pantin.ts` (corps articulé) et `chat.ts` (Alma) jouent les gestes.
 - Ajouter une activité : une ligne dans la liste du personnage, avec un `geste` (`gestes.ts`), ses `objets` (`accessoires.ts`), un ou plusieurs `lieux` (`lieux.ts`, où `ou` doit être un point libre) et une `image` (`images.ts`). Ajouter un jeu avec quelqu'un : une ligne dans `jeux.ts`.
+- Voix de Papa et Maman : phrases dans `content/voix-famille/phrases.json`, par personnage puis par moment (`bonjour`, `calin`, `avion`, `bravo`, ou l'id de l'activité). `famille/paroles.ts` joue `papa-<cle>.mp3` ; sans fichier, un petit son. Voix choisies par les parents (Papa 1, Maman 2), de vrais lecteurs français libres de droits (CML-TTS et Kyutai TTS, CC BY 4.0) : ne pas en changer sans leur accord. Pour ajouter une phrase : l'écrire dans le JSON, puis lancer `scripts/voix/famille.py`. Jamais de consigne, jamais les vraies voix des parents ; un visiteur n'a pas la voix de Papa ou de Maman.
+- Jouets : `jouets/jouets.ts` (`DEPARTS`) et leur forme dans `jouets/formes.ts`. Objets de la maison (lampes, télé, frigo, robinets, clochette, miroirs) : `maison.ts`. Tout ce qu'on touche est une `Chose` : l'enfant y marche, puis `agir()`. Pas de bulle, juste une petite étoile de temps en temps.
+- Piscine à balles : un coin (`coins.ts`), avec les balles qui sautent dans `jouets/balles.ts`. `famille.prise` réserve la place de l'enfant.
+- Petits jeux : un fichier par jeu dans `minijeux/` (interface `Partie`), écran `MiniJeu.tsx`, ouverts par un `Jeu` avec `mini` (`famille/jeux.ts`). Impossible de perdre : l'air se rejoue, la bonne image bouge, des étoiles montrent le chemin.
 - Pas de voix pour Chloé et Liam (demande des parents) : seulement de petits sons (`famille/sons.ts`, `ui/bruitages.ts`). `baisserMusique` baisse la musique pendant la guitare et quand on parle.
 - Alma montre parfois une envie : jamais de tristesse ni de punition si l'enfant n'y répond pas. On ne réveille pas quelqu'un qui dort.
 - Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
@@ -92,6 +96,18 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Devoirs depuis la classe : l'espace Devoirs s'ouvre, et « Retour » ramène à l'école, à la même place.
 - Un seul monde 3D à la fois : `liberer()` en sortant.
 - Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu. Les invités entrent l'un après l'autre, chacun a sa place (`accueil1`, `accueil2`), puis ils s'occupent : ils ne suivent jamais l'enfant. Deux adultes debout s'écartent toujours (`sEcarter`).
+- **Rien ne traverse la tête.** `Pantin` écarte tout seul les bras levés selon le volume de la coiffure et du chapeau, sauf pour les gestes de `AU_VISAGE` (boire, dents…). Un objet lancé part de la main, devant l'enfant (z devant, y 0,75), jamais du centre du corps. À poney, la bombe remplace le chapeau (`sousCasque`). `glisser` place l'enfant d'un coup à la première image d'une activité. Distances des échanges : au moins 1 m entre deux têtes, 1,75 m avec un poney.
+
+## Lumière, matières et finitions (appartement et mondes)
+- Tout est dans `src/rendu/`, calculé par le code, sans aucun fichier image. `eclairage.ts` (`Eclairage`) est commun à l'appartement et aux mondes ; les anciens jeux 3D gardent leur rendu à eux (`scene3d/base.ts`).
+- Une matière du décor se crée avec `eclairage.matiere('objet' | 'mur' | 'sol' | 'terrain' | 'eau', {…})`, jamais avec `clone()` (la copie perdrait la lumière). Une matière posée à part est branchée par `adopter`, celle d'un personnage au premier affichage.
+- `matieres.ts` : bois, tissu, métal, pierre… devinés d'après la couleur (`noter`). Une nouvelle couleur de meuble mal devinée s'ajoute là. Souder avec `souderMatieres`, pas `souder`.
+- `volume.ts` : la lumière qui rebondit et l'ombre dans les coins, calculées une fois par moment. Une lampe allumée ou éteinte : changer `eclairage.lampes[i].force`, puis `rallumer()`.
+- `ombres.ts` : les ombres de ceux qui bougent (`userData.sansOmbre` pour en exclure un).
+- Personnages : `appartement/personnages/soin.ts` (peau, cheveux, tissu, joues fondues). `en('or', […])` impose une matière. Toute forme d'un personnage passe par `souderMatieres`.
+- Réglages de lumière par moment : `LUMIERES` dans `appartement/monde.ts` et `mondes/base/monde.ts`.
+- Fluidité : finesse 1,75 au départ ; si l'appareil ralentit, les ombres mobiles s'arrêtent, puis la finesse baisse. Le réglage est gardé d'un lieu à l'autre (`reglage`). Toujours comparer le temps d'une image avant et après un changement.
+- Nom au-dessus d'un personnage pendant une rencontre : `src/ui/Etiquette.tsx`. Seulement un plus pour l'œil : rien ne doit en dépendre, Liam ne lit pas.
 
 ## Intérieur des onglets
 - Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.

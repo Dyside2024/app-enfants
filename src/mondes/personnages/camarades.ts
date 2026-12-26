@@ -18,6 +18,8 @@ const COPAINS: { niveau: Profil['niveau']; tenue: Tenue }[] = [
   { niveau: 'cp', tenue: copain('#e8b98e', c('longs', '#1d1b22'), c('capuche', '#e8685a'), c('pantalon', '#3f5f8f'), c('baskets', '#7cc7ee')) },
   { niveau: 'maternelle', tenue: copain('#f5d2ba', c('courts', '#a8703c'), c('pois', '#5fae9a'), c('short', '#c98d52'), c('baskets', '#3a6fb0')) },
 ]
+/** Leurs prénoms, inventés, dans le même ordre. */
+export const PRENOMS = ['Zoé', 'Tom', 'Awa', 'Emma', 'Malik', 'Lina', 'Hugo']
 export const NOMBRE_COPAINS = COPAINS.length
 
 export const fabriquerCopain = (i: number): Pantin => fabriquerEnfant({ id: `copain-${i}`, prenom: '', avatar: '', couleur: '#ffffff', niveau: COPAINS[i].niveau, tenue: COPAINS[i].tenue } as Profil)

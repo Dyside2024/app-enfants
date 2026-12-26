@@ -5,7 +5,7 @@ import type { Jeu } from './famille/jeux'
 
 /* Les images à toucher près d'un personnage : une petite bulle quand on s'approche, puis trois ou quatre grosses images. */
 
-function Dessin({ id }: { id: ImageId }) {
+export function Dessin({ id }: { id: ImageId }) {
   return <svg viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: image(id) }} />
 }
 

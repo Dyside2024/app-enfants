@@ -1,5 +1,5 @@
-import { DoubleSide, Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
-import { souder } from '../../modules/jeux/course3d/outils'
+import { DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry } from 'three'
+import { souderMatieres as souder } from '../../rendu/matieres'
 import { ACCESSOIRES, type Accessoire } from './accessoires'
 import { GESTES, REPOS, type Geste, type Pose } from './gestes'
 
@@ -44,6 +44,30 @@ export interface Mesures {
   yeux: number
 }
 
+/** Ces gestes vont exprès jusqu'au visage : on n'écarte pas la main. */
+const AU_VISAGE = new Set(['boire', 'manger', 'dents', 'lecher', 'maquiller', 'telephoner', 'chanter', 'photo', 'cache', 'yeuxCaches'])
+
+/** La place que prend une tête dans chaque direction, avec ses cheveux et son chapeau (gardée avec la forme). */
+const [TOURS, RANGS] = [24, 14]
+const volumes = new WeakMap<BufferGeometry, Float32Array>()
+const direction = (x: number, y: number, z: number, r: number) =>
+  Math.min(TOURS - 1, Math.floor(((Math.atan2(x, z) / Math.PI + 1) / 2) * TOURS)) * RANGS + Math.min(RANGS - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y / r))) / Math.PI) * RANGS))
+function volumeDe(g: BufferGeometry): Float32Array {
+  let v = volumes.get(g)
+  if (v) return v
+  v = new Float32Array(TOURS * RANGS)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
+    const r = Math.hypot(x, y, z)
+    if (r < 0.01) continue
+    const d = direction(x, y, z, r)
+    if (r > v[d]) v[d] = r
+  }
+  volumes.set(g, v)
+  return v
+}
+
 const CLES = Object.keys(REPOS) as (keyof Pose)[]
 const formesObjets = new Map<string, BufferGeometry>()
 
@@ -71,9 +95,17 @@ export class Pantin implements Personnage {
   private objets: Mesh[] = []
   private m: Mesures
   private matiere: MeshStandardMaterial
+  private volume: Float32Array
+  /** La tête sans chapeau, pour mettre le casque d'équitation. */
+  sousCasque: (() => BufferGeometry) | null = null
+  private visage: Mesh
+  private coiffee: BufferGeometry
+  /** De combien chaque bras s'écarte pour ne pas entrer dans la tête. */
+  private large = [0, 0]
 
   constructor(f: Corps, m: Mesures) {
     this.m = m
+    this.volume = volumeDe(f.tete)
     this.matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide })
     this.hauteur = (m.buste + m.tete + 0.56 * m.tailleTete) * m.echelle
     this.assise = (m.hanche - 0.12) * m.echelle
@@ -92,7 +124,8 @@ export class Pantin implements Personnage {
     this.tete.scale.setScalar(m.tailleTete)
     this.buste.add(this.tete)
     montrer(f.corps, this.buste)
-    montrer(f.tete, this.tete)
+    this.visage = montrer(f.tete, this.tete)
+    this.coiffee = f.tete
     this.yeux = f.yeux && montrer(f.yeux, this.tete, 0, m.yeux)
     this.jambes = [montrer(f.gauche, this.bascule, -0.165, m.hanche), montrer(f.droite, this.bascule, 0.165, m.hanche)]
     this.bras = [-1, 1].map((c) => montrer(f.bras, this.buste, c * m.epaule[0], m.epaule[1]))
@@ -106,11 +139,15 @@ export class Pantin implements Personnage {
     this.passage = 0
     this.debut = -1
     for (const o of this.objets) o.removeFromParent()
+    this.visage.geometry = (objets.includes('bombe') && this.sousCasque?.()) || this.coiffee
+    this.volume = volumeDe(this.visage.geometry)
     this.objets = objets.map((id) => {
       const a: Accessoire = ACCESSOIRES[id]
       let g = formesObjets.get(id)
       if (!g) formesObjets.set(id, (g = souder(a.forme())))
       const o = new Mesh(g, this.matiere)
+      // Le casque d'équitation se met par-dessus les cheveux.
+      if (id === 'bombe') o.scale.setScalar(this.tourDeTete())
       if (a.ou === 'torse') this.buste.add(o)
       else if (a.ou === 'tete') this.tete.add(o)
       else if (a.ou === 'corps') this.bascule.add(o)
@@ -165,12 +202,47 @@ export class Pantin implements Personnage {
     // Penché, le haut du corps tourne autour des hanches et non de son milieu.
     const h = m.buste - m.hanche
     this.buste.position.set(-Math.sin(q.bz) * h, m.hanche + Math.cos(q.bx) * h, Math.sin(q.bx) * h)
-    this.bras[0].rotation.set(q.dx, 0, -q.dz)
-    this.bras[1].rotation.set(q.gx, 0, q.gz)
     // Il lève un peu le nez : vu d'en haut, on voit mieux son visage.
     this.tete.rotation.set(q.tx, q.ty + this.regard, q.tz)
+    this.tete.updateMatrix()
+    versTete.copy(this.tete.matrix).invert()
+    ;[[q.dx, q.dz], [q.gx, q.gz]].forEach(([x, z], i) => {
+      const but = AU_VISAGE.has(this.nom) ? 0 : this.ecarter(i, x, z)
+      // Il s'écarte vite, et revient doucement.
+      this.large[i] += (but - this.large[i]) * Math.min(1, dt * (Math.abs(but) > Math.abs(this.large[i]) ? 40 : 6))
+      this.bras[i].rotation.set(x, 0, (i ? 1 : -1) * (z + this.large[i]))
+    })
     if (!this.yeux) return
     this.yeux.visible = !this.couche
     this.yeux.scale.y = Math.max(0.08, Math.min(1, Math.abs(((temps + m.echelle * 9) % 3.9) - 0.12) * 11))
   }
+
+  /** 1 pour des cheveux courts, un peu plus pour des cheveux épais. */
+  private tourDeTete() {
+    const haut = [2, 3, 4, 5].flatMap((rang) => Array.from({ length: TOURS }, (_, t) => this.volume[t * RANGS + rang])).sort((a, b) => a - b)
+    return Math.max(1, Math.min(1.2, haut[Math.floor(haut.length * 0.9)] / 0.62))
+  }
+
+  /** De combien écarter ce bras pour que la main et l'avant-bras restent hors de la tête, quelle que soit la coiffure. */
+  private ecarter(cote: number, x: number, z: number): number {
+    // Le bras est bas : rien à craindre.
+    if (Math.cos(x) * Math.cos(z) > 0.35) return 0
+    const { epaule, bras } = this.m
+    const s = cote ? 1 : -1
+    // Un bras déjà très haut redescend sur le côté ; les autres s'ouvrent.
+    const sens = z > 1.4 ? -1 : 1
+    for (let plus = 0; plus < 2.2; plus += 0.08) {
+      const a = z + sens * plus
+      const libre = [1.12, 0.75].every((part) => {
+        const l = bras * part
+        point.set(s * (epaule[0] + Math.sin(a) * l), epaule[1] - Math.cos(a) * Math.cos(x) * l, -Math.cos(a) * Math.sin(x) * l).applyMatrix4(versTete)
+        const r = point.length()
+        return r > this.volume[direction(point.x, point.y, point.z, r || 1)] + 0.07
+      })
+      if (libre) return sens * plus
+    }
+    return 0
+  }
 }
+const versTete = new Matrix4()
+const point = new Vector3()

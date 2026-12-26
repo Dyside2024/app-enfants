@@ -50,12 +50,42 @@ const DESSINS: Record<AccesId | CoinId | 'sonnette', React.ReactNode> = {
       <path d="M44 40h12M51 33l7 7-7 7" stroke="#d99a2b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
+  balles: (
+    <>
+      <path d="M4 36h56v8q0 14-14 14H18Q4 58 4 44z" fill="#5fae6f" />
+      <circle cx="13" cy="33" r="8.5" fill="#fffdf8" stroke="#d9c4a2" strokeWidth="1.5" />
+      <circle cx="29" cy="31" r="8.5" fill="#c39a6b" />
+      <circle cx="45" cy="33" r="8.5" fill="#e9d7bb" stroke="#d9c4a2" strokeWidth="1.5" />
+      <circle cx="21" cy="17" r="7" fill="#e9d7bb" stroke="#d9c4a2" strokeWidth="1.5" />
+      <circle cx="42" cy="11" r="7" fill="#fffdf8" stroke="#d9c4a2" strokeWidth="1.5" />
+      <path d="M4 38h56" stroke="#6fc07f" strokeWidth="6" strokeLinecap="round" />
+    </>
+  ),
+  lit: (
+    <>
+      <path d="M6 12v44M58 34v22" stroke="#b98f63" strokeWidth="6" strokeLinecap="round" />
+      <path d="M6 46h52" stroke="#b98f63" strokeWidth="8" />
+      <rect x="10" y="26" width="17" height="12" rx="5" fill="#fff" stroke="#c9d6e6" strokeWidth="2.5" />
+      <path d="M22 42V36q0-7 8-7h19q9 0 9 9v4z" fill="#8e6cef" />
+      <path d="M44 6h9l-9 10h9" stroke="#6a62b8" strokeWidth="4" fill="none" strokeLinejoin="round" strokeLinecap="round" />
+    </>
+  ),
+  fenetre: (
+    <>
+      <rect x="8" y="6" width="48" height="50" rx="4" fill="#9adcf7" stroke="#fff" strokeWidth="5" />
+      <rect x="5.5" y="3.5" width="53" height="55" rx="6" fill="none" stroke="#c98d52" strokeWidth="3.5" />
+      <circle cx="44" cy="18" r="6" fill="#ffd15c" />
+      <path d="M11 53V42l8-7 8 7v5l9-8 9 8v6z" fill="#7d8fb3" />
+      <path d="M32 8v46M10 30h44" stroke="#fff" strokeWidth="4" />
+      <path d="M15 19q4-4 7 0 3-4 7 0" stroke="#4a5f8a" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    </>
+  ),
   sonnette: (
     <>
       <path d="M32 8a4 4 0 0 1 4 4q12 3 12 17 0 12 6 17H10q6-5 6-17 0-14 12-17a4 4 0 0 1 4-4z" fill="#ffc531" />
       <path d="M22 30q0-9 8-11" stroke="#fff3b8" strokeWidth="4" strokeLinecap="round" fill="none" />
       <circle cx="32" cy="53" r="6" fill="#d99a2b" />
-      <path d="M7 16q-4 8-2 17M57 16q4 8 2 17" stroke="#e8483f" strokeWidth="4.500" strokeLinecap="round" fill="none" />
+      <path d="M7 16q-4 8-2 17M57 16q4 8 2 17" stroke="#e8483f" strokeWidth="4.5" strokeLinecap="round" fill="none" />
     </>
   ),
   habiller: (

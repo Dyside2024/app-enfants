@@ -1,7 +1,8 @@
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
 import type { Personnage } from '../../appartement/famille/pantin'
 import { anneau, boule, capsule, cone, deux, perle, rouleau, serie, type Pieces } from '../../appartement/personnages/formes'
-import { souder } from '../../modules/jeux/course3d/outils'
+import { en } from '../../appartement/personnages/soin'
+import { souderMatieres } from '../../rendu/matieres'
 import { clair, fonce } from '../../personnage/dessin'
 
 /*
@@ -31,6 +32,8 @@ export const ROBES: Record<string, Robe> = {
   perle: { poil: '#a9adb8', crin: '#f2f2f4', nez: '#7f838f', balzanes: true, taches: { couleur: '#c3c7d0', ou: [[0.35, 1.05, -0.35, 0.17], [-0.35, 1.1, -0.2, 0.17], [0.34, 0.95, 0.2, 0.13], [-0.34, 0.95, 0.3, 0.13]] } },
   noisette: { poil: '#7b4a2c', crin: '#251813', nez: '#3b2820', balzanes: true },
 }
+
+const souder = (p: Pieces) => souderMatieres(p, 'pelage')
 
 /** Hauteur du dos, où l'on s'assoit. */
 export const DOS = 1.2
@@ -97,7 +100,7 @@ export class Poney implements Personnage {
       // Le toupet
       ...serie(4, (i) => boule(i % 2 ? c : clair(c, 0.1), (i - 1.5) * 0.045, 0.19 - Math.abs(i - 1.5) * 0.02, 0.11, [0.05, 0.12, 0.06], { rx: -0.5 })),
     ], this.tete)
-    this.yeux = montrer(deux((s) => [boule('#1b1410', s * 0.178, 0, 0, [0.038, 0.062, 0.052]), perle('#ffffff', s * 0.21, 0.022, 0.022, 0.017)]), this.tete, 0, 0.04, 0.13)
+    this.yeux = montrer(en('oeil', deux((s) => [boule('#4a2a18', s * 0.178, 0, 0, [0.038, 0.064, 0.054]), boule('#140d0a', s * 0.186, 0, 0.004, [0.036, 0.044, 0.038]), perle('#ffffff', s * 0.212, 0.024, 0.022, 0.017), perle('#ffffff', s * 0.216, -0.016, -0.004, 0.008)])), this.tete, 0, 0.04, 0.13)
 
     // La queue
     this.queue = montrer(serie(7, (i) => boule(i % 2 ? c : clair(c, 0.08), 0, -0.02 - i * 0.12, -0.05 - Math.sin(i * 0.5) * 0.1, [0.085 + Math.sin(i * 0.5) * 0.045, 0.13, 0.085 + Math.sin(i * 0.5) * 0.03])), this.corps, 0, 1.2, -0.78)
