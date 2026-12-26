@@ -113,6 +113,13 @@ export class Famille {
   /** Le petit jeu en cours, et ce que l'écran en montre. */
   partie: Partie | null = null
   surVue: (v: Vue | null) => void = () => {}
+  /** Les quêtes : un jeu à jouer dès qu'on est arrivé devant quelqu'un, et ce qui vient d'être fini avec lui. */
+  surArrivee: (h: Habitant) => Jeu | null = () => null
+  surFini: (h: Habitant, jeu: Jeu) => void = () => {}
+  /** Une quête parle déjà d'Alma : elle ne montre pas d'autre envie. */
+  almaDemande = false
+  /** Ce petit jeu est-il débloqué ? (personnage/verrous.ts) */
+  permis: (jeu: string) => boolean = () => true
   /** L'endroit que l'enfant occupe en ce moment (la piscine, un lit) : personne d'autre ne s'y installe. */
   prise: LieuId | null = null
   /** Ce qu'Alma poursuit : un jouet qui roule, des bulles. */
@@ -343,7 +350,7 @@ export class Famille {
 
   /** Alma montre-t-elle une envie, au-dessus de sa tête ? */
   get envieVisible() {
-    return !!this.envie && !this.rencontre
+    return !!this.envie && !this.rencontre && !this.almaDemande
   }
 
   /** L'enfant touche quelqu'un : il va le voir. */
@@ -385,7 +392,7 @@ export class Famille {
     r.t = 0
     r.dernierSon = -9
     // La voix répond au geste de l'enfant ; sinon, ce sont les petits sons du jeu.
-    r.parle = jeu.id === 'parler' ? dire(r.h, r.h.activite?.id) || dire(r.h, 'bonjour') : jeu.id === 'calin' || jeu.id === 'avion' ? dire(r.h, jeu.id) : false
+    r.parle = jeu.id === 'parler' ? dire(r.h, r.h.activite?.id) || dire(r.h, 'bonjour') : jeu.id === 'calin' || jeu.id === 'avion' || jeu.id === 'merci' ? dire(r.h, jeu.id) : false
     if (jeu.mini) {
       r.etape = 'mini'
       r.place = this.placeAutour(r.h, jeu.distance)
@@ -444,9 +451,11 @@ export class Famille {
       if (j.arrive || r.t > 105) {
         r.etape = 'menu'
         r.t = 0
+        const cadeau = this.surArrivee(h)
+        if (cadeau) return this.choisir(cadeau)
         // Papa et Maman disent bonjour, ou parlent de ce qu'ils font.
         if (!dire(h, 'bonjour', h.activite?.id)) jouerSon(h.genre === 'chat' ? 'miaou' : 'pop')
-        this.prevenir({ qui: h.id, jeux: h.jeux ?? jeuxAvec(h.genre, h.activite) })
+        this.prevenir({ qui: h.id, jeux: h.jeux ?? jeuxAvec(h.genre, h.activite).filter((q) => this.permis(q.id)) })
       }
       return
     }
@@ -523,6 +532,7 @@ export class Famille {
       jouerSon('ronron')
     }
     this.quitter()
+    this.surFini(h, jeu)
   }
 
   /** Hauteur ajoutée à l'enfant qui joue (quand Papa le porte). */
@@ -589,7 +599,7 @@ export class Famille {
       }
     }
     const guitare = this.membre('papa')
-    baisserMusique(this.rencontre?.jeu?.mini === 'guitare' || this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
+    baisserMusique(this.rencontre?.jeu?.mini === 'guitare' || this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser', 'merci'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
     this.envies(dt, temps)
     this.signes.animer(dt)
   }
@@ -624,6 +634,11 @@ export class Famille {
   private envies(dt: number, temps: number) {
     const alma = this.membre('alma')
     const avec = this.rencontre?.h === alma
+    if (this.almaDemande) {
+      this.envie = null
+      this.envieBulle.montrer(null)
+      this.prochaineEnvie = Math.max(this.prochaineEnvie, 15)
+    }
     if (this.envie) {
       this.envie.reste -= avec ? 0 : dt
       if (this.envie.reste <= 0) {

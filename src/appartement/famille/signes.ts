@@ -54,13 +54,14 @@ export class Signes {
     return i
   }
 
-  lancer(s: Signe, p: Vector3, taille = 0.3) {
-    if (this.vols.length > 24) return
+  lancer(s: Signe, p: Vector3, taille = 0.3, chemin = false) {
+    // Le chemin d'étoiles passe toujours en entier.
+    if (this.vols.length > (chemin ? 80 : 24)) return
     const sprite = this.libres.pop() ?? new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }))
     sprite.material.map = this.image(s, () => peindre(s))
     sprite.material.needsUpdate = true
     sprite.position.copy(p)
-    sprite.position.x += (Math.random() - 0.5) * 0.35
+    if (!chemin) sprite.position.x += (Math.random() - 0.5) * 0.35
     this.scene.add(sprite)
     this.vols.push({ sprite, age: 0, duree: 1.5 + Math.random() * 0.6, x: sprite.position.x, taille })
   }

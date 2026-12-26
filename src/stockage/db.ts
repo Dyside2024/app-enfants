@@ -16,6 +16,8 @@ export interface Profil {
   sonsVus?: string[]
   /** Vêtements, accessoires et déguisement du personnage (absent = tenue de départ, voir personnage/tenue.ts). */
   tenue?: Tenue
+  /** Ce qu'il a gagné avec les quêtes (voir personnage/verrous.ts). */
+  cadeaux?: string[]
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */

@@ -3,6 +3,7 @@ import type { Niveau, Profil, Reglages } from '../stockage/db'
 import { ajouterProfil, supprimerProfil } from '../stockage/profils'
 import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
 import { Tete } from '../personnage/Tete'
+import { CADEAUX } from '../personnage/verrous'
 import { AVATARS, COULEURS } from './avatars'
 import { SonsVus } from './SonsVus'
 import { ChoixVoix } from './ChoixVoix'
@@ -157,6 +158,18 @@ export function EspaceParent(props: Props) {
                   <button className="bouton-secondaire" onClick={() => setDevoirsDe(p.id)}>
                     {p.niveau === 'cp' ? `Sons vus à l’école (${sonsVusDe(p).size}) et résultats ›` : 'Résultats des devoirs ›'}
                   </button>
+                </div>
+                <div className="champ">
+                  Cadeaux des quêtes de l’appartement ({CADEAUX.filter((c) => p.cadeaux?.includes(c)).length} sur {CADEAUX.length})
+                  <div className="boutons">
+                    <button className="bouton-secondaire" onClick={() => modifier({ ...p, cadeaux: CADEAUX })}>Tout débloquer</button>
+                    <button
+                      className="bouton-secondaire"
+                      onClick={() => window.confirm(`Reprendre tous les cadeaux de ${p.prenom} et recommencer les quêtes ?`) && modifier({ ...p, cadeaux: [] })}
+                    >
+                      Recommencer
+                    </button>
+                  </div>
                 </div>
                 {profils.length > 1 && (
                   <button className="bouton-danger" onClick={() => supprimer(p)}>Supprimer ce profil</button>

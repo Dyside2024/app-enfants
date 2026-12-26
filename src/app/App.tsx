@@ -160,6 +160,7 @@ export function App() {
           onChangerProfil={() => setProfilId(null)}
           onHabiller={() => setChoixAvatar(true)}
           onAller={setLieu}
+          onModifier={modifierProfil}
         />
       )}
       {changerEnfant}

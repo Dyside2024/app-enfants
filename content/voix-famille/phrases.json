@@ -15,7 +15,8 @@
     "repas": ["Miam, c’est délicieux !"],
     "histoire": ["J’adore lire des histoires avec toi."],
     "tele": ["On est bien, tous ensemble."],
-    "bravo": ["Bravo, quelle belle musique !"]
+    "bravo": ["Bravo, quelle belle musique !"],
+    "merci": ["Oh, merci beaucoup !", "Merci, tu es vraiment formidable !"]
   },
   "maman": {
     "bonjour": ["Coucou, mon cœur !", "Te voilà, mon trésor !", "Je suis contente de te voir."],
@@ -31,6 +32,7 @@
     "etirements": ["Ça fait du bien de s’étirer."],
     "repas": ["Bon appétit, mon cœur !"],
     "veillee": ["On est bien, sur le canapé."],
-    "bravo": ["Bravo, quelle belle séance de sport !"]
+    "bravo": ["Bravo, quelle belle séance de sport !"],
+    "merci": ["Merci, mon trésor !", "Oh, c’est vraiment très gentil !"]
   }
 }

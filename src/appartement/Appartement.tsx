@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
+import { avecCadeau, garderPortes, prochainCadeau } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
 import { Etiquette, poserRencontre } from '../ui/Etiquette'
@@ -16,6 +17,8 @@ import { MiniJeu } from './minijeux/MiniJeu'
 import type { Vue } from './minijeux/partie'
 import { Appartement3D, type Panneau } from './monde'
 import { ACCES, coinsDe, type Acces, type AccesId, type Coin, type CoinId } from './plan'
+import { Cadeau, CarteQuete } from './quetes/Quete'
+import type { Quete, VueQuete } from './quetes/quetes'
 import './appartement.css'
 
 interface Props {
@@ -24,6 +27,8 @@ interface Props {
   autres: Profil[]
   onOuvrir: (espace: Espace) => void
   onHabiller: () => void
+  /** Un cadeau gagné, ou un vêtement gagné mis tout de suite. */
+  onModifier: (profil: Profil) => void
   /** L'enfant ouvre la porte d'entrée pour sortir. */
   onSortir: () => void
   onChangerProfil: () => void
@@ -40,11 +45,16 @@ const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma
 /** Un petit toucher, et non une marche : durée (ms) et mouvement (px) au plus. */
 const TOUCHER = { duree: 280, bouge: 14 }
 
+/** Un cadeau gagné mais pas encore ouvert : il attend, même si l'on est sorti entre-temps. */
+const aOuvrir = new Map<string, string>()
+/** Tous les tant de cadeaux, une pluie de balles en plus. */
+const PLUIE = 5
+
 /**
  * Chez nous : l'enfant se promène dans l'appartement et ouvre ses espaces en allant vers les vrais objets.
  * Doigt gardé appuyé : il marche vers le doigt. Tout se comprend sans lire.
  */
-export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSortir, onChangerProfil, onSecours }: Props) {
+export default function Appartement({ profil, autres, onOuvrir, onHabiller, onModifier, onSortir, onChangerProfil, onSecours }: Props) {
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<Appartement3D | null>(null)
@@ -63,6 +73,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
   const [mini, setMini] = useState<Vue | null>(null)
   const [panneau, setPanneau] = useState<Panneau | null>(null)
   const [voisin, setVoisin] = useState<string | null>(null)
+  const [quete, setQuete] = useState<VueQuete | null>(null)
+  const [cadeau, setCadeau] = useState(() => aOuvrir.get(profil.id) ?? null)
   /** Quelqu'un sonne à la porte. */
   const [sonne, setSonne] = useState(false)
   const choix = useRef<HTMLDivElement>(null)
@@ -71,17 +83,37 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
   const secours = useRef(onSecours)
   const famille = useRef(autres)
   const premierMoment = useRef(moment)
+  const moi = useRef(profil)
+  const modifier = useRef(onModifier)
+  /** Un cadeau de plus ne refait pas l'appartement ; une nouvelle tenue, si. */
+  const apparence = JSON.stringify({ ...profil, cadeaux: undefined })
   useEffect(() => {
     secours.current = onSecours
     famille.current = autres
     premierMoment.current = moment
+    moi.current = profil
+    modifier.current = onModifier
   })
 
   useEffect(() => {
     const boite = cadre.current!
+    const profil = moi.current
+    let attente = 0
+    // Le cadeau est gardé tout de suite ; le paquet arrive après les étoiles.
+    const gagne = (q: Quete) => {
+      const suivant = prochainCadeau(moi.current, q.cadeau)
+      if (!suivant) {
+        monde.current?.pluie()
+        return
+      }
+      aOuvrir.set(profil.id, suivant)
+      moi.current = avecCadeau(moi.current, suivant)
+      modifier.current(moi.current)
+      attente = window.setTimeout(() => setCadeau(suivant), 1300)
+    }
     let m: Appartement3D
     try {
-      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), { rencontre: setRencontre, coin: setCoin, tenu: setTenu, mini: setMini, panneau: setPanneau })
+      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), { rencontre: setRencontre, coin: setCoin, tenu: setTenu, mini: setMini, panneau: setPanneau, quete: setQuete, gagne })
     } catch (panne) {
       console.warn('Appartement en 3D impossible, retour au menu', panne)
       secours.current()
@@ -143,6 +175,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
 
     return () => {
       cancelAnimationFrame(image)
+      clearTimeout(attente)
+      setCadeau(aOuvrir.get(profil.id) ?? null)
       const { x, z, angle } = m.marcheur
       garderPlace(profil.id, { x, z, angle })
       m.toile.removeEventListener('webglcontextlost', perdue)
@@ -156,12 +190,23 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
       setPanneau(null)
       setVoisin(null)
       setSonne(false)
+      setQuete(null)
       doigt.current = null
     }
     // Le profil entier : une nouvelle tenue doit se voir tout de suite.
-  }, [profil, essai])
+  }, [apparence, essai])
+
+  useEffect(() => monde.current?.quetes.attendre(!!cadeau), [cadeau, apparence, essai])
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
+
+  const rangerCadeau = () => {
+    const recu = cadeau!
+    aOuvrir.delete(profil.id)
+    setCadeau(null)
+    monde.current?.recevoir(profil, recu)
+    if ((profil.cadeaux?.length ?? 0) % PLUIE === 0) setTimeout(() => monde.current?.pluie(), 900)
+  }
 
   const ouvrir = (a: Acces | Coin) => {
     if ('piece' in a) return monde.current?.faireCoin(a)
@@ -192,7 +237,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
     const a = m.toucheObjet(x, y)
     const h = m.touchePersonne(x, y)
     const c = m.toucheChose(x, y)
-    if (h) m.famille.aborder(h)
+    if (c && m.quetes.estCherchee(c)) m.allerFaire(c)
+    else if (h) m.famille.aborder(h)
     else if (a) ouvrir(a)
     else if (c) m.allerFaire(c)
   }
@@ -241,7 +287,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
         }} />
       )}
       {avec && !mini && <Etiquette ref={etiquette} nom={GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
-      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
+      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
       {coin === 'balles' && !rencontre && (
         <div className="ap-gestes">
           {GESTES_BALLES.map((g) => (
@@ -256,6 +302,19 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onSo
         </div>
       )}
       {mini && <MiniJeu vue={mini} onToucher={(i) => monde.current?.famille.partie?.toucherBouton?.(i)} onFermer={() => monde.current?.famille.quitter()} />}
+      {quete && !mini && !panneau && !cadeau && <CarteQuete vue={quete} autres={autres} onGuider={() => monde.current?.quetes.guider()} />}
+      {cadeau && !mini && (
+        <Cadeau
+          key={cadeau}
+          profil={profil}
+          cadeau={cadeau}
+          onFermer={rangerCadeau}
+          onPorter={(tenue) => {
+            rangerCadeau()
+            onModifier({ ...garderPortes(profil), tenue })
+          }}
+        />
+      )}
       {panneau === 'miroir' && <Miroir profil={profil} onFermer={() => setPanneau(null)} />}
       {panneau === 'xylo' && <Xylophone onFermer={() => setPanneau(null)} />}
       <header className="barre ap-barre">

@@ -129,3 +129,57 @@
 .ap-xylo button { flex: 1; min-width: 44px; padding: 0; border-radius: 16px; background: radial-gradient(circle at 50% 9%, #fff 0 7px, #0000 8px), radial-gradient(circle at 50% 91%, #fff 0 7px, #0000 8px), linear-gradient(90deg, #fff3, #fff0 40%), var(--couleur); box-shadow: 0 7px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29); touch-action: none; transition: transform 0.1s; }
 .ap-xylo button.frappe { transform: translateY(5px) scale(1.03); filter: brightness(1.25); }
 @keyframes ap-paraitre { from { opacity: 0; } }
+
+/* La quête en cours : l'objet, puis pour qui. Elle arrive en grand au milieu, puis se range sous les boutons. La toucher montre le chemin. */
+.ap-quete {
+  position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 74px);
+  display: flex; align-items: center; gap: 4px; min-height: 76px; padding: 6px 8px;
+  background: #fffdf6; border: 4px solid #ffb52e; border-radius: 40px; box-shadow: 0 4px 0 #c9851a, 0 6px 16px #0003;
+  transform-origin: 0 0; animation: ap-quete-arrive 2.6s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+.ap-quete:active { translate: 0 3px; }
+.ap-quete-rond { width: 56px; height: 56px; padding: 5px; border-radius: 50%; display: block; }
+.ap-quete-rond svg, .ap-quete-rond .tete { width: 100%; height: 100%; display: block; }
+.ap-quete-rond:has(.tete) { padding: 2px; }
+.ap-quete-fleche { width: 26px; height: 26px; flex: none; }
+/* Ce qu'il faut faire maintenant s'agite : trouver l'objet, puis l'apporter. */
+.ap-quete:not(.porte) .objet, .ap-quete.porte .vers { background: #ffe6a8; animation: ap-appelle 0.9s ease-in-out infinite; }
+.ap-quete.porte .objet { background: #c9f0d5; }
+.ap-quete-points { position: absolute; left: 0; right: 0; bottom: -15px; display: flex; justify-content: center; gap: 5px; }
+.ap-quete-points i { width: 15px; height: 15px; border-radius: 50%; background: #fffdf6; border: 3px solid #ffb52e; }
+.ap-quete-points i.fait { background: #ffb52e; }
+@keyframes ap-quete-arrive {
+  0% { transform: translate(calc(50vw - 14px), 30vh) scale(0) translate(-50%, 0); }
+  14%, 72% { transform: translate(calc(50vw - 14px), 30vh) scale(1.9) translate(-50%, 0); }
+  100% { transform: none; }
+}
+/* Dans les choix, l'image demandée par la quête. */
+.ap-choix button.demande { background: #ffe6a8; animation: ap-appelle 0.8s ease-in-out infinite; }
+
+/* Le cadeau à la fin d'une quête */
+.ap-paquet { width: min(56vmin, 380px); height: min(56vmin, 380px); padding: 0; background: none; animation: ap-tombe 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, ap-paquet 1.1s 0.8s ease-in-out infinite; }
+.ap-paquet svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 20px #0006); }
+@keyframes ap-tombe { from { transform: translateY(-90vh) rotate(-20deg); } }
+@keyframes ap-paquet { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-7deg) scale(1.06); } 20% { transform: rotate(7deg) scale(1.06); } }
+.ap-cadeau { position: relative; margin-bottom: 110px; height: min(62vh, 560px); width: min(80vw, 520px); display: grid; place-items: center; animation: ap-surgit 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ap-cadeau > img { position: relative; max-width: 100%; height: min(62vh, 560px); object-fit: contain; }
+.ap-cadeau-image { position: relative; width: min(52vmin, 340px); height: min(52vmin, 340px); padding: min(8vmin, 52px); background: #fffdf6; border: 8px solid #ffb52e; border-radius: 50%; box-shadow: 0 10px 30px #0005; }
+.ap-cadeau-image svg { width: 100%; height: 100%; display: block; }
+.ap-cadeau-avec { position: absolute; right: 8%; bottom: 8%; width: min(22vmin, 130px); height: min(22vmin, 130px); padding: 8px; background: #fffdf6; border: 6px solid #4bb7d8; border-radius: 50%; }
+.ap-cadeau-avec svg { width: 100%; height: 100%; display: block; }
+.ap-rayons { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
+@keyframes ap-tourne { to { transform: rotate(1turn); } }
+.ap-cadeau-boutons { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 30px; }
+.ap-cadeau-boutons button { width: 92px; height: 92px; padding: 18px; border-radius: 50%; border: 5px solid white; box-shadow: 0 5px 0 #0004, 0 8px 18px #0003; }
+.ap-cadeau-boutons button:active { transform: translateY(4px); }
+.ap-cadeau-boutons svg { width: 100%; height: 100%; display: block; }
+.ap-cadeau-boutons .oui { background: #2fb380; animation: ap-appelle 0.9s ease-in-out infinite; }
+.ap-cadeau-boutons .non { background: #9aa0b4; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .ap-quete { top: max(8px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 238px); min-height: 64px; }
+  .ap-quete-rond { width: 46px; height: 46px; }
+  .ap-cadeau { height: 78vh; margin: 0 200px 0 0; }
+  .ap-cadeau > img { height: 78vh; }
+  .ap-cadeau-boutons { left: auto; right: 90px; bottom: auto; top: 50%; translate: 0 -50%; flex-direction: column-reverse; }
+}
+@media (prefers-reduced-motion: reduce) { .ap-quete, .ap-quete *, .ap-paquet, .ap-rayons, .ap-cadeau-boutons .oui { animation: none !important; } }

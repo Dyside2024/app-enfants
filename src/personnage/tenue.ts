@@ -206,11 +206,11 @@ export function habiller(tenue: Tenue, rayon: Rayon, choix: Choix): Tenue {
 const auHasard = <T,>(liste: T[]): T => liste[Math.floor(Math.random() * liste.length)]
 
 /** Une tenue surprise : les vêtements changent, pas la coiffure ni les lunettes de l'enfant. */
-export function tenueSurprise(profil: Profil, tenue: Tenue): Tenue {
+export function tenueSurprise(profil: Profil, tenue: Tenue, ouverte: (r: Rayon, forme: string) => boolean): Tenue {
   const t = { ...tenue }
   for (const r of rayonsDe(profil)) {
     if (r.id === 'cheveux' || r.id === 'yeux') continue
-    t[r.id] = { forme: auHasard(r.formes).id, couleur: auHasard(COULEURS_HABITS) }
+    t[r.id] = { forme: auHasard(r.formes.filter((f) => ouverte(r.id, f.id))).id, couleur: auHasard(COULEURS_HABITS) }
   }
   // Une fois sur trois seulement, un déguisement (sinon il cacherait toujours les vêtements).
   if (Math.random() > 0.34) t.deguisement = { ...t.deguisement, forme: 'rien' }

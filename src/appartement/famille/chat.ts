@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
 import { souderMatieres } from '../../rendu/matieres'
-import { anneau, boule, capsule, cone, deux, perle, serie } from '../personnages/formes'
+import { anneau, boule, capsule, cone, deux, etoile, perle, serie } from '../personnages/formes'
 import { en } from '../personnages/soin'
 import type { Personnage } from './pantin'
 
@@ -81,6 +81,21 @@ function dessiner() {
 }
 const anneauQueue = (z: number) => boule(RAYURE, 0, 0, z, [0.037, 0.037, 0.02])
 
+/** Les colliers gagnés avec les quêtes : plus larges que le bleu, qu'ils cachent. */
+const COL = { y: -0.125, z: -0.03, rx: Math.PI / 2 + 0.35 }
+const COLLIERS: Record<string, () => BufferGeometry[]> = {
+  grelot: () => [anneau('#d8304a', 0.112, 0.027, COL), ...en('or', [boule('#ffc531', 0, -0.175, 0.1, 0.045), boule('#8a5a1c', 0, -0.198, 0.128, [0.022, 0.008, 0.012])])],
+  etoile: () => [
+    ...serie(16, (i) => {
+      const [a, b] = [(i / 16) * Math.PI * 2, 0.118]
+      const [y, z] = [Math.sin(a) * b * Math.cos(COL.rx), Math.sin(a) * b * Math.sin(COL.rx)]
+      return boule(['#e85d9e', '#ffd84d', '#5aa9e6', '#a78be8'][i % 4], Math.cos(a) * b, COL.y + y, COL.z + z, 0.029)
+    }),
+    ...en('or', [etoile('#ffc531', 0.07, { y: -0.185, z: 0.1 })]),
+  ],
+}
+const colliers: Record<string, BufferGeometry> = {}
+
 export class Chat implements Personnage {
   readonly groupe = new Group()
   readonly hauteur = 0.62
@@ -98,11 +113,14 @@ export class Chat implements Personnage {
   private avant: PoseChat = { ...DEBOUT }
   private passage = 1
   private dort = false
+  private matiere: MeshStandardMaterial
+  private bijou: Mesh | null = null
 
   constructor() {
     formes ??= dessiner()
     const f = formes
     const matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })
+    this.matiere = matiere
     const montrer = (g: BufferGeometry, parent: Group, x = 0, y = 0, z = 0) => {
       const o = new Mesh(g, matiere)
       o.receiveShadow = true
@@ -128,6 +146,15 @@ export class Chat implements Personnage {
       this.queue.push(g)
       parent = g
     }
+  }
+
+  /** Un collier gagné, par-dessus le bleu. */
+  porter(id: string) {
+    if (!COLLIERS[id]) return
+    this.bijou?.removeFromParent()
+    this.bijou = new Mesh((colliers[id] ??= souderMatieres(COLLIERS[id](), 'cuir')), this.matiere)
+    this.bijou.receiveShadow = true
+    this.tete.add(this.bijou)
   }
 
   faire(nom = '') {

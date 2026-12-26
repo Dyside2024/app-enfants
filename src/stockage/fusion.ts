@@ -38,6 +38,11 @@ export function fusionner(sorte: Sorte, ici: unknown, recu: unknown): unknown {
     }
   }
   // Le profil en ligne l'emporte, en gardant ce que lui n'a pas (ex. les sons vus à l'école).
-  if (sorte === 'profils') return { ...(ici as Profil), ...(recu as Profil) }
+  if (sorte === 'profils') {
+    const [a, b] = [ici as Profil, recu as Profil]
+    // Un cadeau gagné sur l'un ou l'autre appareil n'est jamais perdu.
+    const cadeaux = [...new Set([...(b.cadeaux ?? []), ...(a.cadeaux ?? [])])]
+    return { ...a, ...b, ...(cadeaux.length ? { cadeaux } : {}) }
+  }
   return recu
 }

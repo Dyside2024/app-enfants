@@ -1,0 +1,56 @@
+import type { Profil } from '../stockage/db'
+import { rayonsDe, type Rayon, type Tenue } from './tenue'
+
+/*
+ * Ce qui se débloque avec les quêtes de l'appartement (demande des parents) : une quête réussie = un cadeau.
+ * L'ordre est le même pour tous les enfants : pas de jaloux. Les sortes de cadeaux alternent, les plus beaux
+ * déguisements sont répartis du début à la fin. Il reste toujours assez de choses ouvertes dès le départ.
+ *
+ * Un cadeau s'écrit « sorte:nom » :
+ *   tenue:rayon/forme (tenue.ts), jouet:id (jouets.ts), geste:id (une bulle ou un petit jeu),
+ *   deco:id et collier:id (quetes/deco.ts et famille/chat.ts).
+ * Ne jamais mettre ici un espace (histoires, devoirs, jeux, dessin), ni une forme retirée à l'un des enfants.
+ */
+
+/** Gagnés avec la quête qui leur ressemble : le médiator de Papa ouvre la guitare. */
+export const CADEAUX_LIES = ['geste:musique', 'geste:lumiere', 'geste:sport']
+
+const SUITE = [
+  'jouet:bulles', 'tenue:deguisement/pirate', 'deco:posterFusee', 'tenue:yeux/etoiles', 'jouet:dino',
+  'tenue:plus/cape', 'collier:grelot', 'tenue:deguisement/licorne', 'jouet:avionPapier', 'tenue:tete/couronne',
+  'geste:sauter', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:pieds/lapins',
+  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'jouet:toupie', 'tenue:tete/oreilles',
+  'tenue:haut/dinosaure', 'tenue:deguisement/pompier', 'collier:etoile', 'tenue:plus/ailes', 'jouet:robot',
+  'tenue:tete/casque', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:haut/foot', 'tenue:yeux/coeurs',
+  'tenue:deguisement/magicien', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:deguisement/noel',
+]
+export const CADEAUX = [...CADEAUX_LIES, ...SUITE]
+const VERROUILLES = new Set(CADEAUX)
+
+/** Sans la 3D (ancien menu), il n'y a pas de quêtes : tout est ouvert. */
+let sansQuetes = false
+export const toutOuvrir = () => void (sansQuetes = true)
+
+export const aCadeau = (profil: Profil, id: string) => sansQuetes || !VERROUILLES.has(id) || !!profil.cadeaux?.includes(id)
+
+const idTenue = (rayon: Rayon, forme: string) => `tenue:${rayon}/${forme}`
+/** Peut-il porter cette forme ? Ce qu'il porte déjà n'est jamais repris. */
+export const formeOuverte = (profil: Profil, rayon: Rayon, forme: string) => profil.tenue?.[rayon]?.forme === forme || aCadeau(profil, idTenue(rayon, forme))
+
+/** Le cadeau de la prochaine quête ; `null` quand tout est gagné. */
+export const prochainCadeau = (profil: Profil, lie?: string): string | null =>
+  lie && !aCadeau(profil, lie) ? lie : (SUITE.find((id) => !aCadeau(profil, id)) ?? CADEAUX_LIES.find((id) => !aCadeau(profil, id)) ?? null)
+
+export const avecCadeau = (profil: Profil, ...ids: string[]): Profil => ({ ...profil, cadeaux: [...new Set([...(profil.cadeaux ?? []), ...ids])] })
+
+/** Avant qu'il se change : ce qu'il portait déjà de verrouillé reste à lui pour toujours. */
+export function garderPortes(profil: Profil): Profil {
+  const portes = rayonsDe(profil).map((r) => [r.id, profil.tenue?.[r.id]?.forme] as const).filter(([r, f]) => f && VERROUILLES.has(idTenue(r, f)) && !profil.cadeaux?.includes(idTenue(r, f)))
+  return portes.length ? avecCadeau(profil, ...portes.map(([r, f]) => idTenue(r, f!))) : profil
+}
+
+/** Le vêtement d'un cadeau « tenue ». */
+export function vetementDe(cadeau: string): { rayon: Rayon; forme: string } | null {
+  const [, rayon, forme] = /^tenue:(\w+)\/(\w+)$/.exec(cadeau) ?? []
+  return rayon ? { rayon: rayon as keyof Omit<Tenue, 'peau'>, forme } : null
+}

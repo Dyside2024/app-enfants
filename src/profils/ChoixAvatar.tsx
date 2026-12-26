@@ -6,7 +6,10 @@ import {
   COULEURS_CHEVEUX, COULEURS_HABITS, COULEURS_PEAU, habiller, peauAuChoix, rayonsDe, tenueDe, tenueSurprise,
   type FicheRayon, type Rayon, type Tenue,
 } from '../personnage/tenue'
+import { formeOuverte, garderPortes } from '../personnage/verrous'
+import { jouerBille } from '../ui/bruitages'
 import { Chambre } from './Chambre'
+import { PAQUET } from '../ui/paquet'
 import { AVATARS, COULEURS } from './avatars'
 import '../app/accueil.css'
 import './garde-robe.css'
@@ -32,7 +35,7 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
   const tenue = tenueDe(profil)
   const rayons = rayonsDe(profil)
   const rayon = rayons.find((r) => r.id === ouvert)
-  const porter = (t: Tenue) => onModifier({ ...profil, tenue: t })
+  const porter = (t: Tenue) => onModifier({ ...garderPortes(profil), tenue: t })
   const image = imageEnfant(profil, tenue, 'tout')
 
   return (
@@ -46,7 +49,7 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
       <div className="gr-corps">
         <div className="gr-miroir">
           <img key={image} src={image} alt="" draggable={false} />
-          <button className="gr-surprise" onClick={() => porter(tenueSurprise(profil, tenue))} aria-label="Tenue surprise">🎲</button>
+          <button className="gr-surprise" onClick={() => porter(tenueSurprise(profil, tenue, (r, f) => formeOuverte(profil, r, f)))} aria-label="Tenue surprise">🎲</button>
         </div>
 
         <section className="gr-armoire">
@@ -90,6 +93,8 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
   const actuel = tenue[rayon.id]
   const cache = tenue.deguisement.forme !== 'rien' && SOUS_DEGUISEMENT.includes(rayon.id)
   const fiche = rayon.formes.find((f) => f.id === actuel.forme)
+  const ouvertes = rayon.formes.filter((f) => formeOuverte(profil, rayon.id, f.id))
+  const fermees = rayon.formes.filter((f) => !ouvertes.includes(f))
   // La couleur de départ reste toujours proposée, même si elle n'est pas dans la palette.
   const depart = fiche?.couleur ?? tenueDe({ ...profil, tenue: undefined })[rayon.id].couleur
   const palette = [...new Set([depart, ...(rayon.id === 'cheveux' ? COULEURS_CHEVEUX : COULEURS_HABITS)])]
@@ -99,7 +104,7 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
       <div className="gr-etagere">
         <h2>{rayon.nom}</h2>
         <div className={'gr-habits cadre-' + CADRAGES[rayon.id]}>
-          {rayon.formes.map((f) => {
+          {ouvertes.map((f) => {
             const choisi = f.id === actuel.forme && !cache
             const essai = habiller(tenue, rayon.id, { forme: f.id, couleur: choisi ? actuel.couleur : (f.couleur ?? actuel.couleur) })
             return (
@@ -108,6 +113,7 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
               </button>
             )
           })}
+          {fermees.map((f) => <Mystere key={f.id} image={imageEnfant(profil, habiller(tenue, rayon.id, { forme: f.id, couleur: f.couleur ?? actuel.couleur }), CADRAGES[rayon.id])} />)}
         </div>
       </div>
       {actuel.forme !== 'rien' && !cache && (
@@ -117,6 +123,25 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
         <Couleurs liste={COULEURS_PEAU} choisie={tenue.peau} nom="Couleur de peau" onChoisir={(peau) => onPorter({ ...tenue, peau })} />
       )}
     </>
+  )
+}
+
+/** Pas encore gagné : une ombre dans un paquet cadeau. Touché, le paquet remue ; il s'ouvrira avec une quête. */
+function Mystere({ image }: { image: string }) {
+  const [fois, setFois] = useState(0)
+  return (
+    <button
+      className="gr-mystere"
+      data-muet
+      aria-label="Cadeau surprise, à gagner dans l'appartement"
+      onClick={() => {
+        jouerBille(0.7)
+        setFois(fois + 1)
+      }}
+    >
+      <img src={image} alt="" draggable={false} />
+      <svg key={fois} className={fois ? 'remue' : ''} viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: PAQUET }} />
+    </button>
   )
 }
 

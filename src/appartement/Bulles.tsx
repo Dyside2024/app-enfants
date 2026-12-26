@@ -17,11 +17,11 @@ export function BulleParler({ ref, chat, onToucher }: { ref: Ref<HTMLButtonEleme
   )
 }
 
-export function Choix({ ref, rencontre, onChoisir }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; onChoisir: (j: Jeu) => void }) {
+export function Choix({ ref, rencontre, demande, onChoisir }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; demande?: string; onChoisir: (j: Jeu) => void }) {
   return (
     <div ref={ref} className="ap-choix">
       {rencontre.jeux.map((j, i) => (
-        <button key={j.id} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom} onClick={() => onChoisir(j)}>
+        <button key={j.id} className={j.id === demande ? 'demande' : ''} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom} onClick={() => onChoisir(j)}>
           <Dessin id={j.image} />
         </button>
       ))}

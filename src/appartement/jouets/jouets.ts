@@ -1,5 +1,5 @@
 import { Mesh, MeshStandardMaterial, SphereGeometry, Vector3, type Scene } from 'three'
-import { jouerBille, jouerEcroule, jouerInterrupteur, jouerPop, jouerRebond, jouerRugir, jouerSaut, jouerSerie, jouerTchou, jouerTic, jouerVroum } from '../../ui/bruitages'
+import { jouerBille, jouerBip, jouerEcroule, jouerInterrupteur, jouerNote, jouerPop, jouerRebond, jouerRugir, jouerSaut, jouerSerie, jouerTchou, jouerTic, jouerVroum } from '../../ui/bruitages'
 import { estLibre, type Marcheur, type Point } from '../deplacement'
 import type { Famille } from '../famille/famille'
 import type { ImageId } from '../famille/images'
@@ -48,6 +48,9 @@ const DEPARTS: Record<string, Depart> = {
   avionPapier: { x: 3.7, z: 1.4, angle: 0.7, tenir: { image: 'avionPapier', nom: "Lancer l'avion en papier" } },
   bulles: { x: 13.3, z: 13, tenir: { image: 'savon', nom: 'Souffler des bulles' } },
   xylo: { x: 4.3, z: 6, angle: 0.2 },
+  // Gagnés avec les quêtes
+  toupie: { x: 11.9, z: 1.2 },
+  robot: { x: 10.6, z: 6.9, angle: 0.6, tenir: { image: 'robot', nom: 'Faire marcher le robot' } },
 }
 const CUBES = { x: 12.1, z: 5.95 }
 const COTE = 0.24
@@ -61,6 +64,8 @@ interface Jouet extends Depart {
   vx: number
   vy: number
   vz: number
+  /** Secondes pendant lesquelles la toupie tourne, ou le robot marche. */
+  anime: number
 }
 interface Cube {
   corps: Mesh
@@ -90,6 +95,9 @@ export class Jouets {
   private elanTrain = 0
   private ticTrain = 0
   private bulles: Bulle[]
+  private rails: Mesh
+  /** Les jouets pas encore gagnés : ils ne sont pas là. */
+  private absents = new Set<string>()
   private geste = 0
   private scene: Scene
   private joueur: Marcheur
@@ -98,7 +106,7 @@ export class Jouets {
   private prevenir: (t: Tenu | null) => void
   private ouvrirXylo: () => void
 
-  constructor(scene: Scene, joueur: Marcheur, pantin: Pantin, famille: Famille, prevenir: (t: Tenu | null) => void, ouvrirXylo: () => void) {
+  constructor(scene: Scene, joueur: Marcheur, pantin: Pantin, famille: Famille, prevenir: (t: Tenu | null) => void, ouvrirXylo: () => void, ouvert: (id: string) => boolean) {
     this.scene = scene
     this.joueur = joueur
     this.pantin = pantin
@@ -112,12 +120,15 @@ export class Jouets {
       scene.add(o)
       return o
     }
-    scene.add(new Mesh(formeRails(), matiere))
+    this.rails = new Mesh(formeRails(), matiere)
+    scene.add(this.rails)
     this.liste = Object.entries(DEPARTS).map(([id, d]) => {
       const l = laisses.get(id)
       const sol = d.y ?? 0.01
-      return { ...d, ...l, id, corps: montrer(id), sol, y: sol, angle: l?.angle ?? d.angle ?? 0, vx: 0, vy: 0, vz: 0 }
+      return { ...d, ...l, id, corps: montrer(id), sol, y: sol, angle: l?.angle ?? d.angle ?? 0, vx: 0, vy: 0, vz: 0, anime: 0 }
     })
+    for (const j of this.liste) if (!ouvert(j.id)) this.absents.add(j.id)
+    if (!ouvert('train')) this.absents.add('train')
     this.cubes = COULEURS_CUBES.map((couleur, i) => {
       const corps = montrer('cube', new MeshStandardMaterial({ color: couleur, roughness: 0.6 }))
       const but = this.placeCube(i)
@@ -145,10 +156,27 @@ export class Jouets {
   get choses(): Chose[] {
     const loco = this.train[0].position
     return [
-      ...this.liste.filter((j) => j !== this.tenu).map((j) => ({ id: j.id, x: j.x, y: j.y + 0.15, z: j.z, agir: () => this.prendre(j) })),
+      ...this.liste.filter((j) => j !== this.tenu && !this.absents.has(j.id)).map((j) => ({ id: j.id, x: j.x, y: j.y + 0.15, z: j.z, agir: () => this.prendre(j) })),
       { id: 'cubes', x: CUBES.x, y: 0.2 + this.pile * 0.12, z: CUBES.z, agir: () => this.empiler() },
-      { id: 'train', x: this.marche ? loco.x : RAILS.x, y: 0.1, z: this.marche ? loco.z : RAILS.z, devant: { x: RAILS.x, z: RAILS.z + 0.95 }, agir: () => this.lancerTrain() },
+      ...(this.absents.has('train') ? [] : [{ id: 'train', x: this.marche ? loco.x : RAILS.x, y: 0.1, z: this.marche ? loco.z : RAILS.z, devant: { x: RAILS.x, z: RAILS.z + 0.95 }, agir: () => this.lancerTrain() }]),
     ]
+  }
+
+  /** Un jouet vient d'être gagné : il apparaît devant l'enfant (le train, sur ses rails). Rend sa place. */
+  donner(id: string): Point {
+    this.absents.delete(id)
+    const j = this.liste.find((q) => q.id === id)
+    if (!j) return { x: RAILS.x, z: RAILS.z + 0.95 }
+    const { x, z, angle } = this.joueur
+    for (const a of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]) {
+      const p = { x: x + Math.sin(angle + a) * 0.95, z: z + Math.cos(angle + a) * 0.95 }
+      if (!estLibre(p.x, p.z, 0.2) || pieceEn(p.x, p.z) !== pieceEn(x, z)) continue
+      Object.assign(j, p)
+      break
+    }
+    j.angle = 0
+    j.y = 1.2
+    return j
   }
 
   // ---------- Ce qu'on fait avec ----------
@@ -163,8 +191,16 @@ export class Jouets {
       this.famille.almaCourt(j)
       return
     }
+    if (j.id === 'toupie') {
+      j.anime = 5.5
+      this.pousser(j, Math.random() - 0.5, Math.random() - 0.5, 0.9)
+      jouerSerie(4)
+      this.famille.almaCourt(j)
+      return
+    }
     this.poser()
     this.tenu = j
+    j.anime = 0
     this.geste = 0
     j.vx = j.vy = j.vz = 0
     jouerPop()
@@ -203,6 +239,11 @@ export class Jouets {
       this.geste = 1
       jouerRugir()
       this.famille.signes.lancer('etoile', devant(0.9), 0.3)
+    } else if (j.id === 'robot') {
+      this.poser()
+      j.anime = 6
+      jouerBip(true)
+      this.famille.almaCourt(j)
     } else if (j.id === 'bulles') {
       this.geste = 1.4
       let n = 0
@@ -286,6 +327,8 @@ export class Jouets {
       }
       j.corps.position.set(j.x, j.y, j.z)
       if (j.id !== 'ballon') j.corps.rotation.y = j.angle
+      j.corps.visible = !this.absents.has(j.id)
+      if (j.anime > 0 && j !== this.tenu) this.animerJouet(j, dt)
     }
     if (this.tenu) {
       this.geste -= dt
@@ -294,6 +337,28 @@ export class Jouets {
     this.animerCubes(dt)
     this.animerTrain(dt)
     this.animerBulles(dt)
+  }
+
+  /** La toupie tourne en penchant de plus en plus ; le robot avance en clignotant. */
+  private animerJouet(j: Jouet, dt: number) {
+    const avant = j.anime
+    j.anime = Math.max(0, j.anime - dt)
+    const pile = (tous: number) => Math.floor(avant / tous) !== Math.floor(j.anime / tous)
+    if (j.id === 'toupie') {
+      const penche = 0.05 + 0.3 * (1 - Math.min(1, j.anime / 3))
+      j.angle += dt * (4 + j.anime * 4)
+      j.corps.rotation.set(Math.sin(j.anime * 5) * penche, j.angle, Math.cos(j.anime * 5) * penche, 'YXZ')
+      if (!j.anime) j.corps.rotation.set(0, j.angle, 0)
+      if (pile(0.5)) this.famille.signes.lancer('etoile', new Vector3(j.x, 0.45, j.z), 0.2)
+      if (pile(0.35)) jouerNote(520 + j.anime * 70)
+      return
+    }
+    // Contre un mur, il fait demi-tour.
+    if (!estLibre(j.x + Math.sin(j.angle) * 0.25, j.z + Math.cos(j.angle) * 0.25, 0.15)) j.angle += 2.2
+    this.pousser(j, Math.sin(j.angle), Math.cos(j.angle), j.anime ? 0.75 : 0)
+    j.corps.rotation.set(0, j.angle, Math.sin(j.anime * 11) * 0.12)
+    if (!j.anime) j.corps.rotation.z = 0
+    if (pile(0.7)) jouerBip(pile(1.4))
   }
 
   private bouger(j: Jouet, dt: number, elan: number) {
@@ -386,6 +451,8 @@ export class Jouets {
 
   private animerTrain(dt: number) {
     this.elanTrain += ((this.marche ? 1 : 0) - this.elanTrain) * Math.min(1, dt * 2)
+    this.rails.visible = !this.absents.has('train')
+    for (const o of this.train) o.visible = this.rails.visible
     this.u = (this.u + dt * 0.17 * this.elanTrain) % 1
     this.train.forEach((o, i) => {
       const p = surRails((this.u - i * 0.068 + 1) % 1)
