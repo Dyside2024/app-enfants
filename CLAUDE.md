@@ -83,5 +83,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 ## Personnages et garde-robe
 - L'enfant est toujours représenté par son personnage habillé, jamais par une émoticône : `<Tete profil>` (visage rond), `personnage(profil, scene)` (`dessinsAccueil.ts`), `imagePilote` (course). L'animal du profil (`avatar`) ne sert plus que de héros 3D dans Le grand saut, la fusée et les ballons.
 - `src/personnage/tenue.ts` : la garde-robe (rayons, formes, couleurs, tenues de départ). `dessin.ts` : le dessin SVG de chaque forme et déguisement. `scenes.ts` : les scènes du menu et les cadrages. Une forme ajoutée dans `tenue.ts` doit être dessinée dans `dessin.ts` ; un chapeau ne dépasse pas y = 46.
+- `RETIRES` (`tenue.ts`) : ce que les parents ont retiré pour un enfant (Chloé : cheveux courts et crête ; Liam : jupe et robes). Toujours lire les rayons avec `rayonsDe(profil)`. Une forme retirée déjà portée revient à celle de départ.
+- Le fond de la garde-robe est la chambre des enfants (`profils/Chambre.tsx`), pas le paysage.
 - La tenue est dans le profil (`profil.tenue`, synchronisée avec lui) ; toujours la lire avec `tenueDe(profil)`, qui complète ce qui manque.
 - Écran de personnalisation : `src/profils/ChoixAvatar.tsx`. Tout est gratuit et ouvert (pas de prix ni de déblocage), sans consigne parlée.

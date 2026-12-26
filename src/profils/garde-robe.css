@@ -5,6 +5,35 @@
 /* Les boutons du haut restent touchables quand le personnage monte à leur hauteur (téléphone). */
 .garde-robe.accueil > .barre { position: relative; top: 0; z-index: 2; }
 .garde-robe .bouton-valider { min-height: 64px; }
+/* La chambre des enfants, au fond. */
+.garde-robe {
+  --mur: #dcebf0; --motif: #ffffff90; --sol: #dcb184; --lame: #c4956788; --blanc: #ffffff; --creux: #c3d6de; --trait: #d5dde2;
+  --rose: #ef8fb4; --bleu: #4aa0b5; --jaune: #f8d27c; --bois: #c99a66; --tapis: #f7e3b8;
+  --ciel: #8fd3f4; --astre: #ffd95a; --tour: #8b7f8e; --toits: #a9bccb;
+  background: var(--sol);
+}
+.garde-robe[data-moment='soir'] {
+  --mur: #ecd2c4; --motif: #ffffff60; --sol: #c08f6c; --lame: #9a6a4c88; --blanc: #fff3e6; --creux: #c9a99f; --trait: #dcc3b4;
+  --rose: #dd7d9c; --bleu: #4b8a9c; --jaune: #f3bf6a; --bois: #ac7a50; --tapis: #ecc995;
+  --ciel: #f5a98c; --astre: #ffdf9a; --tour: #6f5672; --toits: #8a6f93;
+}
+.garde-robe[data-moment='nuit'] {
+  --mur: #4c5488; --motif: #ffffff1c; --sol: #5d4a66; --lame: #46365488; --blanc: #b9bfe0; --creux: #353c6c; --trait: #8f97c4;
+  --rose: #a7628f; --bleu: #37708f; --jaune: #c9a468; --bois: #7d5f63; --tapis: #85719a;
+  --ciel: #1b2152; --astre: #fff1c4; --tour: #ffc861; --toits: #2c3468;
+}
+.chambre svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.ch-mur { fill: var(--mur); } .ch-motif { fill: var(--motif); } .ch-sol { fill: var(--sol); }
+.ch-lames { fill: none; stroke: var(--lame); stroke-width: 3; }
+.ch-plinthe, .ch-blanc { fill: var(--blanc); } .ch-creux { fill: var(--creux); }
+.ch-lignes { fill: none; stroke: var(--trait); stroke-width: 4; }
+.ch-rose { fill: var(--rose); } .ch-bleu { fill: var(--bleu); } .ch-jaune { fill: var(--jaune); } .ch-bois { fill: var(--bois); }
+.ch-ciel { fill: var(--ciel); } .ch-astre { fill: var(--astre); } .ch-tour { fill: var(--tour); } .ch-toits { fill: var(--toits); }
+.ch-rideau { fill: var(--jaune); } .ch-lapin { fill: #c9b8f2; } .ch-ballon { fill: #f0803c; } .ch-ombre { fill: #0002; }
+.ch-tapis { fill: var(--tapis); } .ch-tapis.petit { fill: none; stroke: var(--rose); stroke-width: 7; stroke-dasharray: 1 20; stroke-linecap: round; }
+.ch-fil { fill: none; stroke: var(--trait); stroke-width: 4; }
+.ch-fanions path:nth-child(3n) { fill: var(--rose); } .ch-fanions path:nth-child(3n + 1) { fill: var(--bleu); } .ch-fanions path:nth-child(3n + 2) { fill: var(--jaune); }
+
 .gr-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(16px, 3vw, 40px); }
 
 .gr-miroir { position: relative; min-height: 0; min-width: 0; }
@@ -48,6 +77,7 @@
 /* Écran debout : le personnage au-dessus de l'armoire. */
 @media (orientation: portrait) {
   .gr-corps { grid-template-columns: none; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+  .chambre svg { height: 47%; }
 }
 /* Téléphone : les couleurs tiennent sur une ligne qui glisse. */
 @media (max-width: 560px), (max-height: 500px) {

@@ -26,7 +26,7 @@ export interface FicheRayon {
 }
 
 /** La garde-robe. Une forme ajoutée ici doit être dessinée dans dessin.ts. */
-export const RAYONS: FicheRayon[] = [
+const RAYONS: FicheRayon[] = [
   {
     id: 'deguisement', nom: 'Déguisements', icone: '🎭',
     formes: [
@@ -138,6 +138,20 @@ export const RAYONS: FicheRayon[] = [
   },
 ]
 
+/** Ce que les parents ont retiré de la garde-robe d'un enfant. */
+const RETIRES: Record<string, Partial<Record<Rayon, { nom?: string; formes: string[] }>>> = {
+  chloe: { cheveux: { formes: ['courts', 'crete'] } },
+  liam: { haut: { nom: 'Hauts', formes: ['robe', 'robepois'] }, bas: { nom: 'Pantalons', formes: ['jupe'] } },
+}
+
+/** Les rayons de la garde-robe d'un enfant. */
+export function rayonsDe(profil: Profil): FicheRayon[] {
+  return RAYONS.map((r) => {
+    const retire = RETIRES[profil.id]?.[r.id]
+    return retire ? { ...r, nom: retire.nom ?? r.nom, formes: r.formes.filter((f) => !retire.formes.includes(f.id)) } : r
+  })
+}
+
 export const COULEURS_HABITS = [
   '#e85d9e', '#f6b3cd', '#d8402f', '#f0803c', '#f2c14e', '#8fcf6a', '#2f8f7a',
   '#7cc7ee', '#3a8ee6', '#34465f', '#8e6cef', '#8a5a36', '#fbf6ec', '#2d2a3e',
@@ -172,9 +186,11 @@ export function tenueDe(profil: Profil): Tenue {
     ...TENUES_DE_DEPART.liam, haut: c('pull', profil.couleur), cheveux: c('courts', '#6b3f22'), peau: '#e2ae84',
   }
   const t = { ...depart, peau: HEX.test(profil.tenue?.peau ?? '') ? profil.tenue!.peau! : depart.peau }
-  for (const r of RAYONS) {
+  for (const r of rayonsDe(profil)) {
     const voulu = profil.tenue?.[r.id]
-    if (voulu && HEX.test(voulu.couleur) && r.formes.some((f) => f.id === voulu.forme)) t[r.id] = voulu
+    if (!voulu || !HEX.test(voulu.couleur)) continue
+    // Une forme retirée laisse sa couleur à celle de départ : des cheveux roses restent roses.
+    t[r.id] = r.formes.some((f) => f.id === voulu.forme) ? voulu : { ...depart[r.id], couleur: voulu.couleur }
   }
   return t
 }
@@ -190,9 +206,9 @@ export function habiller(tenue: Tenue, rayon: Rayon, choix: Choix): Tenue {
 const auHasard = <T,>(liste: T[]): T => liste[Math.floor(Math.random() * liste.length)]
 
 /** Une tenue surprise : les vêtements changent, pas la coiffure ni les lunettes de l'enfant. */
-export function tenueSurprise(tenue: Tenue): Tenue {
+export function tenueSurprise(profil: Profil, tenue: Tenue): Tenue {
   const t = { ...tenue }
-  for (const r of RAYONS) {
+  for (const r of rayonsDe(profil)) {
     if (r.id === 'cheveux' || r.id === 'yeux') continue
     t[r.id] = { forme: auHasard(r.formes).id, couleur: auHasard(COULEURS_HABITS) }
   }

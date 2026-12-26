@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { Profil } from '../stockage/db'
-import { Paysage } from '../app/Paysage'
 import { useMoment } from '../app/moment'
 import { imageEnfant, type Cadrage } from '../personnage/scenes'
 import {
-  COULEURS_CHEVEUX, COULEURS_HABITS, COULEURS_PEAU, habiller, peauAuChoix, RAYONS, tenueDe, tenueSurprise,
+  COULEURS_CHEVEUX, COULEURS_HABITS, COULEURS_PEAU, habiller, peauAuChoix, rayonsDe, tenueDe, tenueSurprise,
   type FicheRayon, type Rayon, type Tenue,
 } from '../personnage/tenue'
+import { Chambre } from './Chambre'
 import { AVATARS, COULEURS } from './avatars'
 import '../app/accueil.css'
 import './garde-robe.css'
@@ -30,13 +30,14 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
   const moment = useMoment()
   const [ouvert, setOuvert] = useState<Rayon | 'jeux'>('deguisement')
   const tenue = tenueDe(profil)
-  const rayon = RAYONS.find((r) => r.id === ouvert)
+  const rayons = rayonsDe(profil)
+  const rayon = rayons.find((r) => r.id === ouvert)
   const porter = (t: Tenue) => onModifier({ ...profil, tenue: t })
   const image = imageEnfant(profil, tenue, 'tout')
 
   return (
     <main className="ecran accueil garde-robe" data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
-      <Paysage />
+      <Chambre />
       <header className="barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
         <button className="bouton-valider" onClick={onRetour} aria-label="C'est fini">✅</button>
@@ -45,12 +46,12 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
       <div className="gr-corps">
         <div className="gr-miroir">
           <img key={image} src={image} alt="" draggable={false} />
-          <button className="gr-surprise" onClick={() => porter(tenueSurprise(tenue))} aria-label="Tenue surprise">🎲</button>
+          <button className="gr-surprise" onClick={() => porter(tenueSurprise(profil, tenue))} aria-label="Tenue surprise">🎲</button>
         </div>
 
         <section className="gr-armoire">
           <nav className="gr-rayons">
-            {[...RAYONS, { id: 'jeux' as const, nom: 'Mon animal et ma couleur', icone: '🐾' }].map((r) => (
+            {[...rayons, { id: 'jeux' as const, nom: 'Mon animal et ma couleur', icone: '🐾' }].map((r) => (
               <button key={r.id} className={r.id === ouvert ? 'choisi' : ''} aria-label={r.nom} aria-pressed={r.id === ouvert} onClick={() => setOuvert(r.id)}>
                 {r.icone}
               </button>
