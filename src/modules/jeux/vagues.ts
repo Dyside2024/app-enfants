@@ -30,19 +30,19 @@ export interface Reglage {
 
 /** Les réglages de la première vague (facile), et ceux vers lesquels on glisse peu à peu. */
 const DEBUT: Reglage = {
-  colonnes: 4, rangees: 2, vitesse: 9, temps: [20, 1.3],
-  tirs: 6, vitesseTir: 17, premiersTirs: 4,
-  rochers: 9, vitesseRocher: 16, tailleRocher: 9, vise: 0.2,
-  boucliers: 9, boss: { vie: 16, tirs: 2.6, boules: 1 },
+  colonnes: 4, rangees: 2, vitesse: 9, temps: [22, 1.5],
+  tirs: 7, vitesseTir: 15, premiersTirs: 6,
+  rochers: 11, vitesseRocher: 15, tailleRocher: 8.5, vise: 0.15,
+  boucliers: 13, boss: { vie: 13, tirs: 3, boules: 1 },
 }
 const FIN: Reglage = {
   colonnes: 5, rangees: 3, vitesse: 18, temps: [11, 0.8],
-  tirs: 1.6, vitesseTir: 34, premiersTirs: 4,
-  rochers: 2.8, vitesseRocher: 34, tailleRocher: 13, vise: 0.55,
-  boucliers: 9, boss: { vie: 50, tirs: 1.6, boules: 3 },
+  tirs: 1.6, vitesseTir: 30, premiersTirs: 6,
+  rochers: 2.8, vitesseRocher: 30, tailleRocher: 13, vise: 0.55,
+  boucliers: 13, boss: { vie: 45, tirs: 1.6, boules: 3 },
 }
 /** À partir de cette vague, on est arrivé aux réglages FIN. */
-const VAGUE_FIN = 26
+const VAGUE_FIN = 40
 
 /** Les réglages de base pour cette vague, entre DEBUT et FIN. */
 export function reglageDeBase(vague: number): Reglage {
@@ -106,24 +106,24 @@ export function estBoss(vague: number): boolean {
 export function reglagesVague(r: Reglage, vague: number) {
   const k = vague - 1
   return {
-    vitesse: Math.min(45, r.vitesse * (1 + k * 0.09)),
+    vitesse: Math.min(38, r.vitesse * (1 + k * 0.055)),
     /** Part du temps laissé avant l'arrivée en bas. */
-    delai: Math.max(0.6, 1 - k * 0.026),
-    tirs: Math.max(0.7, r.tirs / (1 + k * 0.075)),
-    vitesseTir: r.vitesseTir * Math.min(1.7, 1 + k * 0.03),
+    delai: Math.max(0.7, 1 - k * 0.012),
+    tirs: Math.max(1, r.tirs / (1 + k * 0.045)),
+    vitesseTir: r.vitesseTir * Math.min(1.45, 1 + k * 0.018),
     // Pendant un boss, les rochers sont deux fois plus rares.
-    rochers: Math.max(1.3, r.rochers / (1 + k * 0.065)) * (estBoss(vague) ? 2 : 1),
-    vitesseRocher: r.vitesseRocher * Math.min(1.7, 1 + k * 0.03),
+    rochers: Math.max(1.8, r.rochers / (1 + k * 0.04)) * (estBoss(vague) ? 2 : 1),
+    vitesseRocher: r.vitesseRocher * Math.min(1.45, 1 + k * 0.018),
   }
 }
 
 /** Un groupe de monstres (3 rangées au plus sur un écran couché), placé juste au-dessus de l'écran. */
 export function creerVague(r: Reglage, vague: number, haut: number): Monstre[] {
-  const colonnes = Math.min(6, r.colonnes + Math.floor((vague - 1) / 3))
-  const rangees = Math.min(haut < 100 ? 3 : 4, r.rangees + Math.floor(vague / 4))
+  const colonnes = Math.min(6, r.colonnes + Math.floor((vague - 1) / 5))
+  const rangees = Math.min(haut < 100 ? 3 : 4, r.rangees + Math.floor(vague / 6))
   const x0 = 50 - ((colonnes - 1) * ECART_X) / 2
   // De plus en plus de boucliers, jusqu'à un monstre sur deux.
-  const boucliers = vague < r.boucliers ? 0 : Math.min(0.5, 0.15 + (vague - r.boucliers) * 0.045)
+  const boucliers = vague < r.boucliers ? 0 : Math.min(0.5, 0.15 + (vague - r.boucliers) * 0.03)
   return Array.from({ length: colonnes * rangees }, (_, i) => {
     const rangee = Math.floor(i / colonnes)
     return {
@@ -138,7 +138,7 @@ export function creerVague(r: Reglage, vague: number, haut: number): Monstre[] {
 /** Le boss de cette vague : plus résistant à chaque fois qu'on en revoit un. */
 export function creerBoss(r: Reglage, vague: number): Boss {
   const numero = vague / VAGUES_PAR_BOSS // 1 pour le premier boss
-  const vie = Math.round(r.boss.vie * (1 + (numero - 1) * 0.3))
+  const vie = Math.round(r.boss.vie * (1 + (numero - 1) * 0.2))
   return { x: 50, y: -20, e: BOSS[(numero - 1) % BOSS.length], vie, vieMax: vie, phase: 0, attaque: 1.2, eclair: 0 }
 }
 
@@ -147,7 +147,7 @@ export function attaqueBoss(r: Reglage, vague: number, boss: Boss): { boules: nu
   const numero = vague / VAGUES_PAR_BOSS
   const enColere = boss.vie < boss.vieMax / 2 // à la moitié de sa vie, il attaque plus vite
   return {
-    boules: Math.min(5, r.boss.boules + Math.floor(numero / 2)),
+    boules: Math.min(5, r.boss.boules + Math.floor(numero / 3)),
     attente: Math.max(0.9, r.boss.tirs / (1 + (numero - 1) * 0.12)) * (enColere ? 0.75 : 1),
   }
 }
