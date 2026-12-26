@@ -12,7 +12,7 @@ import { CodeParent } from '../profils/CodeParent'
 import { EspaceParent } from '../profils/EspaceParent'
 import { reglerVoix } from '../ui/parler'
 import { reglerMusique, useMusique } from '../ui/musique'
-import { Menu } from './Menu'
+import { Maison } from './Maison'
 import { EspaceBientot } from './EspaceBientot'
 import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
@@ -105,16 +105,6 @@ export function App() {
       />
     )
   }
-  if (!espace) {
-    return (
-      <Menu
-        profil={profil}
-        onOuvrir={setEspace}
-        onChangerProfil={() => setProfilId(null)}
-        onChoisirAvatar={() => setChoixAvatar(true)}
-      />
-    )
-  }
   const ecranEspace = (espace: Espace) => {
     if (espace.id === 'dessin') {
       return <Dessin key={profil.id} profil={profil} onRetour={() => setEspace(null)} />
@@ -143,7 +133,17 @@ export function App() {
   )
   return (
     <>
-      {ecranEspace(espace)}
+      {espace ? (
+        ecranEspace(espace)
+      ) : (
+        <Maison
+          key={profil.id}
+          profil={profil}
+          onOuvrir={setEspace}
+          onChangerProfil={() => setProfilId(null)}
+          onHabiller={() => setChoixAvatar(true)}
+        />
+      )}
       {changerEnfant}
     </>
   )

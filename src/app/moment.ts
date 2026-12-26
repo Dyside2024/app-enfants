@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-type Moment = 'jour' | 'soir' | 'nuit'
+export type Moment = 'jour' | 'soir' | 'nuit'
 
 function momentActuel(): Moment {
   const h = new Date().getHours()

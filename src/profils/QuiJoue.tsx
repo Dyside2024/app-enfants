@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Profil } from '../stockage/db'
 import { ESPACES } from '../modules/espaces'
 import { alma, personnage, preparerMenu } from '../app/dessinsAccueil'
+import { preparerAppartement } from '../app/Maison'
 import { Paysage } from '../app/Paysage'
 import { useMoment } from '../app/moment'
 import { parler } from '../ui/parler'
@@ -22,6 +23,7 @@ export function QuiJoue({ profils, onChoisir, onParent }: Props) {
   useEffect(() => {
     preparerMenu(profils, ESPACES.map((e) => e.id))
   }, [profils])
+  useEffect(preparerAppartement, [])
 
   return (
     <main className="ecran accueil quijoue" data-moment={moment}>

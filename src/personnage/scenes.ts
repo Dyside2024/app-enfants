@@ -94,7 +94,7 @@ function garder(cle: string, faire: () => string): string {
   return url
 }
 
-const avecCils = (id: string) => id === 'chloe'
+export const avecCils = (id: string) => id === 'chloe'
 const cleDe = (profil: Profil, t: Tenue) => (avecCils(profil.id) ? 'c' : '') + JSON.stringify(t)
 
 /** Adresse de l'image de l'enfant dans une scène. */

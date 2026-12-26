@@ -64,6 +64,16 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
 - `content/accueil/` : les décors (`accueil-fond-<espace>.svg`) et Alma (`accueil-alma-bonjour.svg`). Les enfants sont dessinés par le code, voir plus bas ; les fichiers `accueil-chloe-*`, `accueil-liam-*` et les autres `accueil-alma-*` ne servent plus. Garder le préfixe `accueil-` : c'est lui qui les fait installer avec l'app (`vite.config.ts`).
 
+## Appartement en 3D (écran d'accueil d'un enfant)
+- Il remplace le menu à portes. `src/app/Maison.tsx` le charge à part et retombe sur `Menu.tsx` si la 3D est impossible ou plante : garder `Menu` en état de marche.
+- Code dans `src/appartement/` : `plan.ts` (pièces, murs, meubles, objets à ouvrir : le seul fichier à changer pour déplacer quelque chose), `deplacement.ts` (collisions et chemin), `monde.ts` (scène, caméra, lumière selon l'heure), `Appartement.tsx` (gestes, bulles, boutons), `memoire.ts` (dernière place de chaque enfant), `decor/` (dessin des meubles, murs, sols, toits), `personnages/` (l'enfant en 3D).
+- Le dépôt est PUBLIC : proportions arrangées, vue inventée par les fenêtres. Ne jamais y mettre le plan, de vraies mesures, l'adresse ou l'étage.
+- Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
+- Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
+- Un autre personnage : un fichier dans `personnages/`, qui rend un `Personnage` comme `enfant.ts`.
+- Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
+- Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.
+
 ## Intérieur des onglets
 - Chaque espace est un lieu, le même que sur sa porte du menu : la nuit (Histoires), le circuit (Jeux), la classe (Devoirs), l'atelier (Dessin). Décors dans `src/ui/lieux.css` et `src/ui/decors/` ; ils servent aussi aux exercices et aux parties. Le titre d'un écran est une `.pancarte`.
 - Tuiles des jeux (`VignetteJeu.tsx`) : photo prise dans la partie pour les jeux en 3D (`content/vignettes/` : `course.jpg`, et `sauts-<animal>.jpg` / `fusee-<animal>.jpg` / `ballons-<animal>.jpg` / `fruits-<animal>.jpg`), dessin pour les autres. Un animal ajouté dans `avatars.ts` doit avoir ses 4 photos et son nom dans `ANIMAUX`, sinon c'est l'ours.

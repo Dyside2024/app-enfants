@@ -34,19 +34,19 @@ export const PIEDS_ASSIS = HANCHE + L * 0.46 + LW * 0.7 + 16
 const n = (x: number) => Math.round(x * 10) / 10
 
 // ---------- Couleurs ----------
-function melange(couleur: string, vers: string, part: number): string {
+export function melange(couleur: string, vers: string, part: number): string {
   const lire = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
   const [a, b] = [lire(couleur), lire(vers)]
   return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * part).toString(16).padStart(2, '0')).join('')
 }
-const fonce = (c: string, part = 0.25) => melange(c, '#1d1428', part)
-const clair = (c: string, part = 0.45) => melange(c, '#ffffff', part)
+export const fonce = (c: string, part = 0.25) => melange(c, '#1d1428', part)
+export const clair = (c: string, part = 0.45) => melange(c, '#ffffff', part)
 /** Clair ou foncé : pour choisir une couleur qui se voit dessus. */
-function luminosite(c: string): number {
+export function luminosite(c: string): number {
   return (parseInt(c.slice(1, 3), 16) * 3 + parseInt(c.slice(3, 5), 16) * 6 + parseInt(c.slice(5, 7), 16)) / 2550
 }
 /** Une couleur qui ressort sur `c` : crème, ou jaune si `c` est déjà clair, etc. */
-const contraste = (c: string) => (luminosite(c) > 0.75 ? '#e85d9e' : '#fbf6ec')
+export const contraste = (c: string) => (luminosite(c) > 0.75 ? '#e85d9e' : '#fbf6ec')
 const OR = '#f2c14e'
 const CREME = '#fbf6ec'
 const NUIT = '#2d2a3e'
