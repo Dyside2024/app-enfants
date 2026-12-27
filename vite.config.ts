@@ -1,3 +1,5 @@
+import { copyFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -11,6 +13,17 @@ function listeMedias(): Plugin {
       const medias = Object.keys(bundle).filter((nom) => /^assets\/.*\.(mp3|svg|jpg)$/.test(nom)).sort()
       this.emitFile({ type: 'asset', fileName: 'medias.json', source: JSON.stringify(medias) })
     },
+  }
+}
+
+// La page gardée sur l'appareil porte un nom nouveau à chaque version. Après une publication, GitHub peut
+// distribuer l'ancien index.html pendant 10 minutes : l'app gardait alors cette ancienne page, dont le code
+// n'existait plus en ligne, et restait blanche.
+const PAGE = `page-${Date.now().toString(36)}.html`
+function pageUnique(): Plugin {
+  return {
+    name: 'page-unique',
+    writeBundle: ({ dir }) => copyFileSync(join(dir!, 'index.html'), join(dir!, PAGE)),
   }
 }
 
@@ -38,10 +51,13 @@ export default defineConfig(({ mode }) => {
       react(),
       essai && nomEssai(),
       listeMedias(),
+      pageUnique(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icone-apple-v2.png'],
         workbox: {
+          navigateFallback: PAGE,
+          globIgnores: ['index.html'], // remplacé par PAGE, voir plus haut
           // La vraie app ne doit pas répondre à la place de la version d'essai.
           navigateFallbackDenylist: essai ? [] : [/^\/app-enfants\/essai(\/|$)/],
           // La mise à jour ne contient QUE le code : elle s'installe en quelques secondes.

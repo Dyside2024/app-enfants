@@ -25,6 +25,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Corriger l'app des enfants pendant qu'un chantier est en essai : cacher le chantier derrière `ESSAI` (`src/stockage/essai.ts`), puis publier la correction.
 - Les deux apps ont la même origine : tout nouveau nom de base, de cache ou de clé `localStorage` / `sessionStorage` passe par `nomLocal()`. La synchronisation est coupée en essai.
 - `scripts/publier-site.sh` prépare le site. L'app des enfants construite est gardée dans la release GitHub `version-enfants` (ne pas la supprimer) : elle est remise à l'identique à chaque push.
+- Page gardée hors connexion : `page-<version>.html`, un nom nouveau à chaque construction (`pageUnique` dans `vite.config.ts`). Ne jamais remettre `index.html` dans la liste gardée par l'app : GitHub peut distribuer l'ancien pendant 10 minutes après une publication, et l'app restait alors blanche. En secours, un petit script dans `index.html` repart de la dernière version si le code de la page n'existe plus.
 - Icônes de l'essai : `public-essai/`, mêmes noms de fichiers que dans `public/`. Un nouveau logo se change dans les deux.
 
 ## Voix enregistrées

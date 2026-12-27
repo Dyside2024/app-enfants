@@ -1,3 +1,4 @@
+2026-12-27 : appartement en 3D, autres mondes, quêtes et cadeaux, réparation de l'écran blanc après une mise à jour
 2026-12-26 : première version publiée avec ce système (mise en place de la version d'essai)
 
 L'app des enfants reste sur le code du dernier commit qui a modifié CE fichier.

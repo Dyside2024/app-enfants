@@ -11,6 +11,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Chloé & Liam" />
     <title>Le monde de Chloé et Liam</title>
+    <script>
+      // Le code de cette page n'existe plus en ligne (mise à jour reçue à moitié) : on repart de la dernière version.
+      addEventListener('error', function (e) {
+        if (!e.target || e.target.tagName !== 'SCRIPT' || !navigator.onLine) return
+        var cle = 'reprise:' + location.pathname
+        var essais = 0
+        try {
+          essais = +sessionStorage.getItem(cle) || 0
+          sessionStorage.setItem(cle, essais + 1)
+        } catch { return }
+        if (essais > 5) return
+        var relancer = function () { location.replace(location.pathname + '?reprise=' + Date.now()) }
+        setTimeout(function () {
+          if (!navigator.serviceWorker) return relancer()
+          navigator.serviceWorker.getRegistration().then(function (r) { return r && r.unregister() }).then(relancer, relancer)
+        }, essais * 3000)
+      }, true)
+    </script>
   </head>
   <body>
     <div id="root"></div>
