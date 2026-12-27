@@ -14,6 +14,7 @@ import { reglerVoix } from '../ui/parler'
 import { reglerMusique, useMusique } from '../ui/musique'
 import { Maison } from './Maison'
 import { Dehors } from './Dehors'
+import { Sortie } from './Sortie'
 import type { MondeId } from '../mondes/base/types'
 import { EspaceBientot } from './EspaceBientot'
 import { Dessin } from '../modules/dessin/Dessin'
@@ -33,8 +34,8 @@ export function App() {
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT)
   const [profilId, setProfilId] = useState<string | null>(null)
   const [espace, setEspace] = useState<Espace | null>(null)
-  /** Où est l'enfant : chez lui, ou dehors. */
-  const [lieu, setLieu] = useState<'maison' | MondeId>('maison')
+  /** Où est l'enfant : chez lui, sur le vélo de Papa, ou dehors. */
+  const [lieu, setLieu] = useState<'maison' | 'velo' | MondeId>('maison')
   const [choixAvatar, setChoixAvatar] = useState(false)
   const [parent, setParent] = useState<EcranParent>('aucun')
   /** Le cadeau gagné avec une histoire ou un devoir. */
@@ -164,6 +165,14 @@ export function App() {
     <>
       {espace ? (
         ecranEspace(espace)
+      ) : lieu === 'velo' ? (
+        <Sortie
+          key={profil.id}
+          profil={profil}
+          autres={profils.filter((p) => p.id !== profil.id)}
+          onAller={setLieu}
+          onRentrer={() => setLieu('maison')}
+        />
       ) : lieu !== 'maison' ? (
         <Dehors
           key={`${profil.id} ${lieu}`}
@@ -181,7 +190,7 @@ export function App() {
           onOuvrir={setEspace}
           onChangerProfil={() => setProfilId(null)}
           onHabiller={() => setChoixAvatar(true)}
-          onAller={setLieu}
+          onSortir={() => setLieu('velo')}
           onModifier={modifierProfil}
         />
       )}

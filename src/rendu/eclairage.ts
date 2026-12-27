@@ -351,7 +351,9 @@ export class Eclairage {
       q.userData.eclaire = true
       this.brancherPerso(q)
     }
-    if (!this.ombres || this.sobre) return
+    // Même sur un appareil lent, on les dessine une fois : une image d'ombre jamais remplie fait disparaître tout le décor.
+    if (!this.ombres || (this.sobre && this.remplie)) return
+    this.remplie = true
     this.ombres.dessiner(this.rendu, this.direction, x, z, qui)
     u.uOmbreMatrice.value.copy(this.ombres.matrice)
   }
@@ -362,6 +364,7 @@ export class Eclairage {
     this.sobre = true
   }
   private sobre = false
+  private remplie = false
 
   liberer() {
     this.reflets?.dispose()

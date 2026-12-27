@@ -94,7 +94,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Mondes en 3D (école, parc, poney-club)
 
-- On y va par la porte d'entrée de l'appartement (accès `sortir` de `plan.ts`), qui ouvre `src/mondes/Destinations.tsx`. `App.tsx` garde le lieu ; `Monde.tsx` dessine bulles, boutons et compteur au-dessus de la 3D.
+- On y va par la porte d'entrée de l'appartement (accès `sortir` de `plan.ts`), qui lance la balade à vélo (section suivante) ; `src/mondes/Destinations.tsx` ne sert plus que de secours. `App.tsx` garde le lieu ; `Monde.tsx` dessine bulles, boutons et compteur au-dessus de la 3D.
 - `base/monde.ts` (`MondeLibre`) : marche, caméra, décor soudé, lumières du moment, coins, rencontres. Chaque monde a son `plan.ts` (mesures, obstacles), son `decor.ts` et ses jeux, qui suivent l'interface `Partie` de `base/types.ts`.
 - Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder, et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
 - Pas de voix : petits sons de `ui/bruitages.ts` seulement.
@@ -104,6 +104,13 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Un seul monde 3D à la fois : `liberer()` en sortant.
 - Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu. Les invités entrent l'un après l'autre, chacun a sa place (`accueil1`, `accueil2`), puis ils s'occupent : ils ne suivent jamais l'enfant. Deux adultes debout s'écartent toujours (`sEcarter`).
 - **Rien ne traverse la tête.** `Pantin` écarte tout seul les bras levés selon le volume de la coiffure et du chapeau, sauf pour les gestes de `AU_VISAGE` (boire, dents…). Un objet lancé part de la main, devant l'enfant (z devant, y 0,75), jamais du centre du corps. À poney, la bombe remplace le chapeau (`sousCasque`). `glisser` place l'enfant d'un coup à la première image d'une activité. Distances des échanges : au moins 1 m entre deux têtes, 1,75 m avec un poney.
+
+## Balade à vélo (`src/velo/`)
+- À CHAQUE sortie de l'appartement (choix de Quentin), Papa emmène les enfants sur son longtail noir. `App.tsx` (lieu `velo`) → `app/Sortie.tsx` → `velo/Balade.tsx`. On choisit l'école, le parc, les poneys ou la tour Eiffel, on traverse Paris (une minute), puis le monde s'ouvre ; la tour finit par une photo et le retour à la maison. Pas de trajet au retour. Toucher la barre du trajet = arriver tout de suite. Rien à réussir, aucune consigne parlée, une main animée jusqu'au premier essai.
+- `trajet.ts` : la scène, le jeu, la caméra. La ville ne bouge pas, c'est le vélo qui avance vers les x positifs. `sections.ts` : les morceaux de Paris (rue, quai, butte, place, champ), fabriqués un par un pendant que l'enfant choisit, visibles seulement près du vélo. `haussmann.ts`, `decor.ts` : immeubles, mobilier, monuments. `matieres.ts` : images calculées, à rendre avec `oublierMatieres()` en sortant. `atelier.ts` soude les pièces par matière.
+- `longtail.ts` (le vélo), `equipage.ts` (Papa et les passagers), `membres.ts` : bras et jambes sont REFAITS à chaque image entre l'épaule et l'endroit tenu, le coude se plie tout seul. Les mains se ferment sur le guidon et la rambarde : rien ne doit traverser le vélo ni les têtes (retour de Quentin). Le plus petit (`maternelle`) est devant, le `cp` derrière ; une place reste vide s'il n'y a qu'un enfant.
+- L'ombre de la ville n'est redessinée que tous les 5 mètres ; celles des gens passent par `rendu/ombres.ts`. Garder moins de 600 000 triangles par image, comme le parc.
+- Le visage de Papa (`appartement/famille/visagePapa.ts`, d'après son portrait) sert ici et dans l'appartement.
 
 ## Lumière, matières et finitions (appartement et mondes)
 - Tout est dans `src/rendu/`, calculé par le code, sans aucun fichier image. `eclairage.ts` (`Eclairage`) est commun à l'appartement et aux mondes ; les anciens jeux 3D gardent leur rendu à eux (`scene3d/base.ts`).

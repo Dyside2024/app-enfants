@@ -1,0 +1,62 @@
+/* La balade à vélo avec Papa. Les règles communes (.monde, .mo-scene, .mo-main…) sont dans mondes/mondes.css. */
+.velo button { touch-action: manipulation; }
+
+/* Le départ : où va-t-on ? */
+.ve-lieux {
+  position: absolute; left: 0; right: 0; top: max(14px, env(safe-area-inset-top)); z-index: 4; pointer-events: none;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2.4vmin, 24px); padding: 0 100px;
+}
+.ve-lieux button {
+  width: clamp(96px, 21vmin, 176px); height: clamp(96px, 21vmin, 176px); padding: clamp(14px, 3.2vmin, 28px); pointer-events: auto;
+  background: white; border: 6px solid var(--couleur); border-radius: 50%;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29), 0 10px 20px #0003;
+  animation: mo-surgit 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.ve-lieux button:active { transform: translateY(5px); box-shadow: none; }
+
+/* La barre du trajet : le vélo avance vers l'image du but. La toucher, c'est arriver tout de suite. */
+.ve-trajet {
+  --part: 0; --bouton: clamp(50px, 9vmin, 66px);
+  position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); translate: -50% 0; z-index: 4;
+  width: min(560px, 100vw - 190px); height: calc(var(--bouton) + 12px); padding: 0;
+  background: #ffffffe0; border: 4px solid #ffb52e; border-radius: 99px;
+}
+.ve-trajet:active { filter: brightness(0.95); }
+.ve-route { position: absolute; left: calc(var(--bouton) * 0.55); right: calc(var(--bouton) * 1.15); top: 50%; margin-top: -4px; border-top: 8px dotted #d3c09a; }
+.ve-route i { position: absolute; left: 0; top: -8px; width: calc(var(--part) * 100%); height: 8px; border-radius: 8px; background: #2fb380; }
+.ve-velo { position: absolute; left: calc(4px + var(--part) * (100% - var(--bouton) * 2.05)); top: 2px; width: var(--bouton); height: var(--bouton); }
+.ve-but { position: absolute; right: 8px; top: 4px; width: calc(var(--bouton) - 4px); height: calc(var(--bouton) - 4px); }
+
+/* La sonnette et les chatouilles. */
+.ve-actions { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4; display: flex; gap: clamp(12px, 2.4vmin, 22px); }
+.ve-actions button, .ve-maison {
+  width: clamp(76px, 14vmin, 118px); height: clamp(76px, 14vmin, 118px); padding: clamp(12px, 2.4vmin, 20px);
+  background: white; border: 5px solid var(--couleur, #ffb52e); border-radius: 50%;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--couleur, #ffb52e) 60%, #1d1b29), 0 8px 18px #0003;
+}
+.ve-actions button:active, .ve-maison:active { transform: translateY(5px); box-shadow: none; }
+
+.ve-voile { position: absolute; inset: 0; z-index: 3; background: #fff8ec; opacity: 0; pointer-events: none; }
+
+/* La photo souvenir : un éclair, puis le cadre blanc d'une photo. */
+.ve-photo {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
+  border: clamp(12px, 2.6vmin, 26px) solid #fffdf8; border-bottom-width: clamp(74px, 13vmin, 124px); box-shadow: inset 0 0 0 3px #0001, inset 0 0 40px #0002;
+  animation: ve-cadre 0.5s 0.12s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+.ve-photo::before { content: ''; position: fixed; inset: 0; background: white; animation: ve-eclair 0.7s ease-out forwards; }
+.ve-maison { --couleur: #ffb52e; position: absolute; bottom: calc(clamp(74px, 13vmin, 124px) * -0.92); pointer-events: auto; width: clamp(66px, 11.5vmin, 108px); height: clamp(66px, 11.5vmin, 108px); animation: mo-surgit 0.4s 1s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.velo:has(.ve-photo) .mo-barre { z-index: 6; }
+@keyframes ve-cadre { from { transform: scale(1.18); } }
+@keyframes ve-eclair { to { opacity: 0; visibility: hidden; } }
+
+@media (max-width: 620px) {
+  .ve-lieux { padding: 76px 16px 0; max-width: 380px; margin: 0 auto; }
+  .ve-lieux button { width: 112px; height: 112px; }
+  .ve-trajet { left: 80px; right: 80px; translate: none; width: auto; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .ve-lieux button { width: 96px; height: 96px; padding: 14px; }
+  .ve-lieux { padding: 0 90px; }
+}
+@media (prefers-reduced-motion: reduce) { .ve-lieux button, .ve-photo, .ve-maison { animation: none; } }

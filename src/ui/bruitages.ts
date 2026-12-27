@@ -399,6 +399,28 @@ export function jouerSonnette() {
   note('triangle', 1244, 1244, 0.4, 0.06, 0.42)
 }
 
+/** La sonnette du vélo : « dring dring ». */
+export function jouerTimbre() {
+  if (!pasTropSouvent('timbre', 260)) return
+  for (let i = 0; i < 8; i++) {
+    const t = i * 0.055 + (i > 3 ? 0.16 : 0)
+    note('sine', 2350, 2340, 0.32, 0.13, t)
+    note('sine', 3520, 3500, 0.2, 0.05, t)
+  }
+}
+
+/** Les roues sur les pavés : de petits chocs. */
+export function jouerPaves() {
+  if (!pasTropSouvent('paves', 95)) return
+  souffle({ duree: 0.05, volume: 0.07, type: 'lowpass', de: 420 + Math.random() * 220, q: 1 })
+}
+
+/** L'appareil photo. */
+export function jouerPhoto() {
+  souffle({ duree: 0.05, volume: 0.3, type: 'highpass', de: 2600, q: 1 })
+  souffle({ duree: 0.09, volume: 0.22, type: 'bandpass', de: 1500, q: 1, retard: 0.09 })
+}
+
 /** La craie ou la brosse qui frotte. */
 export function jouerCraie() {
   if (!pasTropSouvent('craie', 130)) return

@@ -1,6 +1,4 @@
 import { lazy, useState } from 'react'
-import type { MondeId } from '../mondes/base/types'
-import { Destinations } from '../mondes/Destinations'
 import type { Espace } from '../modules/espaces'
 import { toutOuvrir } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
@@ -21,7 +19,8 @@ interface Props {
   onOuvrir: (espace: Espace) => void
   onChangerProfil: () => void
   onHabiller: () => void
-  onAller: (id: MondeId) => void
+  /** L'enfant ouvre la porte d'entrée pour sortir. */
+  onSortir: () => void
   /** Un cadeau gagné, ou un vêtement gagné mis tout de suite. */
   onModifier: (profil: Profil) => void
 }
@@ -30,9 +29,8 @@ interface Props {
 let sans3D = false
 
 /** Chez nous : l'appartement en 3D, ou l'ancien menu si la 3D ne démarre pas. */
-export function Maison({ profil, autres, onOuvrir, onChangerProfil, onHabiller, onAller, onModifier }: Props) {
+export function Maison({ profil, autres, onOuvrir, onChangerProfil, onHabiller, onSortir, onModifier }: Props) {
   const [secours, setSecours] = useState(sans3D)
-  const [sortie, setSortie] = useState(false)
   const moment = useMoment()
   if (secours) return <Menu profil={profil} onOuvrir={onOuvrir} onChangerProfil={onChangerProfil} onChoisirAvatar={onHabiller} />
   const passerAuMenu = () => {
@@ -43,9 +41,8 @@ export function Maison({ profil, autres, onOuvrir, onChangerProfil, onHabiller, 
   return (
     <Filet secours={passerAuMenu}>
       <AvecChargement profil={profil} fond={`ch-chez-nous ${moment}`} maison>
-        <Appartement profil={profil} autres={autres} onOuvrir={onOuvrir} onHabiller={onHabiller} onSortir={() => setSortie(true)} onChangerProfil={onChangerProfil} onSecours={passerAuMenu} onModifier={onModifier} />
+        <Appartement profil={profil} autres={autres} onOuvrir={onOuvrir} onHabiller={onHabiller} onSortir={onSortir} onChangerProfil={onChangerProfil} onSecours={passerAuMenu} onModifier={onModifier} />
       </AvecChargement>
-      {sortie && <Destinations onAller={onAller} onRetour={() => setSortie(false)} />}
     </Filet>
   )
 }

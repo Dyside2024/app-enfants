@@ -1,22 +1,13 @@
-import { fonce } from '../../personnage/dessin'
-import { anneau, boule, calotte, capsule, deux, perle, serie, surface, type Pieces } from '../personnages/formes'
+import { boule, deux, perle, surface } from '../personnages/formes'
 import { BUSTE } from '../personnages/habits'
-import { en } from '../personnages/soin'
 import { entre, enJournee, pendant, periode, type Activite } from './activites'
-import { barbeCourte, fabriquerAdulte } from './adultes'
+import { fabriquerAdulte } from './adultes'
+import { visagePapa, yeuxPapa } from './visagePapa'
 
-/* Papa : cheveux bruns courts, barbe d'une semaine, chemise bleue. */
+/* Papa : cheveux bruns courts, barbe d'une semaine (voir visagePapa.ts), chemise bleue. */
 
 const PEAU = '#f0c5a2'
 const BRUN = '#4d2e1c'
-
-function coiffure(): Pieces {
-  return [
-    // Un dégradé : court sur les côtés, plus long dessus et coiffé vers le côté.
-    calotte(fonce(BRUN, 0.1), [0.558, 0.578, 0.55], 1.72, 0.66), calotte(BRUN, [0.575, 0.625, 0.57], 1.3, 0.4),
-    ...serie(6, (i) => boule(i % 2 ? '#5d3a25' : BRUN, -0.27 + i * 0.105, 0.47 + Math.sin(i * 0.62) * 0.05, 0.27 - Math.abs(i - 2) * 0.02, [0.12, 0.105, 0.2], { rz: -0.5, ry: 0.3 })),
-  ]
-}
 
 export const fabriquerPapa = () =>
   fabriquerAdulte({
@@ -27,7 +18,7 @@ export const fabriquerPapa = () =>
       ...deux((s) => [boule('#5b8fc4', s * 0.1, 0.32, 0.215, [0.1, 0.045, 0.05], { rz: s * 0.55, rx: 0.3 })]), boule('#3a6ca2', 0, -0.02, 0.045, [0.032, 0.36, 0.275]), ...[0.2, 0.08, -0.04, -0.16].map((y) => perle('#f1ead9', 0, y, surface(BUSTE, 0, y) + 0.018, 0.017)),
       boule('#3a6ca2', 0.17, 0.1, 0.232, [0.075, 0.07, 0.03], { ry: 0.55 }),
     ], bas: '#2f3d5c', chaussures: '#f4f1ea',
-    tete: [...coiffure(), ...barbeCourte(PEAU, BRUN), ...deux((s) => [capsule('#8a5f43', 0.013, 0.09, { x: s * 0.06, y: -0.185, z: 0.488, rz: Math.PI / 2 + s * 0.2 })]), ...en('peau', [anneau('#4a2415', 0.1, 0.021, { y: -0.245, z: 0.485, rz: Math.PI + 0.45, rx: 0.25 }, Math.PI - 0.9)])],
+    tete: [], portrait: () => ({ tete: visagePapa(), yeux: yeuxPapa() }),
   })
 
 export const ACTIVITES_PAPA: Activite[] = [

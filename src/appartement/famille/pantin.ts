@@ -1,4 +1,4 @@
-import { DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry } from 'three'
+import { DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry, type Object3D } from 'three'
 import { souderMatieres as souder } from '../../rendu/matieres'
 import { ACCESSOIRES, type Accessoire } from './accessoires'
 import { GESTES, REPOS, type Geste, type Pose } from './gestes'
@@ -157,6 +157,24 @@ export class Pantin implements Personnage {
       }
       return o
     })
+  }
+
+  /** Un casque posé sur la tête, à la place du chapeau. Rend le tour de tête (1 = cheveux courts). */
+  casquer(casque: Object3D): number {
+    this.coiffee = this.visage.geometry = this.sousCasque?.() ?? this.coiffee
+    this.volume = volumeDe(this.coiffee)
+    this.tete.add(casque)
+    return this.tourDeTete()
+  }
+  /** Une autre expression du visage. */
+  grimace(tete: BufferGeometry, yeux: BufferGeometry) {
+    this.coiffee = this.visage.geometry = tete
+    if (this.yeux) this.yeux.geometry = yeux
+  }
+  /** Cache les bras et les jambes, et rend ces quatre attaches : gauche, droite, puis les hanches. */
+  sansMembres(): { bras: Object3D[]; jambes: Object3D[]; matiere: MeshStandardMaterial } {
+    for (const o of [...this.bras, ...this.jambes]) o.visible = false
+    return { bras: this.bras, jambes: this.jambes, matiere: this.matiere }
   }
 
   coucher(oui: boolean) {

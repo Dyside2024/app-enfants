@@ -182,7 +182,7 @@ export function habitsDe(t: Tenue): Habits {
   return { ...rien, haut: t.haut, bas: t.bas, pieds: t.pieds, tete: pieces, couvre, corps: accessoire(t.plus) }
 }
 
-const MANCHES_COURTES = ['tshirt', 'etoile', 'coeur', 'dinosaure', 'foot', 'robe', 'robepois']
+export const MANCHES_COURTES = ['tshirt', 'etoile', 'coeur', 'dinosaure', 'foot', 'robe', 'robepois']
 const ROBES = ['robe', 'robepois', 'robelongue']
 
 /** Le corps habillé (sans les bras ni les jambes). */
