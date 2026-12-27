@@ -5,6 +5,7 @@ import type { Profil } from '../stockage/db'
 import { AvecChargement } from '../ui/Chargement'
 import { Filet } from './Filet'
 import { useMoment } from './moment'
+import { Train } from './Train'
 
 const Balade = lazy(() => import('../velo/Balade'))
 
@@ -21,8 +22,12 @@ let sansBalade = false
 /** On sort de l'appartement : Papa nous emmène à vélo. Si la 3D ne démarre pas, on choisit simplement où aller. */
 export function Sortie({ profil, autres, onAller, onRentrer }: Props) {
   const [secours, setSecours] = useState(sansBalade)
+  /** Antibes est loin : Papa pédale jusqu'à la gare, puis on prend le train. */
+  const [train, setTrain] = useState(false)
   const moment = useMoment()
-  if (secours) return <Destinations onAller={onAller} onRetour={onRentrer} />
+  const partir = (id: MondeId) => (id === 'plage' ? setTrain(true) : onAller(id))
+  if (train) return <Train profils={[profil, ...autres]} moment={moment} onArriver={() => onAller('plage')} onRentrer={onRentrer} />
+  if (secours) return <Destinations onAller={partir} onRetour={onRentrer} />
   const passer = () => {
     sansBalade = true
     setSecours(true)
@@ -30,7 +35,7 @@ export function Sortie({ profil, autres, onAller, onRentrer }: Props) {
   return (
     <Filet secours={passer}>
       <AvecChargement profil={profil} fond={`ch-chez-nous ${moment}`}>
-        <Balade profil={profil} autres={autres} onAller={onAller} onRentrer={onRentrer} onSecours={passer} />
+        <Balade profil={profil} autres={autres} onAller={partir} onRentrer={onRentrer} onSecours={passer} />
       </AvecChargement>
     </Filet>
   )

@@ -26,4 +26,7 @@ const DE_CHACUN: Record<ProcheId, Echange[]> = {
   maitresse: [PARLER, MAIN],
 }
 export const echangesAvec = (id: ProcheId): Echange[] => DE_CHACUN[id]
+/** Papa et Maman, à la plage. */
+export const AVEC_PAPA: Echange[] = [CALIN, AVION, GRIMACE, MAIN]
+export const AVEC_MAMAN: Echange[] = [CALIN, DANSER, BISCUIT, MAIN]
 export const ENTRE_ENFANTS: Echange[] = [MAIN, DANSER, GRIMACE]

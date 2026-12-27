@@ -484,6 +484,46 @@ export function jouerAnneau() {
   note('sine', 2637, 2637, 0.6, 0.14, 0.05)
 }
 
+/** La sirène des pompiers : « pin pon », tout doux. */
+export function jouerSirene() {
+  if (!pasTropSouvent('sirene', 1000)) return
+  for (let i = 0; i < 2; i++) {
+    note('triangle', 435, 435, 0.42, 0.2, i * 0.9)
+    note('triangle', 580, 580, 0.42, 0.2, i * 0.9 + 0.45)
+  }
+}
+
+/** Le marteau sur un clou. */
+export function jouerMarteau() {
+  note('square', 900, 620, 0.05, 0.1)
+  souffle({ duree: 0.06, volume: 0.3, type: 'bandpass', de: 1900, q: 2 })
+}
+
+/** La scie dans le bois. */
+export function jouerScie() {
+  if (!pasTropSouvent('scie', 170)) return
+  souffle({ duree: 0.17, volume: 0.2, type: 'bandpass', de: 1500 + Math.random() * 500, a: 2300, q: 2.5, forme: 'bosse' })
+}
+
+/** L'eau qui coule : arrosoir ou lance. */
+export function jouerEau(fort = false) {
+  if (!pasTropSouvent('eau', 140)) return
+  souffle({ duree: 0.24, volume: fort ? 0.14 : 0.08, type: 'highpass', de: fort ? 1500 : 2600, a: 3200, q: 0.7, forme: 'bosse' })
+}
+
+/** L'ascenseur arrive. */
+export function jouerDing() {
+  note('sine', 1319, 1319, 0.9, 0.22)
+  note('sine', 2637, 2637, 0.5, 0.05)
+}
+
+/** Le moteur du camion. */
+export function jouerMoteur() {
+  if (!pasTropSouvent('moteur', 150)) return
+  note('sawtooth', 62 + Math.random() * 8, 58, 0.2, 0.05)
+}
+
+
 /**
  * Le « tic » sur tous les boutons de l'app, sauf ceux qui ont déjà leur propre son
  * (cartes, ballons, morceaux de puzzle, zones des histoires) ou marqués data-muet.
@@ -499,4 +539,38 @@ export function activerTicBoutons() {
     },
     { capture: true, passive: true },
   )
+}
+
+/** Une vague qui arrive sur le sable, puis se retire. */
+export function jouerVague(force = 1) {
+  souffle({ duree: 1.7, volume: 0.16 * force, type: 'lowpass', de: 500, a: 1500, q: 0.6, forme: 'bosse' })
+  souffle({ duree: 1.4, volume: 0.07 * force, type: 'highpass', de: 2600, a: 1700, q: 0.5, forme: 'bosse', retard: 1 })
+}
+
+/** Le cri d'une mouette, au loin. */
+export function jouerMouette() {
+  if (!pasTropSouvent('mouette', 1500)) return
+  for (let i = 0; i < 3; i++) {
+    note('sawtooth', 1150 - i * 60, 720, 0.24, 0.035, i * 0.3)
+    note('triangle', 1700 - i * 80, 1050, 0.22, 0.05, i * 0.3)
+  }
+}
+
+/** Une pelletée de sable. */
+export function jouerSable() {
+  souffle({ duree: 0.24, volume: 0.5, type: 'bandpass', de: 2400, a: 1200, q: 0.7, forme: 'bosse' })
+}
+
+/** Un énorme plouf. */
+export function jouerGrosPlouf() {
+  note('sine', 300, 55, 0.35, 0.55)
+  souffle({ duree: 0.85, volume: 1.2, type: 'lowpass', de: 2400, a: 260 })
+  souffle({ duree: 0.9, volume: 0.25, type: 'highpass', de: 2200, a: 3600, retard: 0.2, forme: 'bosse' })
+}
+
+/** Le dauphin : de petits clics, puis un sifflement. */
+export function jouerDauphin() {
+  for (let i = 0; i < 5; i++) note('square', 2300, 1900, 0.03, 0.05, i * 0.05)
+  note('sine', 1500, 2900, 0.28, 0.16, 0.3)
+  note('sine', 2900, 1900, 0.2, 0.12, 0.6)
 }

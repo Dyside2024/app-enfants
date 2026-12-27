@@ -29,7 +29,7 @@ export interface Section {
   animer?: (temps: number) => void
 }
 
-export const BUTS = ['ecole', 'parc', 'poneys', 'tour'] as const
+export const BUTS = ['ecole', 'parc', 'poneys', 'rue', 'plage', 'tour'] as const
 export type But = (typeof BUTS)[number]
 /** Une travée fait 2,1 de large, et chaque immeuble a deux demi-pilastres. */
 const largeur = (travees: number) => travees * 2.1 + 0.53
@@ -259,9 +259,9 @@ function dessin(id: ImageId, fond: string): CanvasTexture {
   i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 64 64">${image(id)}</svg>`)
   return t
 }
-const COULEURS: Record<Exclude<But, 'tour'>, string> = { ecole: '#e8685a', parc: '#2fb380', poneys: '#c98d52' }
+const COULEURS: Record<Exclude<But, 'tour'>, string> = { ecole: '#e8685a', parc: '#2fb380', poneys: '#c98d52', rue: '#e0a030', plage: '#2f9fd0' }
 
-/** Une petite place plantée d'arbres, devant l'école, le parc ou le poney-club. Le lieu continue ensuite dans son monde. */
+/** Une petite place plantée d'arbres, devant l'école, le parc, le poney-club, la rue des boutiques ou la gare. Le lieu continue ensuite dans son monde. */
 export function place(id: Exclude<But, 'tour'>): Section {
   const long = 62
   return morceau(long, (at, s) => {
@@ -316,6 +316,41 @@ export function place(id: Exclude<But, 'tour'>): Section {
         at.boite('ardoise', 19, 0.24, 6, '#a3543a', 0, 4.4, -2, { rx: 0.45 })
       })
     }
+    if (id === 'plage') {
+      // La gare de Lyon : de grandes arches vitrées, et sa tour à l'horloge. De là part le train pour Antibes.
+      at.dans(x - 2, 0.1, -3, 0, () => {
+        const arches = [-11.2, -6.7, -2.2, 2.3, 6.8]
+        at.boite('pierre', 23, 6.6, 7, '#eadcc0', -2.2, 0, -4.2)
+        at.mur('pierre', 23, 6.6, 0.5, '#f0e3c8', arches.map((q) => ({ x: q + 2.2, y: 0, l: 3, h: 5, arc: 1.2 })), -2.2, 0, 0.3)
+        for (const q of arches) {
+          at.plan('fenetre', 3, 5.6, '#ffffff', q, 2.9, -0.1, {}, [0.27, 0.2, 0.36, 0.8])
+          for (const d of [-0.75, 0, 0.75]) at.boite('fer', 0.07, 5.2, 0.08, '#2f5a48', q + d, 0, 0)
+          for (const y of [2.5, 3.8]) at.boite('fer', 3, 0.1, 0.1, '#2f5a48', q, y, 0)
+        }
+        for (const q of [-13.5, -8.95, -4.45, 0.05, 4.55]) { at.boite('pierre', 0.8, 6.2, 0.35, '#fbf0d8', q, 0, 0.45); at.boite('moulure', 1.05, 0.3, 0.5, '#fff6e2', q, 5.9, 0.45); at.bille('or', '#d9b25a', q, 5.4, 0.68, 0.16, 10) }
+        at.boite('moulure', 23.6, 0.35, 0.9, '#fff6e2', -2.2, 6.5, 0.2)
+        at.boite('ardoise', 23.4, 0.3, 5, '#6b7480', -2.2, 7.7, -1.9, { rx: 0.5 })
+        // La marquise de verre, au-dessus des portes
+        at.boite('fer', 23, 0.1, 2.2, '#2f5a48', -2.2, 3.05, 1.5); serie(12, (i) => at.boite('fer', 0.07, 0.2, 2.3, '#24483a', -13.4 + i * 2.04, 3.1, 1.5))
+        // La tour : son horloge est plus basse que la vraie, pour bien la voir depuis la rue
+        at.dans(2.3, 0, 0.7, 0, () => {
+          at.boite('pierre', 4.4, 6.5, 4.4, '#eadcc0', 0, 0, -2); at.boite('moulure', 4.8, 0.3, 4.8, '#fff6e2', 0, 6.4, -2)
+          at.boite('pierre', 4, 5, 4, '#f0e3c8', 0, 6, -2); at.boite('moulure', 4.6, 0.35, 4.6, '#fff6e2', 0, 10.9, -2)
+          for (const c of [-1, 1]) at.boite('pierre', 0.5, 10.8, 0.4, '#fbf0d8', c * 1.9, 0, 0.1)
+          at.boite('bois', 1.7, 2.8, 0.1, '#7a4a2c', 0, 0, 0.24)
+          at.tube('or', 1.55, 1.55, 0.12, '#d9b25a', 0, 4.8, 0.06, { rx: Math.PI / 2 }, 36); at.tube('uni', 1.4, 1.4, 0.14, '#fffdf4', 0, 4.79, 0.1, { rx: Math.PI / 2 }, 36)
+          serie(12, (i) => at.boite('uni', 0.08, 0.24, 0.03, '#23262b', Math.sin(i * 0.5236) * 1.15, 4.74 + Math.cos(i * 0.5236) * 1.15, 0.19, { rz: -i * 0.5236 }))
+          at.boite('uni', 0.12, 1, 0.04, '#23262b', 0, 4.8, 0.2); at.boite('uni', 0.72, 0.13, 0.04, '#23262b', 0.33, 4.8, 0.2)
+          at.tour('ardoise', [[2.3, 0], [2.1, 0.9], [1.4, 1.7], [0.5, 2.3], [0.3, 3.2], [0, 3.9]], '#6b7480', 0, 11.2, -2)
+        })
+      })
+      at.plan('dalle', 34, 5, '#e2d6c0', x, 0.12, 0, { rx: -Math.PI / 2 }, [0, 0, 8.5, 1.25])
+    }
+    if (id === 'rue') {
+      // La rue des boutiques : des immeubles, leurs vitrines, des étals et une terrasse
+      rangee(at, 0, [[4, 0, 0], [4, 4, -1], [4, 2, 3], [4, 1, 0], [4, 5, -1], [4, 3, 3]], 1, true)
+      at.dans(0, 0.14, 0, 0, () => { etal(at, 24.6, 1.1, 3.6); terrasse(at, 39.6, 1.7, 3); wallace(at, 29, 4.2); buis(at, 31.6, 0.75, 2); buis(at, 37, 0.75, 3) })
+    }
     // Le panneau rond, avec l'image du lieu
     const c = COULEURS[id]
     at.dans(35.6, 0.14, 4.2, 0, () => {
@@ -325,8 +360,8 @@ export function place(id: Exclude<But, 'tour'>): Section {
     })
     for (const q of [6, 17, 28, 40, 52]) lampe(at, s, q, 4.4)
     at.dans(0, 0.14, 0, 0, () => { banc(at, 11, 2.6); banc(at, 22, 2.6); banc(at, 43, 2.6); serie(18, (i) => potelet(at, 1.6 + i * 3.3, 5)) })
-    s.groupe.add(arbres(at, [[8, 3.6, 1], [19.6, 3.6, 1.05], [46, 3.6, 1], [14, -5, 1.1], [6, -9, 1.15], [20, -11, 1.1], [44, -7, 1.1], [51, -12, 1.1], [-3, -14, 1.2], [-9, -20, 1.2], [12, -20, 1.2]], false))
-    s.groupe.add(herbes((i) => [alea(i) * 56, 0, -0.8 - alea(i + 9e4) * 7], 2600))
+    s.groupe.add(arbres(at, id === 'rue' ? [[8, 4.1, 1], [19.6, 4.1, 1.05], [48, 4.1, 1]] : [[8, 3.6, 1], [19.6, 3.6, 1.05], [46, 3.6, 1], [14, -5, 1.1], [6, -9, 1.15], [20, -11, 1.1], [44, -7, 1.1], [51, -12, 1.1], [-3, -14, 1.2], [-9, -20, 1.2], [12, -20, 1.2]], false))
+    if (id !== 'rue') s.groupe.add(herbes((i) => [alea(i) * 56, 0, -0.8 - alea(i + 9e4) * 7], 2600))
     s.gens = [[13.6, 4.2], [33.4, 4], [37.6, 4]]
     s.pigeons = [[24.6, 6.3], [25.4, 6.8], [26, 4.5]]
   }, 70)

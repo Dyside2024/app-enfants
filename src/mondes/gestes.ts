@@ -5,7 +5,7 @@ import { anneau, boule, capsule, cone, perle, rouleau, serie, type Pieces } from
 
 /* Les gestes et les objets des mondes, ajoutés à ceux de la famille (mêmes règles : voir famille/gestes.ts et accessoires.ts). */
 
-const { sin, cos, abs, max } = Math
+const { sin, cos, abs, max, PI } = Math
 const mettre = (p: Pose, q: Partial<Pose>) => void Object.assign(p, q)
 const ASSIS: Partial<Pose> = { jd: -1.42, jg: -1.42, jz: 0.1 }
 
@@ -48,6 +48,21 @@ const nouveaux: Record<string, Geste> = {
   commander: (t, p) => mettre(p, { dx: -1.3 + sin(t * 2.6) * 0.08, dz: -0.12, gx: -1.3 - sin(t * 2.6) * 0.08, gz: -0.12, tx: -0.15, ty: 0 }),
   photo: (t, p) => mettre(p, { dx: -1.85, dz: -0.25, gx: -1.85, gz: -0.25, tx: -0.1, ty: 0, bx: sin(t) * 0.04 }),
   brasCroises: (t, p) => mettre(p, { dx: -1.05, dz: -0.45, gx: -1.05, gz: -0.45, ty: sin(t * 0.5) * 0.4 }),
+  // ---------- La plage ----------
+  /** Debout dans sa bouée, l'eau à la taille : les bras rament devant, les jambes battent. */
+  nager: (t, p) => mettre(p, { dx: -1.15 + sin(t * 5) * 0.4, dz: 0.75, gx: -1.15 - sin(t * 5) * 0.4, gz: 0.75, jd: sin(t * 9) * 0.5, jg: -sin(t * 9) * 0.5, bx: 0.1, bz: sin(t * 2.5) * 0.06, tx: -0.3, ty: 0 }),
+  flotter: (t, p) => mettre(p, { dx: -0.55 + sin(t * 1.6) * 0.12, dz: 1.15, gx: -0.55 - sin(t * 1.6) * 0.12, gz: 1.15, jd: sin(t * 3) * 0.2, jg: -sin(t * 3) * 0.2, bz: sin(t * 1.3) * 0.07, tx: -0.28, ty: sin(t * 0.7) * 0.4 }),
+  eclabousser: (t, p) => mettre(p, { dx: -1.4 + sin(t * 16) * 0.55, dz: 0.55, gx: -1.4 - sin(t * 16) * 0.55, gz: 0.55, jd: sin(t * 14) * 0.5, jg: -sin(t * 14) * 0.5, tx: -0.35, ty: 0, y: abs(sin(t * 8)) * 0.06 }),
+  sElancer: (t, p) => mettre(p, { dx: 0.5 + sin(t * 3) * 0.25, dz: 0.3, gx: 0.5 + sin(t * 3) * 0.25, gz: 0.3, bx: 0.16, y: -abs(sin(t * 3)) * 0.035, tx: -0.3, ty: 0 }),
+  enBoule: (_, p) => mettre(p, { jd: -1.95, jg: -1.95, jz: 0.05, dx: -1.15, dz: 0.12, gx: -1.15, gz: 0.12, bx: 0.3, tx: -0.2, ty: 0 }),
+  enEtoile: (_, p) => mettre(p, { dx: 0, dz: 2.05, gx: 0, gz: 2.05, jz: 0.75, tx: -0.3, ty: 0 }),
+  droit: (_, p) => mettre(p, { dx: -0.4, dz: -0.1, gx: -0.4, gz: -0.1, tx: -0.2, ty: 0 }),
+  baton: (t, p) => mettre(p, { dx: -1.05 + sin(t * 3) * 0.1, dz: 0.1 + sin(t * 2.1) * 0.12, gx: -0.3, bx: 0.3, tx: -0.1, ty: 0 }),
+  creuser: (t, p) => mettre(p, { y: -0.16, jd: -0.85, jg: -0.7, jz: 0.15, bx: 0.42 + sin(t * 9) * 0.1, dx: -1.15 + sin(t * 9) * 0.5, dz: -0.05, gx: -1.1 + sin(t * 9) * 0.45, gz: -0.05, tx: -0.25, ty: 0 }),
+  /** Couché dans le sable, les bras le long du corps. */
+  enfoui: (t, p) => mettre(p, { dx: 0, dz: 0.12, gx: 0, gz: 0.12, tx: -0.12 + sin(t * 0.9) * 0.04, ty: sin(t * 0.6) * 0.3, tz: 0 }),
+  enfouiRit: (t, p) => mettre(p, { dx: 0, dz: 0.12, gx: 0, gz: 0.12, tx: -0.18 + sin(t * 12) * 0.08, ty: sin(t * 5) * 0.25, tz: sin(t * 7) * 0.1, jd: sin(t * 12) * 0.05, jg: -sin(t * 12) * 0.05 }),
+  frapperBalle: (t, p) => { const k = max(0, 1 - t / 0.45); mettre(p, { dx: -1.35 - sin(k * PI) * 0.95, dz: 0, gx: -1.35 - sin(k * PI) * 0.95, gz: 0, y: sin(k * PI) * 0.12, tx: -0.42, ty: 0 }) },
   encourager: (t, p) => mettre(p, { dx: -2.8 + sin(t * 8) * 0.25, dz: 0.4, gx: -2.8 - sin(t * 8) * 0.25, gz: 0.4, y: abs(sin(t * 4)) * 0.06, tx: -0.35, ty: 0 }),
 }
 Object.assign(GESTES, nouveaux)
@@ -72,6 +87,8 @@ const objets: Record<string, Accessoire> = {
   fourche: droite(() => [rouleau('#8a5a36', 0.022, 0.022, 0.85, { y: -0.46, z: 0.04, rx: 0.5 }), rouleau('#8d95a8', 0.018, 0.018, 0.28, { y: -0.83, z: -0.16, rz: DEBOUT }), ...serie(4, (i) => rouleau('#8d95a8', 0.013, 0.008, 0.3, { x: -0.12 + i * 0.08, y: -0.95, z: -0.22, rx: 0.5 }))]),
   appareil: { ou: 'tete', forme: () => [boite(0.34, 0.2, 0.12, '#2b2c35', 0, -0.12, 0.62, {}, 0.03), rouleau('#8d95a8', 0.085, 0.085, 0.1, { y: -0.02, z: 0.72, rx: DEBOUT }), rouleau('#7cc7ee', 0.06, 0.06, 0.11, { y: -0.02, z: 0.725, rx: DEBOUT })] },
   biscuit: droite(() => [rouleau('#d9a05a', 0.085, 0.085, 0.03, { y: -0.12, z: 0.03 }), ...serie(4, (i) => perle('#5a3320', sin(i * 1.6) * 0.045, -0.1, 0.03 + cos(i * 1.6) * 0.045, 0.014))]),
+  batonBois: droite(() => [rouleau('#8a5a36', 0.022, 0.018, 0.75, { y: -0.3, z: -0.1, rx: 0.5 })]),
+  pelleMain: droite(() => [rouleau('#ffc531', 0.02, 0.02, 0.36, { y: -0.2, z: -0.02, rx: 0.25 }), boule('#3a8ee6', 0, -0.45, -0.1, [0.09, 0.14, 0.03], { rx: 0.25 })]),
   bateauMain: droite(() => [boule('#e8483f', 0, -0.12, 0, [0.09, 0.06, 0.2]), rouleau('#8a5a36', 0.01, 0.01, 0.3, { y: 0.04 }), cone('#ffffff', 0.12, 0.26, { y: 0.06, z: 0.03, t: [0.15, 1, 1] })]),
   glace: droite(() => cornet(['#f58fae', '#fbe3a0'])),
   sacADos: { ou: 'torse', forme: () => [boule('#3a8ee6', 0, 0.02, -0.4, [0.29, 0.34, 0.17]), boule('#ffd84d', 0, -0.1, -0.54, [0.19, 0.13, 0.07])] },

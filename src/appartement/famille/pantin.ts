@@ -68,6 +68,9 @@ function volumeDe(g: BufferGeometry): Float32Array {
   return v
 }
 
+/** Ces casques remplacent le chapeau au lieu de s'y ajouter. */
+const CASQUES = new Set(['bombe', 'casquePompier'])
+
 const CLES = Object.keys(REPOS) as (keyof Pose)[]
 const formesObjets = new Map<string, BufferGeometry>()
 
@@ -93,6 +96,7 @@ export class Pantin implements Personnage {
   private allonge = 0
   private couche = false
   private objets: Mesh[] = []
+  private tenus = ''
   private m: Mesures
   private matiere: MeshStandardMaterial
   private volume: Float32Array
@@ -132,22 +136,23 @@ export class Pantin implements Personnage {
   }
 
   faire(nom = '', objets: readonly string[] = []) {
-    if (nom === this.nom && objets.length === this.objets.length) return
+    if (nom === this.nom && objets.join() === this.tenus) return
     this.nom = nom
+    this.tenus = objets.join()
     this.geste = GESTES[nom] ?? null
     this.avant = { ...this.pose }
     this.passage = 0
     this.debut = -1
     for (const o of this.objets) o.removeFromParent()
-    this.visage.geometry = (objets.includes('bombe') && this.sousCasque?.()) || this.coiffee
+    this.visage.geometry = (objets.some((o) => CASQUES.has(o)) && this.sousCasque?.()) || this.coiffee
     this.volume = volumeDe(this.visage.geometry)
     this.objets = objets.map((id) => {
       const a: Accessoire = ACCESSOIRES[id]
       let g = formesObjets.get(id)
       if (!g) formesObjets.set(id, (g = souder(a.forme())))
       const o = new Mesh(g, this.matiere)
-      // Le casque d'équitation se met par-dessus les cheveux.
-      if (id === 'bombe') o.scale.setScalar(this.tourDeTete())
+      // Un casque se met par-dessus les cheveux.
+      if (CASQUES.has(id)) o.scale.setScalar(this.tourDeTete())
       if (a.ou === 'torse') this.buste.add(o)
       else if (a.ou === 'tete') this.tete.add(o)
       else if (a.ou === 'corps') this.bascule.add(o)

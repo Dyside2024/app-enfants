@@ -9,7 +9,8 @@ import { visagePapa, yeuxPapa } from './visagePapa'
 const PEAU = '#f0c5a2'
 const BRUN = '#4d2e1c'
 
-export const fabriquerPapa = () =>
+/** `ete` : à la plage, en t-shirt et en short. */
+export const fabriquerPapa = (ete = false) =>
   fabriquerAdulte({
     echelle: 0.77, peau: PEAU, cheveux: { forme: 'courts', couleur: BRUN }, cils: false, carrure: 1.08,
     haut: { forme: 'pull', couleur: '#3f74ad' },
@@ -19,6 +20,7 @@ export const fabriquerPapa = () =>
       boule('#3a6ca2', 0.17, 0.1, 0.232, [0.075, 0.07, 0.03], { ry: 0.55 }),
     ], bas: '#2f3d5c', chaussures: '#f4f1ea',
     tete: [], portrait: () => ({ tete: visagePapa(), yeux: yeuxPapa() }),
+    ...(ete && { haut: { forme: 'tshirt', couleur: '#f7f3ea' }, corps: [], bas: '#2f6f9f', chaussures: '#8a5a36', short: true }),
   })
 
 export const ACTIVITES_PAPA: Activite[] = [

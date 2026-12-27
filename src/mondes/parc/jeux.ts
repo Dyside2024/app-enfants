@@ -2,6 +2,7 @@ import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { bille, boite, cone, tube, type Pieces } from '../../appartement/decor/formes'
 import { jouerAnneau, jouerApplaudir, jouerBonk, jouerBravo, jouerCoin, jouerCroquettes, jouerEchange, jouerGuitare, jouerJuste, jouerLimonaire, jouerMots, jouerPaire, jouerPlouf, jouerPop, jouerRire, jouerSaut, jouerSerie, jouerTape } from '../../ui/bruitages'
 import { baisserMusique } from '../../ui/musique'
+import type { MondeLibre } from '../base/monde'
 import type { Bouton, Cadre, Doigt, Indice, Partie } from '../base/types'
 import { serie } from '../decor/nature'
 import { cornet } from '../gestes'
@@ -339,7 +340,11 @@ export class Balancoire implements Partie {
 
 // ---------- Le château de sable ----------
 const S = ['#e9c67c', '#f0d394', '#dfb866']
-const MOULES: { id: string; nom: string; image: Bouton['image']; forme: () => Pieces; pose: number }[] = [
+export interface Moule { id: string; nom: string; image: Bouton['image']; forme: () => Pieces; pose: number }
+/** Le carré de sable : son milieu, sa taille, la hauteur du sable. */
+export interface Sable { x: number; z: number; l: number; p: number; y: number }
+type MondeAuSable = MondeLibre & { chateau: Parc['chateau'] }
+export const MOULES: Moule[] = [
   { id: 'tour', nom: 'Une tour', image: 'chateau', pose: 0.62, forme: () => [tube(0.23, 0.29, 0.5, S[0], 0, 0, 0, {}, 18), tube(0.26, 0.26, 0.08, S[1], 0, 0.48, 0, {}, 18), ...serie(6, (i) => boite(0.1, 0.12, 0.09, S[1], Math.sin(i * 1.047) * 0.21, 0.55, Math.cos(i * 1.047) * 0.21, { ry: i * 1.047 }, 0.015)), boite(0.1, 0.17, 0.04, '#b98f4c', 0, 0.02, 0.26, {}, 0.03)] },
   { id: 'mur', nom: 'Un mur', image: 'mur', pose: 0.42, forme: () => [boite(0.72, 0.32, 0.24, S[2], 0, 0, 0, {}, 0.04), ...serie(4, (i) => boite(0.12, 0.11, 0.24, S[1], -0.27 + i * 0.18, 0.3, 0, {}, 0.02))] },
   { id: 'pointe', nom: 'Une pointe', image: 'pointe', pose: 0.6, forme: () => [tube(0.16, 0.2, 0.28, S[1], 0, 0, 0, {}, 16), cone(0.22, 0.42, S[0], 0, 0.27, 0), bille(S[2], 0, 0.7, 0, 0.05)] },
@@ -347,26 +352,33 @@ const MOULES: { id: string; nom: string; image: Bouton['image']; forme: () => Pi
   { id: 'coquillage', nom: 'Un coquillage', image: 'coquillage', pose: 0.05, forme: () => serie(6, (i) => bille(i % 2 ? '#ffd9e2' : '#f7a8bd', (i - 2.5) * 0.045, 0.05 + Math.cos((i - 2.5) * 0.5) * 0.05, 0, [0.03, 0.1, 0.07], { rz: -(i - 2.5) * 0.28 })) },
 ]
 export class Chateau implements Partie {
-  readonly boutons: Bouton[] = [...MOULES.map(({ id, nom, image }) => ({ id, nom, image })), { id: 'gomme', nom: 'Tout effacer', image: 'gomme' as const }]
-  private m: Parc
-  private choisi = MOULES[0]
+  readonly boutons: Bouton[]
+  protected m: MondeAuSable
+  protected lieu: Sable
+  private moules: Moule[]
+  private choisi: Moule
   private sauts: { o: Mesh; t: number }[] = []
   private seau: Mesh
   private poses = 0
-  constructor(m: Parc) {
+  /** `effacer` : le dernier bouton, qui remet le sable à plat. */
+  constructor(m: MondeAuSable, lieu: Sable = { ...SABLE, y: 0.15 }, moules = MOULES, effacer: Bouton = { id: 'gomme', nom: 'Tout effacer', image: 'gomme' }) {
     this.m = m
+    this.lieu = lieu
+    this.moules = moules
+    this.choisi = moules[0]
+    this.boutons = [...moules.map(({ id, nom, image }) => ({ id, nom, image })), effacer]
     m.actif = 'tour'
     m.joueur.faire('accroupi')
-    this.seau = m.objet(seau(), SABLE.x - SABLE.l / 2 + 0.5, 0.18, SABLE.z + SABLE.p / 2 - 0.5)
+    this.seau = m.objet(seau(), this.lieu.x - this.lieu.l / 2 + 0.5, this.lieu.y + 0.03, this.lieu.z + this.lieu.p / 2 - 0.5)
   }
-  cadre = (): Cadre => ({ x: SABLE.x, y: 0.3, z: SABLE.z + 0.35, haut: 4.8, large: SABLE.l + 0.9, pente: 0.86 })
+  cadre = (): Cadre => ({ x: this.lieu.x, y: 0.3, z: this.lieu.z + 0.35, haut: 4.8, large: this.lieu.l + 0.9, pente: 0.86 })
   choisir(id: string) {
     if (id === 'gomme') {
       this.m.chateau.forEach((c) => c.o.removeFromParent())
       this.m.chateau = []
       return jouerEchange()
     }
-    this.choisi = MOULES.find((q) => q.id === id)!
+    this.choisi = this.moules.find((q) => q.id === id)!
     this.m.actif = id
   }
   toucher(d: Doigt) {
@@ -377,9 +389,9 @@ export class Chateau implements Partie {
     const dessus = m.viser(d.ecran, ...m.chateau.map((c) => c.o))
     const base = dessus && m.chateau.find((c) => c.o === dessus.object)
     if (base) vise = { x: base.x, z: base.z }
-    const x = Math.max(SABLE.x - SABLE.l / 2 + 0.4, Math.min(SABLE.x + SABLE.l / 2 - 0.4, vise.x))
-    const z = Math.max(SABLE.z - SABLE.p / 2 + 0.4, Math.min(SABLE.z + SABLE.p / 2 - 0.35, vise.z))
-    const y = base ? base.y + base.pose : 0.15
+    const x = Math.max(this.lieu.x - this.lieu.l / 2 + 0.4, Math.min(this.lieu.x + this.lieu.l / 2 - 0.4, vise.x))
+    const z = Math.max(this.lieu.z - this.lieu.p / 2 + 0.4, Math.min(this.lieu.z + this.lieu.p / 2 - 0.35, vise.z))
+    const y = base ? base.y + base.pose : this.lieu.y
     if (y > 2.6) return jouerPop()
     const o = m.objet(choisi.forme(), x, y, z)
     m.chateau.push({ o, x, z, y, pose: choisi.pose })
@@ -394,7 +406,7 @@ export class Chateau implements Partie {
     }
   }
   image(dt: number) {
-    this.m.glisser(SABLE.x - SABLE.l / 2 - 0.55, 0, SABLE.z + 0.2, PI / 2, dt)
+    this.m.glisser(this.lieu.x - this.lieu.l / 2 - 0.55, 0, this.lieu.z + 0.2, PI / 2, dt)
     for (const s of this.sauts) {
       s.t = Math.min(1, s.t + dt / 0.35)
       const k = 1 + Math.sin(s.t * PI * 2) * 0.22 * (1 - s.t)
@@ -404,13 +416,13 @@ export class Chateau implements Partie {
     this.sauts = this.sauts.filter((s) => s.t < 1)
   }
   indice(): Indice | null {
-    return this.poses < 1 ? { de: [SABLE.x, 0.2, SABLE.z] } : null
+    return this.poses < 1 ? { de: [this.lieu.x, 0.2, this.lieu.z] } : null
   }
   finir() {
     this.m.actif = null
     this.seau.removeFromParent()
     this.sauts.forEach((s) => s.o.scale.setScalar(1))
-    this.m.placer(SABLE.x - SABLE.l / 2 - 0.6, SABLE.z + 0.2)
+    this.m.placer(this.lieu.x - this.lieu.l / 2 - 0.6, this.lieu.z + 0.2)
   }
 }
 
@@ -483,20 +495,22 @@ export class Guignol implements Partie {
 
 // ---------- Les glaces ----------
 export class Glace implements Partie {
-  private m: Parc
+  private m: MondeLibre
+  private ou: { x: number; z: number }
   private boules: string[] = []
   private cornet: Mesh | null = null
   private mange = -1
   private saut = 1
   private faites = 0
-  constructor(m: Parc) {
+  constructor(m: MondeLibre, ou: { x: number; z: number } = GLACIER) {
     this.m = m
+    this.ou = ou
     this.refaire()
   }
   get boutons(): Bouton[] {
     return this.mange >= 0 ? [] : [...PARFUMS.map(({ id, nom, couleur }) => ({ id, nom, couleur })), ...(this.boules.length ? [{ id: 'manger', nom: 'Manger la glace', image: 'glace' as const }] : [])]
   }
-  cadre = (): Cadre => ({ x: GLACIER.x, y: 1.25, z: GLACIER.z + 1.2, haut: 3.1, large: 2.9, pente: 0.2 })
+  cadre = (): Cadre => ({ x: this.ou.x, y: 1.25, z: this.ou.z + 1.2, haut: 3.1, large: 2.9, pente: 0.2 })
   private refaire() {
     const ou = this.cornet?.position
     this.cornet?.removeFromParent()
@@ -522,7 +536,7 @@ export class Glace implements Partie {
   }
   image(dt: number) {
     const { m } = this
-    m.glisser(GLACIER.x - 0.35, 0, GLACIER.z + 1.35, 0.12, dt)
+    m.glisser(this.ou.x - 0.35, 0, this.ou.z + 1.35, 0.12, dt)
     this.saut = Math.min(1, this.saut + dt / 0.35)
     const o = this.cornet!
     const k = 1.5 * (1 + Math.sin(this.saut * PI * 2) * 0.13 * (1 - this.saut))
@@ -530,17 +544,17 @@ export class Glace implements Partie {
     if (this.mange < 0) {
       if (this.faites === 0 || this.boules.length) m.joueur.faire('donner')
       // Bien en vue, juste à côté de l'enfant.
-      o.position.set(GLACIER.x + 0.5, 0.95, GLACIER.z + 1.75)
+      o.position.set(this.ou.x + 0.5, 0.95, this.ou.z + 1.75)
       o.rotation.set(0, m.temps * 0.5, 0)
       return
     }
     const avant = this.mange
     this.mange += dt
-    o.position.x += (GLACIER.x - 0.27 - o.position.x) * Math.min(1, dt * 6)
+    o.position.x += (this.ou.x - 0.27 - o.position.x) * Math.min(1, dt * 6)
     // La boule du haut arrive juste devant la bouche, sans entrer dans le visage.
     const taille = m.joueur.groupe.scale.y
-    o.position.y += (taille * 1.5 - 0.4 - Math.max(0, this.boules.length - 1) * 0.21 - o.position.y) * Math.min(1, dt * 6)
-    o.position.z += (GLACIER.z + 1.35 + taille * 0.55 + 0.3 - o.position.z) * Math.min(1, dt * 6)
+    o.position.y += (taille * 1.5 - 0.54 - Math.max(0, this.boules.length - 1) * 0.21 - o.position.y) * Math.min(1, dt * 6)
+    o.position.z += (this.ou.z + 1.35 + taille * 0.55 + 0.3 - o.position.z) * Math.min(1, dt * 6)
     o.rotation.set(-0.25 + Math.sin(this.mange * 3) * 0.1, 0, 0)
     if (Math.floor(avant / 1.1) !== Math.floor(this.mange / 1.1)) {
       if (this.boules.length) {
@@ -548,19 +562,19 @@ export class Glace implements Partie {
         this.refaire()
         this.saut = 0
         jouerCroquettes()
-        m.signes.lancer('coeur', new Vector3(GLACIER.x - 0.35, 1.7, GLACIER.z + 1.5), 0.32)
+        m.signes.lancer('coeur', new Vector3(this.ou.x - 0.35, 1.7, this.ou.z + 1.5), 0.32)
       } else {
         this.mange = -1
         this.faites++
         jouerBravo()
-        m.feter({ x: GLACIER.x, z: GLACIER.z + 1.4 }, 10)
+        m.feter({ x: this.ou.x, z: this.ou.z + 1.4 }, 10)
         m.joueur.faire('danser')
       }
     }
   }
   finir() {
     this.cornet?.removeFromParent()
-    this.m.placer(GLACIER.x - 0.4, GLACIER.z + 1.35)
+    this.m.placer(this.ou.x - 0.4, this.ou.z + 1.35)
   }
 }
 

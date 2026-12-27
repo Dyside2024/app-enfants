@@ -58,6 +58,7 @@ export class Signes {
     // Le chemin d'étoiles passe toujours en entier.
     if (this.vols.length > (chemin ? 80 : 24)) return
     const sprite = this.libres.pop() ?? new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }))
+    sprite.renderOrder = 6 // devant la mer de la plage
     sprite.material.map = this.image(s, () => peindre(s))
     sprite.material.needsUpdate = true
     sprite.position.copy(p)

@@ -9,12 +9,14 @@ import type { Coin, MondeId } from './base/types'
 import { Ecole } from './ecole/ecole'
 import { Parc } from './parc/parc'
 import { Centre } from './poneys/centre'
+import { Plage } from './plage/plage'
+import { Rue } from './rue/rue'
 import { Image } from './Image'
 import './mondes.css'
 
 type Place = Point & { angle: number }
 type Fabrique = new (profil: Profil, autres: Profil[], moment: Moment, depart: Place | null, prevenir: (e: Ecran) => void) => MondeLibre
-const MONDES: Record<MondeId, Fabrique> = { ecole: Ecole, parc: Parc, poneys: Centre }
+const MONDES: Record<MondeId, Fabrique> = { ecole: Ecole, parc: Parc, poneys: Centre, plage: Plage, rue: Rue }
 
 interface Props {
   id: MondeId
@@ -48,6 +50,8 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const etiquette = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLDivElement>(null)
   const compteur = useRef<HTMLDivElement>(null)
+  /** Où il était, si l'on refait la 3D (nouvelle tenue, surface reprise par iOS). */
+  const place = useRef<Place | null>(null)
   const [coins, setCoins] = useState<Coin[]>([])
   const [ecran, setEcran] = useState<Ecran>(RIEN)
   const [proche, setProche] = useState<string | null>(null)
@@ -56,17 +60,20 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const [nom, setNom] = useState<string | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
-  const dernieres = useRef({ autres, moment, onDevoirs, onRentrer, onSecours })
+  const dernieres = useRef({ profil, autres, moment, onDevoirs, onRentrer, onSecours })
   useEffect(() => {
-    dernieres.current = { autres, moment, onDevoirs, onRentrer, onSecours }
+    dernieres.current = { profil, autres, moment, onDevoirs, onRentrer, onSecours }
   })
 
+  /** Ce qui se voit de l'enfant : un cadeau gagné en route ne recommence pas le monde. */
+  const apparence = JSON.stringify([profil.id, profil.prenom, profil.niveau, profil.tenue])
   useEffect(() => {
     const boite = cadre.current!
+    const { profil } = dernieres.current
     const cle = `${id} ${profil.id}`
     let m: MondeLibre
     try {
-      m = new MONDES[id](profil, dernieres.current.autres, dernieres.current.moment, retour?.cle === cle ? retour.place : null, setEcran)
+      m = new MONDES[id](profil, dernieres.current.autres, dernieres.current.moment, retour?.cle === cle ? retour.place : place.current, setEcran)
     } catch (panne) {
       console.warn('Monde en 3D impossible, retour à la maison', panne)
       dernieres.current.onSecours()
@@ -108,7 +115,9 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
 
       // Une bulle ne se montre que si son objet est à l'écran. Celle de l'enfant tout proche reste entière.
       let pres: string | null = null
-      for (const r of m.reperes()) {
+      const reperes = m.reperes()
+      for (const [id, b] of bulles.current) if (!reperes.some((r) => r.coin.id === id)) b.dataset.cache = 'true'
+      for (const r of reperes) {
         const b = bulles.current.get(r.coin.id)
         if (!b) continue
         const vu = r.x > 24 && r.x < l - 24 && r.y > 90 && r.y < h - 12
@@ -160,6 +169,8 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     return () => {
       cancelAnimationFrame(image)
       m.toile.removeEventListener('webglcontextlost', perdue)
+      const { x, z, angle } = m.marcheur
+      place.current = { x, z, angle }
       m.liberer()
       monde.current = null
       setEcran(RIEN)
@@ -168,8 +179,8 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       setProche(null)
       doigt.current = null
     }
-    // Le profil entier : une nouvelle tenue doit se voir tout de suite.
-  }, [id, profil, essai])
+    // Une nouvelle tenue doit se voir tout de suite : l'enfant reste où il était.
+  }, [id, apparence, essai])
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
 
@@ -190,7 +201,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     const [x, y] = ou(e)
     monde.current?.petitToucher(x, y)
   }
-  const { partie, boutons, actif, echanges } = ecran
+  const { partie, boutons, actif, echanges, quete } = ecran
 
   return (
     <main className={'monde' + (partie ? ' joue' : '') + (ecran.avec ? ' avec' : '')} data-moment={moment}>
@@ -268,10 +279,22 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
           ))}
         </div>
       )}
+      {quete && !partie && (
+        <button key={quete.id} className={'mo-quete' + (quete.porte ? ' porte' : '')} data-muet aria-label="Montrer le chemin de la quête" onClick={() => monde.current?.guider()}>
+          <span className="lieu"><Image id={quete.lieu} /></span>
+          <span className="objet"><Image id={quete.objet} /></span>
+          <svg className="fleche" viewBox="0 0 32 32" aria-hidden><path d="M5 16h20M17 7l9 9-9 9" stroke="#f0803c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+          <span className="pour"><Image id={quete.pour} /></span>
+        </button>
+      )}
       {ecran.compteur && <div ref={compteur} className="mo-compteur" aria-hidden />}
       <div ref={main} className="mo-main" aria-hidden hidden><span>👆</span></div>
       <header className="barre mo-barre">
-        <button className="bouton-retour" aria-label={partie ? 'Retour : arrêter le jeu' : 'Retour à la maison'} onClick={() => (monde.current?.partie ? monde.current.arreterPartie() : onRentrer())}>⬅️</button>
+        <button className="bouton-retour" aria-label={partie ? 'Retour : arrêter le jeu' : 'Retour à la maison'} onClick={() => {
+          const m = monde.current
+          if (m?.partie) m.arreterPartie()
+          else if (!m?.reculer()) onRentrer()
+        }}>⬅️</button>
       </header>
     </main>
   )

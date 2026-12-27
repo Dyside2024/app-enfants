@@ -320,6 +320,7 @@ export class Balade extends Monde3D {
       const gens: [Personnage, string, number, string][] =
         but === 'ecole' ? [[fabriquerProche('maitresse'), NOMS.maitresse, VOIX.maitresse, 'saluer'], [fabriquerCopain(copains.pop() ?? 0), '', 1.5, 'sauterHaut']]
         : but === 'poneys' ? [[fabriquerProche('maylis'), NOMS.maylis, VOIX.maylis, 'saluer']]
+        : but === 'plage' ? [[fabriquerMaman(true), 'Maman', 1.1, 'saluer']]
         : but === 'tour' ? [[fabriquerProche('maylis'), NOMS.maylis, VOIX.maylis, 'photo']]
         : [[fabriquerCopain(copains.pop() ?? 0), '', 1.5, 'sauterHaut']]
       gens.forEach(([corps, nom, voix, geste], i) => this.inviter(corps, nom, voix, debut + s.gens[i + 1 < s.gens.length ? i + 1 : i][0], s.gens[1][1], geste))

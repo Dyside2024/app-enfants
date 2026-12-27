@@ -16,14 +16,56 @@ const COLLINES: Record<Moment, string[]> = {
   soir: ['#a08a5e', '#8f7a5a', '#b39a6a'],
   nuit: ['#2c4a4e', '#274246', '#325358'],
 }
+/** Au bord de la mer : la côte et les Alpes enneigées, de l'autre côté de la baie. */
+const COTES: Record<Moment, { neige: string; monts: string[]; collines: string[]; murs: string[] }> = {
+  jour: { neige: '#ffffff', monts: ['#a9c3dc', '#8fb0cd', '#7a9fbf'], collines: ['#7fa78a', '#6c9a74'], murs: ['#fff6e6', '#f3dcc0', '#e9c9a8'] },
+  soir: { neige: '#ffd9c9', monts: ['#b294b8', '#9a80ac', '#866f9f'], collines: ['#7d6f86', '#6b6078'], murs: ['#ffd98f', '#ffc774', '#ffe3ae'] },
+  nuit: { neige: '#8f9bd0', monts: ['#3f4c8c', '#364280', '#2e3973'], collines: ['#232c5e', '#1e2652'], murs: ['#ffd98f', '#ffc774', '#ffe9b8'] },
+}
+function cote(moment: Moment) {
+  const c = COTES[moment]
+  // Des bosses qui se referment sur elles-mêmes : l'image fait le tour de l'horizon.
+  const crete = (x: number, g: number, fin = 1) => [3, 7, 13, 29, 53, 97].reduce((t, f, i) => t + Math.sin((x / 4096) * Math.PI * 2 * f * fin + g * (i + 1.7)) / (i + 1.4), 0) / 2.4
+  return imagePeinte(4096, 256, (ctx) => {
+    c.monts.forEach((teinte, r) => {
+      const haut = (x: number) => 128 + r * 34 - (crete(x, 2 + r * 3) * 44 + Math.abs(crete(x, 5 + r, 2)) * 20) * (1 - r * 0.2)
+      ctx.beginPath()
+      ctx.moveTo(0, 256)
+      for (let x = 0; x <= 4096; x += 4) ctx.lineTo(x, haut(x))
+      ctx.lineTo(4096, 256)
+      ctx.fillStyle = teinte
+      ctx.fill()
+      if (r === 2) return
+      // La neige : tout en haut, avec des langues qui descendent.
+      ctx.beginPath()
+      for (let x = 0; x <= 4096; x += 4) ctx.lineTo(x, haut(x))
+      for (let x = 4096; x >= 0; x -= 8) ctx.lineTo(x, Math.max(haut(x), 118 + r * 24 + alea(x + r) * 22))
+      ctx.fillStyle = c.neige
+      ctx.fill()
+    })
+    c.collines.forEach((teinte, r) => {
+      ctx.beginPath()
+      ctx.moveTo(0, 256)
+      for (let x = 0; x <= 4096; x += 6) ctx.lineTo(x, 220 + r * 14 - crete(x, 9 + r * 4) * 11)
+      ctx.lineTo(4096, 256)
+      ctx.fillStyle = teinte
+      ctx.fill()
+    })
+    for (let i = 0; i < 620; i++) {
+      ctx.fillStyle = c.murs[i % 3]
+      ctx.fillRect(alea(i) * 4096, 226 + alea(i + 700) * 26, 3 + alea(i + 5) * 4, 2.5 + alea(i + 8) * 3)
+    }
+  })
+}
+
 /** Pour tous les moments sauf le jour, le décor lointain n'est pas éclairé : sa couleur suffit. */
 export class Horizon {
   readonly groupe = new Group()
-  private sorte: 'paris' | 'campagne'
+  private sorte: 'paris' | 'campagne' | 'mer'
   private images: Texture[] = []
   private nuages: Mesh | null = null
 
-  constructor(sorte: 'paris' | 'campagne', x: number, z: number) {
+  constructor(sorte: 'paris' | 'campagne' | 'mer', x: number, z: number) {
     this.sorte = sorte
     this.groupe.position.set(x, 0, z)
   }
@@ -65,6 +107,13 @@ export class Horizon {
     this.nuages.renderOrder = -4
     this.groupe.add(this.nuages)
 
+    if (this.sorte === 'mer') {
+      const alpes = new Mesh(new CylinderGeometry(140, 140, 20, 72, 1, true), new MeshBasicMaterial({ map: this.garder(cote(moment)), side: BackSide, transparent: true, depthWrite: false, fog: false }))
+      alpes.position.y = 9.6
+      alpes.renderOrder = -2
+      this.groupe.add(alpes)
+      return
+    }
     if (this.sorte === 'paris') {
       const eiffel = new Mesh(new PlaneGeometry(17, 34), new MeshBasicMaterial({ map: this.garder(tour(moment)), transparent: true, depthWrite: false, fog: false }))
       eiffel.position.set(-14, 16.5, -78)

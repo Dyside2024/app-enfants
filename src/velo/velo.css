@@ -4,10 +4,12 @@
 /* Le départ : où va-t-on ? */
 .ve-lieux {
   position: absolute; left: 0; right: 0; top: max(14px, env(safe-area-inset-top)); z-index: 4; pointer-events: none;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2.4vmin, 24px); padding: 0 100px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2vmin, 20px); padding: 0 92px;
 }
 .ve-lieux button {
-  width: clamp(96px, 21vmin, 176px); height: clamp(96px, 21vmin, 176px); padding: clamp(14px, 3.2vmin, 28px); pointer-events: auto;
+  /* Jusqu'à six lieux : sur une ligne quand l'écran est couché, sur deux ou trois quand il est debout. */
+  --rond: clamp(84px, min(20vmin, (100vw - 300px) / 6), 164px);
+  width: var(--rond); height: var(--rond); padding: calc(var(--rond) * 0.16); pointer-events: auto;
   background: white; border: 6px solid var(--couleur); border-radius: 50%;
   box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29), 0 10px 20px #0003;
   animation: mo-surgit 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
@@ -64,11 +66,11 @@
 
 @media (max-width: 620px) {
   .ve-lieux { padding: 76px 16px 0; max-width: 380px; margin: 0 auto; }
-  .ve-lieux button { width: 112px; height: 112px; }
+  .ve-lieux button { --rond: 104px; }
   .ve-trajet { left: 80px; right: 80px; translate: none; width: auto; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .ve-lieux button { width: 96px; height: 96px; padding: 14px; }
+  .ve-lieux button { --rond: clamp(68px, (100vw - 290px) / 6, 92px); }
   .ve-lieux { padding: 0 90px; }
 }
 @media (prefers-reduced-motion: reduce) { .ve-lieux button, .ve-vite, .ve-photo, .ve-maison { animation: none; } }

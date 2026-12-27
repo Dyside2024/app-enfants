@@ -92,11 +92,11 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Pour tester : Espace parent > un enfant > « Tout débloquer » ou « Recommencer ».
 - Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.
 
-## Mondes en 3D (école, parc, poney-club)
+## Mondes en 3D (école, parc, poney-club, rue de Paris, plage d'Antibes)
 
 - On y va par la porte d'entrée de l'appartement (accès `sortir` de `plan.ts`), qui lance la balade à vélo (section suivante) ; `src/mondes/Destinations.tsx` ne sert plus que de secours. `App.tsx` garde le lieu ; `Monde.tsx` dessine bulles, boutons et compteur au-dessus de la 3D.
 - `base/monde.ts` (`MondeLibre`) : marche, caméra, décor soudé, lumières du moment, coins, rencontres. Chaque monde a son `plan.ts` (mesures, obstacles), son `decor.ts` et ses jeux, qui suivent l'interface `Partie` de `base/types.ts`.
-- Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder, et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
+- Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder (sauf les quêtes de la rue), et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
 - Pas de voix : petits sons de `ui/bruitages.ts` seulement.
 - Les proches des histoires sont dans `personnages/proches.ts` ; `base/proches.ts` en invite deux ou trois groupes au hasard au parc et au poney-club, jamais à l'école.
 - Pendant un jeu qui a un `cadre`, les arbres et les gens placés devant la caméra disparaissent ; `degage` enlève tous les arbres.
@@ -106,11 +106,27 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - **Rien ne traverse la tête.** `Pantin` écarte tout seul les bras levés selon le volume de la coiffure et du chapeau, sauf pour les gestes de `AU_VISAGE` (boire, dents…). Un objet lancé part de la main, devant l'enfant (z devant, y 0,75), jamais du centre du corps. À poney, la bombe remplace le chapeau (`sousCasque`). `glisser` place l'enfant d'un coup à la première image d'une activité. Distances des échanges : au moins 1 m entre deux têtes, 1,75 m avec un poney.
 
 ## Balade à vélo (`src/velo/`)
-- À CHAQUE sortie de l'appartement (choix de Quentin), Papa emmène les enfants sur son longtail noir. `App.tsx` (lieu `velo`) → `app/Sortie.tsx` → `velo/Balade.tsx`. On choisit l'école, le parc, les poneys ou la tour Eiffel, on traverse Paris (une minute), puis le monde s'ouvre ; la tour finit par une photo et le retour à la maison. Pas de trajet au retour. Toucher la barre du trajet = arriver tout de suite. Le bouton éclair, tapé plusieurs fois, accélère Papa (jusqu'à trois fois plus vite) ; l'élan retombe tout seul. Rien à réussir, aucune consigne parlée, une main animée jusqu'au premier essai.
+- À CHAQUE sortie de l'appartement (choix de Quentin), Papa emmène les enfants sur son longtail noir. `App.tsx` (lieu `velo`) → `app/Sortie.tsx` → `velo/Balade.tsx`. On choisit l'école, le parc, les poneys, la rue, la plage ou la tour Eiffel, on traverse Paris (une minute), puis le monde s'ouvre ; la tour finit par une photo et le retour à la maison. Pas de trajet au retour. Toucher la barre du trajet = arriver tout de suite. Le bouton éclair, tapé plusieurs fois, accélère Papa (jusqu'à trois fois plus vite) ; l'élan retombe tout seul. Rien à réussir, aucune consigne parlée, une main animée jusqu'au premier essai.
 - `trajet.ts` : la scène, le jeu, la caméra. La ville ne bouge pas, c'est le vélo qui avance vers les x positifs. `sections.ts` : les morceaux de Paris (rue, quai, butte, place, champ), fabriqués un par un pendant que l'enfant choisit, visibles seulement près du vélo. `haussmann.ts`, `decor.ts` : immeubles, mobilier, monuments. `matieres.ts` : images calculées, à rendre avec `oublierMatieres()` en sortant. `atelier.ts` soude les pièces par matière.
 - `longtail.ts` (le vélo), `equipage.ts` (Papa et les passagers), `membres.ts` : bras et jambes sont REFAITS à chaque image entre l'épaule et l'endroit tenu, le coude se plie tout seul. Les mains se ferment sur le guidon et la rambarde : rien ne doit traverser le vélo ni les têtes (retour de Quentin). Le plus petit (`maternelle`) est devant, le `cp` derrière ; une place reste vide s'il n'y a qu'un enfant.
 - L'ombre de la ville n'est redessinée que tous les 5 mètres ; celles des gens passent par `rendu/ombres.ts`. Garder moins de 600 000 triangles par image, comme le parc.
 - Le visage de Papa (`appartement/famille/visagePapa.ts`, d'après son portrait) sert ici et dans l'appartement.
+
+## Plage d'Antibes (`src/mondes/plage/`)
+- Départ : Papa emmène les enfants à vélo jusqu'à la gare de Lyon (`place('plage')` de `velo/sections.ts`), Maman y attend, puis `app/Train.tsx` montre dix secondes de TGV (dessin SVG de `dessinsTrain.ts`). Toucher le train = klaxon ; toucher la barre = arriver tout de suite. `app/Sortie.tsx` enchaîne les deux.
+- `plan.ts` : mesures, obstacles, forme du rivage. `antibes.ts` : remparts, vieille ville, port, Fort Carré. `mer.ts` : eau, vagues, écume, ronds, poissons. `decor.ts` : parasols, cabines, ponton, rochers. `plage.ts` : le monde (vie, mouettes, dauphin, traces de pas).
+- Jeux : `eau.ts` (baignade avec quatre bouées, plongeon avec quatre figures), `sable.ts` (châteaux, dessin dans le sable mouillé, trésor, Papa sous le sable), `jeux.ts` (ballon avec Maman, crabes). Le glacier et les moules du château viennent de `parc/jeux.ts`.
+- La mer est transparente : tout ce qui vole au-dessus (gouttes, étoiles) a un `renderOrder` plus grand que celui de l'eau, sinon il disparaît.
+- Tenue d'été pour les adultes et les proches (paramètre `ete`), pieds nus pour l'enfant. Il y fait toujours beau.
+
+## Rue de Paris (`src/mondes/rue/`)
+- Sept lieux côte à côte, tous ouverts : la maison (hall de l'immeuble, son ascenseur ramène à l'appartement), le magasin, la boulangerie, l'immeuble haussmannien, le bricolage, la pharmacie, la caserne. Quand l'enfant passe la porte, la façade se soulève comme celle d'une maison de poupée ; `lieu` dit où il est, `force` l'impose pendant une activité.
+- `plan.ts` : mesures et places de tout. `facades.ts` : les façades (outils de `velo/haussmann.ts`). `decor.ts` : les intérieurs. `gens.ts` : ceux qui y travaillent. `objets.ts` : pains, produits, outils, objets portés et gestes. `vignettes.ts` : plaques et bulles d'images.
+- `activites.ts` : la liste des dix-sept activités. Trois sortes : pas à pas (`etapes.ts`), trouver la même image (`associer.ts`), à part (`jeuxMaisons.ts`, `jeuxCaserne.ts`). Ce qui est toujours à l'étal vient de `garnir`.
+- `quetes.ts` : une quête à la fois, en images seulement (carte `.mo-quete` ; la toucher montre le chemin) : porter un objet à quelqu'un, ou faire une activité pour quelqu'un. Même carnet et même rythme de cadeaux que l'appartement, par `effortFini({ moyen: 'quete' })`. L'enfant y retrouve sa quête en revenant, jusqu'à la fermeture de l'app.
+- Aucune adresse, aucun nom de rue ni numéro nulle part. Enseignes inventées, aucune marque. À la pharmacie, on ne joue jamais à prendre un médicament.
+- Un coin peut avoir `cache` : sa bulle et son rond disparaissent. `reculer()` : ce que fait la flèche avant de quitter le monde (ici, ressortir dans la rue).
+- `Monde.tsx` ne refait la 3D que si l'apparence de l'enfant change : un cadeau gagné ne recommence pas le monde.
 
 ## Lumière, matières et finitions (appartement et mondes)
 - Tout est dans `src/rendu/`, calculé par le code, sans aucun fichier image. `eclairage.ts` (`Eclairage`) est commun à l'appartement et aux mondes ; les anciens jeux 3D gardent leur rendu à eux (`scene3d/base.ts`).

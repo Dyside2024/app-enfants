@@ -14,6 +14,8 @@ const LIEUX: { id: But; nom: string; couleur: string }[] = [
   { id: 'ecole', nom: "L'école", couleur: '#e8685a' },
   { id: 'parc', nom: 'Le parc', couleur: '#2fb380' },
   { id: 'poneys', nom: 'Les poneys', couleur: '#c98d52' },
+  { id: 'rue', nom: 'La rue', couleur: '#e0a030' },
+  { id: 'plage', nom: "La plage d'Antibes", couleur: '#2f9fd0' },
   { id: 'tour', nom: 'La tour Eiffel', couleur: '#8e6cef' },
 ]
 const Dessin = ({ id }: { id: keyof typeof DESSINS }) => <svg viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: DESSINS[id] }} />

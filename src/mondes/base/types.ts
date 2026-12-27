@@ -4,7 +4,7 @@ import type { ImageId } from '../images'
 
 /* Le vocabulaire commun à l'école, au parc et au poney-club. */
 
-export type MondeId = 'ecole' | 'parc' | 'poneys'
+export type MondeId = 'ecole' | 'parc' | 'poneys' | 'plage' | 'rue'
 
 /** Ce que la caméra doit montrer : le point visé, la hauteur et la largeur minimales visibles. */
 export interface Cadre {
@@ -78,4 +78,15 @@ export interface Coin {
   ouvrir: () => Partie | 'devoirs' | 'sortir' | void
   /** Caché pour l'instant. */
   cache?: () => boolean
+}
+
+/** Une quête montrée seulement par des images : où aller, quoi y prendre ou y faire, et pour qui. */
+export interface VueQuete {
+  id: string
+  /** Où se trouve l'objet, ou l'activité à faire. */
+  lieu: ImageId
+  objet: ImageId
+  pour: ImageId
+  /** L'enfant a l'objet en main : il reste à le donner. */
+  porte: boolean
 }

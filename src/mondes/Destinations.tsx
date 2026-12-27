@@ -6,9 +6,11 @@ const LIEUX: { id: MondeId; nom: string; couleur: string }[] = [
   { id: 'ecole', nom: "L'école", couleur: '#e8685a' },
   { id: 'parc', nom: 'Le parc', couleur: '#2fb380' },
   { id: 'poneys', nom: 'Les poneys', couleur: '#c98d52' },
+  { id: 'rue', nom: 'La rue', couleur: '#e0a030' },
+  { id: 'plage', nom: "La plage d'Antibes", couleur: '#2f9fd0' },
 ]
 
-/** On ouvre la porte d'entrée : trois grandes images pour choisir où aller. */
+/** On ouvre la porte d'entrée : de grandes images pour choisir où aller. */
 export function Destinations({ onAller, onRetour }: { onAller: (id: MondeId) => void; onRetour: () => void }) {
   return (
     <div className="sortie" role="dialog" aria-label="Où va-t-on ?">

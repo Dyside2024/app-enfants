@@ -7,13 +7,13 @@ const PIERRES = ['#f0dfbf', '#ead6b2', '#f4e6cb', '#e6d3b4']
 const [FER, MOUL] = ['#23262b', '#f8ecd4']
 type C = CanvasRenderingContext2D
 export interface Boutique { id: string; nom: string; couleur: string; toile: string; dessin: (c: C) => void }
-const R = (c: C, f: string, x: number, y: number, l: number, h: number, r = 0) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, l, h, r); c.fill() }
-const O = (c: C, f: string, x: number, y: number, a: number, b = a, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill() }
-function fond(c: C, haut: string, bas: string) {
+export const R = (c: C, f: string, x: number, y: number, l: number, h: number, r = 0) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, l, h, r); c.fill() }
+export const O = (c: C, f: string, x: number, y: number, a: number, b = a, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill() }
+export function fond(c: C, haut: string, bas: string) {
   const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, haut); g.addColorStop(1, bas); c.fillStyle = g; c.fillRect(0, 0, 1024, 512)
   for (let i = 0; i < 4; i++) { const x = 128 + i * 256; R(c, '#3a2b22', x - 2, 0, 4, 60); const q = c.createRadialGradient(x, 82, 4, x, 100, 190); q.addColorStop(0, '#fff3cfee'); q.addColorStop(0.2, '#ffdf9a77'); q.addColorStop(1, '#ffdf9a00'); c.fillStyle = q; c.fillRect(x - 190, 0, 380, 320); O(c, '#fff6dc', x, 74, 22, 17) }
 }
-const etagere = (c: C, y: number, f = '#7a4e2c') => { R(c, f, 0, y, 1024, 14); R(c, '#00000040', 0, y + 14, 1024, 9) }
+export const etagere = (c: C, y: number, f = '#7a4e2c') => { R(c, f, 0, y, 1024, 14); R(c, '#00000040', 0, y + 14, 1024, 9) }
 const pain = (c: C, x: number, y: number, l: number, h: number, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); O(c, '#a8642a', 0, 3, l, h); O(c, '#d9954a', 0, 0, l, h); c.strokeStyle = '#f4d398'; c.lineWidth = 5; for (let k = -2; k < 3; k++) { c.beginPath(); c.moveTo(k * l * 0.33 - 6, -h * 0.6); c.lineTo(k * l * 0.33 + 6, h * 0.5); c.stroke() } c.restore() }
 const livres = (c: C, y: number, g: number) => { let x = 6; for (let i = 0; x < 1016; i++) { const [l, h] = [13 + alea(i + g) * 17, 78 + alea(i + g + 50) * 42]; R(c, ['#b5493c', '#2f5f8a', '#d9a441', '#efe3c8', '#3f7d5f', '#6f4f8f', '#23303f', '#c9724a'][Math.floor(alea(i * 3 + g) * 8)], x, y - h, l, h, 2); R(c, '#ffffff66', x + 3, y - h + 14, l - 6, 5); x += l + 2 } }
 const bouquets = (c: C, y: number, g: number) => serie(13, (i) => { const x = 40 + i * 79; R(c, ['#8d95a0', '#c9b18a', '#6f8f88'][i % 3], x - 25, y - 62, 50, 62, 6); for (let k = 0; k < 26; k++) { const [a, r] = [alea(i * 40 + k + g) * 6.28, Math.sqrt(alea(k + i * 9)) * 44]; O(c, k < 10 ? '#4f8a4a' : [['#e8483f', '#f7847a'], ['#f2b8cf', '#e85d9e'], ['#ffd84d', '#f0a03c'], ['#ffffff', '#efe3f7'], ['#8e6cef', '#c9b0ee']][(i + g) % 5][k % 2], x + Math.cos(a) * r, y - 92 + Math.sin(a) * r * 0.8, 11) } })

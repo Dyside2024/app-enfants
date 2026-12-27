@@ -22,7 +22,7 @@ import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
 import { Jeux } from '../modules/jeux/Jeux'
 import { Cadeau } from '../personnage/Cadeau'
-import { cadeauDuTravail, suivreEfforts } from '../personnage/souhait'
+import { cadeauDeQuete, cadeauDuTravail, suivreEfforts } from '../personnage/souhait'
 import { avecCadeau, garderPortes, type Moyen } from '../personnage/verrous'
 import { ChangerEnfant } from '../ui/ChangerEnfant'
 
@@ -66,7 +66,7 @@ export function App() {
   useEffect(() =>
     suivreEfforts(({ profilId: id, moyen }) => {
       const p = profils.find((x) => x.id === id)
-      const gagne = p && cadeauDuTravail(p, moyen)
+      const gagne = p && (moyen === 'quete' ? cadeauDeQuete(p) : cadeauDuTravail(p, moyen))
       if (!gagne) return
       modifierProfil(avecCadeau(p, gagne))
       setCadeau(gagne)

@@ -69,6 +69,9 @@ noter('brique', 'c9714f b9654a d98d64')
 noter('ecorce', '9a8468 c2b08f 7f6c54 7a5a3e')
 noter('sable', 'f2d79a ecd08e 7a5d43')
 noter('plastique', '5fae6f 6fc07f fffdf8 e9d7bb c39a6b efe2cd 3a8ee6 e8483f ffc531 ffd23f d8402f')
+noter('boisPeint', '3f9a5a 3f9a4a 7fb56a 4f8a44 4f9d4a 2f6b3a 1f4a3c 2a5c4b 4b7a6a 33584c 2fb35f bfe3cb 4fae74 9ad4c4 d9efd6 8fc49a 4f9d6a 7fbf8a')
+noter('plastique', '8fd06a 8fd6a8 2fb37c 5fae4e')
+noter('mur', 'e7d3b0 f4e6cf fbf3dc fbe6cb f3faf4 efe3d0')
 noter('laque', 'e0503f f07a62 7c8a99 8794a3 6f7c8b')
 
 const h = { h: 0, s: 0, l: 0 }

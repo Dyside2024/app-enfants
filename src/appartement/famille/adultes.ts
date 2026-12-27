@@ -19,6 +19,8 @@ export interface Adulte {
   haut: Choix
   bas: string
   chaussures: string
+  /** En été : un short et des sandales. */
+  short?: boolean
   /** De hautes bottes, de la couleur des chaussures. */
   bottes?: boolean
   /** Ce qui s'ajoute au visage : coiffure, barbe, bijoux. */
@@ -37,6 +39,14 @@ const HANCHE = 0.78
 const etirer = (g: Pieces, x: number, y: number): Pieces => g.map((p) => p.scale(x, y, 1))
 
 function jambe(a: Adulte, cote: number): Pieces {
+  if (a.short) {
+    const x = cote * 0.005
+    return [
+      boule(a.bas, x, -0.04, 0, [0.168, 0.19, 0.175]), rouleau(a.bas, 0.166, 0.172, 0.3, { y: -0.19, x }), anneau(fonce(a.bas, 0.14), 0.168, 0.016, { y: -0.34, x, rx: Math.PI / 2 }),
+      ...en('peau', [capsule(a.peau, 0.108, 0.34, { y: -0.47, x }), boule(a.peau, 0, -0.69, 0.07, [0.12, 0.08, 0.2])]),
+      ...en('cuir', [boule(a.chaussures, 0, -0.75, 0.07, [0.145, 0.035, 0.225]), anneau(a.chaussures, 0.108, 0.026, { y: -0.69, z: 0.12, rx: 0.2, t: [1.1, 0.8, 1] }, Math.PI)]),
+    ]
+  }
   return [
     // La cuisse, plus large en haut : elle prolonge les hanches.
     boule(a.bas, cote * 0.005, -0.04, 0, [0.168, 0.19, 0.175]), rouleau(a.bas, 0.166, 0.13, 0.56, { y: -0.33, x: cote * 0.005 }),

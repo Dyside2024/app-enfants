@@ -10,7 +10,7 @@ import { imageHalo, Monde3D, reglage } from '../../modules/jeux/scene3d/base'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../../rendu/eclairage'
 import { souderMatieres } from '../../rendu/matieres'
-import { boitesDe, Volume } from '../../rendu/volume'
+import { boitesDe, Volume, type Lampe } from '../../rendu/volume'
 import type { Profil } from '../../stockage/db'
 import { baisserMusique } from '../../ui/musique'
 import { Horizon } from '../decor/horizon'
@@ -18,7 +18,7 @@ import { lampadaire, place, type Arbre } from '../decor/nature'
 import '../gestes'
 import { Groupe, vers, type Echange, type Passant, type Poste } from './gens'
 import { Rencontre } from './rencontre'
-import type { Bouton, Cadre, Coin, Doigt, Indice, Partie } from './types'
+import type { Bouton, Cadre, Coin, Doigt, Indice, Partie, VueQuete } from './types'
 
 /*
  * Un monde en plein air : l'enfant s'y promène comme dans l'appartement, croise des gens et lance des activités.
@@ -55,7 +55,7 @@ export interface PlanMonde {
   sol: (ctx: CanvasRenderingContext2D) => void
   /** La couleur du sol au-delà. */
   autour: string
-  horizon: 'paris' | 'campagne'
+  horizon: 'paris' | 'campagne' | 'mer'
   /** Où l'on peut marcher, et ce qui gêne. */
   zones: Rect[]
   murs: Rect[]
@@ -72,6 +72,8 @@ export interface Ecran {
   echanges: Echange[] | null
   /** L'enfant est avec quelqu'un : les bulles se cachent. */
   avec: boolean
+  /** La quête en cours, dans les mondes qui en ont. */
+  quete?: VueQuete | null
 }
 
 interface Haut {
@@ -119,19 +121,21 @@ export abstract class MondeLibre extends Monde3D {
 
   readonly matiere: MeshStandardMaterial
   protected readonly eclairage: Eclairage
-  private volume: Volume
+  protected volume: Volume
   private halos: Sprite[] = []
   readonly lueur = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 })
   protected moment: Moment = 'jour'
   private fixes: BufferGeometry[] = []
   private lumieres: BufferGeometry[] = []
   private hauts: Haut[] = []
-  private lampes: Point[] = []
+  protected lampes: Point[] = []
+  /** Des lampes sans lampadaire (dans une pièce) : à remplir avant `pret()`. */
+  protected plafonniers: Lampe[] = []
   private feux: PointLight[] = []
   private forceLampes = 0
   private ombre: Mesh
   private ronds: Mesh<RingGeometry, MeshBasicMaterial>[] = []
-  private jour = new DirectionalLight('#ffffff', 1)
+  protected jour = new DirectionalLight('#ffffff', 1)
   private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
   private horizon: Horizon
   private doigt: Vector2 | null = null
@@ -216,7 +220,7 @@ export abstract class MondeLibre extends Monde3D {
       this.scene.add(rond)
     }
     // Un halo doux autour de chaque lampadaire, le soir.
-    this.eclairage.lampes = this.lampes.map(({ x, z }) => ({ x, y: 2.9, z, force: 1 }))
+    this.eclairage.lampes = [...this.lampes.map(({ x, z }) => ({ x, y: 2.9, z, force: 1 })), ...this.plafonniers]
     if (this.lampes.length) {
       const lueur = new SpriteMaterial({ map: imageHalo(), color: '#ffc27c', blending: AdditiveBlending, transparent: true, opacity: 0.6, depthWrite: false, fog: false })
       this.halos = this.lampes.map(({ x, z }) => {
@@ -480,11 +484,19 @@ export abstract class MondeLibre extends Monde3D {
   /** Prévient l'écran quand il doit changer. */
   private annoncer() {
     const p = this.partie
-    const e: Ecran = { partie: !!p, boutons: p?.boutons ?? [], actif: this.actif, compteur: !!p?.compte, echanges: this.rencontre?.echanges ?? null, avec: !!this.rencontre }
-    const cle = JSON.stringify([e.partie, e.boutons, e.actif, e.compteur, e.echanges?.map((x) => x.id), this.rencontre?.p.id])
+    const e: Ecran = { partie: !!p, boutons: p?.boutons ?? [], actif: this.actif, compteur: !!p?.compte, echanges: this.rencontre?.echanges ?? null, avec: !!this.rencontre, quete: this.quete }
+    const cle = JSON.stringify([e.partie, e.boutons, e.actif, e.compteur, e.echanges?.map((x) => x.id), this.rencontre?.p.id, e.quete])
     if (cle === this.dernier) return
     this.dernier = cle
     this.prevenir(e)
+  }
+  /** La quête à montrer en haut de l'écran. */
+  quete: VueQuete | null = null
+  /** L'enfant touche la carte de la quête : lui montrer le chemin. */
+  guider(): void {}
+  /** La flèche de retour : vrai si le monde s'en est occupé (sortir d'une boutique), faux pour rentrer à la maison. */
+  reculer(): boolean {
+    return false
   }
   /** Le bouton choisi, à montrer enfoncé. */
   actif: string | null = null
@@ -553,7 +565,8 @@ export abstract class MondeLibre extends Monde3D {
   }
 
   // ---------- La caméra ----------
-  private cadreMarche(): Cadre {
+  /** Ce que l'on voit en marchant. La plage regarde plus loin, vers la mer. */
+  protected cadreMarche(): Cadre {
     const { x, z } = this.joueur ? this.joueur.groupe.position : { x: this.marcheur.x, z: this.marcheur.z }
     const aspect = this.camera.aspect
     const haut = Math.max(9, Math.min(7.6 / aspect, 14))

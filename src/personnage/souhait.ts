@@ -37,8 +37,11 @@ export function cadeauDuTravail(profil: Profil, moyen: 'histoire' | 'devoirs'): 
   return souhait(profil, moyen) ?? (nombre <= PAR_JOUR ? prochainCadeau(profil, moyen) : null)
 }
 
-/** Les espaces préviennent l'app qu'un effort est fini. */
-type Effort = { profilId: string; moyen: 'histoire' | 'devoirs' }
+/** Une quête faite dehors, dans la rue : son souhait, ou le cadeau suivant. */
+export const cadeauDeQuete = (profil: Profil): string | null => souhait(profil, 'quete') ?? prochainCadeau(profil, 'quete')
+
+/** Les espaces et les mondes préviennent l'app qu'un effort est fini. */
+type Effort = { profilId: string; moyen: Moyen }
 const ecouteurs = new Set<(e: Effort) => void>()
 export const effortFini = (e: Effort) => ecouteurs.forEach((f) => f(e))
 export function suivreEfforts(f: (e: Effort) => void) {

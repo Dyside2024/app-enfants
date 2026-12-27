@@ -1,4 +1,5 @@
 import { anneau, boule, calotte, capsule, deux, perle, serie, type Pieces } from '../personnages/formes'
+import { chapeau } from '../personnages/chapeaux'
 import { en } from '../personnages/soin'
 import { enJournee, pendant, periode, type Activite } from './activites'
 import { fabriquerAdulte } from './adultes'
@@ -21,12 +22,14 @@ function coiffure(): Pieces {
   ]
 }
 
-export const fabriquerMaman = () =>
+/** `ete` : à la plage, en robe jaune et chapeau de soleil. */
+export const fabriquerMaman = (ete = false) =>
   fabriquerAdulte({
     echelle: 0.735, peau: PEAU, cheveux: { forme: 'longs', couleur: NOIR }, cils: true, carrure: 0.93,
     haut: { forme: 'pull', couleur: '#c9552f' }, bas: '#f1e2c8', chaussures: '#7c2f3a',
-    tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])])],
+    tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])]), ...(ete ? en('paille', chapeau({ forme: 'paille', couleur: '#c9552f' }, false).pieces) : [])],
     corps: en('or', serie(11, (i) => (i - 5) * 0.26).map((a) => perle(OR, Math.sin(a) * 0.21, 0.27 - Math.cos(a) * 0.07, Math.cos(a) * 0.19 + 0.05, 0.026))),
+    ...(ete && { haut: { forme: 'robe', couleur: '#f2b93c' }, bas: PEAU, chaussures: '#c9552f' }),
   })
 
 export const ACTIVITES_MAMAN: Activite[] = [

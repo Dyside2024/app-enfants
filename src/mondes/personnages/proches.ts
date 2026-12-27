@@ -95,4 +95,9 @@ export const NOMS: Record<ProcheId, string> = {
 /** Hauteur des petits sons quand ils parlent : grave ou aigu. */
 export const VOIX: Record<ProcheId, number> = { corinne: 1.05, sabine: 0.95, tristan: 0.68, papiGuitare: 0.58, fany: 1.1, cathy: 0.92, guy: 0.52, maylis: 1.12, maitresse: 1.05 }
 
-export const fabriquerProche = (id: ProcheId): Personnage => fabriquerAdulte(FICHES[id]())
+/** `ete` : manches courtes, short et sandales. */
+export function fabriquerProche(id: ProcheId, ete = false): Personnage {
+  const f = FICHES[id]()
+  if (!ete || f.haut.forme === 'robe') return fabriquerAdulte(f)
+  return fabriquerAdulte({ ...f, haut: { ...f.haut, forme: 'tshirt' }, corps: id === 'guy' || id === 'papiGuitare' ? f.corps : [], short: true, bottes: false })
+}
