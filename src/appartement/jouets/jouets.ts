@@ -21,6 +21,8 @@ export interface Chose {
   z: number
   /** Où l'enfant se met ; sinon juste à côté. */
   devant?: Point
+  /** Encore verrouillé : le cadeau à gagner. */
+  verrou?: string
   agir: () => void
 }
 
@@ -96,8 +98,9 @@ export class Jouets {
   private ticTrain = 0
   private bulles: Bulle[]
   private rails: Mesh
-  /** Les jouets pas encore gagnés : ils ne sont pas là. */
+  /** Les jouets pas encore gagnés : gris, avec un cadenas (verrouilles.ts), on ne peut pas les prendre. */
   private absents = new Set<string>()
+  private matiere: MeshStandardMaterial
   private geste = 0
   private scene: Scene
   private joueur: Marcheur
@@ -106,7 +109,7 @@ export class Jouets {
   private prevenir: (t: Tenu | null) => void
   private ouvrirXylo: () => void
 
-  constructor(scene: Scene, joueur: Marcheur, pantin: Pantin, famille: Famille, prevenir: (t: Tenu | null) => void, ouvrirXylo: () => void, ouvert: (id: string) => boolean) {
+  constructor(scene: Scene, joueur: Marcheur, pantin: Pantin, famille: Famille, prevenir: (t: Tenu | null) => void, ouvrirXylo: () => void, ouvert: (id: string) => boolean, gris: MeshStandardMaterial) {
     this.scene = scene
     this.joueur = joueur
     this.pantin = pantin
@@ -127,8 +130,7 @@ export class Jouets {
       const sol = d.y ?? 0.01
       return { ...d, ...l, id, corps: montrer(id), sol, y: sol, angle: l?.angle ?? d.angle ?? 0, vx: 0, vy: 0, vz: 0, anime: 0 }
     })
-    for (const j of this.liste) if (!ouvert(j.id)) this.absents.add(j.id)
-    if (!ouvert('train')) this.absents.add('train')
+    this.matiere = matiere
     this.cubes = COULEURS_CUBES.map((couleur, i) => {
       const corps = montrer('cube', new MeshStandardMaterial({ color: couleur, roughness: 0.6 }))
       const but = this.placeCube(i)
@@ -137,6 +139,11 @@ export class Jouets {
       return { corps, but, v: new Vector3(), tombe: 0 }
     })
     this.train = ['loco', 'wagonBleu', 'wagonVert'].map((id) => montrer(id))
+    for (const id of [...this.liste.map((j) => j.id), 'train']) {
+      if (ouvert(id)) continue
+      this.absents.add(id)
+      for (const o of this.corpsDe(id)) o.material = gris
+    }
     const bulle = new SphereGeometry(1, 16, 12)
     const savon = new MeshStandardMaterial({ color: '#eafaff', emissive: '#8fdcff', emissiveIntensity: 0.6, roughness: 0.05, transparent: true, opacity: 0.42, depthWrite: false })
     this.bulles = Array.from({ length: 16 }, () => {
@@ -144,6 +151,18 @@ export class Jouets {
       corps.visible = false
       scene.add(corps)
       return { corps, age: 0, duree: 0, v: new Vector3() }
+    })
+  }
+
+  private corpsDe(id: string): Mesh[] {
+    return id === 'train' ? [this.rails, ...this.train] : this.liste.filter((j) => j.id === id).map((j) => j.corps)
+  }
+
+  /** Les jouets encore verrouillés, et où ils attendent. */
+  get verrouilles() {
+    return [...this.absents].map((id) => {
+      const j = this.liste.find((q) => q.id === id)
+      return { cadeau: 'jouet:' + id, x: j?.x ?? RAILS.x, y: (j?.y ?? 0) + 0.15, z: j?.z ?? RAILS.z }
     })
   }
 
@@ -165,6 +184,7 @@ export class Jouets {
   /** Un jouet vient d'être gagné : il apparaît devant l'enfant (le train, sur ses rails). Rend sa place. */
   donner(id: string): Point {
     this.absents.delete(id)
+    for (const o of this.corpsDe(id)) o.material = this.matiere
     const j = this.liste.find((q) => q.id === id)
     if (!j) return { x: RAILS.x, z: RAILS.z + 0.95 }
     const { x, z, angle } = this.joueur
@@ -327,7 +347,6 @@ export class Jouets {
       }
       j.corps.position.set(j.x, j.y, j.z)
       if (j.id !== 'ballon') j.corps.rotation.y = j.angle
-      j.corps.visible = !this.absents.has(j.id)
       if (j.anime > 0 && j !== this.tenu) this.animerJouet(j, dt)
     }
     if (this.tenu) {
@@ -451,8 +470,6 @@ export class Jouets {
 
   private animerTrain(dt: number) {
     this.elanTrain += ((this.marche ? 1 : 0) - this.elanTrain) * Math.min(1, dt * 2)
-    this.rails.visible = !this.absents.has('train')
-    for (const o of this.train) o.visible = this.rails.visible
     this.u = (this.u + dt * 0.17 * this.elanTrain) % 1
     this.train.forEach((o, i) => {
       const p = surRails((this.u - i * 0.068 + 1) % 1)

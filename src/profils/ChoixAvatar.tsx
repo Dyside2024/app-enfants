@@ -6,10 +6,12 @@ import {
   COULEURS_CHEVEUX, COULEURS_HABITS, COULEURS_PEAU, habiller, peauAuChoix, rayonsDe, tenueDe, tenueSurprise,
   type FicheRayon, type Rayon, type Tenue,
 } from '../personnage/tenue'
-import { formeOuverte, garderPortes } from '../personnage/verrous'
-import { jouerBille } from '../ui/bruitages'
+import { Dessin } from '../appartement/Bulles'
+import { MOYENS, Verrou } from '../personnage/Cadeau'
+import { souhaiter } from '../personnage/souhait'
+import { formeOuverte, garderPortes, idTenue, moyenDe, type Moyen } from '../personnage/verrous'
+import { jouerPop } from '../ui/bruitages'
 import { Chambre } from './Chambre'
-import { PAQUET } from '../ui/paquet'
 import { AVATARS, COULEURS } from './avatars'
 import '../app/accueil.css'
 import './garde-robe.css'
@@ -19,6 +21,8 @@ interface Props {
   /** Chaque essayage est gardé tout de suite : rien à valider, rien à perdre. */
   onModifier: (profil: Profil) => void
   onRetour: () => void
+  /** Aller faire ce qui ouvre un vêtement verrouillé. */
+  onGagner: (moyen: Moyen) => void
 }
 
 /** La partie du corps montrée en gros dans chaque rayon. */
@@ -29,9 +33,15 @@ const CADRAGES: Record<Rayon, Cadrage> = {
 const SOUS_DEGUISEMENT: Rayon[] = ['haut', 'bas', 'pieds', 'tete', 'plus']
 
 /** La garde-robe : l'enfant habille son personnage, sans avoir besoin de lire. */
-export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
+export function ChoixAvatar({ profil, onModifier, onRetour, onGagner }: Props) {
   const moment = useMoment()
   const [ouvert, setOuvert] = useState<Rayon | 'jeux'>('deguisement')
+  const [verrou, setVerrou] = useState<string | null>(null)
+  const montrerVerrou = (id: string) => {
+    jouerPop()
+    souhaiter(profil, id)
+    setVerrou(id)
+  }
   const tenue = tenueDe(profil)
   const rayons = rayonsDe(profil)
   const rayon = rayons.find((r) => r.id === ouvert)
@@ -61,7 +71,7 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
             ))}
           </nav>
           {rayon ? (
-            <Etagere key={rayon.id} profil={profil} tenue={tenue} rayon={rayon} onPorter={porter} />
+            <Etagere key={rayon.id} profil={profil} tenue={tenue} rayon={rayon} onPorter={porter} onVerrou={montrerVerrou} />
           ) : (
             <>
               <div key="jeux" className="gr-etagere">
@@ -84,12 +94,13 @@ export function ChoixAvatar({ profil, onModifier, onRetour }: Props) {
           )}
         </section>
       </div>
+      {verrou && <Verrou profil={profil} cadeau={verrou} onAller={onGagner} onFermer={() => setVerrou(null)} />}
     </main>
   )
 }
 
 /** Un rayon : l'enfant porte déjà chaque vêtement sur le bouton, puis choisit la couleur. */
-function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Tenue; rayon: FicheRayon; onPorter: (t: Tenue) => void }) {
+function Etagere({ profil, tenue, rayon, onPorter, onVerrou }: { profil: Profil; tenue: Tenue; rayon: FicheRayon; onPorter: (t: Tenue) => void; onVerrou: (cadeau: string) => void }) {
   const actuel = tenue[rayon.id]
   const cache = tenue.deguisement.forme !== 'rien' && SOUS_DEGUISEMENT.includes(rayon.id)
   const fiche = rayon.formes.find((f) => f.id === actuel.forme)
@@ -113,7 +124,15 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
               </button>
             )
           })}
-          {fermees.map((f) => <Mystere key={f.id} image={imageEnfant(profil, habiller(tenue, rayon.id, { forme: f.id, couleur: f.couleur ?? actuel.couleur }), CADRAGES[rayon.id])} />)}
+          {fermees.map((f) => (
+            <Verrouille
+              key={f.id}
+              nom={f.nom}
+              moyen={moyenDe(idTenue(rayon.id, f.id))}
+              image={imageEnfant(profil, habiller(tenue, rayon.id, { forme: f.id, couleur: f.couleur ?? actuel.couleur }), CADRAGES[rayon.id])}
+              onToucher={() => onVerrou(idTenue(rayon.id, f.id))}
+            />
+          ))}
         </div>
       </div>
       {actuel.forme !== 'rien' && !cache && (
@@ -126,21 +145,13 @@ function Etagere({ profil, tenue, rayon, onPorter }: { profil: Profil; tenue: Te
   )
 }
 
-/** Pas encore gagné : une ombre dans un paquet cadeau. Touché, le paquet remue ; il s'ouvrira avec une quête. */
-function Mystere({ image }: { image: string }) {
-  const [fois, setFois] = useState(0)
+/** Pas encore gagné : grisé, avec un cadenas et l'image de ce qu'il faut faire. */
+function Verrouille({ image, nom, moyen, onToucher }: { image: string; nom: string; moyen: Moyen; onToucher: () => void }) {
   return (
-    <button
-      className="gr-mystere"
-      data-muet
-      aria-label="Cadeau surprise, à gagner dans l'appartement"
-      onClick={() => {
-        jouerBille(0.7)
-        setFois(fois + 1)
-      }}
-    >
+    <button className="gr-verrouille" aria-label={`${nom}, verrouillé. ${MOYENS[moyen].mots}`} onClick={onToucher}>
       <img src={image} alt="" draggable={false} />
-      <svg key={fois} className={fois ? 'remue' : ''} viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: PAQUET }} />
+      <span className={'gr-moyen par-' + moyen}><Dessin id={MOYENS[moyen].image} /></span>
+      <span className="gr-cadenas"><Dessin id="cadenas" /></span>
     </button>
   )
 }

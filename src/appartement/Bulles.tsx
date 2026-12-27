@@ -17,14 +17,18 @@ export function BulleParler({ ref, chat, onToucher }: { ref: Ref<HTMLButtonEleme
   )
 }
 
-export function Choix({ ref, rencontre, demande, onChoisir }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; demande?: string; onChoisir: (j: Jeu) => void }) {
+export function Choix({ ref, rencontre, demande, onChoisir, onVerrou }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; demande?: string; onChoisir: (j: Jeu) => void; onVerrou: (j: Jeu) => void }) {
   return (
     <div ref={ref} className="ap-choix">
-      {rencontre.jeux.map((j, i) => (
-        <button key={j.id} className={j.id === demande ? 'demande' : ''} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom} onClick={() => onChoisir(j)}>
-          <Dessin id={j.image} />
-        </button>
-      ))}
+      {rencontre.jeux.map((j, i) => {
+        const ferme = rencontre.verrous?.includes(j.id)
+        return (
+          <button key={j.id} className={ferme ? 'verrouille' : j.id === demande ? 'demande' : ''} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom + (ferme ? ', verrouillé' : '')} onClick={() => (ferme ? onVerrou(j) : onChoisir(j))}>
+            <Dessin id={j.image} />
+            {ferme && <span className="ap-cadenas"><Dessin id="cadenas" /></span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

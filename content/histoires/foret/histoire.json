@@ -1,0 +1,120 @@
+{
+  "titre": "Promenade en forêt",
+  "couverture": "page-1.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est dimanche. Papa, Maman, Chloé et Liam vont en forêt.",
+      "syllabes": "C’est di|man|che. Pa|pa, Ma|man, Chlo|é et Li|am von{t} en fo|rê{t}.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Il y a des flaques partout. Plouf ! Liam saute dedans avec ses bottes.",
+      "syllabes": "Il y a des fla|que{s} par|tou{t}. Plouf ! Li|am sau|te de|dan{s} a|vec ses bot|te{s}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Les feuilles sont rouges, jaunes et orange. Elles tombent tout doucement.",
+      "syllabes": "Les feuil|le{s} son{t} rou|ge{s}, jau|ne{s} et o|ran|ge. El|le{s} tom|be{nt} tou{t} dou|ce|men{t}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Toc, toc, toc ! Qui fait ce bruit ? C’est un oiseau, en haut d’un arbre.",
+      "syllabes": "Toc, toc, toc ! Qui fai{t} ce brui{t} ? C’est un oi|seau, en hau{t} d’un ar|bre.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Chloé ramasse une plume. Liam trouve un très long bâton.",
+      "syllabes": "Chlo|é ra|mas|se u|ne plu|me. Li|am trou|ve un trè{s} lon{g} bâ|ton.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Où aller ?",
+      "syllabes": "Où al|ler ?",
+      "voix": "Où aller ? Vers le petit pont, ou vers le gros arbre ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le petit pont !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Le gros arbre !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Sur le pont, Liam lance une feuille dans l’eau. Elle part comme un bateau !",
+      "syllabes": "Sur le pon{t}, Li|am lan|ce u|ne feuil|le dan{s} l’eau. El|le par{t} com|me un ba|teau !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Le gros arbre est creux. Chloé et Liam se cachent dedans. Coucou !",
+      "syllabes": "Le gros ar|bre est creu{x}. Chlo|é et Li|am se ca|che{nt} de|dan{s}. Cou|cou !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Crac ! Une branche a bougé. Chut ! On ne fait plus de bruit.",
+      "syllabes": "Crac ! U|ne bran|che a bou|gé. Chut ! On ne fai{t} plu{s} de brui{t}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Une biche arrive avec son petit. Elle regarde Chloé.",
+      "syllabes": "U|ne bi|che ar|ri|ve a|vec son pe|ti{t}. El|le re|gar|de Chlo|é.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Puis, hop ! La biche et son petit repartent entre les arbres.",
+      "syllabes": "Pui{s}, hop ! La bi|che et son pe|ti{t} re|par|te{nt} en|tre les ar|bre{s}.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Papa sort le goûter. Maman sert du chocolat chaud.",
+      "syllabes": "Pa|pa sor{t} le goû|ter. Ma|man ser{t} du cho|co|la{t} chau{d}.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "À la maison, une feuille tombe de la botte de Liam. Alma saute dessus ! Fin.",
+      "syllabes": "À la mai|son, u|ne feuil|le tom|be de la bot|te de Li|am. Al|ma sau|te des|su{s} ! Fin.",
+      "fin": true
+    }
+  ]
+}

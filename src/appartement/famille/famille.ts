@@ -53,6 +53,8 @@ export interface Rencontre {
   qui: string
   /** Les images à toucher ; aucune pendant un petit jeu. */
   jeux: Jeu[]
+  /** Parmi eux, ceux qui sont encore verrouillés. */
+  verrous?: string[]
 }
 const MINIS: Record<MiniId, new (t: ConstructorParameters<typeof Guitare>[0]) => Partie> = { guitare: Guitare, sport: Sport, lumiere: Lumiere, cache: CacheCache }
 
@@ -455,7 +457,8 @@ export class Famille {
         if (cadeau) return this.choisir(cadeau)
         // Papa et Maman disent bonjour, ou parlent de ce qu'ils font.
         if (!dire(h, 'bonjour', h.activite?.id)) jouerSon(h.genre === 'chat' ? 'miaou' : 'pop')
-        this.prevenir({ qui: h.id, jeux: h.jeux ?? jeuxAvec(h.genre, h.activite).filter((q) => this.permis(q.id)) })
+        const jeux = h.jeux ?? jeuxAvec(h.genre, h.activite)
+        this.prevenir({ qui: h.id, jeux, verrous: jeux.map((q) => q.id).filter((id) => !this.permis(id)) })
       }
       return
     }
@@ -474,7 +477,10 @@ export class Famille {
         seTourner(vers)
         h.regarderVers(j, dt)
       }
-      if (!this.partie!.image(dt)) this.quitter()
+      if (!this.partie!.image(dt)) {
+        this.quitter()
+        this.surFini(h, r.jeu!)
+      }
       return
     }
     const jeu = r.jeu!

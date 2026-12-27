@@ -54,7 +54,6 @@
 .ap-repere.sonne[data-visible='true'] .ap-bulle { --taille: 84px; padding: 10px; border-width: 5px; border-color: #e8483f; opacity: 1; animation: ap-sonne 1s ease-in-out infinite; }
 @keyframes ap-sonne { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(-14deg) scale(1.1); } 20%, 40% { transform: rotate(14deg) scale(1.1); } }
 @keyframes ap-flotte { 50% { transform: translateY(-6px); } }
-@keyframes ap-appelle { 50% { transform: scale(1.08); } }
 
 /* Avec quelqu'un, ou occupé sur le lit, au lavabo ou dans le bain : pas de bulles. */
 .appartement.avec .ap-bulles { opacity: 0; pointer-events: none; }
@@ -73,7 +72,6 @@
   animation: ap-surgit 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 .ap-choix button:active { transform: translateY(4px); box-shadow: none; }
-@keyframes ap-surgit { from { transform: scale(0); } }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .ap-barre { top: max(10px, env(safe-area-inset-top)); }
@@ -122,13 +120,11 @@
 .ap-yeux b { font-size: min(46vmin, 300px); line-height: 1; color: #ffd15c; animation: ap-surgit 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
 
 /* Le miroir et le xylophone, vus de tout près. */
-.ap-panneau { position: absolute; inset: 0; z-index: 8; display: grid; grid-template: 100% / 100%; place-items: center; background: #1d1b3899; animation: ap-paraitre 0.2s; }
 .ap-miroir { height: min(86%, 820px); aspect-ratio: 0.62; max-width: 88%; padding: 3% 4%; background: linear-gradient(125deg, #e6f5fb 0 30%, #fbfeff 38% 46%, #d6ecf6 54%); border: 16px solid #d9a866; border-radius: 48% / 34%; box-shadow: inset 0 0 0 5px #b9854a, 0 14px 40px #0006; animation: ap-surgit 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .ap-miroir img { width: 100%; height: 100%; object-fit: contain; display: block; transform: scale(1.35); }
 .ap-xylo { width: min(92%, 860px); height: min(58%, 440px); padding: 3% 2.5%; display: flex; align-items: center; justify-content: center; gap: 2%; background: linear-gradient(#0000 24%, #c98d52 24% 31%, #0000 31% 69%, #c98d52 69% 76%, #0000 76%); border-radius: 24px; touch-action: none; }
 .ap-xylo button { flex: 1; min-width: 44px; padding: 0; border-radius: 16px; background: radial-gradient(circle at 50% 9%, #fff 0 7px, #0000 8px), radial-gradient(circle at 50% 91%, #fff 0 7px, #0000 8px), linear-gradient(90deg, #fff3, #fff0 40%), var(--couleur); box-shadow: 0 7px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29); touch-action: none; transition: transform 0.1s; }
 .ap-xylo button.frappe { transform: translateY(5px) scale(1.03); filter: brightness(1.25); }
-@keyframes ap-paraitre { from { opacity: 0; } }
 
 /* La quête en cours : l'objet, puis pour qui. Elle arrive en grand au milieu, puis se range sous les boutons. La toucher montre le chemin. */
 .ap-quete {
@@ -145,6 +141,12 @@
 /* Ce qu'il faut faire maintenant s'agite : trouver l'objet, puis l'apporter. */
 .ap-quete:not(.porte) .objet, .ap-quete.porte .vers { background: #ffe6a8; animation: ap-appelle 0.9s ease-in-out infinite; }
 .ap-quete.porte .objet { background: #c9f0d5; }
+/* Porter de l'un à l'autre : d'abord aller voir celui qui confie l'objet. */
+.ap-quete.trois:not(.porte) .objet { background: none; animation: none; }
+.ap-quete.trois:not(.porte) .de { background: #ffe6a8; animation: ap-appelle 0.9s ease-in-out infinite; }
+/* À faire soi-même : un doigt qui touche. */
+.ap-quete-rond.doigt { width: 44px; height: 44px; padding: 0; margin: 14px 4px 0 -14px; animation: ap-touche 0.9s ease-in-out infinite; }
+@keyframes ap-touche { 50% { translate: -7px -7px; } }
 .ap-quete-points { position: absolute; left: 0; right: 0; bottom: -15px; display: flex; justify-content: center; gap: 5px; }
 .ap-quete-points i { width: 15px; height: 15px; border-radius: 50%; background: #fffdf6; border: 3px solid #ffb52e; }
 .ap-quete-points i.fait { background: #ffb52e; }
@@ -154,32 +156,13 @@
   100% { transform: none; }
 }
 /* Dans les choix, l'image demandée par la quête. */
+.ap-choix button.verrouille { position: relative; background: #ece9f1; border-color: #b9b4c6; box-shadow: 0 5px 0 #9a94ab, 0 8px 18px #0003; }
+.ap-choix button.verrouille > svg { filter: grayscale(1); opacity: 0.5; }
+.ap-cadenas { position: absolute; right: -8px; bottom: -8px; width: 46%; height: 46%; }
 .ap-choix button.demande { background: #ffe6a8; animation: ap-appelle 0.8s ease-in-out infinite; }
 
-/* Le cadeau à la fin d'une quête */
-.ap-paquet { width: min(56vmin, 380px); height: min(56vmin, 380px); padding: 0; background: none; animation: ap-tombe 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, ap-paquet 1.1s 0.8s ease-in-out infinite; }
-.ap-paquet svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 20px #0006); }
-@keyframes ap-tombe { from { transform: translateY(-90vh) rotate(-20deg); } }
-@keyframes ap-paquet { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-7deg) scale(1.06); } 20% { transform: rotate(7deg) scale(1.06); } }
-.ap-cadeau { position: relative; margin-bottom: 110px; height: min(62vh, 560px); width: min(80vw, 520px); display: grid; place-items: center; animation: ap-surgit 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.ap-cadeau > img { position: relative; max-width: 100%; height: min(62vh, 560px); object-fit: contain; }
-.ap-cadeau-image { position: relative; width: min(52vmin, 340px); height: min(52vmin, 340px); padding: min(8vmin, 52px); background: #fffdf6; border: 8px solid #ffb52e; border-radius: 50%; box-shadow: 0 10px 30px #0005; }
-.ap-cadeau-image svg { width: 100%; height: 100%; display: block; }
-.ap-cadeau-avec { position: absolute; right: 8%; bottom: 8%; width: min(22vmin, 130px); height: min(22vmin, 130px); padding: 8px; background: #fffdf6; border: 6px solid #4bb7d8; border-radius: 50%; }
-.ap-cadeau-avec svg { width: 100%; height: 100%; display: block; }
-.ap-rayons { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
-@keyframes ap-tourne { to { transform: rotate(1turn); } }
-.ap-cadeau-boutons { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 30px; }
-.ap-cadeau-boutons button { width: 92px; height: 92px; padding: 18px; border-radius: 50%; border: 5px solid white; box-shadow: 0 5px 0 #0004, 0 8px 18px #0003; }
-.ap-cadeau-boutons button:active { transform: translateY(4px); }
-.ap-cadeau-boutons svg { width: 100%; height: 100%; display: block; }
-.ap-cadeau-boutons .oui { background: #2fb380; animation: ap-appelle 0.9s ease-in-out infinite; }
-.ap-cadeau-boutons .non { background: #9aa0b4; }
 @media (max-height: 500px) and (orientation: landscape) {
   .ap-quete { top: max(8px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 238px); min-height: 64px; }
   .ap-quete-rond { width: 46px; height: 46px; }
-  .ap-cadeau { height: 78vh; margin: 0 200px 0 0; }
-  .ap-cadeau > img { height: 78vh; }
-  .ap-cadeau-boutons { left: auto; right: 90px; bottom: auto; top: 50%; translate: 0 -50%; flex-direction: column-reverse; }
 }
-@media (prefers-reduced-motion: reduce) { .ap-quete, .ap-quete *, .ap-paquet, .ap-rayons, .ap-cadeau-boutons .oui { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ap-quete, .ap-quete * { animation: none !important; } }

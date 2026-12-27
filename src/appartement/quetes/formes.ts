@@ -1,11 +1,15 @@
 import type { BufferGeometry } from 'three'
 import { souder } from '../../modules/jeux/course3d/outils'
 import { boite } from '../decor/formes'
-import { anneau, boule, capsule, cone, deux, perle, rouleau, serie, type Pieces } from '../personnages/formes'
+import { anneau, boule, capsule, coeur, cone, deux, etoile, perle, rouleau, serie, type Pieces } from '../personnages/formes'
 
 /* Les objets des quêtes, centrés sur leur milieu et tournés vers les z positifs. Plus gros qu'en vrai : ils doivent se repérer. */
 
 const COUCHE = Math.PI / 2
+
+/** Une chaussette : la jambe, le pied, et deux rayures. */
+const chaussette = (c: string, r: string) => (): Pieces => [capsule(c, 0.075, 0.16, { x: -0.05, y: 0.06 }), capsule(c, 0.075, 0.12, { x: 0.03, y: -0.09, rz: COUCHE - 0.25 }), boule(r, 0.11, -0.075, 0, [0.055, 0.076, 0.077]), rouleau(r, 0.082, 0.082, 0.045, { x: -0.05, y: 0.15 }), rouleau(r, 0.079, 0.079, 0.025, { x: -0.05, y: 0.06 })]
+const balle = (c: string) => (): Pieces => [boule(c, 0, 0, 0, 0.12)]
 
 const FORMES: Record<string, () => Pieces> = {
   // Le médiator de Papa : une petite goutte rouge, avec une note dessus.
@@ -35,8 +39,25 @@ const FORMES: Record<string, () => Pieces> = {
     const r = Math.sqrt(1 - y * y)
     return boule('#fff3b0', Math.sin(a) * r * 0.113, y * 0.113, Math.cos(a) * r * 0.113, 0.028)
   })],
+  livre: () => [boite(0.3, 0.36, 0.09, '#8e6cef', 0, -0.18, 0, {}, 0.015), boite(0.27, 0.33, 0.065, '#fffdf6', 0.022, -0.165, 0, {}, 0.004), etoile('#ffd23f', 0.075, { x: -0.01, y: 0.02, z: 0.045 })],
+  arrosoir: () => [rouleau('#2fb380', 0.12, 0.135, 0.22, { y: -0.03 }), rouleau('#22926a', 0.105, 0.105, 0.012, { y: 0.08 }), capsule('#2fb380', 0.022, 0.24, { x: 0.2, y: 0.02, rz: -0.75 }), rouleau('#f2c14e', 0.055, 0.025, 0.05, { x: 0.3, y: 0.12, rz: -0.75 }), anneau('#f2c14e', 0.085, 0.018, { x: -0.13, y: 0 }), anneau('#f2c14e', 0.085, 0.016, { y: 0.1 }, Math.PI)],
+  rouge: () => [rouleau('#23232b', 0.07, 0.07, 0.15, { y: -0.11 }), rouleau('#ffc531', 0.06, 0.06, 0.08, { y: 0.0 }), rouleau('#e0304f', 0.048, 0.048, 0.12, { y: 0.09 }), boule('#e0304f', 0, 0.15, 0, [0.048, 0.045, 0.048])],
+  casque: () => [anneau('#e85d9e', 0.16, 0.025, { y: 0.0 }, Math.PI), ...deux((s) => [rouleau('#e85d9e', 0.08, 0.08, 0.07, { x: s * 0.165, y: -0.05, rz: COUCHE }), rouleau('#3a2a4a', 0.065, 0.065, 0.03, { x: s * 0.12, y: -0.05, rz: COUCHE })])],
+  cles: () => [anneau('#c3c8d0', 0.08, 0.014, { y: 0.13 }), ...[[-0.32, '#ffc531'], [0.32, '#5aa9e6']].flatMap(([a, c]) => [rouleau(c as string, 0.065, 0.065, 0.025, { x: Math.sin(a as number) * 0.06, y: 0.0, rx: COUCHE }), boite(0.03, 0.17, 0.02, c as string, Math.sin(a as number) * 0.32, -0.22, 0, { rz: a as number }, 0.006), boite(0.06, 0.025, 0.02, c as string, Math.sin(a as number) * 0.42, -0.2, 0, { rz: a as number }, 0.005)]), coeur('#e8483f', 0.05, { y: -0.03, z: 0.035 })],
+  souris: () => [boule('#a9b4c4', 0, -0.03, -0.02, [0.1, 0.085, 0.15]), boule('#a9b4c4', 0, 0.0, 0.12, [0.07, 0.065, 0.08]), perle('#f08c94', 0, 0.0, 0.2, 0.018), ...deux((s) => [boule('#a9b4c4', s * 0.065, 0.075, 0.08, [0.05, 0.05, 0.018]), boule('#f6b8c0', s * 0.065, 0.075, 0.096, [0.033, 0.033, 0.01]), perle('#23232b', s * 0.035, 0.03, 0.18, 0.012)]), capsule('#f08c94', 0.012, 0.2, { x: 0.05, y: -0.05, z: -0.25, rx: COUCHE, ry: 0.5 })],
+  crayon: () => [rouleau('#f2c14e', 0.05, 0.05, 0.3, { rz: 0.5 }), cone('#f7dcb0', 0.05, 0.09, { x: 0.092, y: -0.17, rz: 0.5 + Math.PI }), cone('#e8483f', 0.02, 0.04, { x: 0.107, y: -0.197, rz: 0.5 + Math.PI }), rouleau('#e85d9e', 0.052, 0.052, 0.05, { x: -0.082, y: 0.15, rz: 0.5 })],
+  bouquet: () => [cone('#fff3d6', 0.13, 0.26, { y: -0.12, rx: Math.PI }), ...serie(4, (i) => boule('#5fb364', Math.sin(i * 1.6) * 0.1, 0.03, Math.cos(i * 1.6) * 0.1, [0.06, 0.05, 0.06])), ...[[0, 0.13, 0.05, '#e85d9e'], [-0.12, 0.07, 0.04, '#ffd23f'], [0.12, 0.07, 0.04, '#e8483f'], [0, 0.05, 0.12, '#a78be8'], [0.02, 0.1, -0.09, '#ffffff']].flatMap(([x, y, z, c]) => [...serie(5, (i) => boule(c as string, (x as number) + Math.sin(i * 1.257) * 0.042, (y as number) + Math.cos(i * 1.257) * 0.042, z as number, [0.032, 0.032, 0.022])), boule(c === '#ffd23f' ? '#f0803c' : '#ffc531', x as number, y as number, (z as number) + 0.02, 0.026)]), anneau('#e85d9e', 0.055, 0.014, { y: -0.12, rx: COUCHE })],
+  biscuit: () => [rouleau('#d99b52', 0.16, 0.16, 0.05, { rx: COUCHE }), ...serie(7, (i) => boule('#5a3320', Math.sin(i * 2.4) * (0.03 + i * 0.015), Math.cos(i * 2.4) * (0.03 + i * 0.015), 0.027, [0.02, 0.02, 0.012]))],
+  dessin: () => [boite(0.34, 0.27, 0.015, '#ffffff', 0, -0.135, 0, {}, 0.004), rouleau('#ffc531', 0.04, 0.04, 0.008, { x: 0.1, y: 0.07, z: 0.01, rx: COUCHE }), boite(0.32, 0.05, 0.008, '#8fcf6a', 0, -0.125, 0.009, {}, 0.003), coeur('#e8483f', 0.065, { x: -0.04, y: 0.01, z: 0.008, t: 0.065 })],
+  lettre: () => [boite(0.34, 0.23, 0.03, '#fffdf6', 0, -0.115, 0, {}, 0.008), boite(0.2, 0.012, 0.008, '#d9c9a8', -0.075, 0.03, 0.017, { rz: -0.55 }, 0.003), boite(0.2, 0.012, 0.008, '#d9c9a8', 0.075, 0.03, 0.017, { rz: 0.55 }, 0.003), coeur('#e8483f', 0.05, { y: -0.01, z: 0.018 })],
+  chaussetteA: chaussette('#e85d9e', '#fff3b0'), chaussetteB: chaussette('#3a8ee6', '#ffffff'), chaussetteC: chaussette('#ffb52e', '#e8483f'),
+  pomme: () => [boule('#e8483f', 0, 0, 0, [0.13, 0.12, 0.13]), capsule('#7a4a2a', 0.01, 0.06, { y: 0.14 }), boule('#6cbf4f', 0.05, 0.15, 0, [0.045, 0.012, 0.022], { rz: 0.4 })],
+  banane: () => [...serie(9, (i) => { const a = -1 + i * 0.25; return boule(i === 0 || i === 8 ? '#8a6a2a' : '#ffd23f', Math.sin(a) * 0.19, 0.14 - Math.cos(a) * 0.19, 0, i === 0 || i === 8 ? 0.024 : 0.055 - Math.abs(i - 4) * 0.005) })],
+  orange: () => [boule('#f79a2e', 0, 0, 0, 0.125), boule('#6cbf4f', 0, 0.122, 0, [0.03, 0.012, 0.03])],
+  poire: () => [boule('#a8cf45', 0, -0.05, 0, [0.12, 0.115, 0.12]), boule('#a8cf45', 0, 0.08, 0, [0.07, 0.09, 0.07]), capsule('#7a4a2a', 0.01, 0.05, { y: 0.18 })],
+  balleBlanche: balle('#ffffff'), balleBeige: balle('#d9b48a'),
+  etoile: () => [etoile('#ffc531', 0.17, { z: -0.01 })],
 }
-export const A_RANGER = ['canard', 'anneaux', 'fusee', 'cubeA', 'ballePois']
 
 const faites = new Map<string, BufferGeometry>()
 export function formeQuete(id: string): BufferGeometry {

@@ -160,7 +160,7 @@ export function EspaceParent(props: Props) {
                   </button>
                 </div>
                 <div className="champ">
-                  Cadeaux des quêtes de l’appartement ({CADEAUX.filter((c) => p.cadeaux?.includes(c)).length} sur {CADEAUX.length})
+                  Cadeaux gagnés avec les quêtes, les histoires et les devoirs ({CADEAUX.filter((c) => p.cadeaux?.includes(c)).length} sur {CADEAUX.length})
                   <div className="boutons">
                     <button className="bouton-secondaire" onClick={() => modifier({ ...p, cadeaux: CADEAUX })}>Tout débloquer</button>
                     <button

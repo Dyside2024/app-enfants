@@ -2,7 +2,9 @@ import type { Profil } from '../stockage/db'
 import { rayonsDe, type Rayon, type Tenue } from './tenue'
 
 /*
- * Ce qui se débloque avec les quêtes de l'appartement (demande des parents) : une quête réussie = un cadeau.
+ * Ce qui se débloque (demande des parents). Chaque cadeau a son moyen : réussir une quête, lire une histoire jusqu'au
+ * bout, ou finir un devoir. Ce qui est verrouillé reste visible, avec un cadenas ; touché, il montre quoi faire
+ * (Cadeau.tsx) et devient le souhait de l'enfant : c'est lui qui s'ouvre au prochain effort de cette sorte (souhait.ts).
  * L'ordre est le même pour tous les enfants : pas de jaloux. Les sortes de cadeaux alternent, les plus beaux
  * déguisements sont répartis du début à la fin. Il reste toujours assez de choses ouvertes dès le départ.
  *
@@ -24,6 +26,20 @@ const SUITE = [
   'tenue:tete/casque', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:haut/foot', 'tenue:yeux/coeurs',
   'tenue:deguisement/magicien', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:deguisement/noel',
 ]
+/** Les contes et les livres. */
+const AVEC_HISTOIRE = new Set([
+  'tenue:deguisement/pirate', 'jouet:dino', 'tenue:deguisement/licorne', 'tenue:tete/couronne', 'deco:lampeLune', 'tenue:deguisement/fee',
+  'tenue:haut/dinosaure', 'tenue:plus/ailes', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:deguisement/magicien',
+])
+/** Les métiers, les sciences et les récompenses. */
+const AVEC_DEVOIRS = new Set([
+  'deco:posterFusee', 'tenue:yeux/etoiles', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:yeux/soleil',
+  'tenue:deguisement/pompier', 'jouet:robot', 'tenue:tete/casque', 'tenue:haut/foot', 'tenue:yeux/coeurs', 'tenue:plus/medaille',
+])
+/** Ce qu'il faut faire pour ouvrir un cadeau. */
+export type Moyen = 'quete' | 'histoire' | 'devoirs'
+export const moyenDe = (cadeau: string): Moyen => (AVEC_HISTOIRE.has(cadeau) ? 'histoire' : AVEC_DEVOIRS.has(cadeau) ? 'devoirs' : 'quete')
+
 export const CADEAUX = [...CADEAUX_LIES, ...SUITE]
 const VERROUILLES = new Set(CADEAUX)
 
@@ -33,13 +49,13 @@ export const toutOuvrir = () => void (sansQuetes = true)
 
 export const aCadeau = (profil: Profil, id: string) => sansQuetes || !VERROUILLES.has(id) || !!profil.cadeaux?.includes(id)
 
-const idTenue = (rayon: Rayon, forme: string) => `tenue:${rayon}/${forme}`
+export const idTenue = (rayon: Rayon, forme: string) => `tenue:${rayon}/${forme}`
 /** Peut-il porter cette forme ? Ce qu'il porte déjà n'est jamais repris. */
 export const formeOuverte = (profil: Profil, rayon: Rayon, forme: string) => profil.tenue?.[rayon]?.forme === forme || aCadeau(profil, idTenue(rayon, forme))
 
-/** Le cadeau de la prochaine quête ; `null` quand tout est gagné. */
-export const prochainCadeau = (profil: Profil, lie?: string): string | null =>
-  lie && !aCadeau(profil, lie) ? lie : (SUITE.find((id) => !aCadeau(profil, id)) ?? CADEAUX_LIES.find((id) => !aCadeau(profil, id)) ?? null)
+/** Le prochain cadeau de cette sorte ; `null` quand ils sont tous gagnés. */
+export const prochainCadeau = (profil: Profil, moyen: Moyen, lie?: string): string | null =>
+  lie && !aCadeau(profil, lie) ? lie : ([...SUITE, ...CADEAUX_LIES].find((id) => moyenDe(id) === moyen && !aCadeau(profil, id)) ?? null)
 
 export const avecCadeau = (profil: Profil, ...ids: string[]): Profil => ({ ...profil, cadeaux: [...new Set([...(profil.cadeaux ?? []), ...ids])] })
 

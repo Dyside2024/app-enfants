@@ -1,0 +1,120 @@
+{
+  "titre": "Une nuit chez les mamies",
+  "couverture": "page-4.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Ce soir, Chloé et Liam dorment chez les mamies !",
+      "syllabes": "Ce soir, Chlo|é et Li|am dor|me{nt} chez les ma|mie{s} !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Chloé prépare son sac : un pyjama, un livre et une brosse à dents.",
+      "syllabes": "Chlo|é pré|pa|re son sac : un py|ja|ma, un li|vre et u|ne bros|se à den{ts}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Alma se cache dans le sac de Liam. – Non, Alma ! Toi, tu restes ici.",
+      "syllabes": "Al|ma se ca|che dan{s} le sac de Li|am. – Non, Al|ma ! Toi, tu res|te{s} i|ci.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Mamie Corinne ouvre la porte. Mamie Sabine fait de gros bisous.",
+      "syllabes": "Ma|mie Co|rin|ne ou|vre la por|te. Ma|mie Sa|bi|ne fai{t} de gro{s} bi|sou{s}.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "On prépare une pizza. Liam met le fromage. Il en mange un peu !",
+      "syllabes": "On pré|pa|re u|ne piz|za. Li|am me{t} le fro|ma|ge. Il en man|ge un peu !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que faire après le dîner ?",
+      "syllabes": "Que fai|re a|prè{s} le dî|ner ?",
+      "voix": "Que faire après le dîner ? Une cabane, ou un spectacle ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Une cabane !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Un spectacle !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Avec des draps et des chaises, on fait une cabane. Les mamies viennent dedans !",
+      "syllabes": "A|vec des dra{ps} et des chai|se{s}, on fai{t} u|ne ca|ba|ne. Les ma|mie{s} vien|ne{nt} de|dan{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé et Liam dansent dans le salon. Les mamies applaudissent très fort.",
+      "syllabes": "Chlo|é et Li|am dan|se{nt} dan{s} le sa|lon. Les ma|mie{s} ap|plau|dis|se{nt} trè{s} for{t}.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Mamie Sabine lit une histoire dans le grand lit.",
+      "syllabes": "Ma|mie Sa|bi|ne li{t} u|ne his|toi|re dan{s} le gran{d} li{t}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Dans le noir, Liam pense à Papa et à Maman. Il est un peu triste.",
+      "syllabes": "Dan{s} le noir, Li|am pen|se à Pa|pa et à Ma|man. Il est un peu tris|te.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Mamie Corinne allume une petite lampe. Chloé donne la main à son frère.",
+      "syllabes": "Ma|mie Co|rin|ne al|lu|me u|ne pe|ti|te lam|pe. Chlo|é don|ne la main à son frè|re.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Le matin, ça sent bon le pain grillé. – J’ai bien dormi ! dit Liam.",
+      "syllabes": "Le ma|tin, ça sen{t} bon le pain gril|lé. – J’ai bien dor|mi ! di{t} Li|am.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Ding dong ! Papa et Maman arrivent. – Déjà ? dit Liam. On veut rester ! Fin.",
+      "syllabes": "Ding dong ! Pa|pa et Ma|man ar|ri|ve{nt}. – Dé|jà ? di{t} Li|am. On veu{t} res|ter ! Fin.",
+      "fin": true
+    }
+  ]
+}

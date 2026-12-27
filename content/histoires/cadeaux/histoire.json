@@ -1,0 +1,120 @@
+{
+  "titre": "Les cadeaux de Noël",
+  "couverture": "page-1.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "C’est le lendemain de Noël. Chloé et Liam jouent avec leurs cadeaux.",
+      "syllabes": "C’est le len|de|main de No|ël. Chlo|é et Li|am joue{nt} a|vec leur{s} ca|deau{x}.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Chloé a une poupée chat toute rose. Elle la maquille avec du bleu et du violet.",
+      "syllabes": "Chlo|é a u|ne pou|pé{e} cha{t} tou|te ro|se. El|le la ma|quil|le a|vec du bleu et du vio|le{t}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "– Bonjour, petit chat ! dit Chloé. – Bonjour ! répond la poupée.",
+      "syllabes": "– Bon|jour, pe|ti{t} cha{t} ! di{t} Chlo|é. – Bon|jour ! ré|pon{d} la pou|pé{e}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Liam a une voiture dinosaure bleue et blanche. Il prend la télécommande. Vroum !",
+      "syllabes": "Li|am a u|ne voi|tu|re di|no|sau|re bleu{e} et blan|che. Il pren{d} la té|lé|com|man|de. Vroum !",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "La voiture fonce vers Alma. Hop ! Alma saute sur le canapé.",
+      "syllabes": "La voi|tu|re fon|ce ver{s} Al|ma. Hop ! Al|ma sau|te sur le ca|na|pé.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "À quoi jouer maintenant ?",
+      "syllabes": "À quoi jou|er main|te|nan{t} ?",
+      "voix": "À quoi jouer maintenant ? À l’arc, ou aux bracelets ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "À l’arc !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Aux bracelets !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Liam prend son arc. Il vise un grand carton. Zip ! En plein dedans !",
+      "syllabes": "Li|am pren{d} son arc. Il vi|se un gran{d} car|ton. Zip ! En plein de|dan{s} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé prend sa machine à bracelets. Elle fait un bracelet bleu pour Liam.",
+      "syllabes": "Chlo|é pren{d} sa ma|chi|ne à bra|ce|le{ts}. El|le fai{t} un bra|ce|le{t} bleu pour Li|am.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Mais la poupée n’est plus là ! – Où est mon chat rose ? demande Chloé.",
+      "syllabes": "Mai{s} la pou|pé{e} n’est plu{s} là ! – Où est mon cha{t} ro|se ? de|man|de Chlo|é.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Liam a une idée. La voiture dinosaure part chercher la poupée !",
+      "syllabes": "Li|am a u|ne i|dé{e}. La voi|tu|re di|no|sau|re par{t} cher|cher la pou|pé{e} !",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Elle passe sous la table. Elle roule vers le rideau. Stop !",
+      "syllabes": "El|le pas|se sou{s} la ta|ble. El|le rou|le ver{s} le ri|deau. Stop !",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Derrière le rideau, Alma dort contre la poupée.",
+      "syllabes": "Der|riè|re le ri|deau, Al|ma dor{t} con|tre la pou|pé{e}.",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "– Bonjour ! dit la poupée. – Miaou ! répond Alma. Tout le monde rit. Fin.",
+      "syllabes": "– Bon|jour ! di{t} la pou|pé{e}. – Mi|aou ! ré|pon{d} Al|ma. Tou{t} le mon|de ri{t}. Fin.",
+      "fin": true
+    }
+  ]
+}

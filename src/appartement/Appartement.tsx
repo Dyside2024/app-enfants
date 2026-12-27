@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
-import { avecCadeau, garderPortes, prochainCadeau } from '../personnage/verrous'
+import { Cadeau, Verrou } from '../personnage/Cadeau'
+import { souhait, souhaiter } from '../personnage/souhait'
+import { avecCadeau, garderPortes, prochainCadeau, type Moyen } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
 import { Etiquette, poserRencontre } from '../ui/Etiquette'
@@ -17,8 +19,9 @@ import { MiniJeu } from './minijeux/MiniJeu'
 import type { Vue } from './minijeux/partie'
 import { Appartement3D, type Panneau } from './monde'
 import { ACCES, coinsDe, type Acces, type AccesId, type Coin, type CoinId } from './plan'
-import { Cadeau, CarteQuete } from './quetes/Quete'
-import type { Quete, VueQuete } from './quetes/quetes'
+import { CarteQuete } from './quetes/Quete'
+import type { Quete } from './quetes/catalogue'
+import type { VueQuete } from './quetes/quetes'
 import './appartement.css'
 
 interface Props {
@@ -75,6 +78,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
   const [voisin, setVoisin] = useState<string | null>(null)
   const [quete, setQuete] = useState<VueQuete | null>(null)
   const [cadeau, setCadeau] = useState(() => aOuvrir.get(profil.id) ?? null)
+  /** Un cadeau verrouillé, touché : on montre comment l'ouvrir. */
+  const [verrou, setVerrou] = useState<string | null>(null)
   /** Quelqu'un sonne à la porte. */
   const [sonne, setSonne] = useState(false)
   const choix = useRef<HTMLDivElement>(null)
@@ -100,8 +105,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     const profil = moi.current
     let attente = 0
     // Le cadeau est gardé tout de suite ; le paquet arrive après les étoiles.
-    const gagne = (q: Quete) => {
-      const suivant = prochainCadeau(moi.current, q.cadeau)
+    const gagne = (q: Quete, donne: boolean) => {
+      const suivant = souhait(moi.current, 'quete') ?? (donne ? prochainCadeau(moi.current, 'quete', q.cadeau) : null)
       if (!suivant) {
         monde.current?.pluie()
         return
@@ -191,6 +196,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
       setVoisin(null)
       setSonne(false)
       setQuete(null)
+      setVerrou(null)
       doigt.current = null
     }
     // Le profil entier : une nouvelle tenue doit se voir tout de suite.
@@ -219,6 +225,17 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     else onOuvrir(ESPACES.find((e) => e.id === a.id)!)
   }
 
+  const montrerVerrou = (id: string) => {
+    jouerPop()
+    souhaiter(profil, id)
+    setVerrou(id)
+  }
+  const suivreVerrou = (m: Moyen) => {
+    setVerrou(null)
+    if (m === 'quete') monde.current?.quetes.montrerMaintenant()
+    else onOuvrir(ESPACES.find((e) => e.id === (m === 'histoire' ? 'histoires' : 'devoirs'))!)
+  }
+
   const viser = (e: React.PointerEvent) => {
     const r = cadre.current!.getBoundingClientRect()
     monde.current?.toucher({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height })
@@ -240,6 +257,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     if (c && m.quetes.estCherchee(c)) m.allerFaire(c)
     else if (h) m.famille.aborder(h)
     else if (a) ouvrir(a)
+    else if (c?.verrou) montrerVerrou(c.verrou)
     else if (c) m.allerFaire(c)
   }
 
@@ -287,7 +305,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
         }} />
       )}
       {avec && !mini && <Etiquette ref={etiquette} nom={GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
-      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} onChoisir={(j) => monde.current?.famille.choisir(j)} />}
+      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} onChoisir={(j) => monde.current?.famille.choisir(j)} onVerrou={(j) => {
+        monde.current?.famille.quitter()
+        montrerVerrou('geste:' + j.id)
+      }} />}
       {coin === 'balles' && !rencontre && (
         <div className="ap-gestes">
           {GESTES_BALLES.map((g) => (
@@ -315,6 +336,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
           }}
         />
       )}
+      {verrou && !cadeau && <Verrou profil={profil} cadeau={verrou} onAller={suivreVerrou} onFermer={() => setVerrou(null)} />}
       {panneau === 'miroir' && <Miroir profil={profil} onFermer={() => setPanneau(null)} />}
       {panneau === 'xylo' && <Xylophone onFermer={() => setPanneau(null)} />}
       <header className="barre ap-barre">

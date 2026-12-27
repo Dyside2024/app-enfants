@@ -101,11 +101,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .gr-miroir img { animation: none; } }
 
-/* Pas encore gagné : une ombre, et un paquet cadeau par-dessus. */
-.gr-habits .gr-mystere { position: relative; background: #efe4d0; box-shadow: none; }
-.gr-habits .gr-mystere:active { border-color: transparent; background: #efe4d0; }
-.gr-mystere img { filter: brightness(0) opacity(0.16); }
-.gr-mystere svg { position: absolute; left: 50%; top: 50%; width: 56%; aspect-ratio: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 4px #0003); }
-.gr-habits.cadre-pieds .gr-mystere svg { width: 42%; }
-.gr-mystere svg.remue { animation: gr-remue 0.6s; }
-@keyframes gr-remue { 20%, 60% { transform: translate(-50%, -50%) rotate(-13deg) scale(1.12); } 40%, 80% { transform: translate(-50%, -50%) rotate(13deg) scale(1.12); } }
+/* Pas encore gagné : grisé, avec un cadenas et ce qu'il faut faire. */
+.gr-habits .gr-verrouille { position: relative; background: #e4e0ea; box-shadow: none; }
+.gr-verrouille img { filter: grayscale(0.85) opacity(0.5); }
+.gr-cadenas, .gr-moyen { position: absolute; bottom: 5%; width: 34%; aspect-ratio: 1; }
+.gr-cadenas { right: 5%; }
+.gr-moyen { left: 5%; padding: 5%; border-radius: 50%; box-shadow: 0 2px 5px #0003; }
+.gr-moyen.par-quete { background: #ffe08a; }
+.gr-moyen.par-histoire { background: #dcd0ff; }
+.gr-moyen.par-devoirs { background: #c3e2ff; }
+.gr-cadenas svg, .gr-moyen svg { display: block; width: 100%; height: 100%; }

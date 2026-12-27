@@ -1,7 +1,9 @@
+import { effortFini } from '../personnage/souhait'
 import { db, type ResultatDevoir } from './db'
 
 /** Enregistre le résultat d'une séance de devoirs. */
 export async function ajouterResultat(r: Omit<ResultatDevoir, 'id' | 'date'>): Promise<void> {
+  effortFini({ profilId: r.profilId, moyen: 'devoirs' })
   await db.devoirs.add({ ...r, id: `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, date: Date.now() })
 }
 

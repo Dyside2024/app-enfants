@@ -1,0 +1,120 @@
+{
+  "titre": "La première balade à vélo",
+  "couverture": "page-4.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Il fait beau. Aujourd’hui, c’est la première balade à vélo !",
+      "syllabes": "Il fai{t} beau. Au|jour|d’hui, c’est la pre|miè|re ba|la|de à vé|lo !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Chloé a un vélo rose. Liam a un petit vélo vert.",
+      "syllabes": "Chlo|é a un vé|lo ro|se. Li|am a un pe|ti{t} vé|lo ver{t}.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "On met les casques. Clic ! Papa regarde si les freins marchent.",
+      "syllabes": "On me{t} les cas|que{s}. Clic ! Pa|pa re|gar|de si les frein{s} mar|che{nt}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Au parc, Papa tient la selle de Liam. Maman aide Chloé.",
+      "syllabes": "Au parc, Pa|pa tien{t} la sel|le de Li|am. Ma|man ai|de Chlo|é.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Le vélo de Liam penche à gauche, puis à droite. Boum ! Dans l’herbe !",
+      "syllabes": "Le vé|lo de Li|am pen|che à gau|che, pui{s} à droi|te. Boum ! Dan{s} l’her|be !",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que fait Liam ?",
+      "syllabes": "Que fai{t} Li|am ?",
+      "voix": "Que fait Liam ? Il remonte, ou il se repose ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "Il remonte !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Il se repose !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Liam remonte sur son vélo. – Même pas mal !",
+      "syllabes": "Li|am re|mon|te sur son vé|lo. – Mê|me pa{s} mal !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Liam boit un peu d’eau. Chloé lui dit : – Tu vas y arriver !",
+      "syllabes": "Li|am boi{t} un peu d’eau. Chlo|é lui di{t} : – Tu va{s} y ar|ri|ver !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Papa court derrière Liam. Puis il lâche la selle…",
+      "syllabes": "Pa|pa cour{t} der|riè|re Li|am. Pui{s} il lâ|che la sel|le…",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "– Regardez ! Je roule tout seul ! crie Liam.",
+      "syllabes": "– Re|gar|dez ! Je rou|le tou{t} seul ! cri{e} Li|am.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Dring, dring ! Chloé roule aussi. Les canards la regardent passer.",
+      "syllabes": "Dring, dring ! Chlo|é rou|le aus|si. Les ca|nar{ds} la re|gar|de{nt} pas|ser.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "On s’arrête au bord de l’eau. C’est l’heure du goûter !",
+      "syllabes": "On s’ar|rê|te au bor{d} de l’eau. C’est l’heu|re du goû|ter !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "– Demain, on va à la mer à vélo ! dit Liam. Papa rit. Fin.",
+      "syllabes": "– De|main, on va à la mer à vé|lo ! di{t} Li|am. Pa|pa ri{t}. Fin.",
+      "fin": true
+    }
+  ]
+}

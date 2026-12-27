@@ -1,0 +1,50 @@
+/* Le paquet cadeau que l'on ouvre, et ce qui est encore verrouillé. */
+@keyframes ap-appelle { 50% { transform: scale(1.08); } }
+@keyframes ap-surgit { from { transform: scale(0); } }
+.ap-panneau { position: fixed; inset: 0; z-index: 40; display: grid; grid-template: 100% / 100%; place-items: center; background: #1d1b3899; animation: ap-paraitre 0.2s; }
+@keyframes ap-paraitre { from { opacity: 0; } }
+.ap-paquet { width: min(56vmin, 380px); height: min(56vmin, 380px); padding: 0; background: none; animation: ap-tombe 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, ap-paquet 1.1s 0.8s ease-in-out infinite; }
+.ap-paquet svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 20px #0006); }
+@keyframes ap-tombe { from { transform: translateY(-90vh) rotate(-20deg); } }
+@keyframes ap-paquet { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-7deg) scale(1.06); } 20% { transform: rotate(7deg) scale(1.06); } }
+.ap-cadeau { position: relative; margin-bottom: 110px; height: min(62vh, 560px); width: min(80vw, 520px); display: grid; place-items: center; animation: ap-surgit 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ap-cadeau > img { position: relative; max-width: 100%; height: min(62vh, 560px); object-fit: contain; }
+.ap-cadeau-image { position: relative; width: min(52vmin, 340px); height: min(52vmin, 340px); padding: min(8vmin, 52px); background: #fffdf6; border: 8px solid #ffb52e; border-radius: 50%; box-shadow: 0 10px 30px #0005; }
+.ap-cadeau-image svg { width: 100%; height: 100%; display: block; }
+.ap-cadeau-avec { position: absolute; right: 8%; bottom: 8%; width: min(22vmin, 130px); height: min(22vmin, 130px); padding: 8px; background: #fffdf6; border: 6px solid #4bb7d8; border-radius: 50%; }
+.ap-cadeau-avec svg { width: 100%; height: 100%; display: block; }
+.ap-rayons { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
+@keyframes ap-tourne { to { transform: rotate(1turn); } }
+.ap-cadeau-boutons { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 30px; }
+.ap-cadeau-boutons button { width: 92px; height: 92px; padding: 18px; border-radius: 50%; border: 5px solid white; box-shadow: 0 5px 0 #0004, 0 8px 18px #0003; }
+.ap-cadeau-boutons button:active { transform: translateY(4px); }
+.ap-cadeau-boutons svg { width: 100%; height: 100%; display: block; }
+.ap-cadeau-boutons .oui { background: #2fb380; animation: ap-appelle 0.9s ease-in-out infinite; }
+.ap-cadeau-boutons .non { background: #9aa0b4; }
+/* Après une histoire ou un devoir : on voit d'abord la fin. */
+.ap-panneau.tard { animation-delay: 2.2s; animation-fill-mode: backwards; }
+.ap-panneau.tard .ap-paquet { animation-delay: 2.3s, 3.1s; }
+
+/* Verrouillé : quoi faire, une flèche, le cadeau */
+.vr-carte { position: relative; display: flex; align-items: center; justify-content: center; gap: min(3vw, 26px); max-width: 94vw; padding: min(5vmin, 40px); background: #fffdf6; border: 7px solid #ffb52e; border-radius: 44px; box-shadow: 0 14px 40px #0006; animation: ap-surgit 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.vr-moyen { display: grid; justify-items: center; gap: 12px; padding: 0; background: none; color: #3a3350; }
+.vr-moyen b { font-size: clamp(1.05rem, 3.4vmin, 1.7rem); line-height: 1.15; text-align: center; }
+.vr-rond { width: min(30vmin, 230px); height: min(30vmin, 230px); padding: min(5.5vmin, 42px); border-radius: 50%; border: 6px solid white; box-shadow: 0 6px 0 #0003, 0 9px 20px #0003; animation: ap-appelle 0.9s ease-in-out infinite; }
+.vr-rond.par-quete { background: #ffe08a; }
+.vr-rond.par-histoire { background: #dcd0ff; }
+.vr-rond.par-devoirs { background: #c3e2ff; }
+.vr-rond svg, .vr-fleche, .vr-cadenas svg, .vr-fermer svg { width: 100%; height: 100%; display: block; }
+.vr-fleche { flex: none; width: min(11vmin, 80px); height: auto; }
+.vr-cadeau { position: relative; display: grid; place-items: center; width: min(34vmin, 270px); height: min(46vmin, 360px); }
+.vr-cadeau > img { width: 100%; height: 100%; object-fit: contain; }
+.vr-cadeau .ap-cadeau-image { width: min(31vmin, 240px); height: min(31vmin, 240px); padding: min(5vmin, 38px); box-shadow: none; }
+.vr-cadeau .ap-cadeau-avec { left: -4%; right: auto; top: 0; bottom: auto; width: min(14vmin, 96px); height: min(14vmin, 96px); }
+.vr-cadenas { position: absolute; right: -2%; bottom: 2%; width: min(15vmin, 110px); height: min(15vmin, 110px); filter: drop-shadow(0 4px 5px #0004); }
+.vr-fermer { position: absolute; right: -22px; top: -22px; width: 68px; height: 68px; padding: 14px; border-radius: 50%; border: 5px solid white; background: #9aa0b4; box-shadow: 0 4px 0 #0003; }
+@media (max-width: 560px) and (orientation: portrait) { .vr-carte { gap: 8px; padding: 30px 14px 24px; } .vr-fermer { right: -4px; top: -40px; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .ap-cadeau { height: 78vh; margin: 0 200px 0 0; }
+  .ap-cadeau > img { height: 78vh; }
+  .ap-cadeau-boutons { left: auto; right: 90px; bottom: auto; top: 50%; translate: 0 -50%; flex-direction: column-reverse; }
+}
+@media (prefers-reduced-motion: reduce) { .ap-paquet, .ap-rayons, .ap-cadeau-boutons .oui, .vr-rond { animation: none !important; } }

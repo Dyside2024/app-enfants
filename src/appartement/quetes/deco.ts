@@ -57,10 +57,12 @@ export class Decos {
   private ici = new Set<DecoId>()
   private lueur: MeshBasicMaterial
   private halo: Sprite
+  /** La vraie matière de ce qui est encore gris. */
+  private vraies = new Map<Mesh, Mesh['material']>()
   private teinte = 0
   private temps = 0
 
-  constructor(scene: Scene, ouvert: (id: string) => boolean) {
+  constructor(scene: Scene, ouvert: (id: string) => boolean, gris: MeshStandardMaterial) {
     const matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })
     const poster = (id: keyof typeof POSTERS) => {
       const p = POSTERS[id]
@@ -92,6 +94,10 @@ export class Decos {
     for (const id of Object.keys(this.objets) as DecoId[]) {
       if (ouvert('deco:' + id)) this.ici.add(id)
       for (const o of this.objets[id]) {
+        if (!this.ici.has(id) && o instanceof Mesh) {
+          this.vraies.set(o, o.material)
+          o.material = gris
+        }
         o.visible = false
         scene.add(o)
       }
@@ -101,6 +107,13 @@ export class Decos {
   /** Un cadeau vient d'être gagné. */
   donner(id: DecoId) {
     this.ici.add(id)
+    for (const o of this.objets[id]) if (o instanceof Mesh) o.material = this.vraies.get(o) ?? o.material
+  }
+
+  /** Ce qui est encore verrouillé, et où. */
+  get verrouilles() {
+    const ou: Record<DecoId, { x: number; y: number; z: number }> = { ...POSTERS, lampeLune: { x: LUNE.x, y: 0.9, z: LUNE.z } }
+    return (Object.keys(this.objets) as DecoId[]).filter((id) => !this.ici.has(id)).map((id) => ({ cadeau: 'deco:' + id, x: ou[id].x, y: ou[id].y, z: ou[id].z }))
   }
 
   get choses(): Chose[] {
@@ -117,7 +130,7 @@ export class Decos {
   image(dt: number, piece: PieceId | null) {
     this.temps += dt
     // Le mur du poster s'abaisse quand on est ailleurs : on ne montre tout cela que depuis la chambre.
-    for (const id of Object.keys(this.objets) as DecoId[]) for (const o of this.objets[id]) o.visible = piece === 'enfants' && this.ici.has(id)
+    for (const id of Object.keys(this.objets) as DecoId[]) for (const o of this.objets[id]) o.visible = piece === 'enfants' && (o !== this.halo || this.ici.has(id))
     this.halo.material.opacity = 0.18 + Math.sin(this.temps * 1.6) * 0.05
   }
 }

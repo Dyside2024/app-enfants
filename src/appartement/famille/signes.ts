@@ -68,8 +68,11 @@ export class Signes {
 
   /** Une bulle blanche avec une image, à garder et à déplacer soi-même. */
   bulle(): Bulle {
-    return new Bulle(this.scene, (id) => this.image('bulle-' + id, () => bulleAvec(id)))
+    return new Bulle(this.scene, this.dansBulle)
   }
+
+  /** L'image d'une bulle blanche. */
+  dansBulle = (id: ImageId) => this.image('bulle-' + id, () => bulleAvec(id))
 
   animer(dt: number) {
     this.vols = this.vols.filter((v) => {

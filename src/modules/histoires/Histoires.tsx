@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type React from 'react'
+import { effortFini } from '../../personnage/souhait'
 import type { Profil } from '../../stockage/db'
 import { HISTOIRES } from './histoires'
 import type { Histoire } from './histoires'
@@ -26,7 +27,10 @@ export function Histoires({ profil, onRetour }: Props) {
       <Lecteur
         histoire={histoire}
         onFermer={() => setHistoire(null)}
-        onFinie={() => setLues(marquerLue(profil.id, histoire.id))}
+        onFinie={() => {
+          setLues(marquerLue(profil.id, histoire.id))
+          effortFini({ profilId: profil.id, moyen: 'histoire' })
+        }}
         avecHautParleur={profil.id === 'liam'}
       />
     )

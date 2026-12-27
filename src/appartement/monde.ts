@@ -41,8 +41,10 @@ import { Jouets, type Chose, type Tenu } from './jouets/jouets'
 import { Maison } from './maison'
 import type { Vue } from './minijeux/partie'
 import { Decos, type DecoId } from './quetes/deco'
-import { Quetes, type Quete, type VueQuete } from './quetes/quetes'
+import type { Quete } from './quetes/catalogue'
+import { Quetes, type VueQuete } from './quetes/quetes'
 import { fabriquerEnfant } from './personnages/enfant'
+import { Cadenas, type Verrouille } from './verrouilles'
 import { ACCES, coinsDe, pieceEn, PIECES, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
 
 /*
@@ -88,7 +90,7 @@ export interface Ecran {
   mini: (v: Vue | null) => void
   quete: (v: VueQuete | null) => void
   /** Une quête est réussie. */
-  gagne: (q: Quete) => void
+  gagne: (q: Quete, cadeau: boolean) => void
 }
 
 export interface Place extends Point {
@@ -126,6 +128,7 @@ export class Appartement3D extends Monde3D {
   readonly maison: Maison
   readonly quetes: Quetes
   private decos: Decos
+  private cadenas: Cadenas
   private profil: Profil
   private balles: Balles
   /** Les coins de cet enfant. */
@@ -224,13 +227,21 @@ export class Appartement3D extends Monde3D {
       this.plongeAlma = 7
       ecran.coin(id)
     })
-    this.jouets = new Jouets(this.scene, this.marcheur, this.enfant, this.famille, ecran.tenu, () => ecran.panneau('xylo'), (id) => this.a('jouet:' + id))
+    // Ce qui n'est pas encore gagné est là, mais tout gris.
+    const gris = new MeshStandardMaterial({ color: '#a39db5', roughness: 0.9, transparent: true, opacity: 0.85 })
+    this.jouets = new Jouets(this.scene, this.marcheur, this.enfant, this.famille, ecran.tenu, () => ecran.panneau('xylo'), (id) => this.a('jouet:' + id), gris)
     this.maison = new Maison(this.scene, this.famille, () => this.reglerLampes(), () => ecran.panneau('miroir'))
 
     this.famille.permis = (jeu) => this.a('geste:' + jeu)
-    this.decos = new Decos(this.scene, (id) => this.a(id))
+    this.decos = new Decos(this.scene, (id) => this.a(id), gris)
+    this.cadenas = new Cadenas(this.scene, this.famille.signes.dansBulle, () => this.verrouilles())
     for (const id of ['grelot', 'etoile']) if (this.a('collier:' + id)) this.mettreCollier(id)
-    this.quetes = new Quetes(this.scene, profil.id, this.marcheur, this.enfant, this.famille, ecran.quete, ecran.gagne)
+    this.quetes = new Quetes(this.scene, profil.id, {
+      a: (id) => this.a(id),
+      chose: (id) => [...this.jouets.choses, ...this.maison.choses].find((c) => c.id === id),
+      coin: (id) => this.listeCoins.find((c) => c.id === id && this.coinLibre(c)),
+      allerAuCoin: (c) => this.faireCoin(c),
+    }, this.marcheur, this.enfant, this.famille, ecran.quete, ecran.gagne)
 
     // Le soleil : l'ombre des meubles ne se recalcule que quand un mur bouge.
     this.jour.castShadow = true
@@ -252,6 +263,11 @@ export class Appartement3D extends Monde3D {
     animerMurs(this.murs, this.piece, depart.z, 10)
     this.rendu.shadowMap.needsUpdate = true
     this.vise.set(depart.x, 0, depart.z)
+  }
+
+  private verrouilles(): Verrouille[] {
+    const fermes = coinsDe(this.profil.niveau).filter((c) => !this.a('geste:' + c.id))
+    return [...this.jouets.verrouilles, ...this.decos.verrouilles, ...fermes.map((c) => ({ cadeau: 'geste:' + c.id, x: c.objet[0], y: c.objet[1], z: c.objet[2] }))]
   }
 
   /** Débloqué ? Ce qui n'est pas dans la liste des cadeaux l'est toujours. */
@@ -425,7 +441,7 @@ export class Appartement3D extends Monde3D {
     }
     const pris = (liste: Chose[]) => liste.filter((c) => loin(c) < portee).sort((a, b) => loin(a) - loin(b))[0] ?? null
     // Ce que cherche la quête passe devant : un jouet posé à côté ne le cache pas.
-    return pris(this.quetes.choses) ?? pris(this.choses())
+    return pris(this.quetes.choses) ?? pris(this.choses()) ?? pris(this.cadenas.choses.filter((c) => pieceEn(c.x, c.z) === this.piece))
   }
 
   private choses() {
@@ -466,6 +482,7 @@ export class Appartement3D extends Monde3D {
           m.angle = Math.atan2(c.x - m.x, c.z - m.z)
           this.envie = null
           c.agir()
+          this.quetes.aFait(c.id)
         } else if (m.arrive && e.t > 0.3) m.aller(c.devant ?? this.aCote(c), true)
       }
     }
@@ -533,9 +550,10 @@ export class Appartement3D extends Monde3D {
     this.jouets.image(dt, !this.famille.occupe && !this.coins.coin)
     this.maison.image(dt, this.piece)
     this.decos.image(dt, this.piece)
+    this.cadenas.image(dt, this.famille.occupe || this.coins.coin ? null : this.piece)
     if (this.quetes.donne) this.doigt = null
     this.famille.almaDemande = this.quetes.demandeur(this.famille.habitants.find((h) => h.genre === 'chat')!)
-    this.quetes.image(dt, this.piece, !this.famille.occupe && !this.coins.coin, !this.jouets.tenu)
+    this.quetes.image(dt, this.piece, !this.famille.occupe && !this.coins.coin, !this.jouets.tenu, this.coins.installe ? this.coins.coin!.id : null)
     this.balles.image(dt, this.piece === 'enfants' || this.balles.pleut)
     this.jouerAvecAlma(dt)
     this.ombre.visible = !(this.coins.installe && this.coins.coin?.id === 'balles') && e.groupe.position.y < 0.3 && e.groupe.position.y > -0.05

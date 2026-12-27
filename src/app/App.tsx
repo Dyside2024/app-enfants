@@ -20,6 +20,9 @@ import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
 import { Jeux } from '../modules/jeux/Jeux'
+import { Cadeau } from '../personnage/Cadeau'
+import { cadeauDuTravail, suivreEfforts } from '../personnage/souhait'
+import { avecCadeau, garderPortes, type Moyen } from '../personnage/verrous'
 import { ChangerEnfant } from '../ui/ChangerEnfant'
 
 /** Écrans hors profil : l'accueil, ou l'espace parent (code puis réglages). */
@@ -34,6 +37,8 @@ export function App() {
   const [lieu, setLieu] = useState<'maison' | MondeId>('maison')
   const [choixAvatar, setChoixAvatar] = useState(false)
   const [parent, setParent] = useState<EcranParent>('aucun')
+  /** Le cadeau gagné avec une histoire ou un devoir. */
+  const [cadeau, setCadeau] = useState<string | null>(null)
 
   const recharger = useCallback(async () => {
     setProfils(await chargerProfils())
@@ -56,6 +61,16 @@ export function App() {
     setProfils((liste) => liste.map((x) => (x.id === p.id ? p : x)))
     enregistrerProfil(p)
   }
+
+  useEffect(() =>
+    suivreEfforts(({ profilId: id, moyen }) => {
+      const p = profils.find((x) => x.id === id)
+      const gagne = p && cadeauDuTravail(p, moyen)
+      if (!gagne) return
+      modifierProfil(avecCadeau(p, gagne))
+      setCadeau(gagne)
+    }),
+  )
 
   const changerReglages = async (changements: Partial<Omit<Reglages, 'id'>>) => {
     const r = await modifierReglages(changements)
@@ -102,12 +117,19 @@ export function App() {
   if (!profil) {
     return <QuiJoue profils={profils} onChoisir={(p) => setProfilId(p.id)} onParent={() => setParent('code')} />
   }
+  /** Depuis la garde-robe : là où se gagne le vêtement verrouillé. */
+  const gagner = (m: Moyen) => {
+    setChoixAvatar(false)
+    if (m === 'quete') setLieu('maison')
+    setEspace(m === 'quete' ? null : ESPACES.find((e) => e.id === (m === 'histoire' ? 'histoires' : 'devoirs'))!)
+  }
   if (choixAvatar) {
     return (
       <ChoixAvatar
         profil={profil}
         onRetour={() => setChoixAvatar(false)}
         onModifier={modifierProfil}
+        onGagner={gagner}
       />
     )
   }
@@ -164,6 +186,19 @@ export function App() {
         />
       )}
       {changerEnfant}
+      {cadeau && (
+        <Cadeau
+          key={cadeau}
+          profil={profil}
+          cadeau={cadeau}
+          tard
+          onFermer={() => setCadeau(null)}
+          onPorter={(tenue) => {
+            setCadeau(null)
+            modifierProfil({ ...garderPortes(profil), tenue })
+          }}
+        />
+      )}
     </>
   )
 }

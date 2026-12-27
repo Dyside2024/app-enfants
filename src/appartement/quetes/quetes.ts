@@ -8,70 +8,37 @@ import type { Jeu } from '../famille/jeux'
 import type { Pantin } from '../famille/pantin'
 import type { Bulle } from '../famille/signes'
 import type { Chose } from '../jouets/jouets'
-import { pieceEn, type PieceId } from '../plan'
-import { A_RANGER, formeQuete } from './formes'
+import { pieceEn, type Coin, type CoinId, type PieceId } from '../plan'
+import { choisir, noter, reposDe } from './carnet'
+import { CACHETTES, QUETES, totalDe, type Quete, type Qui } from './catalogue'
+import { formeQuete } from './formes'
 
 /*
- * Les quêtes : une petite mission à la fois, en une ou deux actions, montrée par des images (l'objet, puis pour qui).
+ * Les quêtes : une petite mission à la fois, en une ou deux actions, montrée par des images.
  * Les mêmes pour tous les enfants. Impossible de rater : l'objet se ramasse en marchant dessus, il se donne en
- * s'approchant, on ne le perd jamais, et des étoiles montrent le chemin. Chaque quête réussie donne un cadeau
- * (personnage/verrous.ts).
- *
- * Pour en ajouter une : une ligne dans QUETES, la forme de l'objet dans formes.ts et ses images dans famille/images.ts.
+ * s'approchant, on ne le perd jamais, et des étoiles montrent le chemin. La liste est dans catalogue.ts, le choix de
+ * la suivante et le rythme des cadeaux (personnage/verrous.ts) dans carnet.ts.
  */
-
-type Qui = 'papa' | 'maman' | 'alma' | 'enfant'
-export interface Quete {
-  id: string
-  image: ImageId
-  /** Pour qui ; sans personne, on range dans le coffre. */
-  qui?: Qui
-  /** L'objet à retrouver et à rapporter. Sans objet, il suffit de faire ce jeu avec la personne. */
-  objet?: string
-  jeu?: string
-  /** Ce que la personne fait avec, quand on le lui rend. */
-  merci?: Pick<Jeu, 'eux' | 'objetsEux' | 'enfant' | 'signe' | 'son' | 'rythme'>
-  /** Le cadeau qui lui ressemble (verrous.ts) ; ensuite, elle donne comme les autres. */
-  cadeau?: string
-}
-
-export const QUETES: Quete[] = [
-  { id: 'mediator', image: 'mediator', qui: 'papa', objet: 'mediator', cadeau: 'geste:musique', merci: { eux: 'guitareDebout', objetsEux: ['guitare'], enfant: 'danser', signe: 'note', son: 'guitare', rythme: 0.8 } },
-  { id: 'nourrir', image: 'gamelle', qui: 'alma', jeu: 'nourrir' },
-  { id: 'pelote', image: 'pelote', qui: 'alma', objet: 'pelote', cadeau: 'geste:lumiere', merci: { eux: 'jouer', enfant: 'rire', signe: 'coeur', son: 'ronron', rythme: 1.6 } },
-  { id: 'ranger', image: 'canard' },
-  { id: 'gourde', image: 'gourde', qui: 'maman', objet: 'gourde', cadeau: 'geste:sport', merci: { eux: 'gym', enfant: 'danser', signe: 'etoile', son: 'pop', rythme: 1 } },
-  { id: 'nounours', image: 'nounours', qui: 'enfant', objet: 'nounours', merci: { eux: 'calin', enfant: 'rire', signe: 'coeur', son: 'rire', rythme: 1.6 } },
-  { id: 'tasse', image: 'tasse', qui: 'papa', objet: 'tasse', merci: { eux: 'boire', objetsEux: ['tasse'], enfant: 'rire', signe: 'coeur', son: 'pop', rythme: 1.4 } },
-  { id: 'telephone', image: 'telephone', qui: 'maman', objet: 'telephone', merci: { eux: 'telephoner', objetsEux: ['telephone'], enfant: 'ecouter', signe: 'coeur', son: 'pop', rythme: 1.4 } },
-]
-
-/** Où les objets perdus se trouvent : par terre, au milieu du passage, jamais derrière un meuble. */
-export const CACHETTES: [x: number, z: number][] = [
-  [3.3, 2.1], [1.4, 5.9], [3.3, 4.4], [7.7, 1.4], [7.7, 4.6], [4.7, 10.2], [6.9, 9.9], [8.4, 8.6], [10.4, 13.9], [12.4, 8.6], [12.2, 10.2], [12.3, 12.9], [12.9, 17], [12.9, 20.2], [11.2, 5.9], [11.7, 0.6],
-]
-/** Les cinq jouets à ranger, dans la chambre des enfants, et le coffre. */
-export const JOUETS_PAR_TERRE: [x: number, z: number][] = [[11.5, 1.7], [11.2, 3.6], [12.3, 5.7], [10.5, 5.9], [11.6, 6.2]]
-export const COFFRE = { x: 9.85, y: 0.55, z: 2.9, devant: { x: 10.7, z: 2.9 } }
 
 /** On ramasse en passant à cette distance, et on donne à celle-ci. */
 const [RAMASSER, DONNER] = [0.55, 1.7]
-/** Le repos entre deux quêtes, en secondes : court au début, puis de plus en plus long, pour ne pas tout gagner le même jour. */
-const REPOS = [12, 40, 40, 90, 90, 150, 150, 240, 240, 360]
 /** Sans rien trouver au bout de tant de secondes, les étoiles montrent le chemin toutes seules, puis encore de temps en temps. */
 const [AIDE, ENCORE] = [14, 22]
 
 /** Ce que l'écran montre : la carte de la quête. */
 export interface VueQuete {
   id: string
-  image: ImageId
-  /** Pour qui (l'identifiant de la personne), ou le coffre. */
-  vers: string
+  image?: ImageId
+  coin?: CoinId
+  /** Pour qui (l'identifiant de la personne), ou l'endroit où ça se range. Sans rien : il suffit de le faire. */
+  vers: string | null
+  /** Celui qui confie l'objet. */
+  de: string | null
   /** Le jeu à choisir avec elle : son image s'agite dans les choix. */
   jeu?: string
   /** L'enfant a l'objet : la deuxième image s'allume. */
   porte: boolean
-  /** Les jouets rangés, sur le total. */
+  /** Ce qui est fait, sur le total. */
   fait: number
   total: number
 }
@@ -79,23 +46,43 @@ export interface VueQuete {
 interface EnCours {
   quete: Quete
   qui: string | null
+  de: string | null
   objet: Point | null
   porte: boolean
+  /** Ce qui est ramassé dans un tas. */
   ranges: number[]
+  /** Combien de fois c'est fait, ou depuis combien de secondes. */
+  fait: number
 }
 /** Par enfant, tant que l'app reste ouverte : la quête en cours continue en revenant dans l'appartement. */
-const memoire = new Map<string, { enCours: EnCours | null; faites: string[]; repos: number }>()
+const memoire = new Map<string, { enCours: EnCours | null; repos: number }>()
 
 interface Vol {
   corps: Mesh
   t: number
   de: Vector3
+  vers: Vector3
 }
+
+/** Ce que les quêtes demandent au reste de l'appartement. */
+export interface Maisonnee {
+  /** Débloqué ? */
+  a: (cadeau: string) => boolean
+  /** Une chose de la maison ou un jouet, s'il est là. */
+  chose: (id: string) => Chose | undefined
+  /** Un coin, s'il est ouvert et libre. */
+  coin: (id: CoinId) => Coin | undefined
+  allerAuCoin: (c: Coin) => void
+}
+/** Le temps à passer dans un coin, en secondes. */
+const DANS_LE_COIN = 4
+/** Le plus grand tas. */
+const TAS = Math.max(...QUETES.map((q) => q.tas?.places.length ?? 0))
 
 export class Quetes {
   /** On est en train de rendre l'objet : l'écran n'interrompt pas ce moment. */
   donne: Habitant | null = null
-  private m: { enCours: EnCours | null; faites: string[]; repos: number }
+  private m: { enCours: EnCours | null; repos: number }
   private bulle: Bulle
   private objet: Mesh
   private rond: Mesh<RingGeometry, MeshBasicMaterial>
@@ -113,16 +100,20 @@ export class Quetes {
   private pantin: Pantin
   private famille: Famille
   private montrer: (v: VueQuete | null) => void
-  private gagner: (q: Quete) => void
+  private gagner: (q: Quete, cadeau: boolean) => void
+  private profil: string
+  private chez: Maisonnee
 
-  constructor(scene: Scene, profilId: string, joueur: Marcheur, pantin: Pantin, famille: Famille, montrer: (v: VueQuete | null) => void, gagner: (q: Quete) => void) {
+  constructor(scene: Scene, profilId: string, chez: Maisonnee, joueur: Marcheur, pantin: Pantin, famille: Famille, montrer: (v: VueQuete | null) => void, gagner: (q: Quete, cadeau: boolean) => void) {
+    this.profil = profilId
+    this.chez = chez
     this.joueur = joueur
     this.pantin = pantin
     this.famille = famille
     this.montrer = montrer
     this.gagner = gagner
     let m = memoire.get(profilId)
-    if (!m) memoire.set(profilId, (m = { enCours: null, faites: [], repos: REPOS[0] }))
+    if (!m) memoire.set(profilId, (m = { enCours: null, repos: reposDe(profilId) }))
     this.m = m
     this.bulle = famille.signes.bulle()
     const matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })
@@ -141,13 +132,13 @@ export class Quetes {
     }
     this.objet = jouet('mediator')
     this.rond = rond()
-    this.jouets = A_RANGER.map(jouet)
-    this.ronds = A_RANGER.map(rond)
+    this.jouets = Array.from({ length: TAS }, () => jouet('canard'))
+    this.ronds = this.jouets.map(rond)
     famille.surArrivee = (h) => this.merciDe(h)
     famille.surFini = (h, jeu) => this.jeuFini(h, jeu)
     // La personne de la quête n'est plus là (un profil retiré) : on oublie.
     const e = m.enCours
-    if (e?.qui && !famille.habitants.some((h) => h.id === e.qui)) m.enCours = null
+    if ([e?.qui, e?.de].some((id) => id && !famille.habitants.some((h) => h.id === id))) m.enCours = null
     this.installer()
   }
 
@@ -157,11 +148,13 @@ export class Quetes {
 
   /** Sa bulle de quête flotte au-dessus de sa tête. */
   demandeur(h: Habitant) {
-    return this.m.enCours?.qui === h.id
+    return this.personne()?.id === h.id
   }
 
+  /** Celui vers qui aller maintenant : celui qui confie l'objet, puis celui qui l'attend. */
   private personne() {
-    const id = this.m.enCours?.qui
+    const e = this.m.enCours
+    const id = e?.de && !e.porte ? e.de : e?.qui
     return id ? this.famille.habitants.find((h) => h.id === id) : undefined
   }
 
@@ -170,21 +163,40 @@ export class Quetes {
     return this.famille.habitants.find((h) => (qui === 'enfant' ? h.genre === 'enfant' : h.id === qui) && !h.jeux && (qui === 'alma' || !h.activite?.dort))
   }
 
+  /** Peut-on la faire maintenant ? La personne est réveillée, le lit est libre… */
+  private possible(q: Quete) {
+    if (q.si && !this.chez.a(q.si)) return false
+    if (q.eveilles && !this.trouver('papa') && !this.trouver('maman')) return false
+    if ((q.qui && !this.trouver(q.qui)) || (q.de && !this.trouver(q.de))) return false
+    if (q.chose && !this.cible(q)) return false
+    return !q.coin || !!this.chez.coin(q.coin)
+  }
+
+  /** La chose dont il faut se servir ; pour une lampe, la plus proche. */
+  private cible(q: Quete): Chose | undefined {
+    if (q.chose !== 'lampe') return this.chez.chose(q.chose!)
+    const loin = (c: Chose) => Math.hypot(c.devant!.x - this.joueur.x, c.devant!.z - this.joueur.z)
+    return Array.from({ length: 9 }, (_, i) => this.chez.chose('lampe' + i)).filter((c) => !!c).sort((a, b) => loin(a) - loin(b))[0]
+  }
+
+  /** L'enfant veut une quête : la sienne, ou une nouvelle tout de suite. */
+  montrerMaintenant() {
+    if (!this.m.enCours) this.lancer()
+    this.cherche = 0
+    this.guider()
+  }
+
   private lancer() {
-    const { faites } = this.m
-    const possibles = QUETES.filter((q) => !q.qui || this.trouver(q.qui))
-    // D'abord celles qu'on n'a jamais faites, dans l'ordre ; ensuite au hasard, sans reprendre les trois dernières.
-    const neuves = possibles.filter((q) => !faites.includes(q.id))
-    const autres = possibles.filter((q) => !faites.slice(-3).includes(q.id))
-    const liste = autres.length ? autres : possibles
-    this.commencer(neuves[0] ?? liste[Math.floor(Math.random() * liste.length)])
+    const q = choisir(this.profil, QUETES.filter((q) => this.possible(q)), (q) => !!q.cadeau && !this.chez.a(q.cadeau))
+    this.m.repos = 5
+    if (q) this.commencer(q)
   }
 
   /** Commence cette quête (aussi pour les essais). */
   commencer(quete: Quete) {
-    const qui = quete.qui ? this.trouver(quete.qui) : null
-    if (quete.qui && !qui) return
-    this.m.enCours = { quete, qui: qui?.id ?? null, objet: quete.objet ? this.cachette(qui!) : null, porte: false, ranges: [] }
+    if (!this.possible(quete)) return
+    const qui = quete.qui ? this.trouver(quete.qui)! : null
+    this.m.enCours = { quete, qui: qui?.id ?? null, de: quete.de ? this.trouver(quete.de)!.id : null, objet: quete.objet && !quete.de ? this.cachette(qui!) : null, porte: false, ranges: [], fait: 0 }
     this.cherche = 0
     jouerSerie(3)
     this.installer()
@@ -204,25 +216,38 @@ export class Quetes {
   private installer() {
     const e = this.m.enCours
     if (e?.quete.objet) this.objet.geometry = formeQuete(e.quete.objet)
+    e?.quete.tas?.formes.forEach((id, i) => (this.jouets[i].geometry = formeQuete(id)))
     this.dire()
   }
 
   private dire() {
     const e = this.m.enCours
-    this.montrer(e && { id: e.quete.id, image: e.quete.image, vers: e.qui ?? 'coffre', jeu: e.quete.jeu, porte: e.porte, fait: e.ranges.length, total: e.quete.qui ? 0 : A_RANGER.length })
+    this.montrer(e && { id: e.quete.id, image: e.quete.image, coin: e.quete.coin, vers: e.qui ?? e.quete.tas?.image ?? null, de: e.de, jeu: e.quete.jeu, porte: e.porte, fait: e.quete.tas ? e.ranges.length : e.fait, total: totalDe(e.quete) })
   }
 
   // ---------- Avancer ----------
   /** Cette chose fait partie de la quête : elle passe avant ce qui l'entoure. */
-  estCherchee = (c: Chose) => c.id === 'quete' || c.id.startsWith('ranger')
+  estCherchee = (c: Chose) => this.choses.some((q) => q.id === c.id)
 
-  /** Ce qu'on peut toucher : l'objet perdu, ou les jouets à ranger. */
+  /** Ce qu'on peut toucher : l'objet perdu, ce qu'il faut ramasser, la chose dont il faut se servir. */
   get choses(): Chose[] {
     const e = this.m.enCours
     if (!e) return []
     if (e.objet && !e.porte) return [{ id: 'quete', x: e.objet.x, y: 0.35, z: e.objet.z, agir: () => this.ramasser() }]
-    if (e.quete.qui) return []
-    return JOUETS_PAR_TERRE.map(([x, z], i) => ({ id: 'ranger' + i, x, y: 0.25, z, agir: () => this.ranger(i) })).filter((_, i) => !e.ranges.includes(i))
+    if (e.quete.chose) return [this.cible(e.quete)].filter((c) => !!c)
+    const coin = e.quete.coin && this.chez.coin(e.quete.coin)
+    if (coin) return [{ id: 'quete', x: coin.objet[0], y: coin.objet[1], z: coin.objet[2], devant: { x: coin.devant[0], z: coin.devant[1] }, agir: () => this.chez.allerAuCoin(coin) }]
+    return (e.quete.tas?.places ?? []).map(([x, z], i) => ({ id: 'ranger' + i, x, y: 0.25, z, agir: () => this.ranger(i) })).filter((_, i) => !e.ranges.includes(i))
+  }
+
+  /** L'enfant vient de se servir de cette chose. */
+  aFait(id: string) {
+    const e = this.m.enCours
+    if (!e?.quete.chose || !(e.quete.chose === 'lampe' ? id.startsWith('lampe') : id === e.quete.chose)) return
+    e.fait++
+    this.cherche = 0
+    this.dire()
+    if (e.fait >= (e.quete.fois ?? 1)) this.reussir()
   }
 
   private ramasser() {
@@ -239,11 +264,12 @@ export class Quetes {
 
   private ranger(i: number) {
     const e = this.m.enCours
-    if (!e || e.quete.qui || e.ranges.includes(i)) return
+    if (!e?.quete.tas || e.ranges.includes(i)) return
     e.ranges.push(i)
     this.cherche = 0
-    const [x, z] = JOUETS_PAR_TERRE[i]
-    this.vols.push({ corps: this.jouets[i], t: 0, de: new Vector3(x, 0.25, z) })
+    const [x, z] = e.quete.tas.places[i]
+    const v = e.quete.tas.vers
+    this.vols.push({ corps: this.jouets[i], t: 0, de: new Vector3(x, 0.25, z), vers: v ? new Vector3(v.x, v.y, v.z) : new Vector3(x, 3.4, z) })
     jouerSaut()
     this.dire()
   }
@@ -263,14 +289,24 @@ export class Quetes {
   /** Appelé quand l'enfant est arrivé devant quelqu'un : le jeu à jouer tout de suite, au lieu des images. */
   private merciDe(h: Habitant): Jeu | null {
     const e = this.m.enCours
-    if (!e?.porte || e.qui !== h.id) return null
+    if (!e?.quete.objet || this.personne() !== h || (!e.porte && !e.de)) return null
     this.donne = h
+    if (!e.porte) return { id: 'confier', image: 'calin', nom: 'Confier', duree: 1.5, distance: 0.95, eux: 'saluer', enfant: 'saluer', signe: 'etoile', son: 'pop', rythme: 1 }
     const chat = h.genre === 'chat'
     return { id: 'merci', image: 'calin', nom: 'Merci', duree: 3.8, distance: chat ? 0.75 : 0.95, ...e.quete.merci! }
   }
 
   private jeuFini(h: Habitant, jeu: Jeu) {
     const e = this.m.enCours
+    if (jeu.id === 'confier' && e?.de === h.id) {
+      e.porte = true
+      this.donne = null
+      this.cherche = 0
+      this.chemin = null
+      jouerSerie(5)
+      this.dire()
+      return
+    }
     if (!e || e.qui !== h.id) return
     if (jeu.id === 'merci' || jeu.id === e.quete.jeu) this.reussir()
   }
@@ -278,15 +314,24 @@ export class Quetes {
   private reussir() {
     const e = this.m.enCours!
     this.m.enCours = null
-    this.m.faites.push(e.quete.id)
-    this.m.repos = REPOS[Math.min(REPOS.length - 1, this.m.faites.length)]
+    const cadeau = noter(this.profil, e.quete, !!e.quete.cadeau && !this.chez.a(e.quete.cadeau))
+    this.m.repos = reposDe(this.profil)
     this.donne = null
     this.chemin = null
     const { x, z } = this.joueur
     for (let i = 0; i < 9; i++) this.famille.signes.lancer(i % 3 ? 'etoile' : 'coeur', new Vector3(x + (Math.random() - 0.5) * 1.2, 0.9 + Math.random() * 0.9, z), 0.36)
     jouerBravo()
     this.dire()
-    this.gagner(e.quete)
+    this.gagner(e.quete, cadeau)
+  }
+
+  /** Ce n'est plus possible (tout le monde dort) : une autre viendra, sans rien dire. */
+  private oublier() {
+    this.m.enCours = null
+    this.m.repos = 3
+    this.chemin = null
+    this.lacher()
+    this.dire()
   }
 
   // ---------- Montrer le chemin ----------
@@ -299,8 +344,12 @@ export class Quetes {
       const h = this.personne()
       return h ? { x: h.x, z: h.z } : null
     }
+    if (!e.quete.tas) {
+      const c = this.choses[0]
+      return c ? (c.devant ?? { x: c.x, z: c.z }) : null
+    }
     const { x, z } = this.joueur
-    const reste = JOUETS_PAR_TERRE.filter((_, i) => !e.ranges.includes(i)).map(([a, b]) => ({ x: a, z: b }))
+    const reste = e.quete.tas.places.filter((_, i) => !e.ranges.includes(i)).map(([a, b]) => ({ x: a, z: b }))
     return reste.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null
   }
 
@@ -318,7 +367,7 @@ export class Quetes {
     this.chemin = { points: points.slice(0, 40), t: 0 }
   }
 
-  image(dt: number, piece: PieceId | null, libre: boolean, mains: boolean) {
+  image(dt: number, piece: PieceId | null, libre: boolean, mains: boolean, coin: CoinId | null) {
     this.temps += dt
     const { signes } = this.famille
     const e = this.m.enCours
@@ -341,15 +390,23 @@ export class Quetes {
     }
 
     const h = this.personne()
+    // Dans le bon coin : il suffit d'y rester un petit moment.
+    if (e.quete.coin && coin === e.quete.coin && (e.fait += dt) > (e.quete.duree ?? DANS_LE_COIN)) return this.reussir()
+    if (e.quete.coin && !coin && !this.chez.coin(e.quete.coin)) return this.oublier()
+    if (h && h.genre !== 'chat' && !e.porte && !e.objet && h.activite?.dort) return this.oublier()
     if (this.donne && this.famille.occupe?.h !== this.donne) this.donne = null
     // La bulle de celui qui demande.
     const avec = this.famille.occupe?.h === h
-    this.bulle.montrer(h && !avec ? e.quete.image : null)
+    this.bulle.montrer((h && !avec && e.quete.image) || null)
     if (h) this.bulle.animer(dt, this.temps, h.x, h.y + (h.genre === 'chat' ? 0.62 : h.dort ? 0.8 : h.corps.hauteur + 0.05), h.z)
 
     // L'objet : par terre, dans un rond doré, puis dans les mains de l'enfant.
     const parTerre = !!e.objet && !e.porte
-    this.rond.visible = parTerre
+    const b = this.but
+    // Le rond doré : sous l'objet perdu, ou devant ce dont il faut se servir.
+    const ailleurs = (e.quete.chose || e.quete.coin) && !coin && b
+    this.rond.visible = parTerre || !!ailleurs
+    if (ailleurs) this.animerRond(this.rond, b.x, b.z)
     const enMain = e.porte && ((libre && mains) || (!!this.donne && this.famille.occupe?.etape === 'approche'))
     this.objet.visible = parTerre || enMain
     if (parTerre) {
@@ -372,17 +429,18 @@ export class Quetes {
     else this.tenait = false
 
     // Il s'approche de la bonne personne : il lui donne.
-    if (e.porte && libre && h && !this.donne && pieceEn(h.x, h.z) === piece && Math.hypot(h.x - j.x, h.z - j.z) < DONNER && (h.lieu || toutDroit(j, h))) this.rendre(h)
+    if ((e.porte || e.de) && libre && h && !this.donne && pieceEn(h.x, h.z) === piece && Math.hypot(h.x - j.x, h.z - j.z) < DONNER && (h.lieu || toutDroit(j, h))) this.rendre(h)
 
     // Les jouets à ranger.
     for (const [i, o] of this.jouets.entries()) {
-      const la = !e.quete.qui && !e.ranges.includes(i)
+      const place = e.quete.tas?.places[i]
+      const la = !!place && !e.ranges.includes(i)
       this.ronds[i].visible = la
       if (!la) {
         if (!this.vols.some((v) => v.corps === o)) o.visible = false
         continue
       }
-      const [x, z] = JOUETS_PAR_TERRE[i]
+      const [x, z] = place
       o.visible = true
       o.position.set(x, 0.24 + Math.abs(Math.sin(this.temps * 2.2 + i)) * 0.05, z)
       o.rotation.y = i * 1.3 + Math.sin(this.temps + i) * 0.3
@@ -394,8 +452,7 @@ export class Quetes {
     // De petites étoiles sur ce qu'on cherche, et le chemin si l'on ne trouve pas.
     if ((this.etincelle -= dt) < 0) {
       this.etincelle = 1.1
-      const b = this.but
-      if (b && !(e.qui && !parTerre)) signes.lancer('etoile', new Vector3(b.x, 0.55, b.z), 0.2)
+      if (b && !coin && !(e.qui && !parTerre)) signes.lancer('etoile', new Vector3(b.x, 0.55, b.z), 0.2)
     }
     if (libre) this.cherche += dt
     if (this.cherche > AIDE) {
@@ -429,13 +486,13 @@ export class Quetes {
     if (!c.points.length) this.chemin = null
   }
 
-  /** Les jouets sautent dans le coffre ; au dernier, c'est gagné. */
+  /** Ce qu'on ramasse saute à sa place ; au dernier, c'est gagné. */
   private voler(dt: number) {
     this.vols = this.vols.filter((v) => {
       v.t += dt / 0.75
       const k = Math.min(1, v.t)
       v.corps.visible = true
-      v.corps.position.set(v.de.x + (COFFRE.x - v.de.x) * k, v.de.y + (COFFRE.y - v.de.y) * k + Math.sin(k * Math.PI) * 1.2, v.de.z + (COFFRE.z - v.de.z) * k)
+      v.corps.position.set(v.de.x + (v.vers.x - v.de.x) * k, v.de.y + (v.vers.y - v.de.y) * k + Math.sin(k * Math.PI) * 1.2, v.de.z + (v.vers.z - v.de.z) * k)
       v.corps.rotation.set(k * 6, k * 3, 0)
       v.corps.scale.setScalar(1.05 - k * 0.35)
       if (k < 1) return true
@@ -443,8 +500,8 @@ export class Quetes {
       v.corps.rotation.set(0, 0, 0)
       const e = this.m.enCours
       jouerSerie((e?.ranges.length ?? 5) + 1)
-      this.famille.signes.lancer('etoile', new Vector3(COFFRE.x, 0.9, COFFRE.z), 0.34)
-      if (e && !e.quete.qui && e.ranges.length === A_RANGER.length && this.vols.length === 1) this.reussir()
+      this.famille.signes.lancer('etoile', v.vers, 0.34)
+      if (e?.quete.tas && e.ranges.length === e.quete.tas.places.length && this.vols.every((q) => q.t >= 1)) this.reussir()
       return false
     })
   }
@@ -456,7 +513,8 @@ export class Quetes {
 
   liberer() {
     // Un jouet en vol au moment de partir : il est rangé, la quête se finit au retour.
-    if (this.m.enCours && !this.m.enCours.quete.qui && this.m.enCours.ranges.length === A_RANGER.length) this.m.enCours.ranges.pop()
+    const e = this.m.enCours
+    if (e?.quete.tas && e.ranges.length === e.quete.tas.places.length) e.ranges.pop()
     this.famille.surArrivee = () => null
     this.famille.surFini = () => {}
   }
