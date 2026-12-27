@@ -1,5 +1,5 @@
 import type { Profil } from '../stockage/db'
-import { rayonsDe, type Rayon, type Tenue } from './tenue'
+import { formeExiste, rayonsDe, type Rayon, type Tenue } from './tenue'
 
 /*
  * Ce qui se débloque (demande des parents). Chaque cadeau a son moyen : réussir une quête, lire une histoire jusqu'au
@@ -11,7 +11,8 @@ import { rayonsDe, type Rayon, type Tenue } from './tenue'
  * Un cadeau s'écrit « sorte:nom » :
  *   tenue:rayon/forme (tenue.ts), jouet:id (jouets.ts), geste:id (une bulle ou un petit jeu),
  *   deco:id et collier:id (quetes/deco.ts et famille/chat.ts).
- * Ne jamais mettre ici un espace (histoires, devoirs, jeux, dessin), ni une forme retirée à l'un des enfants.
+ * Ne jamais mettre ici un espace (histoires, devoirs, jeux, dessin), et vérifier `RETIRES` (tenue.ts) : un enfant ne gagne jamais
+ * une forme retirée pour lui. Les oreilles de chat sont pour Chloé, le chapeau de cow-boy les remplace pour Liam : 38 cadeaux chacun.
  */
 
 /** Gagnés avec la quête qui leur ressemble : le médiator de Papa ouvre la guitare. */
@@ -21,7 +22,7 @@ const SUITE = [
   'jouet:bulles', 'tenue:deguisement/pirate', 'deco:posterFusee', 'tenue:yeux/etoiles', 'jouet:dino',
   'tenue:plus/cape', 'collier:grelot', 'tenue:deguisement/licorne', 'jouet:avionPapier', 'tenue:tete/couronne',
   'geste:sauter', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:pieds/lapins',
-  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'jouet:toupie', 'tenue:tete/oreilles',
+  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'jouet:toupie', 'tenue:tete/oreilles', 'tenue:tete/cowboy',
   'tenue:haut/dinosaure', 'tenue:deguisement/pompier', 'collier:etoile', 'tenue:plus/ailes', 'jouet:robot',
   'tenue:tete/casque', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:haut/foot', 'tenue:yeux/coeurs',
   'tenue:deguisement/magicien', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:deguisement/noel',
@@ -40,8 +41,15 @@ const AVEC_DEVOIRS = new Set([
 export type Moyen = 'quete' | 'histoire' | 'devoirs'
 export const moyenDe = (cadeau: string): Moyen => (AVEC_HISTOIRE.has(cadeau) ? 'histoire' : AVEC_DEVOIRS.has(cadeau) ? 'devoirs' : 'quete')
 
-export const CADEAUX = [...CADEAUX_LIES, ...SUITE]
+const CADEAUX = [...SUITE, ...CADEAUX_LIES]
 const VERROUILLES = new Set(CADEAUX)
+
+/** Les cadeaux d'un enfant : tout, sauf ce que les parents ont retiré de sa garde-robe. */
+export const cadeauxDe = (profil: Profil) =>
+  CADEAUX.filter((id) => {
+    const v = vetementDe(id)
+    return !v || formeExiste(profil, v.rayon, v.forme)
+  })
 
 /** Sans la 3D (ancien menu), il n'y a pas de quêtes : tout est ouvert. */
 let sansQuetes = false
@@ -55,7 +63,7 @@ export const formeOuverte = (profil: Profil, rayon: Rayon, forme: string) => pro
 
 /** Le prochain cadeau de cette sorte ; `null` quand ils sont tous gagnés. */
 export const prochainCadeau = (profil: Profil, moyen: Moyen, lie?: string): string | null =>
-  lie && !aCadeau(profil, lie) ? lie : ([...SUITE, ...CADEAUX_LIES].find((id) => moyenDe(id) === moyen && !aCadeau(profil, id)) ?? null)
+  lie && !aCadeau(profil, lie) ? lie : (cadeauxDe(profil).find((id) => moyenDe(id) === moyen && !aCadeau(profil, id)) ?? null)
 
 export const avecCadeau = (profil: Profil, ...ids: string[]): Profil => ({ ...profil, cadeaux: [...new Set([...(profil.cadeaux ?? []), ...ids])] })
 

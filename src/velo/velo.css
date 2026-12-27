@@ -36,6 +36,18 @@
 }
 .ve-actions button:active, .ve-maison:active { transform: translateY(5px); box-shadow: none; }
 
+/* L'éclair : on appuie vite et plusieurs fois pour accélérer. L'anneau se remplit avec l'élan. */
+.ve-vite {
+  --elan: 0;
+  position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4;
+  width: clamp(92px, 18vmin, 150px); height: clamp(92px, 18vmin, 150px); padding: clamp(19px, 3.7vmin, 31px); border: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, white 82%, #0000 83%), conic-gradient(#ff7a2f calc(var(--elan) * 360deg), #ffe3a3 0);
+  box-shadow: 0 5px 0 #a8731c, 0 8px 18px #0003;
+}
+.ve-vite:active { transform: translateY(4px) scale(0.95); box-shadow: 0 1px 0 #a8731c; }
+.ve-vite[data-neuf] { animation: ve-bat 1s ease-in-out infinite alternate; }
+@keyframes ve-bat { to { scale: 1.1; } }
+
 .ve-voile { position: absolute; inset: 0; z-index: 3; background: #fff8ec; opacity: 0; pointer-events: none; }
 
 /* La photo souvenir : un éclair, puis le cadre blanc d'une photo. */
@@ -59,4 +71,4 @@
   .ve-lieux button { width: 96px; height: 96px; padding: 14px; }
   .ve-lieux { padding: 0 90px; }
 }
-@media (prefers-reduced-motion: reduce) { .ve-lieux button, .ve-photo, .ve-maison { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ve-lieux button, .ve-vite, .ve-photo, .ve-maison { animation: none; } }

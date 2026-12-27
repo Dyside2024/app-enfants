@@ -92,7 +92,10 @@ const RAYONS: FicheRayon[] = [
       { id: 'fleurs', nom: 'Couronne de fleurs' },
       { id: 'oreilles', nom: 'Oreilles de chat' },
       { id: 'casquette', nom: 'Casquette' },
+      { id: 'envers', nom: "Casquette à l'envers" },
       { id: 'bonnet', nom: 'Bonnet' },
+      { id: 'police', nom: 'Casquette de policier' },
+      { id: 'cowboy', nom: 'Chapeau de cow-boy' },
       { id: 'paille', nom: 'Chapeau de soleil' },
       { id: 'couronne', nom: 'Couronne' },
       { id: 'casque', nom: 'Casque à musique' },
@@ -128,6 +131,11 @@ const RAYONS: FicheRayon[] = [
     formes: [
       { id: 'boucles', nom: 'Boucles' },
       { id: 'courts', nom: 'Cheveux courts' },
+      { id: 'rase', nom: 'Cheveux très courts' },
+      { id: 'bouclettes', nom: 'Boucles courtes' },
+      { id: 'brosse', nom: 'Coupe en brosse' },
+      { id: 'raie', nom: 'Raie sur le côté' },
+      { id: 'epis', nom: 'Cheveux en épis' },
       { id: 'crete', nom: 'Crête' },
       { id: 'carre', nom: 'Carré' },
       { id: 'longs', nom: 'Cheveux longs' },
@@ -140,8 +148,13 @@ const RAYONS: FicheRayon[] = [
 
 /** Ce que les parents ont retiré de la garde-robe d'un enfant. */
 const RETIRES: Record<string, Partial<Record<Rayon, { nom?: string; formes: string[] }>>> = {
-  chloe: { cheveux: { formes: ['courts', 'crete'] } },
-  liam: { haut: { nom: 'Hauts', formes: ['robe', 'robepois'] }, bas: { nom: 'Pantalons', formes: ['jupe'] } },
+  // Les coupes et les chapeaux de garçon sont pour Liam.
+  chloe: { tete: { formes: ['envers', 'police', 'cowboy'] }, cheveux: { formes: ['courts', 'rase', 'bouclettes', 'brosse', 'raie', 'epis', 'crete'] } },
+  liam: {
+    cheveux: { formes: ['boucles', 'carre', 'longs', 'tresses', 'couettes', 'chignon'] },
+    tete: { formes: ['barrette', 'noeud', 'fleurs', 'oreilles', 'paille'] },
+    haut: { nom: 'Hauts', formes: ['robe', 'robepois'] }, bas: { nom: 'Pantalons', formes: ['jupe'] },
+  },
 }
 
 /** Les rayons de la garde-robe d'un enfant. */
@@ -151,6 +164,9 @@ export function rayonsDe(profil: Profil): FicheRayon[] {
     return retire ? { ...r, nom: retire.nom ?? r.nom, formes: r.formes.filter((f) => !retire.formes.includes(f.id)) } : r
   })
 }
+
+/** Peut-il porter cette forme, une fois gagnée ? */
+export const formeExiste = (profil: Profil, rayon: Rayon, forme: string) => !RETIRES[profil.id]?.[rayon]?.formes.includes(forme)
 
 export const COULEURS_HABITS = [
   '#e85d9e', '#f6b3cd', '#d8402f', '#f0803c', '#f2c14e', '#8fcf6a', '#2f8f7a',

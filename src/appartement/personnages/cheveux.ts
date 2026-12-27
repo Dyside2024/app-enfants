@@ -1,6 +1,6 @@
 import { clair, luminosite, melange } from '../../personnage/dessin'
 import type { Choix } from '../../personnage/tenue'
-import { anneau, boule, calotte, cone, deux, perle, serie, type Pieces } from './formes'
+import { anneau, boule, calotte, cone, deux, perle, rouleau, serie, type Pieces } from './formes'
 
 /* Les coiffures en 3D, autour d'une tête centrée en 0 (rayons 0,54 × 0,56 × 0,51). */
 
@@ -54,6 +54,46 @@ export function cheveux({ forme, couleur: c }: Choix, peau: string, couvert: boo
           const a = 0.62 - i * 0.29
           return cone(i % 2 ? reflet : c, 0.13, 0.42 - Math.abs(i - 2.5) * 0.03, { y: Math.cos(a) * 0.68, z: Math.sin(a) * 0.64, rx: a })
         })),
+      ]
+  }
+  // Les coupes de garçon : les côtés presque ras, et le dessus à chacun.
+  const cotes = calotte(melange(c, peau, 0.35), [0.562, 0.582, 0.57], 1.68, 0.66)
+  if (forme === 'rase') return [cotes]
+  if (couvert && ['bouclettes', 'brosse', 'raie', 'epis'].includes(forme)) return [cotes]
+  const dessus = calotte(c, [0.582, 0.625, 0.58], 1.32, 0.4)
+  // Des points bien répartis sur le dessus du crâne, penché comme les cheveux ; `bas` : jusqu'où ils descendent.
+  const semer = (nb: number, bas: number, poser: (x: number, y: number, z: number, i: number) => Pieces) =>
+    serie(nb, (i) => {
+      const y = 1 - ((i + 0.5) / nb) * bas
+      const a = i * 2.39996
+      const r = Math.sqrt(1 - y * y)
+      const [py, pz] = [y * Math.cos(0.36) + Math.cos(a) * r * Math.sin(0.36), Math.cos(a) * r * Math.cos(0.36) - y * Math.sin(0.36)]
+      return { x: Math.sin(a) * r, y: py, z: pz, i }
+    }).flatMap(({ x, y, z, i }) => poser(x, y, z, i))
+  switch (forme) {
+    case 'bouclettes':
+      return [cotes, dessus, ...semer(88, 0.74, (x, y, z, i) => [perle(i % 3 ? c : reflet, x * 0.59, y * 0.63, z * 0.58, 0.088 + ((i * 7) % 4) * 0.007)])]
+    case 'brosse':
+      // Le dessus bien plat, et les bords arrondis.
+      return [
+        cotes, dessus, rouleau(c, 0.47, 0.55, 0.3, { y: 0.45, z: -0.02, rx: -0.14, t: [1, 1, 0.96] }), anneau(c, 0.42, 0.085, { y: 0.565, z: -0.04, rx: Math.PI / 2 - 0.14, t: [1, 0.96, 1] }),
+        ...serie(130, (i) => {
+          const r = Math.sqrt((i + 0.5) / 130) * 0.5
+          const z = Math.cos(i * 2.39996) * r * 0.96
+          return perle(i % 3 ? c : reflet, Math.sin(i * 2.39996) * r, 0.625 + z * 0.14 - Math.max(0, r - 0.42) * 0.8, z - 0.04, 0.05)
+        }),
+      ]
+    case 'raie':
+      // Une grande mèche part de la raie, à gauche, et passe sur le front.
+      return [
+        cotes, calotte(c, [0.6, 0.655, 0.6], 1.34, 0.36),
+        ...serie(9, (i) => boule(c, -0.2 + i * 0.075, 0.5 - ((i - 2.5) / 9) ** 2 * 0.42, 0.33 - ((i - 4) / 9) ** 2 * 0.25, [0.13, 0.125 - i * 0.004, 0.24], { rx: 0.5 })),
+        ...serie(4, (i) => boule(c, -0.33 - i * 0.05, 0.4 - i * 0.06, 0.29 - i * 0.05, [0.1, 0.09, 0.2], { rx: 0.5 })),
+      ]
+    case 'epis':
+      // Des mèches arrondies, en bataille.
+      return [
+        cotes, dessus, ...semer(54, 0.72, (x, y, z, i) => [boule(i % 3 ? c : reflet, x * 0.61, y * 0.65 + 0.02, z * 0.6 + 0.01, [0.1, 0.19 + (i % 3) * 0.02, 0.075], { rx: z * 1.1 + 0.3, rz: -x * 1.1 + (i % 2 ? 0.25 : -0.2) })]),
       ]
   }
   // Courts et crépus : un dégradé sur les côtés et de tout petits grains.

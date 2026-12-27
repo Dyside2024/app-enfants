@@ -14,7 +14,7 @@ import { Eclairage, type Reglage } from '../rendu/eclairage'
 import { souderMatieres } from '../rendu/matieres'
 import { Volume } from '../rendu/volume'
 import type { Profil } from '../stockage/db'
-import { jouerArrivee, jouerMots, jouerPaves, jouerPhoto, jouerPop, jouerRire, jouerSabot, jouerTape, jouerTimbre } from '../ui/bruitages'
+import { jouerArrivee, jouerMots, jouerPaves, jouerPhoto, jouerPop, jouerRire, jouerSabot, jouerSerie, jouerTape, jouerTimbre } from '../ui/bruitages'
 import { Atelier } from './atelier'
 import { ciel, oublierFeuilles } from './decor'
 import { Passager, Pilote } from './equipage'
@@ -25,7 +25,7 @@ import { auBout, butte, champ, copie, oublierFormes, place, quai, rue, RUE, type
 
 /*
  * La balade à vélo : Papa pédale tout seul, les enfants sont passagers. On touche les gens pour leur faire coucou, les
- * bulles de savon pour les éclater, et deux boutons : la sonnette et les chatouilles. Rien à réussir, rien à perdre.
+ * bulles de savon pour les éclater, et trois boutons : accélérer, la sonnette et les chatouilles. Rien à réussir, rien à perdre.
  * La ville ne bouge pas : le vélo avance vraiment vers les x positifs, et la caméra le suit.
  */
 
@@ -33,6 +33,8 @@ const ROUTE = 9 // le z du vélo
 const VITESSE = 4.1
 /** Moins vite quand quelqu'un attend un coucou : les petits ont le temps de viser. */
 const DOUCEMENT = 2.5
+/** Ce que gagne la vitesse quand l'enfant appuie sans arrêt sur l'éclair. */
+const ELAN = 8.4
 /** Où commence le premier bout de rue : le vélo part de x = 0, devant le café. */
 const DEBUT = -15.4
 /** Le trottoir est un peu plus haut que la route. */
@@ -132,6 +134,8 @@ export class Balade extends Monde3D {
   private temps = 0
   private x = 0
   private vitesse = 0
+  /** De 0 à 1 : monte à chaque appui sur l'éclair, redescend tout seul. */
+  private elan = 0
   private arret = Infinity
   private sections: Pose[] = []
   /** Ce qui reste à fabriquer pendant que l'enfant choisit où aller. */
@@ -355,6 +359,21 @@ export class Balade extends Monde3D {
     if (this.but === 'tour') this.fin = 0.001 // un voile passe, le temps d'aller devant la tour
     else this.finir()
   }
+  /** L'éclair : plus on appuie, plus Papa pédale vite. */
+  accelerer() {
+    if (this.phase !== 'route') return
+    const avant = this.elan
+    this.elan = Math.min(1, avant + 0.2)
+    jouerSerie(Math.round(this.elan * 5) - 1)
+    if (avant < 0.75 && this.elan >= 0.75) {
+      for (const p of this.passagers) p.faire('haut', 1.8)
+      setTimeout(() => jouerRire(1.4), 150)
+    }
+  }
+  /** L'élan, de 0 à 1, pour la jauge autour du bouton. */
+  force(): number {
+    return this.elan
+  }
   sonner() {
     jouerTimbre()
     const n = this.pigeons.reduce((t, p) => t + p.effrayer(this.x + 1, 7.5), 0)
@@ -490,8 +509,10 @@ export class Balade extends Monde3D {
       if (this.fin >= 1) this.fin = 0
     }
     const reste = this.arret - this.x
-    const attend = this.amis.some((a) => !a.salue && !a.poney && a.x - this.x < 5.5 && a.x - this.x > -5)
-    const roule = this.phase === 'route' ? Math.min(attend ? DOUCEMENT : VITESSE, Math.max(0.25, Math.sqrt(Math.max(0, reste) * 1.5))) : 0
+    this.elan = Math.max(0, this.elan - dt * 0.12)
+    // Avec de l'élan, on ne ralentit plus pour les coucous et on freine plus tard.
+    const attend = this.elan < 0.1 && this.amis.some((a) => !a.salue && !a.poney && a.x - this.x < 5.5 && a.x - this.x > -5)
+    const roule = this.phase === 'route' ? Math.min(attend ? DOUCEMENT : VITESSE + this.elan * ELAN, Math.max(0.25, Math.sqrt(Math.max(0, reste) * (1.5 + this.elan * 3)))) : 0
     this.vitesse += (roule - this.vitesse) * (1 - Math.exp(-dt * (roule > this.vitesse ? 1.3 : 2.6)))
     const pas = reste > 0 ? Math.min(reste, this.vitesse * dt) : 0
     this.x += pas
@@ -588,7 +609,7 @@ export class Balade extends Monde3D {
         s.phase = Math.random() * 6
         s.taille = 0.42 + Math.random() * 0.34
         // Le vent les emporte dans le même sens que le vélo, un peu moins vite.
-        s.vx = VITESSE * (0.6 + Math.random() * 0.14)
+        s.vx = Math.max(VITESSE, this.vitesse) * (0.6 + Math.random() * 0.14)
         s.o.position.set(this.x + 4.6 + Math.random(), 1.5 + Math.random() * 1.9, ROUTE - 0.4 + Math.random() * 2.2)
       }
     }
@@ -636,7 +657,7 @@ export class Balade extends Monde3D {
     if (this.phase === 'photo' || (this.but === 'tour' && this.arret - x < 14)) return { x: x - 0.8, y: 2.8, z: 7.4, haut: 7.2, large, pente: 0, tour: this.camera.aspect < 0.8 ? 0.36 : 0.48 }
     // Sur la route, le regard tourne tout doucement : on voit tantôt la façade, tantôt la rue qui s'éloigne.
     const tour = 0.62 + Math.sin(this.temps * 0.13) * 0.13
-    return { x: x + (this.camera.aspect < 0.8 ? 0.05 : -0.1), y: 2.3, z: 7.9, haut: 6.9, large, pente: 0.09, tour }
+    return { x: x + (this.camera.aspect < 0.8 ? 0.05 : -0.1), y: 2.3, z: 7.9, haut: 6.9 + this.elan, large: large * (1 + this.elan * 0.12), pente: 0.09, tour }
   }
   private cadrer(part: number) {
     const c = this.cadre()

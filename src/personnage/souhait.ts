@@ -1,6 +1,6 @@
 import type { Profil } from '../stockage/db'
 import { nomLocal } from '../stockage/essai'
-import { aCadeau, moyenDe, prochainCadeau, type Moyen } from './verrous'
+import { aCadeau, cadeauxDe, moyenDe, prochainCadeau, type Moyen } from './verrous'
 
 /* Le cadeau verrouillé que l'enfant a touché en dernier, et ce qu'il gagne en lisant ou en travaillant. Gardé sur l'appareil. */
 
@@ -24,7 +24,7 @@ export const souhaiter = (profil: Profil, cadeau: string) => garder('souhait-' +
 /** Son souhait, s'il s'ouvre de cette façon et n'est pas encore gagné. */
 export function souhait(profil: Profil, moyen: Moyen): string | null {
   const voulu = lire('souhait-' + profil.id)
-  return voulu && moyenDe(voulu) === moyen && !aCadeau(profil, voulu) ? voulu : null
+  return voulu && cadeauxDe(profil).includes(voulu) && moyenDe(voulu) === moyen && !aCadeau(profil, voulu) ? voulu : null
 }
 
 /** Une histoire lue jusqu'au bout, ou un devoir fini : le cadeau gagné, ou rien. */

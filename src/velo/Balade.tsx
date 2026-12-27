@@ -38,10 +38,13 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
   const main = useRef<HTMLDivElement>(null)
   const etiquette = useRef<HTMLDivElement>(null)
   const trajet = useRef<HTMLButtonElement>(null)
+  const eclair = useRef<HTMLButtonElement>(null)
   const voile = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Monde['phase']>('depart')
   const [but, setBut] = useState<But | null>(null)
   const [nom, setNom] = useState<string | null>(null)
+  /** Le bouton de vitesse bat doucement tant qu'on ne l'a pas essayé. */
+  const [lance, setLance] = useState(false)
   const [photo, setPhoto] = useState(false)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
@@ -92,6 +95,7 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
       if ((e?.nom ?? null) !== dernierNom) setNom((dernierNom = e?.nom ?? null))
       if (e) poserRencontre(etiquette.current, null, e, l, h)
       trajet.current?.style.setProperty('--part', m.progres().toFixed(3))
+      eclair.current?.style.setProperty('--elan', m.force().toFixed(3))
       if (voile.current) voile.current.style.opacity = m.voile().toFixed(2)
     }
     image = requestAnimationFrame((t) => {
@@ -114,6 +118,10 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
   const toucher = (e: React.PointerEvent, pose: boolean) => {
     const r = cadre.current!.getBoundingClientRect()
     monde.current?.toucher(e.clientX - r.left, e.clientY - r.top, pose)
+  }
+  const accelerer = () => {
+    setLance(true)
+    monde.current?.accelerer()
   }
   const lacher = (e: React.PointerEvent) => {
     if (doigt.current === e.pointerId) doigt.current = null
@@ -158,6 +166,10 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
             <span className="ve-route"><i /></span>
             <span className="ve-velo"><Dessin id="velo" /></span>
             <span className="ve-but"><ImageBut id={but} /></span>
+          </button>
+          {/* Dès que le doigt se pose, pour suivre les appuis très rapides ; `detail` vaut 0 au clavier. */}
+          <button ref={eclair} className="ve-vite" data-neuf={!lance || undefined} aria-label="Aller plus vite" onPointerDown={accelerer} onClick={(e) => e.detail === 0 && accelerer()}>
+            <Dessin id="eclair" />
           </button>
           <div className="ve-actions">
             <button aria-label="Chatouiller Papa" style={couleur('#e85d9e')} onClick={() => monde.current?.chatouiller()}><Dessin id="chatouille" /></button>

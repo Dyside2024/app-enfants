@@ -21,6 +21,14 @@ export const couronne = (c: string, y: number): Pieces => [
 export const guirlande = (c: string, volume: boolean): Pieces =>
   serie(11, (i) => i * 0.5712).flatMap((a, i) => fleur(i % 2 ? clair(c, 0.6) : c, Math.sin(a) * (volume ? 0.6 : 0.53), (volume ? 0.44 : 0.36) - Math.cos(a) * 0.04, Math.cos(a) * (volume ? 0.56 : 0.5), 0.078))
 
+/** Les deux côtés d'un grand bord remontent. */
+function relever(g: Pieces[number]) {
+  const p = g.getAttribute('position')
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + (p.getX(i) / 0.98) ** 4 * 0.27)
+  g.computeVertexNormals()
+  return g
+}
+
 export function chapeau({ forme, couleur: c }: Choix, volume: boolean): { pieces: Pieces; couvre: boolean } {
   const haut = volume ? 0.66 : 0.58
   const pose = (pieces: Pieces, couvre = false) => ({ pieces, couvre })
@@ -35,6 +43,15 @@ export function chapeau({ forme, couleur: c }: Choix, volume: boolean): { pieces
       return pose([anneau(c, volume ? 0.68 : 0.6, 0.038, { z: 0.06 }, Math.PI), ...deux((s) => [cone(c, 0.19, 0.38, { x: s * 0.36, y: haut + 0.06, z: 0.06, rz: -s * 0.42, t: [1, 1, 0.6] }), cone('#f6b3cd', 0.12, 0.26, { x: s * 0.355, y: haut + 0.03, z: 0.13, rz: -s * 0.42, t: [1, 1, 0.6] })])])
     case 'casquette':
       return pose([dome(c), ...bord(fonce(c, 0.18), 0.61, 0.022), boule(fonce(c, 0.2), 0, 0.26, 0.6, [0.4, 0.045, 0.34], { rx: 0.18 }), perle(fonce(c, 0.2), 0, 0.68, -0.13, 0.06), etoile(contraste(c), 0.12, { y: 0.45, z: 0.48, rx: -0.55 })], true)
+    case 'envers':
+      return pose([dome(c), ...bord(fonce(c, 0.18), 0.61, 0.03), boule(fonce(c, 0.2), 0, 0.07, -0.76, [0.42, 0.05, 0.38], { rx: -0.3 }), perle(fonce(c, 0.2), 0, 0.68, -0.13, 0.06), etoile(contraste(c), 0.12, { y: 0.45, z: 0.48, rx: -0.55 })], true)
+    case 'police':
+      return pose([dome(c, 0.97), rouleau(c, 0.74, 0.62, 0.17, { y: 0.52, z: -0.1, rx: -0.2 }), boule(c, 0, 0.6, -0.12, [0.73, 0.13, 0.72], { rx: -0.2 }), ...bord(fonce(c, 0.35), 0.605, 0.075, 0.27), boule(NUIT, 0, 0.24, 0.5, [0.42, 0.05, 0.3], { rx: 0.35 }), etoile(OR, 0.12, { y: 0.52, z: 0.6, rx: -0.15 })], true)
+    case 'cowboy':
+      return pose([
+        relever(rouleau(fonce(c, 0.12), 0.98, 0.95, 0.05, { y: 0.24, z: -0.06, rx: -0.2, t: [1, 1, 0.86] })),
+        dome(c, 0.93), ...deux((s) => [boule(c, s * 0.12, 0.6, -0.13, [0.34, 0.25, 0.42], { rx: -0.2, rz: s * 0.12 })]), ...bord(contraste(c), 0.555, 0.05, 0.37), etoile(OR, 0.1, { y: 0.47, z: 0.57, rx: -0.3 }),
+      ], true)
     case 'bonnet':
       return pose([dome(c, 1.02), ...[0.44, 0.58].map((y) => anneau(contraste(c), Math.sqrt(1 - (y / 0.7) ** 2) * 0.63, 0.035, { y: y - 0.02, z: -0.1, rx: Math.PI / 2 - 0.24 })), ...bord(fonce(c, 0.15), 0.6, 0.085, 0.22), boule(contraste(c), 0, 0.8, -0.16, 0.16), ...serie(12, (i) => perle(contraste(c), Math.sin(i * 2.4) * 0.12, 0.8 + Math.cos(i * 1.7) * 0.1, -0.16 + Math.cos(i * 2.4) * 0.12, 0.06))], true)
     case 'paille':

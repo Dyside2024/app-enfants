@@ -163,6 +163,29 @@ function chapeau({ forme: f, couleur: c }: Choix, volume: boolean): [dessin: str
           rond(CX, TOP - 24, 6, fonce(c, 0.2)) + etoile(CX, TOP + 2, 13, contraste(c)),
         true,
       ]
+    case 'envers':
+      // La visière est derrière ; devant, la petite ouverture et sa patte.
+      return [
+        calotte(r, TOP - 24, c) + trait(`M${CX - 30} ${TOP - 14}Q${CX - 40} ${TOP + 4} ${CX - 40} ${FRONT - 10}M${CX + 30} ${TOP - 14}Q${CX + 40} ${TOP + 4} ${CX + 40} ${FRONT - 10}`, fonce(c, 0.18), 3) +
+          trait(`M${CX - r + 3} ${FRONT - 4}Q${CX} ${FRONT - 19} ${CX + r - 3} ${FRONT - 4}`, fonce(c, 0.2), 9) + rond(CX, TOP - 24, 6, fonce(c, 0.2)) +
+          forme(`M${CX - 23} ${FRONT - 14}Q${CX - 20} ${FRONT - 38} ${CX} ${FRONT - 38}Q${CX + 20} ${FRONT - 38} ${CX + 23} ${FRONT - 14}Z`, NUIT, ' opacity=".8"') + ovale(CX - r + 1, FRONT + 10, 13, 6, fonce(c, 0.3)) + ovale(CX + r - 1, FRONT + 10, 13, 6, fonce(c, 0.3)),
+        true,
+      ]
+    case 'police':
+      return [
+        forme(`M${CX - r - 8} ${TOP - 6}Q${CX - r - 6} ${TOP - 30} ${CX} ${TOP - 40}Q${CX + r + 6} ${TOP - 30} ${CX + r + 8} ${TOP - 6}Q${CX + r + 4} ${TOP + 10} ${CX + r - 4} ${FRONT - 14}H${CX - r + 4}Q${CX - r - 4} ${TOP + 10} ${CX - r - 8} ${TOP - 6}Z`, c) +
+          forme(`M${CX - r + 2} ${FRONT - 20}Q${CX} ${FRONT - 34} ${CX + r - 2} ${FRONT - 20}V${FRONT - 2}Q${CX} ${FRONT - 16} ${CX - r + 2} ${FRONT - 2}Z`, fonce(c, 0.3)) +
+          forme(`M${CX - 46} ${FRONT - 6}Q${CX} ${FRONT - 20} ${CX + 46} ${FRONT - 6}Q${CX + 40} ${FRONT + 12} ${CX} ${FRONT + 5}Q${CX - 40} ${FRONT + 12} ${CX - 46} ${FRONT - 6}Z`, NUIT) +
+          etoile(CX, TOP - 8, 15, OR),
+        true,
+      ]
+    case 'cowboy':
+      return [
+        calotte(r - 10, TOP - 46, c, FRONT - 6) + trait(`M${CX} ${TOP - 40}Q${CX - 5} ${TOP - 26} ${CX} ${TOP - 14}`, fonce(c, 0.2), 5) +
+          trait(`M${CX - r + 14} ${FRONT - 21}Q${CX} ${FRONT - 34} ${CX + r - 14} ${FRONT - 21}`, contraste(c), 10) + etoile(CX, FRONT - 28, 10, OR) +
+          forme(`M${CX - r - 36} ${FRONT - 40}Q${CX - r - 20} ${FRONT - 14} ${CX} ${FRONT - 18}Q${CX + r + 20} ${FRONT - 14} ${CX + r + 36} ${FRONT - 40}Q${CX + r + 26} ${FRONT + 4} ${CX} ${FRONT + 2}Q${CX - r - 26} ${FRONT + 4} ${CX - r - 36} ${FRONT - 40}Z`, fonce(c, 0.12)),
+        true,
+      ]
     case 'bonnet':
       return [
         calotte(r, TOP - 28, c) + decoupe(`M${CX - r} ${n(FRONT)}C${CX - r} ${TOP - 54} ${CX + r} ${TOP - 54} ${CX + r} ${n(FRONT)}Z`, rayures(contraste(c), CX - 70, CX + 70, TOP - 12, FRONT, 18, 7)) +
@@ -532,7 +555,7 @@ function cheveuxDerriere(t: Tenue, h: Habits): { corps: string; tete: string } {
   const { forme: f, couleur: c } = t.cheveux
   const reflet = clair(c, 0.2)
   if (h.capuche) return { corps: '', tete: ovale(CX, CY - 6, W + 20, H + 20, h.capuche) + ovale(CX, CY - 2, W + 6, H + 6, fonce(h.capuche, 0.3)) }
-  const calot = ovale(CX, CY - H * 0.3, W + 6, H * 0.78 + 10, c)
+  const calot = ovale(CX, CY - H * 0.3, W + (f === 'rase' ? 2 : 6), H * 0.78 + (f === 'rase' ? 3 : 10), f === 'rase' ? melange(c, t.peau, 0.3) : c)
   switch (f) {
     case 'boucles': {
       const haut = couronneDeBoucles(W + 12, H + 7.2, CY - 8, 18, 22, -205, 25, 3).filter(([, y]) => !h.couvre || y > CY - 44)
@@ -570,8 +593,30 @@ function cheveuxDevant(t: Tenue, h: Habits): string {
     return forme(`M${CX - W - 8} ${CY + 16}C${CX - W - 10} ${TOP - 34} ${CX + W + 10} ${TOP - 34} ${CX + W + 8} ${CY + 10}C${CX + W - 5} ${n(CY - H * 0.5)} ${CX + 12} ${n(CY - H * 0.62)} ${CX - 12} ${n(CY - H * 0.55)}C${CX - 34} ${n(CY - H * 0.5)} ${CX - W + 4} ${n(CY - H * 0.2)} ${CX - W - 8} ${CY + 16}Z`, c) + trait(`M${CX - 28} ${TOP + 3}q28 -11 54 3`, reflet, 5, ' opacity=".7"')
   if (f === 'crete' && !h.couvre)
     return forme(`M${CX - 20} ${TOP + 30}L${CX - 24} ${TOP - 4}Q${CX} ${TOP - 16} ${CX + 24} ${TOP - 4}L${CX + 20} ${TOP + 30}Q${CX + 8} ${TOP + 18} ${CX} ${TOP + 34}Q${CX - 8} ${TOP + 18} ${CX - 20} ${TOP + 30}Z`, c) + forme(`M${CX - W} ${CY - 14}Q${CX - W + 2} ${TOP + 16} ${CX - 24} ${TOP + 4}Q${CX - 40} ${TOP + 26} ${CX - W} ${CY - 14}ZM${CX + W} ${CY - 14}Q${CX + W - 2} ${TOP + 16} ${CX + 24} ${TOP + 4}Q${CX + 40} ${TOP + 26} ${CX + W} ${CY - 14}Z`, c, ' opacity=".55"')
+  const ras = `M${CX - W} ${CY - 14}C${CX - W} ${n(CY - H * 1.42)} ${CX + W} ${n(CY - H * 1.42)} ${CX + W} ${CY - 14}L${CX + W - 6} ${n(CY - H * 0.45)}Q${CX + W / 2} ${n(CY - H * 0.62)} ${CX} ${n(CY - H * 0.62)}Q${CX - W / 2} ${n(CY - H * 0.62)} ${CX - W + 6} ${n(CY - H * 0.45)}Z`
+  // Les coupes de garçon : les côtés presque ras, et le dessus à chacun. Sous un chapeau, il ne reste que les côtés.
+  const cotes = forme(ras, melange(c, t.peau, 0.3))
+  if (f === 'rase' || (h.couvre && ['bouclettes', 'brosse', 'raie', 'epis'].includes(f))) return cotes
+  const front = CY - H * 0.62
+  switch (f) {
+    case 'bouclettes': {
+      const rangs = [...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((i) => [CX + i * 15, TOP - 5 + i * i * 2.6, 13]), ...[-3, -2, -1, 0, 1, 2, 3].map((i) => [CX + i * 14, TOP + 9 + i * i * 1.9, 11])]
+      return cotes + ovale(CX, TOP + 8, W * 0.82, 17, c) + rangs.map(([x, y, r]) => rond(n(x), n(y), r, c)).join('') + rangs.map(([x, y], i) => trait(`M${n(x - 6)} ${n(y - 1)}q5 -8 11 -1`, reflet, 2.8, i % 2 ? '' : ' opacity=".6"')).join('')
+    }
+    case 'brosse':
+      return cotes + forme(`M${CX - W + 3} ${n(front + 5)}L${CX - W - 1} ${TOP - 14}Q${CX - W} ${TOP - 25} ${CX - W + 12} ${TOP - 26}Q${CX} ${TOP - 32} ${CX + W - 12} ${TOP - 26}Q${CX + W} ${TOP - 25} ${CX + W + 1} ${TOP - 14}L${CX + W - 3} ${n(front + 5)}Q${CX} ${n(front - 9)} ${CX - W + 3} ${n(front + 5)}Z`, c) +
+        Array.from({ length: 9 }, (_, i) => trait(`M${CX - 40 + i * 10} ${TOP - 18 + (i % 2) * 7}v9`, reflet, 3, ' opacity=".6"')).join('')
+    case 'raie':
+      return cotes + forme(`M${CX - 27} ${n(front + 3)}Q${CX - 34} ${TOP - 6} ${CX - 22} ${TOP - 12}C${CX + 10} ${TOP - 34} ${CX + W + 6} ${TOP - 18} ${CX + W + 4} ${CY - 26}Q${CX + W - 4} ${n(front + 6)} ${CX + W - 16} ${n(front + 7)}Q${CX + 4} ${n(front + 6)} ${CX - 27} ${n(front + 3)}Z`, c) +
+        forme(`M${CX - 29} ${n(front + 2)}Q${CX - 36} ${TOP - 4} ${CX - 26} ${TOP - 9}Q${CX - W + 2} ${TOP + 2} ${CX - W} ${CY - 22}Q${CX - 42} ${n(front + 4)} ${CX - 29} ${n(front + 2)}Z`, c) +
+        trait(`M${CX - 16} ${TOP + 1}Q${CX + 16} ${TOP - 16} ${CX + 38} ${TOP + 6}M${CX - 12} ${TOP + 12}Q${CX + 14} ${TOP + 1} ${CX + 34} ${TOP + 17}`, reflet, 3.5, ' opacity=".7"')
+    case 'epis':
+      return cotes + [-3, -2, -1, 0, 1, 2, 3].map((i) => forme(`M${CX + i * 14 - 13} ${n(TOP + 14 + i * i * 1.2)}L${CX + i * 18 + 7} ${n(TOP - 28 + i * i * 3)}L${CX + i * 14 + 13} ${n(TOP + 14 + i * i * 1.2)}Z`, c, ` stroke="${c}" stroke-width="7" stroke-linejoin="round"`)).join('') +
+        [-2, -1, 0, 1, 2].map((i) => forme(`M${CX + i * 17 - 10} ${TOP + 8}L${CX + i * 17 + 4} ${n(front + 7)}L${CX + i * 17 + 11} ${TOP + 8}Z`, c, ` stroke="${c}" stroke-width="4" stroke-linejoin="round"`)).join('') +
+        [-2, 0, 2].map((i) => trait(`M${CX + i * 15} ${TOP + 6}L${CX + i * 18 + 4} ${n(TOP - 14 + i * i * 3)}`, reflet, 3, ' opacity=".7"')).join('')
+  }
   // Cheveux courts, ou tirés en arrière (tresses, couettes, chignon).
-  const g = forme(`M${CX - W} ${CY - 14}C${CX - W} ${n(CY - H * 1.42)} ${CX + W} ${n(CY - H * 1.42)} ${CX + W} ${CY - 14}L${CX + W - 6} ${n(CY - H * 0.45)}Q${CX + W / 2} ${n(CY - H * 0.62)} ${CX} ${n(CY - H * 0.62)}Q${CX - W / 2} ${n(CY - H * 0.62)} ${CX - W + 6} ${n(CY - H * 0.45)}Z`, c)
+  const g = forme(ras, c)
   if (f === 'courts') {
     // Petits reflets semés toujours aux mêmes endroits.
     const points = Array.from({ length: 34 }, (_, i) => rond(CX - 40 + ((i * 37) % 81), TOP + 2 + ((i * 53) % 19), 1.6, reflet)).join('')
@@ -668,4 +713,4 @@ export function dessinerTete(t: Tenue, { rit = false, cils = false }: Allure = {
 
 /** L'enfant a-t-il quelque chose de haut ou de large sur la tête ? (pour cadrer son portrait) */
 export const teteHaute = (t: Tenue) =>
-  t.deguisement.forme !== 'rien' || !['rien', 'barrette'].includes(t.tete.forme) || ['chignon', 'crete', 'couettes'].includes(t.cheveux.forme)
+  t.deguisement.forme !== 'rien' || !['rien', 'barrette'].includes(t.tete.forme) || ['chignon', 'crete', 'couettes', 'brosse', 'epis', 'bouclettes', 'raie'].includes(t.cheveux.forme)
