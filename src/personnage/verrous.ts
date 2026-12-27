@@ -12,7 +12,8 @@ import { formeExiste, rayonsDe, type Rayon, type Tenue } from './tenue'
  *   tenue:rayon/forme (tenue.ts), jouet:id (jouets.ts), geste:id (une bulle ou un petit jeu),
  *   deco:id et collier:id (quetes/deco.ts et famille/chat.ts).
  * Ne jamais mettre ici un espace (histoires, devoirs, jeux, dessin), et vérifier `RETIRES` (tenue.ts) : un enfant ne gagne jamais
- * une forme retirée pour lui. Les oreilles de chat sont pour Chloé, le chapeau de cow-boy les remplace pour Liam : 38 cadeaux chacun.
+ * une forme retirée pour lui. Liam a le chapeau de cow-boy, le robot et les fusées là où Chloé a les oreilles de chat, la fée et
+ * les ailes : 38 cadeaux chacun.
  */
 
 /** Gagnés avec la quête qui leur ressemble : le médiator de Papa ouvre la guitare. */
@@ -22,15 +23,15 @@ const SUITE = [
   'jouet:bulles', 'tenue:deguisement/pirate', 'deco:posterFusee', 'tenue:yeux/etoiles', 'jouet:dino',
   'tenue:plus/cape', 'collier:grelot', 'tenue:deguisement/licorne', 'jouet:avionPapier', 'tenue:tete/couronne',
   'geste:sauter', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:pieds/lapins',
-  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'jouet:toupie', 'tenue:tete/oreilles', 'tenue:tete/cowboy',
-  'tenue:haut/dinosaure', 'tenue:deguisement/pompier', 'collier:etoile', 'tenue:plus/ailes', 'jouet:robot',
+  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'tenue:deguisement/robot', 'jouet:toupie', 'tenue:tete/oreilles', 'tenue:tete/cowboy',
+  'tenue:haut/dinosaure', 'tenue:deguisement/pompier', 'collier:etoile', 'tenue:plus/ailes', 'tenue:plus/fusees', 'jouet:robot',
   'tenue:tete/casque', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:haut/foot', 'tenue:yeux/coeurs',
   'tenue:deguisement/magicien', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:deguisement/noel',
 ]
 /** Les contes et les livres. */
 const AVEC_HISTOIRE = new Set([
-  'tenue:deguisement/pirate', 'jouet:dino', 'tenue:deguisement/licorne', 'tenue:tete/couronne', 'deco:lampeLune', 'tenue:deguisement/fee',
-  'tenue:haut/dinosaure', 'tenue:plus/ailes', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:deguisement/magicien',
+  'tenue:deguisement/pirate', 'jouet:dino', 'tenue:deguisement/licorne', 'tenue:tete/couronne', 'deco:lampeLune', 'tenue:deguisement/fee', 'tenue:deguisement/robot',
+  'tenue:haut/dinosaure', 'tenue:plus/ailes', 'tenue:plus/fusees', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:deguisement/magicien',
 ])
 /** Les métiers, les sciences et les récompenses. */
 const AVEC_DEVOIRS = new Set([

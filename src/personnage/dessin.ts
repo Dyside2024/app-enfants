@@ -244,6 +244,18 @@ function accessoire({ forme: f, couleur: c }: Choix, assis: boolean): Partial<Pi
       }
     case 'ailes':
       return { derriere: ailes(c) }
+    case 'fusees': {
+      const flamme = (x: number, l: number, h: number, q: string) => forme(`M${x - l} ${NY + 74}Q${x - l} ${NY + 74 + h * 0.5} ${x} ${NY + 74 + h}Q${x + l} ${NY + 74 + h * 0.5} ${x + l} ${NY + 74}Z`, q)
+      const une = (s: number) => {
+        const x = CX + s * 66
+        return flamme(x, 15, 50, '#f0803c') + flamme(x, 8, 32, '#ffe08a') + forme(`M${x - 14} ${NY + 62}H${x + 14}L${x + 19} ${NY + 78}H${x - 19}Z`, '#8d95a8') +
+          forme(`M${x - 19} ${NY + 8}Q${x - 14} ${NY - 20} ${x} ${NY - 30}Q${x + 14} ${NY - 20} ${x + 19} ${NY + 8}Z`, OR) + `<rect x="${x - 19}" y="${NY + 4}" width="38" height="62" rx="7" fill="${c}"/><rect x="${x - 19}" y="${NY + 16}" width="38" height="8" fill="${contraste(c)}"/>`
+      }
+      return {
+        derriere: `<rect x="${CX - 60}" y="${NY + 26}" width="120" height="24" fill="#8d95a8"/>` + une(-1) + une(1),
+        buste: trait(`M${CX - 28} ${NY + 4}Q${CX - 32} ${NY + 40} ${CX - 30} ${NY + 82}M${CX + 28} ${NY + 4}Q${CX + 32} ${NY + 40} ${CX + 30} ${NY + 82}M${CX - 31} ${NY + 52}H${CX + 31}`, fonce(c, 0.35), 9) + rond(CX, NY + 52, 10, OR),
+      }
+    }
     case 'papillon':
       return { cou: forme(`M${CX} ${NY + 20}L${CX - 25} ${NY + 6}V${NY + 34}ZM${CX} ${NY + 20}L${CX + 25} ${NY + 6}V${NY + 34}Z`, c, ` stroke="${c}" stroke-width="6" stroke-linejoin="round"`) + rond(CX, NY + 20, 7, fonce(c)) }
     case 'collier':
@@ -369,6 +381,19 @@ function deguiser({ forme: f, couleur: c }: Choix, assis: boolean): (Partial<Hab
         buste: ceinture(fonce(c, 0.15), OR, NY + 62) + etoile(CX - 18, NY + 40, 6, CREME) + etoile(CX + 16, NY + 46, 7, CREME, 0.3),
         chapeau: guirlande(c, true),
       }
+    case 'robot': {
+      const fer = '#c3cad8'
+      const gris = '#8d95a8'
+      const antenne = (s: number) => trait(`M${CX + s * 30} ${TOP - 8}L${CX + s * 40} ${TOP - 38}`, gris, 6) + rond(CX + s * 41, TOP - 42, 10, s < 0 ? '#d8402f' : OR)
+      return {
+        ...h('pull', 'pantalon', 'bottes', fer, fer, c),
+        capuche: fer,
+        derriere: antenne(-1) + antenne(1) + [-1, 1].map((s) => `<rect x="${CX + s * 76 - 11}" y="${CY - 20}" width="22" height="40" rx="8" fill="${c}"/>`).join(''),
+        buste: `<rect x="${CX - 28}" y="${NY + 32}" width="56" height="42" rx="8" fill="${c}"/><rect x="${CX - 21}" y="${NY + 38}" width="42" height="15" rx="4" fill="${NUIT}"/>` + trait(`M${CX - 17} ${NY + 46}h8l4 -5l6 9l4 -4h12`, '#8fe39a', 3) +
+          rond(CX - 14, NY + 63, 5, '#d8402f') + rond(CX, NY + 63, 5, OR) + rond(CX + 14, NY + 63, 5, '#5fae6f') + ceinture(gris, OR, NY + T - 18),
+        chapeau: `<rect x="${CX - 40}" y="${TOP - 10}" width="80" height="20" rx="8" fill="${c}"/>` + [-24, 0, 24].map((x) => rond(CX + x, TOP, 4, clair(c, 0.6))).join(''),
+      }
+    }
     case 'noel': {
       const blanc = '#fffdf8'
       return {

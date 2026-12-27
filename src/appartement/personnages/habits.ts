@@ -77,6 +77,15 @@ function accessoire({ forme, couleur: c }: Choix): Pieces {
       return [boule(c, 0, 0.04, -0.4, [0.33, 0.38, 0.2]), boule(fonce(c), 0, -0.1, -0.55, [0.22, 0.17, 0.09]), ...deux((s) => [anneau(fonce(c), 0.21, 0.034, { x: s * 0.2, y: 0.1, z: 0.0, ry: Math.PI / 2, t: [1.45, 1.15, 1] })])]
     case 'ailes':
       return ailes(c)
+    case 'fusees':
+      return [
+        boule('#8d95a8', 0, 0.06, -0.36, [0.26, 0.14, 0.1]), ...tour(fonce(c, 0.35), -0.05, 0.035, 0.005), boule(OR, 0, -0.05, devant(0, -0.05) + 0.03, [0.06, 0.06, 0.035]),
+        ...deux((s) => [
+          anneau(fonce(c, 0.35), 0.21, 0.03, { x: s * 0.2, y: 0.1, ry: Math.PI / 2, t: [1.45, 1.15, 1] }),
+          rouleau(c, 0.14, 0.14, 0.46, { x: s * 0.2, y: 0.05, z: -0.48 }), rouleau(contraste(c), 0.146, 0.146, 0.06, { x: s * 0.2, y: 0.17, z: -0.48 }), cone(OR, 0.145, 0.24, { x: s * 0.2, y: 0.4, z: -0.48 }),
+          rouleau('#8d95a8', 0.1, 0.15, 0.1, { x: s * 0.2, y: -0.22, z: -0.48 }), cone('#f0803c', 0.115, 0.3, { x: s * 0.2, y: -0.41, z: -0.48, rx: Math.PI }), cone('#ffe08a', 0.125, 0.13, { x: s * 0.2, y: -0.325, z: -0.48, rx: Math.PI }),
+        ]),
+      ]
     case 'papillon':
       return [...deux((s) => [cone(c, 0.1, 0.16, { x: s * 0.09, y: 0.27, z: 0.29, rz: s * Math.PI / 2, t: [1, 1, 0.6] })]), perle(fonce(c), 0, 0.27, 0.31, 0.05)]
     case 'collier':
@@ -162,6 +171,21 @@ function costume({ forme, couleur: c }: Choix): (Partial<Habits> & Pick<Habits, 
       }
     case 'fee':
       return { ...h('robe', 'collant', 'ballerines', c, clair(c, 0.6), fonce(c)), tete: guirlande(c, true), corps: [...ailes(melange(c, '#c9b8ff', 0.55)), ...ceinture(fonce(c, 0.15), OR, -0.12), etoile(CREME, 0.045, { x: -0.12, y: 0.12, z: devant(0.12, 0.12) }), etoile(CREME, 0.05, { x: 0.11, y: 0.06, z: devant(0.11, 0.06) })] }
+    case 'robot': {
+      const fer = '#c3cad8'
+      const gris = '#8d95a8'
+      return {
+        ...h('pull', 'pantalon', 'bottes', fer, fer, c), capuche: true,
+        corps: [
+          boule(c, 0, 0.02, 0.2, [0.22, 0.17, 0.15]), boule(NUIT, 0, 0.075, 0.31, [0.13, 0.055, 0.045]), ...[-0.07, 0, 0.07].map((x, i) => capsule('#8fe39a', 0.009, [0.015, 0.045, 0.025][i], { x, y: 0.075, z: 0.355 })),
+          ...['#d8402f', OR, '#5fae6f'].map((q, i) => perle(q, (i - 1) * 0.085, -0.04, 0.34, 0.032)), ...ceinture(gris, OR, -0.24), ...deux((s) => [boule(c, s * 0.34, 0.24, 0, [0.15, 0.12, 0.15])]),
+        ],
+        tete: [
+          ...capuchon(fer), ...serie(5, (i) => perle(c, Math.sin((i - 2) * 0.42) * 0.54, 0.02 + Math.cos((i - 2) * 0.42) * 0.55, 0.3, 0.045)),
+          ...deux((s) => [rouleau(c, 0.17, 0.17, 0.12, { x: s * 0.64, z: -0.02, rz: Math.PI / 2 }), perle(OR, s * 0.71, 0, -0.02, 0.07), capsule(gris, 0.025, 0.24, { x: s * 0.31, y: 0.73, z: 0, rz: -s * 0.3 }), perle(s < 0 ? '#d8402f' : OR, s * 0.355, 0.89, 0, 0.085)]),
+        ],
+      }
+    }
     case 'noel': {
       const blanc = '#fffdf8'
       return {

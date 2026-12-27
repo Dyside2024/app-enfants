@@ -42,6 +42,7 @@ const RAYONS: FicheRayon[] = [
       { id: 'chevalier', nom: 'Chevalier', couleur: '#3a8ee6' },
       { id: 'magicien', nom: 'Magicien', couleur: '#6a55c9' },
       { id: 'fee', nom: 'Fée', couleur: '#7fd6b0' },
+      { id: 'robot', nom: 'Robot', couleur: '#3a8ee6' },
       { id: 'noel', nom: 'Père Noël', couleur: '#d8402f' },
     ],
   },
@@ -121,6 +122,7 @@ const RAYONS: FicheRayon[] = [
       { id: 'cape', nom: 'Cape' },
       { id: 'sac', nom: 'Sac à dos' },
       { id: 'ailes', nom: 'Ailes de papillon' },
+      { id: 'fusees', nom: 'Fusées dans le dos', couleur: '#d8402f' },
       { id: 'papillon', nom: 'Nœud papillon' },
       { id: 'collier', nom: 'Collier de perles' },
       { id: 'medaille', nom: 'Médaille' },
@@ -148,12 +150,16 @@ const RAYONS: FicheRayon[] = [
 
 /** Ce que les parents ont retiré de la garde-robe d'un enfant. */
 const RETIRES: Record<string, Partial<Record<Rayon, { nom?: string; formes: string[] }>>> = {
-  // Les coupes et les chapeaux de garçon sont pour Liam.
-  chloe: { tete: { formes: ['envers', 'police', 'cowboy'] }, cheveux: { formes: ['courts', 'rase', 'bouclettes', 'brosse', 'raie', 'epis', 'crete'] } },
+  // Les coupes et les chapeaux de garçon, le robot et les fusées sont pour Liam.
+  chloe: {
+    deguisement: { formes: ['robot'] }, plus: { formes: ['fusees'] },
+    tete: { formes: ['envers', 'police', 'cowboy'] }, cheveux: { formes: ['courts', 'rase', 'bouclettes', 'brosse', 'raie', 'epis', 'crete'] },
+  },
   liam: {
     cheveux: { formes: ['boucles', 'carre', 'longs', 'tresses', 'couettes', 'chignon'] },
     tete: { formes: ['barrette', 'noeud', 'fleurs', 'oreilles', 'paille'] },
     haut: { nom: 'Hauts', formes: ['robe', 'robepois'] }, bas: { nom: 'Pantalons', formes: ['jupe'] },
+    deguisement: { formes: ['princesse', 'fee'] }, plus: { formes: ['ailes', 'collier'] }, pieds: { formes: ['ballerines'] },
   },
 }
 
