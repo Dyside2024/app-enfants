@@ -88,6 +88,22 @@ export function peindreSol(ctx: CanvasRenderingContext2D) {
       ctx.lineTo(x + 0.8, z + s * 0.5 + 0.245)
       ctx.lineTo(x, z + 0.245)
       ctx.fill()
+      // Les veines du bois, et le chant éclairé de chaque lame
+      for (let k = 0; k < 4; k++) {
+        const [a, b] = [0.03 + alea(i * 17 + j * 5 + k) * 0.19, alea(i + j * 3 + k * 7) * 0.5]
+        ctx.strokeStyle = k % 2 ? '#7a4d2430' : '#fff0d022'
+        ctx.lineWidth = 0.014
+        ctx.beginPath()
+        ctx.moveTo(x + b * 0.8, z + s * b * 0.5 + a)
+        ctx.lineTo(x + (b + 0.5) * 0.8, z + s * (b + 0.5) * 0.5 + a)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = '#ffe9c833'
+      ctx.lineWidth = 0.02
+      ctx.beginPath()
+      ctx.moveTo(x, z + 0.02)
+      ctx.lineTo(x + 0.8, z + s * 0.5 + 0.02)
+      ctx.stroke()
     }
   const ombre = ctx.createLinearGradient(0, 0, 0, 1)
   ombre.addColorStop(0, '#3a221266')
@@ -285,11 +301,8 @@ export const affaires = (i: number): Pieces => [
 ]
 export const bureau = (): Pieces => [
   boite(1.9, 0.08, 0.8, '#b9793f', 0, 0.78, 0), boite(0.5, 0.74, 0.7, '#a5682f', -0.62, 0.02, 0), boite(0.5, 0.74, 0.7, '#a5682f', 0.62, 0.02, 0), pave(0.9, 0.5, 0.04, '#a5682f', 0, 0.26, -0.3),
-  // Le globe, une pomme et des cahiers
-  tube(0.09, 0.13, 0.04, '#8a5a36', 0.62, 0.86, 0), bille('#4b9bd6', 0.62, 1.12, 0, 0.21), ...serie(7, (i) => bille('#7fb565', 0.62 + Math.sin(i * 2.3) * 0.13, 1.12 + Math.cos(i * 1.7) * 0.13, Math.cos(i * 2.3) * 0.13 + 0.02, 0.09)), ...serie(4, (i) => boite(0.42, 0.045, 0.32, ['#e8483f', '#3a8ee6', '#ffc531', '#2fb380'][i], -0.55, 0.86 + i * 0.045, 0.02, { ry: i * 0.12 }, 0.01)), bille('#d8402f', 0.05, 0.93, 0.12, 0.08), pave(0.015, 0.07, 0.015, '#6b4a2e', 0.05, 1, 0.12),
-]
-export const etagere = (l: number): Pieces => [
-  boite(l, 0.95, 0.4, '#e3c08c', 0, 0, 0), ...serie(Math.floor(l / 0.11), (i) => boite(0.09, 0.26 + alea(i) * 0.12, 0.26, ['#e8483f', '#3a8ee6', '#ffc531', '#2fb380', '#8e6cef', '#f0803c'][i % 6], -l / 2 + 0.1 + i * 0.11, 0.95, 0, {}, 0.012)),
+  // Le pied du globe (il tourne : voir vie.ts), une pomme et des cahiers
+  tube(0.09, 0.13, 0.04, '#8a5a36', 0.62, 0.86, 0), tube(0.018, 0.018, 0.1, '#c9a24a', 0.62, 0.89, 0), ...serie(4, (i) => boite(0.42, 0.045, 0.32, ['#e8483f', '#3a8ee6', '#ffc531', '#2fb380'][i], -0.55, 0.86 + i * 0.045, 0.02, { ry: i * 0.12 }, 0.01)), bille('#d8402f', 0.05, 0.93, 0.12, 0.08), pave(0.015, 0.07, 0.015, '#6b4a2e', 0.05, 1, 0.12),
 ]
 /** Un porte-manteau, avec les manteaux et les cartables des élèves (le long de l'axe x). */
 export const manteaux = (n: number): Pieces => [

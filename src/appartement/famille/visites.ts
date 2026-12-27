@@ -56,7 +56,7 @@ const activitesDe = (id: ProcheId): Activite[] => [
     : { id: 'canape', lieux: ['canape1', 'canape2'], geste: 'ecouterAssis', image: 'parler', envie: enJournee(2) },
   { id: 'cafe', lieux: ['cafe'], geste: 'boire', objets: ['tasse'], image: 'tasse', envie: enJournee(1), duree: [40, 60] },
   { id: 'vue', lieux: ['fenetre'], geste: 'saluer', image: 'soleil', envie: enJournee(0.8), duree: [20, 35] },
-  { id: 'gouter', lieux: ['table1', 'table2', 'table3'], geste: 'boire', objets: ['tasse'], image: 'tasse', envie: enJournee(2.5), duree: [50, 90] },
+  { id: 'gouter', lieux: ['table1', 'table2', 'table3'], geste: 'boireAssis', objets: ['tasse'], image: 'tasse', envie: enJournee(2.5), duree: [50, 90] },
 ]
 
 export class Visites {

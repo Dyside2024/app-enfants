@@ -8,14 +8,15 @@ import { jouerCloche } from '../../ui/bruitages'
 import { Passant, type Poste } from '../base/gens'
 import { MondeLibre, type Ecran } from '../base/monde'
 import type { Coin } from '../base/types'
-import { arbre, banc, debout, grille, pave, serie } from '../decor/nature'
+import { arbre, banc, grille, pave, serie } from '../decor/nature'
 import { PRENOMS, fabriquerCopain } from '../personnages/camarades'
 import { echangesAvec, ENTRE_ENFANTS } from '../personnages/echanges'
 import { fabriquerProche } from '../personnages/proches'
 import { Craie, fabriquerXylo, Tableau, tableXylo, Xylo } from './classe'
 import { Billes, Chat, Corde, fabriquerCorde, Marelle, Panier, peindreMarelle, POSTES_CORDE } from './cour'
-import { affaires, ARBRES, bureau, CLASSE, cloche, clocheSeule, etagere, HAUT_FACADE, imageFacade, LARGE, manteaux, panneau, PROFOND, pupitre, TABLEAU } from './decor'
+import { affaires, ARBRES, bureau, CLASSE, cloche, clocheSeule, HAUT_FACADE, imageFacade, LARGE, manteaux, panneau, PROFOND, pupitre, TABLEAU } from './decor'
 import { BILLES, CORDE, MA_PLACE, MARELLE, PANIER, PLAN_ECOLE, PUPITRES, XYLO } from './plan'
+import { casiers, coinLecture, plante, VieClasse } from './vie'
 
 /* L'école : la cour, ses jeux, et la classe. La cloche fait rentrer ou sortir tout le monde. */
 
@@ -34,6 +35,7 @@ export class Ecole extends MondeLibre {
   lames!: ReturnType<typeof fabriquerXylo>
   angleCorde = 0
   private corde!: Mesh
+  private vie!: VieClasse
   private battant!: Mesh
   private branle = 0
   private eleves: Passant[] = []
@@ -96,7 +98,7 @@ export class Ecole extends MondeLibre {
     this.corde = fabriquerCorde(this)
     // Les arbres et leurs bancs ronds
     ARBRES.forEach(([x, z], i) => {
-      this.planter(arbre(i * 5 + 2, 1.05), x, z, i === 2 ? [CLASSE.x0, 0, LARGE, z - 0.2] : undefined)
+      this.planter(arbre(i * 5 + 2, 1.05), x, z, i === 2 ? [CLASSE.x0, 0, LARGE, z - 0.2] : undefined, i === 2 ? 0.13 : undefined)
       this.poser([...serie(12, (k) => { const a = (k / 12) * PI * 2; return boite(0.44, 0.07, 0.34, k % 2 ? '#c98d52' : '#d59c62', Math.sin(a) * 0.68, 0.38, Math.cos(a) * 0.68, { ry: a }, 0.02) }), ...serie(6, (k) => { const a = (k / 6) * PI * 2 + 0.26; return pave(0.07, 0.38, 0.07, '#4a6b8c', Math.sin(a) * 0.68, 0, Math.cos(a) * 0.68) })], x, 0, z)
     })
     for (const [x, z] of [[8.2, 1.2], [18, 9.9], [20.2, 18], [0.9, 14.6]]) this.poserLampe(x, z)
@@ -113,12 +115,15 @@ export class Ecole extends MondeLibre {
     })
     this.poser(cartableSurPupitre(), PUPITRES[MA_PLACE][0] - 0.3, 0.69, PUPITRES[MA_PLACE][1] - 0.02)
     this.poser(bureau(), 26.9, 0.1, 1.75)
-    this.poser(etagere(2.2), 20.1, 0, 7.82)
+    this.poser(casiers(2.2), 20.1, 0, 7.82)
+    this.poser(coinLecture(), 23.9, 0, 8.3)
+    this.poser(plante(1.25), 28.3, 0.12, 0.62)
+    this.poser(plante(0.5), 26.15, 0.96, 1.55)
+    this.vie = new VieClasse(this)
     this.poser(manteaux(7), x0 + 0.12, 0, 2.9, PI / 2)
     this.poser(tableXylo(), XYLO.x, 0, XYLO.z)
     this.lames = fabriquerXylo(this)
     this.eclairer(serie(2, (i) => boite(0.9, 0.05, 0.05, '#fff3cf', i * 3 - 1.5, 0, 0)), TABLEAU.x, 3.02, 0.35)
-    this.poser(debout(serie(3, (i) => boite(0.9, 0.7, 0.04, ['#f8d9a0', '#bfe0fb', '#ffd3dd'][i], -(2.4 + i * 1.6), 0.75, 0, {}, 0.01)), 0), LARGE - 0.27, 0, 0)
   }
 
   private peupler(autres: Profil[]) {
@@ -181,7 +186,17 @@ export class Ecole extends MondeLibre {
     return this.eleves.slice(0, 2).every((e) => e.etat === 'poste')
   }
 
+  override changerMoment(moment: Moment) {
+    super.changerMoment(moment)
+    this.vie.changerMoment(moment)
+  }
+  protected override alleger() {
+    super.alleger()
+    this.vie?.alleger()
+  }
+
   protected vivre(dt: number) {
+    this.vie.image(this.temps, this.joueur.groupe.position.x, this.joueur.groupe.position.z)
     // La corde tourne toute seule quand les copains sont à leur place.
     const la = this.cordePrete() && !this.enClasse
     this.corde.visible = la

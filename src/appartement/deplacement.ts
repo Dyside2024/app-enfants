@@ -33,6 +33,8 @@ export class Terrain {
   private colonnes: number
   private lignes: number
   private libres: boolean[]
+  /** Ce qui bouge et que l'on contourne aussi (les voitures de la rue), remis à jour à chaque image. */
+  mobiles: Rect[] = []
 
   /** `rayon` : la place que prend celui qui marche (plus grande pour un poney). */
   constructor(zones: Rect[], rects: Rect[], ronds: Rond[], maille = 0.2, rayon = RAYON) {
@@ -59,7 +61,7 @@ export class Terrain {
     let { x, z } = p
     for (let tour = 0; tour < 4; tour++) {
       let touche = false
-      for (const [x0, z0, x1, z1] of this.rects) {
+      for (const [x0, z0, x1, z1] of this.mobiles.length ? [...this.rects, ...this.mobiles] : this.rects) {
         const [px, pz] = [Math.max(x0, Math.min(x, x1)), Math.max(z0, Math.min(z, z1))]
         const [dx, dz] = [x - px, z - pz]
         const d = Math.hypot(dx, dz)
@@ -97,7 +99,12 @@ export class Terrain {
     for (const [x0, z0, x1, z1] of this.rects) {
       if (Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) < marge) return false
     }
-    return this.ronds.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + marge)
+    return this.passe(x, z, marge) && this.ronds.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + marge)
+  }
+
+  /** Rien qui bouge à cet endroit ? */
+  private passe(x: number, z: number, marge: number): boolean {
+    return this.mobiles.every(([x0, z0, x1, z1]) => Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) >= marge)
   }
 
   /** La case où l'on peut marcher la plus proche d'un point. */
@@ -172,7 +179,7 @@ export class Terrain {
         const [nc, nl] = [c + dc, l + dl]
         if (nc < 0 || nl < 0 || nc >= this.colonnes || nl >= this.lignes) continue
         const j = nl * this.colonnes + nc
-        if (!this.libres[j] || (dc && dl && (!this.libres[l * this.colonnes + nc] || !this.libres[nl * this.colonnes + c]))) continue
+        if (!this.libres[j] || (this.mobiles.length && !this.passe(this.centre(j).x, this.centre(j).z, this.rayon)) || (dc && dl && (!this.libres[l * this.colonnes + nc] || !this.libres[nl * this.colonnes + c]))) continue
         const n = cout[i] + this.maille * (dc && dl ? Math.SQRT2 : 1)
         if (n >= cout[j] - 1e-4) continue
         cout[j] = n
@@ -258,6 +265,8 @@ export class Marcheur {
   private bloque = 0
   /** Il fait un long détour : on ne le fait pas hésiter en route. */
   private detour = false
+  /** Depuis quand il pousse contre quelque chose qui a bougé. */
+  private pousse = 0
 
   private terrain: Terrain
 
@@ -320,11 +329,20 @@ export class Marcheur {
     const pas = Math.min(d, vitesse * Math.max(0.35, this.elan) * dt)
     if (d > 1e-4) {
       const p = this.terrain.ecarter({ x: this.x + (dx / d) * pas, z: this.z + (dz / d) * pas })
+      const gagne = d - Math.hypot(cible.x - p.x, cible.z - p.z)
+      this.pousse = this.terrain.mobiles.length && gagne < pas * 0.3 ? this.pousse + dt : 0
       this.x = p.x
       this.z = p.z
       const voulu = Math.atan2(dx, dz)
       const ecart = Math.atan2(Math.sin(voulu - this.angle), Math.cos(voulu - this.angle))
       this.angle += ecart * Math.min(1, dt * 11)
+    }
+    // Une voiture s'est mise en travers : on en fait le tour.
+    if (this.pousse > 0.3 && this.but) {
+      this.pousse = 0
+      const autour = this.terrain.chemin(this, this.but)
+      if (autour.length) this.etapes = autour
+      return
     }
     if (Math.hypot(cible.x - this.x, cible.z - this.z) < 0.06) {
       this.etapes.shift()

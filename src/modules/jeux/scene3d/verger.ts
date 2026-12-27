@@ -25,9 +25,10 @@ import {
 } from 'three'
 import { auHasard, hasard, imagePeinte, piece, souder } from '../course3d/outils'
 import { fabriquerAnimal, type Animal3D } from './animaux'
-import { Monde3D, Particules, imageHalo, matiereJouet } from './base'
+import { Monde3D, Particules, bille, imageHalo, matiereJouet, scintiller } from './base'
 import { BOUT_MECHE, FRUITS, GEANTS, chairFruit, formeBombe, formeEntaille, formeFruit, formeGeante, formeSouche, infosFruit, peauFruit, trancher, type SorteFruit } from './fruits'
 import { matiereGrain } from './textures'
+import { Papillons } from './vie'
 
 /*
  * Le verger magique de « Salade de fruits ». Salade.tsx garde les règles (lancers, coups, cœurs) ; ici on montre.
@@ -130,7 +131,7 @@ export class SceneVerger extends Monde3D {
   private eclats: Eclat[] = []
   private taches: Tache[] = []
   private imagesTaches: Texture[]
-  private gouttes = new Particules(220, false, 1)
+  private gouttes = new Particules(220, false, 1, true)
   private etincelles = new Particules(160, true, 1)
   private lucioles: Points<BufferGeometry, PointsMaterial>
   private buissons: InstancedMesh
@@ -138,6 +139,8 @@ export class SceneVerger extends Monde3D {
   private lames: { coeur: Mesh<BufferGeometry, MeshBasicMaterial>; lueur: Mesh<BufferGeometry, MeshBasicMaterial> }[] = []
   private animal: Animal3D
   private perchoir = new Group()
+  private champignons: { g: Group; halo: Mesh<PlaneGeometry, MeshBasicMaterial>; x: number }[] = []
+  private papillons = new Papillons(6, { x: [-70, 70], y: [22, 88], z: [-42, -32] }, 1.9, ['#8ff0ff', '#ffb3e6', '#fff1a0'], 1.1)
   private lampe = new PointLight('#ffffff', 0, 90, 1.2)
   private matiereBombe = matiereGrain('metal', { echelle: 0.4, force: 0.08, relief: 0.04, mat: 0.3, metal: 0.2 })
   private matiereEntaille = matiereJouet(0.35)
@@ -193,7 +196,22 @@ export class SceneVerger extends Monde3D {
             float x = p.x * (2.2 + k * 0.9) + k * 13.0;
             float bosse = bruit(vec2(x, k)) * 0.15 + sqrt(abs(sin(x * 3.1 + bruit(vec2(x, k + 4.0)) * 3.0))) * 0.045 + sqrt(abs(sin(x * 9.7 + k))) * 0.014;
             float cime = 0.4 - k * 0.12 + bosse;
-            c = mix(c, mix(bas, haut, 0.45 + k * 0.2) * (0.62 - k * 0.13) + lueur * 0.05 * (2.0 - k), smoothstep(0.004, -0.004, vP.y - cime));
+            // Le haut des feuillages accroche la lumière, le pied se perd dans la brume.
+            float sous = cime - vP.y;
+            if (sous < -0.01) continue;
+            float feuilles = bruit(vec2(x * 9.0, vP.y * 38.0 + k * 5.0)) * 0.6 + bruit(vec2(x * 22.0, vP.y * 80.0)) * 0.4;
+            vec3 vert = mix(bas, haut, 0.45 + k * 0.2) * (0.62 - k * 0.13) * (0.8 + 0.4 * feuilles) + lueur * 0.05 * (2.0 - k);
+            vert += lueur * (0.3 - k * 0.07) * exp(-max(sous, 0.0) * 42.0) * (0.35 + feuilles);
+            vert = mix(vert, mix(bas, lueur, 0.35) * 0.55, (0.34 - k * 0.1) * smoothstep(0.02, 0.2, sous));
+            c = mix(c, vert, smoothstep(0.004, -0.004, vP.y - cime));
+          }
+          // De gros ronds de lumière flous, qui dérivent.
+          for (int i = 0; i < 6; i++) {
+            float k = float(i);
+            vec2 ici = vec2((fract(k * 0.618 + t * 0.006 * (1.0 + mod(k, 3.0))) - 0.5) * forme * 1.2, 0.25 + 0.65 * fract(k * 0.377) + 0.02 * sin(t * 0.5 + k));
+            float r = 0.02 + 0.028 * fract(k * 0.73);
+            float d = length(p - ici) / r;
+            c += lueur * (smoothstep(1.0, 0.86, d) * 0.07 + smoothstep(0.16, 0.0, abs(d - 0.92)) * 0.05) * (0.6 + 0.4 * sin(t * 0.9 + k * 2.0));
           }
           // Pluie de fruits : tout s'illumine. Temps gelé : tout devient bleu.
           vec3 arc = 0.5 + 0.5 * cos(6.283 * (vP.y * 0.7 + p.x * 0.35 - t * 0.35 + vec3(0.0, 0.33, 0.67)));
@@ -216,13 +234,13 @@ export class SceneVerger extends Monde3D {
     for (let i = 0; i < NB_LUCIOLES; i++) p.set([hasard(-1, 1), hasard(0, 1), hasard(-60, -25)], i * 3)
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(p, 3))
-    this.lucioles = new Points(g, new PointsMaterial({ size: 5, map: this.halo, color: '#fff2a8', transparent: true, blending: AdditiveBlending, depthWrite: false }))
+    this.lucioles = new Points(g, scintiller(new PointsMaterial({ size: 6, map: this.halo, color: '#fff2a8', transparent: true, blending: AdditiveBlending, depthWrite: false })))
     this.lucioles.frustumCulled = false
     this.lucioles.renderOrder = -10
     scene.add(this.lucioles)
 
     // --- Les feuillages : des buissons en bas (les fruits en sortent) et des palmes dans les coins ---
-    const matiereFeuille = matiereGrain('feuille', { echelle: 0.12, force: 0.22, relief: 0.4, mat: 0.6 })
+    const matiereFeuille = matiereGrain('feuille', { echelle: 0.12, force: 0.22, relief: 0.4, mat: 0.6, souple: 2.4 })
     matiereFeuille.side = DoubleSide
     this.buissons = new InstancedMesh(formeBuisson(), matiereFeuille, 14)
     this.buissons.frustumCulled = false
@@ -237,6 +255,27 @@ export class SceneVerger extends Monde3D {
       this.branches.push(b)
       scene.add(b)
     }
+
+    // --- Des champignons qui luisent entre les feuilles ---
+    const chapeaux = ['#59d8ff', '#ff8fd0', '#8dffb0'].map((c) => {
+      const p = [[0, 0, 1], [0.95, -0.25, 0.62], [-0.8, -0.35, 0.5]].flatMap(([x, y, t]) => [bille('#fff6e4', x, y - 0.1 * t, 0, [0.2 * t, 0.85 * t, 0.2 * t]), bille(c, x, y + 0.7 * t, 0, [0.72 * t, 0.46 * t, 0.72 * t]), bille('#fff6e4', x, y + 0.56 * t, 0, [0.62 * t, 0.16 * t, 0.62 * t]), ...[[-0.3, 0.98], [0.28, 1.02], [0.02, 0.86]].map(([a, b], i) => bille('#ffffff', x + a * t, y + b * t, (i === 2 ? 0.66 : 0.5) * t, 0.1 * t))])
+      const m = matiereJouet(0.35)
+      m.emissive.set(c)
+      m.emissiveIntensity = 0.28
+      return { forme: souder(p), matiere: m, c }
+    })
+    for (const [i, x] of [-0.46, -0.2, 0.12, 0.31, 0.47].entries()) {
+      const { forme, matiere, c } = chapeaux[i % 3]
+      const lueur = new Mesh(this.carre, new MeshBasicMaterial({ map: this.halo, color: c, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+      lueur.position.set(0, 0.5, -1)
+      lueur.scale.setScalar(6)
+      const g = new Group()
+      g.add(new Mesh(forme, matiere), lueur)
+      g.scale.setScalar(4.2 - (i % 2) * 1.1)
+      this.champignons.push({ g, halo: lueur, x })
+      scene.add(g)
+    }
+    scene.add(this.papillons.mesh)
 
     // --- L'animal de l'enfant, sur sa souche ---
     this.animal = fabriquerAnimal(avatar)
@@ -551,6 +590,11 @@ export class SceneVerger extends Monde3D {
     p.needsUpdate = true
     this.lucioles.scale.set(e.large * 0.68, e.haut * 1.1, 1)
     this.lucioles.material.opacity = 0.7 + Math.sin(e.temps * 2) * 0.2
+    this.papillons.animer(e.temps)
+    this.champignons.forEach(({ g, halo, x }, i) => {
+      g.position.set(x * e.large, 11.5 - (i % 2) * 1.6, 9)
+      halo.material.opacity = 0.42 + Math.sin(e.temps * 1.3 + i * 2) * 0.16
+    })
     this.branches.forEach((b, i) => {
       const s = i % 2 ? 1 : -1
       const k = Math.floor(i / 2)
@@ -622,6 +666,7 @@ export class SceneVerger extends Monde3D {
     for (const t of this.imagesTaches) t.dispose()
     this.halo.dispose()
     this.animal.liberer()
+    this.papillons.liberer()
     super.liberer()
   }
 }

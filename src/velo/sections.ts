@@ -148,7 +148,7 @@ export function auBout(): Section {
 // ---------- Les quais ----------
 /** L'autre rive : un mur de pierre, des immeubles, des arbres. */
 function rive(at: Atelier) {
-  at.boite('quai', 250, 2.4, 1, '#d9c8a6', -20, -1.6, -50)
+  at.boite('quai', 250, 2, 1, '#d9c8a6', -20, -1.2, -50) // jamais sous l'eau : il croiserait son reflet
   at.boite('moulure', 250, 0.2, 1.3, '#f4e6cb', -20, 0.8, -50)
   at.boite('dalle', 250, 0.2, 40, '#cbbfae', -20, 0.55, -70)
   serie(19, (i) => {

@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   CanvasTexture,
   Color,
+  DoubleSide,
   Euler,
   ExtrudeGeometry,
   Matrix4,
@@ -10,12 +11,15 @@ import {
   Quaternion,
   SRGBColorSpace,
   Shape,
+  ShaderChunk,
   Vector3,
   type BufferGeometry,
   type ColorRepresentation,
   type Material,
 } from 'three'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { imageRameau } from '../../../rendu/feuillage'
+import { imageGrain } from '../../../rendu/grain'
 
 /*
  * Outils communs à la course en 3D : le monde « qui tourne » et la fabrication d'objets en petites pièces.
@@ -54,8 +58,83 @@ export function courberPoint(v: Vector3): Vector3 {
   return v
 }
 
+/** Le temps qui passe, pour le vent : le même dans tous les jeux, sans rien à mettre à jour. */
+export const vent = {
+  get value() {
+    return (performance.now() / 1000) % 3600
+  },
+}
+
+/**
+ * De la matière et du volume pour une couleur unie : veines du bois, feuillage et grain de pierre (reconnus à la couleur),
+ * pied assombri, dessus éclairci, et un bord de lumière qui détache l'objet du fond.
+ * `souple` : l'objet se balance au vent, de plus en plus en montant.
+ */
+export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMaterial {
+  const avant = m.onBeforeCompile
+  m.onBeforeCompile = (s, r) => {
+    avant.call(m, s, r)
+    s.uniforms.uGrain = { value: imageGrain() }
+    s.uniforms.uVent = vent
+    s.vertexShader =
+      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform float uVent;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vObjet = position;
+        vObjetN = normal;
+        ${souple ? `float leve = min(transformed.y, 6.0);
+        leve = leve * leve * 0.011;
+        vec2 ici = modelMatrix[3].xz;
+        // Le décor défile : le vent ne dépend que de l'objet, pas de sa place, sinon il trépignerait.
+        float graine = fract(length(modelMatrix[0].xyz) * 37.0 + modelMatrix[0].x * 5.0) * 6.28;
+        transformed.x += (sin(uVent * 1.5 + graine) + 0.35 * sin(uVent * 3.7 + graine * 2.0 + position.y)) * leve;
+        transformed.z += sin(uVent * 1.2 + graine * 1.7) * 0.6 * leve;` : ''}`)
+    s.fragmentShader =
+      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform sampler2D uGrain;\n' +
+      s.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 cn = abs(vObjetN);
+          vec2 q = cn.y > cn.x && cn.y > cn.z ? vObjet.xz : cn.x > cn.z ? vObjet.zy : vObjet.xy;
+          vec3 c = diffuseColor.rgb;
+          float feuille = smoothstep(0.02, 0.1, c.g - max(c.r, c.b));
+          float bois = (1.0 - feuille) * smoothstep(0.03, 0.12, c.r - c.b) * smoothstep(0.62, 0.35, c.r) * step(c.b * 1.5, c.g);
+          vec4 t = texture2D(uGrain, q * 0.23);
+          vec4 fin = texture2D(uGrain, q.yx * 0.31);
+          float g = mix(mix(t.b, fin.r, bois), t.a, feuille) - 0.5;
+          diffuseColor.rgb *= 1.0 + g * (0.16 + 0.55 * feuille + 0.5 * bois);
+          // Posé au sol : le pied est dans l'ombre de l'objet.
+          diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(-0.05, 1.1, vObjet.y));
+        }`)
+        .replace('#include <opaque_fragment>', `{
+          float bord = pow(1.0 - saturate(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
+          outgoingLight += (diffuseColor.rgb * 0.5 + 0.08) * bord * (0.45 + 0.55 * saturate(vObjetN.y + 0.4));
+        }
+        #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'nourri' + souple
+  return m
+}
+
 /** Matière de tous les objets du décor : chaque pièce garde sa propre couleur. */
-export const matiereDecor = courber(new MeshLambertMaterial({ vertexColors: true }))
+export const matiereDecor = nourrir(courber(new MeshLambertMaterial({ vertexColors: true })))
+/** La même, pour ce qui pousse ou qui flotte : le vent la fait bouger. */
+export const matiereSouple = nourrir(courber(new MeshLambertMaterial({ vertexColors: true })), true)
+
+/** De vraies petites feuilles découpées, à poser autour des boules d'un arbre (voir rendu/feuillage.ts). */
+let feuilles: MeshLambertMaterial | null = null
+export function matiereRameaux(): MeshLambertMaterial {
+  if (feuilles) return feuilles
+  const m = (feuilles = nourrir(courber(new MeshLambertMaterial({ map: imageRameau(), vertexColors: true, side: DoubleSide, alphaTest: 0.4, alphaToCoverage: true })), true))
+  const avant = m.onBeforeCompile
+  m.onBeforeCompile = (s, r) => {
+    avant.call(m, s, r)
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < 0.32) discard;\ndiffuseColor.a = 1.0;')
+  }
+  m.customProgramCacheKey = () => 'rameaux'
+  return m
+}
 /** Matière lumineuse (éclairs, étoiles) : ne dépend pas de la lumière du décor. */
 export const matiereLumineuse = courber(new MeshBasicMaterial({ vertexColors: true }))
 
@@ -79,6 +158,19 @@ export function placer(geo: BufferGeometry, p: Place = {}): BufferGeometry {
   const rotation = new Quaternion().setFromEuler(new Euler(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0))
   g.applyMatrix4(new Matrix4().compose(new Vector3(p.x ?? 0, p.y ?? 0, p.z ?? 0), rotation, taille))
   return g
+}
+
+/** Deux boîtes de couleurs différentes ne partagent jamais la même face (sinon elles clignotent quand la vue bouge) :
+    chaque couleur gonfle ses boîtes d'un petit rien, entre 0,3 et 3 mm. */
+const CRANS = new Map<string, number>()
+export function gonfler(cle: string, ...cotes: [number, number, number]): [number, number, number] {
+  let e = CRANS.get(cle)
+  if (e === undefined) {
+    let n = 7
+    for (let i = 0; i < cle.length; i++) n = (n * 541 + cle.charCodeAt(i)) % 1000003
+    CRANS.set(cle, (e = 0.0003 + ((n % 97) / 96) * 0.0027))
+  }
+  return cotes.map((c) => c + Math.min(e * 2, c * 0.12)) as [number, number, number]
 }
 
 /** Une pièce peinte. `eclat` > 1 = elle semble allumée (fenêtre, ampoule). `rayures` = [autre couleur, nombre de tranches]. */

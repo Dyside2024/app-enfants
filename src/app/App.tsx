@@ -1,4 +1,5 @@
 import '../ui/lieux.css'
+import '../ui/vivant.css'
 import { useCallback, useEffect, useState } from 'react'
 import type { Profil, Reglages } from '../stockage/db'
 import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'

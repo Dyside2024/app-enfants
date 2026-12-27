@@ -72,6 +72,7 @@ export const ARBRES: [number, number][] = [[0.9, 18.7], [40.2, 18.7], [51.6, 18.
 export const LAMPES: [number, number][] = [[9.1, 10.1], [35.9, 10.1], [53.6, 10.1], [15, 16.4], [45.6, 16.4], [57.4, 16.4]]
 export const BANCS: [number, number][] = [[12, 17.4], [44, 17.4], [54.6, 17.4]]
 
+const PLANTES = [dans('maison', -4, 5.9), dans('courses', 4, 6.1), dans('boulangerie', -4.05, 6.3), dans('immeuble', -1.6, 6.1), dans('immeuble', 4, 6.1), dans('pharmacie', 4, 6.1), dans('caserne', 5.5, 6.1)].map((p) => ({ ...p, r: 0.3 }))
 const bloc = (p: { x: number; z: number }, l: number, h: number): Rect => [p.x - l / 2, p.z - h / 2, p.x + l / 2, p.z + h / 2]
 const murs: Rect[] = LIEUX.flatMap((l): Rect[] => [
   [l.x0 - 0.12, -1, l.x0 + 0.12, MUR + 0.1],
@@ -87,23 +88,25 @@ export const PLAN_RUE: PlanMonde = {
   murs: [
     [-1, -1, LARGE + 1, 0.2], [-1, 0, 0.3, PROFOND], [LARGE - 0.3, 0, LARGE + 1, PROFOND], [0, PROFOND - 0.45, LARGE, PROFOND + 1], ...murs,
     // La maison : les plantes, le banc
-    ...CHEZ_NOUS.pots.map((p) => bloc(p, 0.7, 0.7)), bloc(dans('maison', -2.4, 0.5), 2.6, 0.7),
+    ...CHEZ_NOUS.pots.map((p) => bloc(p, 0.7, 0.7)), bloc(dans('maison', -2.4, 0.5), 2.6, 0.7), bloc(dans('maison', 4.12, 5.4), 0.4, 1.2), bloc(dans('maison', 4.05, 0.75), 0.4, 0.4),
     // Le magasin
-    bloc(RAYONS, RAYONS.l, 1.1), bloc(CAISSE, 1.1, 2.6), bloc(dans('courses', 2.7, 0.5), 2.4, 0.9),
+    bloc(RAYONS, RAYONS.l, 1.1), bloc(CAISSE, 1.1, 2.6), bloc(dans('courses', 2.7, 0.5), 2.4, 0.9), bloc(dans('courses', -3.2, 5.75), 1.8, 0.6),
     // La boulangerie
     bloc(COMPTOIR, COMPTOIR.l, 0.8), bloc(dans('boulangerie', -1.8, 0.4), 4.6, 0.7), bloc(PETRIN, 2, 0.95), bloc(FOUR, 2.2, 1.3),
     // L'immeuble : l'escalier, la loge
     bloc(dans('immeuble', -3.4, 1.9), 2, 3.6), bloc(CABINE, 2, 1.5), bloc(dans('immeuble', 3.2, 4.2), 1.5, 0.7),
     // Le bricolage
-    bloc(ETABLI, 2.1, 0.95), bloc(VENTE, 2.2, 0.7), bloc(dans('bricolage', -2.4, 0.4), 3.8, 0.7), bloc(dans('bricolage', -3.5, 5.2), 1.4, 1.2),
+    bloc(ETABLI, 2.1, 0.95), bloc(VENTE, 2.2, 0.7), bloc(dans('bricolage', -2.4, 0.4), 3.8, 0.7), bloc(dans('bricolage', -3.5, 5.2), 1.4, 1.2), bloc(dans('bricolage', -4.1, 3.7), 0.4, 0.4),
     // La pharmacie
-    bloc(GUICHET, GUICHET.l, 0.7), bloc(dans('pharmacie', -2.1, 0.4), 4, 0.6), bloc(SOIN, 1.7, 1.1),
+    bloc(GUICHET, GUICHET.l, 0.7), bloc(dans('pharmacie', -2.1, 0.4), 4, 0.6), bloc(SOIN, 1.7, 1.1), bloc(dans('pharmacie', 0.95, 0.3), 2.3, 0.4), bloc(dans('pharmacie', -4.05, 5.3), 0.6, 1.2),
     // La caserne : le camion, la maison d'entraînement, les casiers
-    bloc(CAMION, 2.2, 5.6), bloc(INCENDIE, INCENDIE.l, 1),
+    bloc(CAMION, 2.2, 5.6), bloc(INCENDIE, INCENDIE.l, 1), bloc(dans('caserne', -3.65, 0.4), 4.3, 0.6), bloc(dans('caserne', 3.9, 0.45), 0.6, 0.45), bloc(dans('caserne', 5.2, 1.35), 0.6, 0.2),
     // Dehors
     ...BANCS.map(([x, z]) => bloc({ x, z }, 1.9, 0.8)), bloc({ x: milieu('courses') - 2.1, z: MUR + 0.55 }, 4, 0.9),
   ],
   ronds: [
+    // Les plantes, et la borne des pompiers
+    ...PLANTES, { ...dans('caserne', -0.55, 3.4), r: 0.18 },
     { ...GATEAU, r: 0.55 }, { x: PERCHE.x, z: PERCHE.z, r: 0.12 }, { ...ARBRE_CHAT, r: 0.4 }, ...ARBRES.map(([x, z]) => ({ x, z, r: 0.4 })), ...LAMPES.map(([x, z]) => ({ x, z, r: 0.22 })),
     { x: 35.4, z: 18.2, r: 0.75 }, { x: 18.2, z: 18.4, r: 0.5 }, { x: PASSAGE.x - 2, z: 10.2, r: 0.12 }, { x: PASSAGE.x + 2, z: 16.2, r: 0.12 },
   ],
@@ -140,16 +143,75 @@ const planches = (ctx: Ctx, [x0, z0, x1, z1]: Rect, couleurs: string[]) => {
     }
 }
 function peindreSol(ctx: Ctx) {
-  // Les trottoirs, en grandes dalles
-  carreaux(ctx, [0, MUR, LARGE, PROFOND], 0.8, ['#cfc6b8', '#c8beaf', '#d5cdc0', '#cbc2b4', '#c4baab'], '#a89f92')
-  // La chaussée
-  const { z0, z1 } = ROUTE
-  ctx.fillStyle = '#7d7b7e'
-  ctx.fillRect(0, z0, LARGE, z1 - z0)
-  for (let i = 0; i < 5200; i++) {
-    ctx.fillStyle = i % 2 ? '#0000000f' : '#ffffff16'
-    ctx.fillRect(alea(i) * LARGE, z0 + alea(i + 9000) * (z1 - z0), 0.07, 0.05)
+  // Les trottoirs, en grandes dalles : chacune a sa teinte, une arête claire et une arête sombre.
+  carreaux(ctx, [0, MUR, LARGE, PROFOND], 0.8, ['#cfc6b8', '#c8beaf', '#d5cdc0', '#cbc2b4', '#c4baab'], '#968d80')
+  for (let i = 0; i * 0.8 < LARGE; i++)
+    for (let j = 0; j * 0.8 < PROFOND - MUR; j++) {
+      const [x, z, a] = [i * 0.8, MUR + j * 0.8, alea(i * 57 + j)]
+      ctx.fillStyle = a < 0.5 ? `rgba(92,74,52,${(a * 0.2).toFixed(3)})` : `rgba(255,248,232,${((a - 0.5) * 0.42).toFixed(3)})`
+      ctx.fillRect(x + 0.02, z + 0.02, 0.76, 0.76)
+      ctx.fillStyle = '#ffffff40'
+      ctx.fillRect(x + 0.02, z + 0.02, 0.76, 0.025)
+      ctx.fillStyle = '#00000026'
+      ctx.fillRect(x + 0.02, z + 0.755, 0.76, 0.025)
+    }
+  // De la patine : de grandes taches douces, plus sombres au pied des murs.
+  const tache = (x: number, z: number, r: number, c: string) => {
+    const g = ctx.createRadialGradient(x, z, 0, x, z, r)
+    g.addColorStop(0, c)
+    g.addColorStop(1, c.slice(0, 7) + '00')
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, z - r, r * 2, r * 2)
   }
+  for (let i = 0; i < 90; i++) tache(alea(i + 3) * LARGE, MUR + alea(i + 61) * (PROFOND - MUR), 0.5 + alea(i) * 1.6, i % 3 ? '#6b594220' : '#fff6e41c')
+  // La chaussée : du bitume usé, des raccords, deux passages de roues plus lisses.
+  const { z0, z1 } = ROUTE
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, z0, LARGE, z1 - z0)
+  ctx.clip()
+  ctx.fillStyle = '#77757a'
+  ctx.fillRect(0, z0, LARGE, z1 - z0)
+  for (let i = 0; i < 70; i++) tache(alea(i + 8) * LARGE, z0 + alea(i + 31) * (z1 - z0), 0.8 + alea(i) * 2, i % 2 ? '#8d8a8c44' : '#55535a3c')
+  for (const f of [FILES.ouest, FILES.est])
+    for (const d of [-0.55, 0.55]) {
+      ctx.fillStyle = '#5b595f2e'
+      ctx.fillRect(0, f + d - 0.2, LARGE, 0.4)
+    }
+  for (let i = 0; i < 11; i++) {
+    const [x, z, l, p] = [alea(i * 3 + 1) * LARGE, z0 + 0.5 + alea(i * 5) * 3.4, 1.1 + alea(i) * 2.2, 0.6 + alea(i + 9) * 0.8]
+    ctx.fillStyle = i % 2 ? '#65636899' : '#85838877'
+    ctx.fillRect(x, z, l, p)
+    ctx.strokeStyle = '#4a484c88'
+    ctx.lineWidth = 0.035
+    ctx.strokeRect(x, z, l, p)
+  }
+  for (let i = 0; i < 9000; i++) {
+    ctx.fillStyle = ['#0000001c', '#ffffff26', '#d8cfc030'][i % 3]
+    ctx.fillRect(alea(i) * LARGE, z0 + alea(i + 9000) * (z1 - z0), 0.045, 0.035)
+  }
+  // Quelques fissures fines
+  ctx.strokeStyle = '#47454a99'
+  ctx.lineWidth = 0.022
+  for (let i = 0; i < 16; i++) {
+    let [x, z] = [alea(i * 7 + 2) * LARGE, z0 + alea(i * 9) * (z1 - z0)]
+    ctx.beginPath()
+    ctx.moveTo(x, z)
+    for (let k = 0; k < 9; k++) ctx.lineTo((x += 0.12 + alea(i * 20 + k) * 0.24), (z += (alea(i * 20 + k + 5) - 0.5) * 0.36))
+    ctx.stroke()
+  }
+  // Les plaques d'égout
+  for (const [x, z] of [[14.2, 12.4], [38.6, 14.1], [50.4, 12.1]]) {
+    for (const [r, c] of [[0.46, '#4e4c51'], [0.41, '#6f6d72'], [0.33, '#5a585d']] as const) {
+      ctx.fillStyle = c
+      ctx.beginPath()
+      ctx.arc(x, z, r, 0, 7)
+      ctx.fill()
+    }
+    ctx.fillStyle = '#7d7b80'
+    for (let k = 0; k < 21; k++) ctx.fillRect(x - 0.26 + (k % 5) * 0.115, z - 0.22 + Math.floor(k / 5) * 0.105, 0.07, 0.055)
+  }
+  ctx.restore()
   for (const z of [z0, z1]) {
     for (let x = 0; x < LARGE; x += 1) {
       ctx.fillStyle = ['#b9b1a6', '#aaa298', '#c2baae'][Math.floor(alea(x + z) * 3)]

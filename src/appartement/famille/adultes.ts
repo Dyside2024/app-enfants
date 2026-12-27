@@ -7,6 +7,7 @@ import { bras, corps, habitsDe } from '../personnages/habits'
 import { anneau, boule, capsule, rouleau, type Pieces } from '../personnages/formes'
 import { coiffer, en, vetir } from '../personnages/soin'
 import { souderMatieres as souder } from '../../rendu/matieres'
+import { separer } from './etoffes'
 import { Pantin, type Corps } from './pantin'
 
 /* Ce que Papa et Maman ont en commun : un corps plus grand que celui des enfants, et leurs vêtements. */
@@ -60,8 +61,10 @@ export function fabriquerAdulte(a: Adulte): Pantin {
   const h = habitsDe({ peau: a.peau, cheveux: a.cheveux, haut: a.haut, bas: { forme: 'pantalon', couleur: a.bas }, pieds: rien, tete: rien, yeux: rien, plus: rien, deguisement: rien })
   h.sansCol = true
   const portrait = a.portrait?.()
+  const { fixes, souples } = separer(etirer(vetir([...(['capuche', 'veste'].includes(a.haut.forme) ? [] : [anneau(a.col ?? fonce(a.haut.couleur, 0.14), 0.19, 0.045, { y: 0.35, z: 0.02, rx: Math.PI / 2 - 0.12 })]), ...corps(h, a.peau), ...(a.corps ?? [])]), a.carrure, 1.24))
   const formes: Corps = {
-    corps: souder(etirer(vetir([...(['capuche', 'veste'].includes(a.haut.forme) ? [] : [anneau(a.col ?? fonce(a.haut.couleur, 0.14), 0.19, 0.045, { y: 0.35, z: 0.02, rx: Math.PI / 2 - 0.12 })]), ...corps(h, a.peau), ...(a.corps ?? [])]), a.carrure, 1.24)),
+    corps: souder(fixes),
+    souple: souples.length ? souder(souples) : null,
     tete: portrait?.tete ?? souder([...visage(a, a.cils), ...coiffer(a.tete)]),
     yeux: portrait?.yeux ?? souder(yeux()),
     bras: souder(etirer(bras(h, a.peau), 0.95, 1.3), 'habit'),

@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferAttribute, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Group, Matrix4, Mesh, Path, PlaneGeometry, Quaternion, Euler, Shape, SphereGeometry, Vector2, Vector3, type BufferGeometry, type MeshStandardMaterial, type Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { gonfler } from '../modules/jeux/course3d/outils'
 import { mat, matieres, PAS, type Nom } from './matieres'
 
 /* On pose des pièces, l'atelier les soude par matière : très peu d'objets à afficher, beaucoup de détails. */
@@ -44,7 +45,7 @@ export class Atelier {
     this.tas.get(nom)!.push(g)
   }
   /** Une boîte posée : `y` est le dessous. */
-  boite(nom: string, l: number, h: number, p: number, c: string, x = 0, y = 0, z = 0, plus: Plus = {}, ombre?: [number, number]) { this.geo(nom, new BoxGeometry(l, h, p), c, x, y + h / 2, z, plus, 'auto', ombre) }
+  boite(nom: string, l: number, h: number, p: number, c: string, x = 0, y = 0, z = 0, plus: Plus = {}, ombre?: [number, number]) { this.geo(nom, new BoxGeometry(...gonfler(nom + c, l, h, p)), c, x, y + h / 2, z, plus, 'auto', ombre) }
   tube(nom: string, r1: number, r0: number, h: number, c: string, x = 0, y = 0, z = 0, plus: Plus = {}, n = 12) { this.geo(nom, new CylinderGeometry(r1, r0, h, n), c, x, y + h / 2, z, plus) }
   bille(nom: string, c: string, x: number, y: number, z: number, r: number | [number, number, number], n = 12) { const g = new SphereGeometry(1, n, Math.ceil(n * 0.7)); const t = typeof r === 'number' ? [r, r, r] : r; g.scale(t[0], t[1], t[2]); this.geo(nom, g, c, x, y, z) }
   /** Un profil [rayon, hauteur] qu'on fait tourner : lampadaire, dôme, fontaine. */
@@ -56,10 +57,11 @@ export class Atelier {
   }
   /** Un rond tourné vers les z positifs, pour une image. */
   disque(nom: string, r: number, c: string, x: number, y: number, z: number) { this.geo(nom, new CircleGeometry(r, 40), c, x, y, z, {}, 'garde') }
-  /** Un mur épais percé de trous, le bas en y = 0, la face en z = 0. */
+  /** Un mur épais percé de trous, le bas en y = 0, la face en z = 0. Une porte ouverte jusqu'au sol passe un peu dessous : son seuil ne se bat pas avec le trottoir. */
   mur(nom: string, l: number, h: number, p: number, c: string, trous: Trou[], x = 0, y = 0, z = 0, ombre?: [number, number]) {
-    const s = new Shape([new Vector2(-l / 2, 0), new Vector2(l / 2, 0), new Vector2(l / 2, h), new Vector2(-l / 2, h)])
-    for (const t of trous) { const q = new Path(), a = t.arc ?? 0; q.moveTo(t.x - t.l / 2, t.y); q.lineTo(t.x + t.l / 2, t.y); q.lineTo(t.x + t.l / 2, t.y + t.h - a); if (a) q.quadraticCurveTo(t.x, t.y + t.h + a, t.x - t.l / 2, t.y + t.h - a); else q.lineTo(t.x - t.l / 2, t.y + t.h); q.closePath(); s.holes.push(q) }
+    const sol = trous.some((t) => t.y <= 0) ? -0.05 : 0
+    const s = new Shape([new Vector2(-l / 2, sol), new Vector2(l / 2, sol), new Vector2(l / 2, h), new Vector2(-l / 2, h)])
+    for (const t of trous) { const q = new Path(), a = t.arc ?? 0, bas = t.y <= 0 ? t.y + sol : t.y; q.moveTo(t.x - t.l / 2, bas); q.lineTo(t.x + t.l / 2, bas); q.lineTo(t.x + t.l / 2, t.y + t.h - a); if (a) q.quadraticCurveTo(t.x, t.y + t.h + a, t.x - t.l / 2, t.y + t.h - a); else q.lineTo(t.x - t.l / 2, t.y + t.h); q.closePath(); s.holes.push(q) }
     const g = new ExtrudeGeometry(s, { depth: p, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -p); this.geo(nom, g, c, x, y, z, {}, 'auto', ombre)
   }
   finir(): { groupe: Group; triangles: number } {

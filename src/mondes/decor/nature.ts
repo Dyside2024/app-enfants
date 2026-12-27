@@ -1,6 +1,7 @@
-import { BoxGeometry, IcosahedronGeometry, type BufferGeometry } from 'three'
+import { BoxGeometry, Color, IcosahedronGeometry, type BufferGeometry } from 'three'
 import { bille, boite, cone, tube, type Pieces } from '../../appartement/decor/formes'
-import { piece, type Place } from '../../modules/jeux/course3d/outils'
+import { gonfler, piece, type Place } from '../../modules/jeux/course3d/outils'
+import { cartes, type Boule } from '../../rendu/feuillage'
 
 /* Ce que l'on trouve dehors : arbres, buissons, bancs, lampadaires, grilles, barrières. `y` est toujours le dessous. */
 
@@ -14,7 +15,8 @@ export const place = (g: Pieces, x: number, y: number, z: number, ry = 0): Piece
 
 const cube = new BoxGeometry(1, 1, 1)
 /** Une boîte toute simple (12 triangles) : pour ce qui est petit, loin ou très répété. */
-export const pave = (l: number, h: number, p: number, c: string, x = 0, y = 0, z = 0, plus: Place = {}): BufferGeometry => piece(cube, c, { x, y: y + h / 2, z, t: [l, h, p], ...plus })
+export const pave = (l: number, h: number, p: number, c: string, x = 0, y = 0, z = 0, plus: Place = {}): BufferGeometry => piece(cube, c, { x, y: y + h / 2, z, t: gonfler(c, l, h, p), ...plus })
+const noyau = new IcosahedronGeometry(1, 1)
 const caillou = new IcosahedronGeometry(1, 2)
 /** Une boule à facettes douces : feuillages, buissons, pierres. */
 export const touffe = (c: string, x: number, y: number, z: number, t: number | [number, number, number], plus: Place = {}): BufferGeometry => piece(caillou, c, { x, y, z, t, ...plus })
@@ -22,6 +24,12 @@ export const touffe = (c: string, x: number, y: number, z: number, t: number | [
 export const VERT_PARIS = '#2f6b4a'
 const FONTE = '#33443d'
 
+const terne = new Color()
+/** Des boules sombres au cœur, et de vraies petites feuilles autour. */
+export const feuillage = (boules: Boule[], taille = 0.7, graine = 0, dense = 7): Pieces => [
+  ...boules.map((b) => piece(noyau, '#' + terne.set(b.couleur).multiplyScalar(0.42).getHexString(), { x: b.x, y: b.y, z: b.z, t: [b.r * 0.93, b.r * 0.93 * (b.plat ?? 1), b.r * 0.93] })),
+  cartes(boules, taille, dense, graine),
+]
 export interface Arbre {
   tronc: Pieces
   feuilles: Pieces
@@ -30,17 +38,18 @@ export interface Arbre {
 /** Un platane ou un marronnier : `t` = sa taille. */
 export function arbre(graine: number, t = 1, verts = ['#5f9e4a', '#74b157', '#4f8c42', '#86bd63'], ecorce = '#9a8468'): Arbre {
   const h = 2.5 * t
+  const boules: Boule[] = serie(11, (i) => {
+    const a = i * 2.39996 + graine
+    const r = i === 0 ? 0 : (0.55 + alea(graine + i) * 0.35) * t
+    const y = i === 0 ? h + 1.15 * t : h + (0.12 + alea(graine * 3 + i) * 0.95) * t
+    return { x: Math.sin(a) * r, y, z: Math.cos(a) * r, r: (0.62 + alea(graine + i * 7) * 0.24) * t, couleur: verts[i % verts.length] }
+  })
   return {
     tronc: [
       tube(0.15 * t, 0.24 * t, h, ecorce, 0, 0, 0, {}, 12), ...serie(5, (i) => touffe(i % 2 ? '#c2b08f' : '#7f6c54', Math.sin(i * 2.3) * 0.17 * t, 0.35 * t + i * 0.42 * t, Math.cos(i * 2.3) * 0.17 * t, [0.075 * t, 0.13 * t, 0.075 * t])),
       ...[-1, 1].map((s) => tube(0.05 * t, 0.09 * t, 0.95 * t, ecorce, s * 0.28 * t, h - 0.45 * t, 0, { rz: -s * 0.7 }, 8)),
     ],
-    feuilles: serie(11, (i) => {
-      const a = i * 2.39996 + graine
-      const r = i === 0 ? 0 : (0.55 + alea(graine + i) * 0.35) * t
-      const y = i === 0 ? h + 1.15 * t : h + (0.12 + alea(graine * 3 + i) * 0.95) * t
-      return touffe(verts[i % verts.length], Math.sin(a) * r, y, Math.cos(a) * r, (0.62 + alea(graine + i * 7) * 0.24) * t)
-    }),
+    feuilles: feuillage(boules, 0.72 * t, graine),
     rayon: 1.5 * t,
   }
 }
@@ -51,7 +60,7 @@ export const sapin = (graine: number, t = 1): Arbre => ({
   rayon: 1 * t,
 })
 export const buisson = (graine: number, t = 1, fleurs?: string): Pieces => [
-  ...serie(5, (i) => touffe(['#5a9a4c', '#6cab56', '#4d8a45'][(i + graine) % 3], Math.sin(i * 1.9 + graine) * 0.32 * t, (0.24 + alea(i + graine) * 0.14) * t, Math.cos(i * 1.9 + graine) * 0.22 * t, 0.34 * t)),
+  ...feuillage(serie(5, (i) => ({ couleur: ['#5a9a4c', '#6cab56', '#4d8a45'][(i + graine) % 3], x: Math.sin(i * 1.9 + graine) * 0.32 * t, y: (0.24 + alea(i + graine) * 0.14) * t, z: Math.cos(i * 1.9 + graine) * 0.22 * t, r: 0.34 * t })), 0.36 * t, graine, 16),
   ...(fleurs ? serie(9, (i) => bille(fleurs, Math.sin(i * 2.4 + graine) * 0.42 * t, (0.4 + alea(i + graine * 2) * 0.26) * t, Math.cos(i * 2.4 + graine) * 0.3 * t + 0.1 * t, 0.055 * t)) : []),
 ]
 /** Un massif de fleurs, rond ou allongé. */

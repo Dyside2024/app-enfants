@@ -15,6 +15,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshStandardMaterial,
   PCFShadowMap,
   PMREMGenerator,
   PerspectiveCamera,
@@ -46,7 +47,8 @@ import {
   type SorteObstacle,
 } from './decors'
 import { attelageVolant, chateauFort, volcan } from './paysages'
-import { courbure, courber, courberPoint, hasard, imagePeinte, piece, souder } from './outils'
+import { imageGrain } from '../../../rendu/grain'
+import { courbure, courber, courberPoint, hasard, imagePeinte, piece, souder, vent } from './outils'
 import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
 /*
@@ -119,28 +121,75 @@ function xFile(f: number): number {
   return (f - (FILES - 1) / 2) * LARGEUR_FILE
 }
 
-/** L'image de la route : goudron, tirets, lignes et vibreurs rouges et blancs. */
+/** L'image de la route : goudron usé, tirets, lignes et vibreurs rouges et blancs. */
 function peindreRoute(): CanvasTexture {
   // 11 unités de large : 9 de route et 1 de vibreur de chaque côté.
-  const t = imagePeinte(704, 352, (ctx) => {
-    const u = 64
-    ctx.fillStyle = '#5d6270'
-    ctx.fillRect(0, 0, 704, 352)
-    for (let i = 0; i < 5200; i++) {
-      ctx.fillStyle = Math.random() < 0.5 ? '#ffffff12' : '#00000018'
-      ctx.fillRect(Math.random() * 704, Math.random() * 352, 3, 3)
+  const t = imagePeinte(1408, 704, (ctx) => {
+    const u = 128
+    const [l, h] = [1408, 704]
+    ctx.fillStyle = '#565b68'
+    ctx.fillRect(0, 0, l, h)
+    // Des nuances larges ; tout ce qui touche un bord est dessiné deux fois, pour que l'image se répète sans couture.
+    for (let i = 0; i < 46; i++) {
+      const [x, y, r] = [u + Math.random() * u * 9, Math.random() * h, 50 + Math.random() * 130]
+      for (const d of [-h, 0, h]) {
+        const g = ctx.createRadialGradient(x, y + d, 0, x, y + d, r)
+        g.addColorStop(0, i % 2 ? '#6d728033' : '#3f434f30')
+        g.addColorStop(1, '#565b6800')
+        ctx.fillStyle = g
+        ctx.fillRect(x - r, y + d - r, r * 2, r * 2)
+      }
     }
-    // Traces de pneus au milieu de chaque file.
-    ctx.fillStyle = '#0000000d'
-    for (let f = 0; f < 3; f++) for (const d of [0.75, 1.95]) ctx.fillRect((1 + f * 3 + d) * u - 12, 0, 24, 352)
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(u * 1.08, 0, 11, 352)
-    ctx.fillRect(704 - u * 1.08 - 11, 0, 11, 352)
-    for (const f of [1, 2]) ctx.fillRect((1 + f * 3) * u - 6, 60, 12, 176)
+    for (let i = 0; i < 26000; i++) {
+      ctx.fillStyle = ['#ffffff1c', '#00000026', '#c9d2e61a'][i % 3]
+      ctx.fillRect(Math.random() * l, Math.random() * h, 2 + (i % 2), 2)
+    }
+    // Traces de pneus au milieu de chaque file, avec des bords fondus.
+    for (let f = 0; f < 3; f++)
+      for (const d of [0.75, 1.95]) {
+        const x = (1 + f * 3 + d) * u
+        const g = ctx.createLinearGradient(x - 40, 0, x + 40, 0)
+        g.addColorStop(0, '#1c1e2600')
+        g.addColorStop(0.5, '#1c1e2634')
+        g.addColorStop(1, '#1c1e2600')
+        ctx.fillStyle = g
+        ctx.fillRect(x - 40, 0, 80, h)
+      }
+    // Quelques fissures
+    ctx.strokeStyle = '#3a3d4877'
+    ctx.lineWidth = 2.4
+    for (let i = 0; i < 5; i++) {
+      let [x, y] = [u * (1.4 + i * 1.8), 60 + Math.random() * (h - 260)]
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      for (let k = 0; k < 8; k++) ctx.lineTo((x += (Math.random() - 0.5) * 34), (y += 8 + Math.random() * 14))
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#f7f7f2'
+    ctx.fillRect(u * 1.08, 0, 22, h)
+    ctx.fillRect(l - u * 1.08 - 22, 0, 22, h)
+    for (const f of [1, 2]) ctx.fillRect((1 + f * 3) * u - 12, 120, 24, 352)
+    // La peinture est un peu usée.
+    for (let i = 0; i < 1500; i++) {
+      const x = [u * 1.08 + 11, l - u * 1.08 - 11, 4 * u, 7 * u][i % 4] + (Math.random() - 0.5) * 24
+      ctx.fillStyle = '#565b6855'
+      ctx.fillRect(x, Math.random() * h, 3, 3)
+    }
     for (let k = 0; k < 4; k++) {
-      ctx.fillStyle = k % 2 ? '#ffffff' : '#e8394a'
-      ctx.fillRect(0, k * 88, u, 88)
-      ctx.fillRect(704 - u, k * 88, u, 88)
+      ctx.fillStyle = k % 2 ? '#fbfaf6' : '#e2364a'
+      ctx.fillRect(0, k * 176, u, 176)
+      ctx.fillRect(l - u, k * 176, u, 176)
+    }
+    // Les vibreurs sont bombés : clairs dessus, sombres au bord.
+    for (const x of [0, l - u]) {
+      const g = ctx.createLinearGradient(x, 0, x + u, 0)
+      ;([[0, '#00000050'], [0.22, '#ffffff30'], [0.6, '#ffffff10'], [1, '#00000058']] as const).forEach(([k, c]) => g.addColorStop(k, c))
+      ctx.fillStyle = g
+      ctx.fillRect(x, 0, u, h)
+      for (let k = 0; k < 16; k++) {
+        ctx.fillStyle = '#0000001c'
+        ctx.fillRect(x, k * 44 + 40, u, 4)
+      }
     }
   })
   t.wrapS = t.wrapT = RepeatWrapping
@@ -148,12 +197,12 @@ function peindreRoute(): CanvasTexture {
   return t
 }
 
-/** Le sol : deux tons en larges bandes, pour bien sentir la vitesse. */
+/** Le sol : deux tons en larges bandes, pour bien sentir la vitesse. Le grain est ajouté par la carte graphique. */
 function peindreSol(): CanvasTexture {
   const t = imagePeinte(256, 256, (ctx) => {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, 256, 256)
-    ctx.fillStyle = '#e9eeea'
+    ctx.fillStyle = '#e4e9e4'
     ctx.fillRect(0, 0, 256, 128)
     for (let i = 0; i < 700; i++) {
       ctx.fillStyle = i % 2 ? '#0000000c' : '#ffffff55'
@@ -164,6 +213,35 @@ function peindreSol(): CanvasTexture {
   })
   t.wrapS = t.wrapT = RepeatWrapping
   return t
+}
+
+/** L'herbe en relief de chaque côté de la route. Elle défile toute seule et ne pousse que sur un sol vert ou doré. */
+const [NB_TOUFFES, FOND_HERBE] = [1500, 84]
+function brinsHerbe(): BufferGeometry {
+  const [p, n, c, o]: number[][] = [[], [], [], []]
+  for (let i = 0; i < NB_TOUFFES; i++) {
+    // Bien plus d'herbe près de la route, là où on la voit.
+    const x = (i % 2 ? 1 : -1) * (6.1 + Math.random() ** 1.8 * 15)
+    const z = Math.random() * FOND_HERBE
+    const t = hasard(0.75, 1.35)
+    for (let k = 0; k < 4; k++) {
+      const a = Math.random() * 6.28
+      const [dx, dz] = [Math.cos(a), Math.sin(a)]
+      const h = t * hasard(0.26, 0.5)
+      const [bx, bz] = [x + dx * 0.1, z + dz * 0.1]
+      const l = 0.035 * t
+      const ton = hasard(0.75, 1.1)
+      for (const [px, py, pz, v] of [[bx - dz * l, 0, bz + dx * l, 0.62], [bx + dz * l, 0, bz - dx * l, 0.62], [bx + dx * h * 0.45, h, bz + dz * h * 0.45, 1.3]]) {
+        p.push(px, py, 0)
+        n.push(0, 1, 0)
+        c.push(v * ton, v * ton, v * ton)
+        o.push(pz)
+      }
+    }
+  }
+  const g = new BufferGeometry()
+  for (const [nom, l, t] of [['position', p, 3], ['normal', n, 3], ['color', c, 3], ['recul', o, 1]] as const) g.setAttribute(nom, new BufferAttribute(new Float32Array(l), t))
+  return g
 }
 
 /** Une bande de montagnes (ou d'immeubles) tout au fond, en arc de cercle devant nous. */
@@ -219,11 +297,14 @@ export class SceneCourse {
   private soleil = new DirectionalLight('#ffffff', 1)
   private ambiance = new HemisphereLight('#ffffff', '#8aa37a', 1)
   private brume = new Fog('#ffffff', 70, 175)
-  private route: Mesh<PlaneGeometry, MeshLambertMaterial>
+  private route: Mesh<PlaneGeometry, MeshStandardMaterial>
   private sol: Mesh<PlaneGeometry, MeshLambertMaterial>
   private solAvant = { value: new Color() }
   private solApres = { value: new Color() }
   private frontiere = { value: -9999 }
+  private nuit = { value: 0 }
+  private avance = { value: 0 }
+  private herbe: Mesh<BufferGeometry, MeshLambertMaterial>
   private fond = new Group() // ciel, montagnes, nuages : suit la caméra
   private ciel: ShaderMaterial
   private montagnes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
@@ -308,16 +389,25 @@ export class SceneCourse {
     // Le sol change de couleur pile sous l'arche : une teinte avant, une autre après.
     matiereSol.onBeforeCompile = (sh, r) => {
       courbe.call(matiereSol, sh, r)
-      Object.assign(sh.uniforms, { solAvant: this.solAvant, solApres: this.solApres, frontiere: this.frontiere })
+      Object.assign(sh.uniforms, { uGrain: { value: imageGrain() }, solAvant: this.solAvant, solApres: this.solApres, frontiere: this.frontiere })
       sh.vertexShader = 'varying float vProfondeur;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vProfondeur = (modelMatrix * vec4(transformed, 1.0)).z;\n#include <project_vertex>')
       sh.fragmentShader =
         'varying float vProfondeur;\nuniform vec3 solAvant;\nuniform vec3 solApres;\nuniform float frontiere;\n' +
-        sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vProfondeur > frontiere ? solAvant : solApres;')
+        'uniform sampler2D uGrain;\n' +
+        sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 teinte = vProfondeur > frontiere ? solAvant : solApres;
+          // L'herbe, la terre, le sable ou la neige : reconnus à leur couleur. Deux tailles du même grain, pour casser la répétition.
+          float vert = smoothstep(0.03, 0.14, teinte.g - max(teinte.r * 0.94, teinte.b));
+          vec2 q = vMapUv * 4.0; // un nombre entier : l'image défile sans à-coup
+          vec4 t1 = texture2D(uGrain, q);
+          vec4 t2 = texture2D(uGrain, vMapUv.yx + 0.3);
+          float g = mix(t1.b, t1.a, vert) - 0.5;
+          diffuseColor.rgb *= teinte * (1.0 + g * mix(0.3, 0.75, vert) + (t2.b - 0.5) * 0.55);`)
     }
     matiereSol.customProgramCacheKey = () => 'sol-course'
     this.sol = new Mesh(new PlaneGeometry(364, LONGUEUR_ROUTE, 24, 90).rotateX(-Math.PI / 2), matiereSol)
     this.sol.position.set(0, -0.03, 30 - LONGUEUR_ROUTE / 2)
-    this.route = new Mesh(new PlaneGeometry(11, LONGUEUR_ROUTE, 2, 90).rotateX(-Math.PI / 2), courber(new MeshLambertMaterial({ map: peindreRoute() })))
+    this.route = new Mesh(new PlaneGeometry(11, LONGUEUR_ROUTE, 2, 90).rotateX(-Math.PI / 2), courber(new MeshStandardMaterial({ map: peindreRoute(), roughness: 0.62, metalness: 0, envMapIntensity: 1.1 })))
     this.route.position.set(0, 0, 30 - LONGUEUR_ROUTE / 2)
     for (const m of [this.sol, this.route]) {
       m.receiveShadow = true
@@ -325,11 +415,42 @@ export class SceneCourse {
       scene.add(m)
     }
 
+    const matiereHerbe = courber(new MeshLambertMaterial({ vertexColors: true, side: 2 }))
+    const pli = matiereHerbe.onBeforeCompile
+    matiereHerbe.onBeforeCompile = (sh, r) => {
+      pli.call(matiereHerbe, sh, r)
+      Object.assign(sh.uniforms, { solAvant: this.solAvant, solApres: this.solApres, frontiere: this.frontiere, avance: this.avance, uVent: vent })
+      sh.vertexShader =
+        'attribute float recul;\nuniform vec3 solAvant;\nuniform vec3 solApres;\nuniform float frontiere;\nuniform float avance;\nuniform float uVent;\n' +
+        sh.vertexShader
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            transformed.z = mod(recul + avance, ${FOND_HERBE}.0) - ${FOND_HERBE - 10}.0;
+            vec3 teinte = transformed.z > frontiere ? solAvant : solApres;
+            float pousse = step(0.02, teinte.g - max(teinte.r * 0.94, teinte.b));
+            transformed.y = transformed.y * pousse - (1.0 - pousse);
+            transformed.x += sin(uVent * 2.1 + recul * 0.7 + position.x) * position.y * 0.3;`)
+          .replace('#include <color_vertex>', '#include <color_vertex>\nfloat zt = mod(recul + avance, ' + FOND_HERBE + '.0) - ' + (FOND_HERBE - 10) + '.0;\nvColor.rgb *= zt > frontiere ? solAvant : solApres;')
+    }
+    matiereHerbe.customProgramCacheKey = () => 'herbe-course'
+    this.herbe = new Mesh(brinsHerbe(), matiereHerbe)
+    this.herbe.receiveShadow = true
+    this.herbe.frustumCulled = false
+    scene.add(this.herbe)
+
     // --- Le fond : ciel, soleil, montagnes, ville, nuages ---
     this.ciel = new ShaderMaterial({
-      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas } },
-      vertexShader: 'varying float vH;\nvoid main() { vH = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 haut;\nuniform vec3 bas;\nvarying float vH;\nvoid main() { gl_FragColor = vec4(mix(bas, haut, smoothstep(-0.12, 0.38, vH)), 1.0);\n#include <colorspace_fragment>\n}',
+      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, soleil: { value: this.teintes.soleil }, astre: { value: new Vector3(-190, 78, -560).normalize() }, nuit: this.nuit },
+      vertexShader: 'varying vec3 vD;\nvoid main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 haut; uniform vec3 bas; uniform vec3 soleil; uniform vec3 astre; uniform float nuit; varying vec3 vD;
+        void main() {
+          vec3 d = normalize(vD);
+          vec3 c = mix(bas, haut, smoothstep(-0.12, 0.38, d.y));
+          // La lumière du soleil se répand dans le ciel autour de lui.
+          float s = max(0.0, dot(d, astre));
+          c += soleil * (pow(s, 14.0) * 0.2 + pow(s, 90.0) * 0.28) * (1.0 - nuit * 0.55);
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }`,
       side: 1,
       depthWrite: false,
       fog: false,
@@ -390,7 +511,7 @@ export class SceneCourse {
 
     const rond = new IcosahedronGeometry(1, 2)
     const gNuage = souder([[0, 0, 0, 14], [13, -3, 2, 10], [-14, -3, 2, 11], [6, 7, -2, 10], [24, -6, 0, 6], [-25, -6, 0, 6]].map(([x, y, z, t]) => piece(rond, '#ffffff', { x, y, z, t: [t, t * 0.8, t] })))
-    const mNuage = new MeshLambertMaterial({ fog: false, emissive: '#ffffff', emissiveIntensity: 0.3 })
+    const mNuage = new MeshLambertMaterial({ fog: false, emissive: '#ffffff', emissiveIntensity: 0.42 })
     for (let i = 0; i < 7; i++) {
       const m = new Mesh(gNuage, mNuage)
       m.position.set(-330 + i * 110, 78 + ((i * 37) % 60), -430 + ((i * 53) % 70))
@@ -816,6 +937,7 @@ export class SceneCourse {
     this.scene.environmentIntensity = 0.34
     this.astre.material.color.copy(t.soleil)
     this.etoilesCiel.material.opacity = t.n.nuit
+    this.nuit.value = t.n.nuit
     this.etoilesCiel.visible = t.n.nuit > 0.02
     this.montagnes.forEach((m, i) => {
       m.material.color.copy(t.collines).lerp(t.cielBas, i === 0 ? 0.55 : 0.2)
@@ -898,6 +1020,7 @@ export class SceneCourse {
     this.depart.arche.feux(e.feux)
     // Le motif avance avec la distance (le reste suffit, l'image se répète).
     if (this.route.material.map) this.route.material.map.offset.y = (d / MOTIF_ROUTE) % 1
+    this.avance.value = d % FOND_HERBE
     if (this.sol.material.map) this.sol.material.map.offset.y = (d / 14) % 1
     this.rendu.render(this.scene, this.camera)
     this.surveillerVitesse(e.dt)

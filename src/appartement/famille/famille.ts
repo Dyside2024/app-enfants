@@ -2,9 +2,9 @@ import { Mesh, MeshStandardMaterial, Vector3, type Scene } from 'three'
 import { souder } from '../../modules/jeux/course3d/outils'
 import type { Profil } from '../../stockage/db'
 import { estLibre, pointAuHasard, toutDroit, type Marcheur, type Point } from '../deplacement'
-import { anneau, boule, capsule } from '../personnages/formes'
+import { anneau, boule, rouleau } from '../personnages/formes'
 import { fabriquerEnfant } from '../personnages/enfant'
-import { pieceEn, type PieceId } from '../plan'
+import { autourDeLaTable, pieceEn, TABLE, type PieceId } from '../plan'
 import { ACTIVITES_ALMA, fabriquerAlma } from './alma'
 import { periode, type Activite } from './activites'
 import { activitesEnfant } from './fratrie'
@@ -16,7 +16,7 @@ import { Lumiere } from '../minijeux/lumiere'
 import type { Partie, Vue } from '../minijeux/partie'
 import { Sport } from '../minijeux/sport'
 import { jeuxAvec, type Jeu, type MiniId, type Son } from './jeux'
-import { LIEUX, type LieuId } from './lieux'
+import { type LieuId } from './lieux'
 import { ACTIVITES_MAMAN, fabriquerMaman } from './maman'
 import { ACTIVITES_PAPA, fabriquerPapa } from './papa'
 import type { Pantin } from './pantin'
@@ -35,8 +35,8 @@ import { jouerSon } from './sons'
 const PORTEE = 1.5
 /** Où l'enfant est assis sur les épaules de Papa : hauteur, et recul derrière sa tête. */
 const [EPAULES, DOS] = [1.3, 0.2]
-/** La hauteur de la table ronde. */
-const TABLE = 0.86
+/** Là où vient parler celui qui était assis au fond. */
+const DEVANT_LA_TABLE = { x: 3.55, z: 2.3 }
 /** Entre deux petites scènes, en secondes. */
 const ENTRE_SCENES: [number, number] = [60, 120]
 /** Entre deux envies d'Alma. */
@@ -68,6 +68,8 @@ interface EnCours {
   dernierSon: number
   /** Il répond avec sa voix. */
   parle: boolean
+  /** Il est sorti de derrière la table. */
+  sorti?: boolean
 }
 interface Scene2 {
   membres: Habitant[]
@@ -81,11 +83,12 @@ interface Scene2 {
 
 /** Quatre assiettes autour de la table ronde, avec un verre. */
 const couverts = () =>
-  souder([LIEUX.table1, LIEUX.table2, LIEUX.table3, LIEUX.table4].flatMap((lieu, i) => {
-    const pose = lieu.pose!
-    const [x, z] = [1.6 + Math.sin(pose.angle) * -0.45, 1.6 + Math.cos(pose.angle) * -0.45]
+  souder(Object.values(TABLE.places).flatMap((degres, i) => {
+    const [x, z] = autourDeLaTable(degres, 0.42)
+    const [vx, vz] = autourDeLaTable(degres + 34, 0.47)
+    const y = TABLE.dessus + 0.01
     const c = ['#e8604a', '#f2c14e', '#7fb04a', '#e08a3c'][i]
-    return [boule('#ffffff', x, TABLE, z, [0.17, 0.018, 0.17]), boule('#dfe9ee', x, TABLE + 0.012, z, [0.12, 0.014, 0.12]), boule(c, x - 0.03, TABLE + 0.035, z, [0.06, 0.035, 0.055]), boule('#f3e3bd', x + 0.05, TABLE + 0.03, z + 0.02, [0.045, 0.03, 0.045]), capsule('#8fd0ee', 0.035, 0.07, { x: x + Math.cos(pose.angle) * 0.2, y: TABLE + 0.06, z: z - Math.sin(pose.angle) * 0.2 })]
+    return [boule('#ffffff', x, y, z, [0.16, 0.018, 0.16]), boule('#dfe9ee', x, y + 0.012, z, [0.115, 0.014, 0.115]), boule(c, x - 0.03, y + 0.035, z, [0.06, 0.035, 0.055]), boule('#f3e3bd', x + 0.05, y + 0.03, z + 0.02, [0.045, 0.03, 0.045]), rouleau('#8fd0ee', 0.04, 0.032, 0.11, { x: vx, y: y + 0.05, z: vz })]
   }))
 
 /** En quittant l'appartement, on retient où en était chacun : au retour, la vie continue. */
@@ -124,6 +127,8 @@ export class Famille {
   permis: (jeu: string) => boolean = () => true
   /** L'endroit que l'enfant occupe en ce moment (la piscine, un lit) : personne d'autre ne s'y installe. */
   prise: LieuId | null = null
+  /** À table, celui à qui l'enfant vient de parler, et pour combien de temps. */
+  private echange: { h: Habitant; t: number } | null = null
   /** Ce qu'Alma poursuit : un jouet qui roule, des bulles. */
   private proie: Point | null = null
   private niveau: string
@@ -355,9 +360,50 @@ export class Famille {
     return !!this.envie && !this.rencontre && !this.almaDemande
   }
 
+  /** C'est l'heure du repas. */
+  get repas() {
+    return ['matin', 'midi', 'diner'].includes(periode(this.heure()))
+  }
+  private mange(h: Habitant) {
+    return h.genre !== 'chat' && h.activite?.id === 'repas'
+  }
+  /** La famille mange et il reste une place pour l'enfant. */
+  get aTable() {
+    return this.repas && !this.habitants.some((h) => h.lieu === 'table1') && this.habitants.some((h) => this.mange(h) && h.etat === 'fait')
+  }
+  /** L'enfant se met à table : ceux qui n'y sont pas encore viennent aussi. */
+  passerATable() {
+    if (this.scene2) this.finirScene()
+    for (const h of this.habitants) {
+      const a = h.activites.find((q) => q.id === 'repas')
+      if (a && h.genre !== 'chat' && !this.mange(h) && !h.dort && this.libre(a.lieux[0], h)) h.commencer(a, a.lieux[0], 90)
+    }
+  }
+
+  /** À table, on se parle sans se lever : l'autre tourne la tête, et répond. */
+  private parlerATable(h: Habitant) {
+    this.echange = { h, t: 2.6 }
+    if (!dire(h, 'repas')) jouerSon('rire', h.genre)
+    this.signes.lancer('coeur', new Vector3(h.x, h.y + h.corps.hauteur * 0.8, h.z), 0.32)
+  }
+  private seRegarder(dt: number) {
+    const e = this.echange
+    if (e && (e.t -= dt) < 0) this.echange = null
+    const enfant = this.pantin.groupe
+    const vers = (de: { position: Vector3; rotation: { y: number } }, a: Vector3) => {
+      const v = Math.atan2(a.x - de.position.x, a.z - de.position.z) - de.rotation.y
+      return Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(v), Math.cos(v))))
+    }
+    const k = Math.min(1, dt * 6)
+    const assis = this.prise === 'table1'
+    this.pantin.regard += ((assis && this.echange ? vers(enfant, this.echange.h.corps.groupe.position) : 0) - this.pantin.regard) * k
+    for (const h of this.habitants) if (this.mange(h)) h.corps.regard += ((assis && this.echange?.h === h ? vers(h.corps.groupe, enfant.position) : 0) - h.corps.regard) * k
+  }
+
   /** L'enfant touche quelqu'un : il va le voir. */
   aborder(h: Habitant) {
     if (this.rencontre?.h === h) return
+    if (this.prise === 'table1' && this.mange(h) && h.etat === 'fait') return this.parlerATable(h)
     this.quitter()
     if (this.scene2?.membres.includes(h)) this.finirScene()
     if (h.activite?.dort && h.genre !== 'chat') {
@@ -443,7 +489,15 @@ export class Famille {
     const seTourner = (angle: number, vite = 8) => (j.angle += Math.atan2(Math.sin(angle - j.angle), Math.cos(angle - j.angle)) * Math.min(1, dt * vite))
     if (r.etape === 'approche') {
       if (h.etat !== 'face') return
+      if (h.lieu === 'table4' && !r.sorti) {
+        // Derrière la table, on est trop serrés : il en fait le tour pour venir parler.
+        r.sorti = true
+        h.corps.faire()
+        h.marcheur.aller(DEVANT_LA_TABLE, true)
+      }
       if (r.t < 90) {
+        if (!h.marcheur.arrive && r.t < 9) return
+        if (r.sorti) h.corps.faire('saluer')
         // Première image où il est debout : on choisit où se mettre.
         r.t = 90
         r.place = this.placeAutour(h, h.genre === 'chat' ? 0.75 : 1)
@@ -580,7 +634,10 @@ export class Famille {
       if (!occupe && h.reste <= 0 && h.etat === 'fait') this.changer(h)
     }
 
-    this.couverts.visible = ['matin', 'midi', 'diner'].includes(p)
+    this.couverts.visible = this.repas
+    // Tant que l'enfant est à table, personne ne se lève avant la fin du repas.
+    if (this.prise === 'table1' && this.repas) for (const h of this.habitants) if (this.mange(h)) h.reste = Math.max(h.reste, 5)
+    this.seRegarder(dt)
     const chasse = this.habitants.find((h) => h.activite?.bouge === 'balle' && h.etat === 'fait' && h !== this.rencontre?.h)
     if (chasse && this.proie) this.balle.visible = false
     else if (chasse) this.rouler(dt, chasse)

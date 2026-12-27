@@ -26,10 +26,11 @@ import { DECORS, objetDecor, objetEtoile, type Decor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
 import { attelageVolant, chateauFort, volcan } from '../course3d/paysages'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
-import { Monde3D, Particules, boule, imageHalo, reserve } from './base'
+import { Monde3D, Particules, bille, boule, imageHalo, ouater, reserve } from './base'
 import { FABRIQUES_LIEUX, LIEUX } from './lieux'
 import { DEMI_MARE, Hauteurs, type StylePlateforme, formeOmbrelle, type PlateformeVue, type RiviereVue, type TresorVu } from './plateformes'
 import { imageCalculee, imageChemin, imageSol, matiereGrain, nuances, ombreContact, preparerSol, type Sol } from './textures'
+import { Papillons } from './vie'
 
 /*
  * Le monde 3D du grand saut, vu de côté. Sauts.tsx garde les règles (sauts, chocs, cœurs, mètres) et donne
@@ -219,7 +220,10 @@ const MATIERES = {
   mur: matiereGrain('crepi', { echelle: 0.35, force: 0.24, relief: 0.07, mat: 0.85, pied: 0.7 }),
   pierre: matiereGrain('pierre', { echelle: 0.4, force: 0.5, relief: 0.2, mat: 0.9, pied: 0.7 }),
   sucre: matiereGrain('peau', { echelle: 0.5, force: 0.1, relief: 0.03, mat: 0.3, pied: 0.6 }),
+  /** Ce qui pousse : le tronc et le feuillage se balancent ensemble. */
+  plante: matiereGrain('feuille', { echelle: 0.42, force: 0.5, relief: 0.14, mat: 0.85, pied: 0.9, souple: 1 }),
 }
+const PLANTES = new Set(['arbre', 'arbreVille', 'buisson', 'ble', 'tournesols', 'fleurs', 'palmier', 'sapin', 'sapinNeige', 'sapinNoel', 'buissonTaille', 'fougere', 'arbreGeant'])
 const MATIERE_DE: Record<string, keyof typeof MATIERES> = {
   arbre: 'feuille', sapin: 'feuille', sapinNeige: 'feuille', buisson: 'feuille', arbreVille: 'feuille', palmier: 'feuille', foin: 'bois', barriere: 'bois', chalet: 'bois', cabine: 'bois',
   longcou: 'sucre', tyrannosaure: 'sucre', stegosaure: 'sucre', fougere: 'feuille', arbreGeant: 'feuille', chameau: 'sucre', rocheRouge: 'pierre', pyramide: 'pierre', cruches: 'mur', oeufs: 'bois', fuseePosee: 'sucre', dome: 'sucre', soucoupePosee: 'sucre', astronaute: 'sucre', drapeau: 'sucre', antenne: 'sucre', caillouLune: 'pierre',
@@ -237,7 +241,7 @@ function objet(nom: string): Mesh {
   const i = f ? Math.floor(Math.random() * f.length) : 0
   const m = f ? montrer(forme(nom + i, f[i])) : objetDecor(nom)
   // Les fenêtres et les néons de la ville restent lumineux : pas de grain dessus.
-  if (nom !== 'immeuble' && nom !== 'neon' && nom !== 'lampadaire') m.material = MATIERES[MATIERE_DE[nom] ?? 'mur']
+  if (nom !== 'immeuble' && nom !== 'neon' && nom !== 'lampadaire') m.material = MATIERES[PLANTES.has(nom) ? 'plante' : MATIERE_DE[nom] ?? 'mur']
   m.receiveShadow = true
   if (PIED[nom]) m.add(ombreContact(PIED[nom], PIED[nom] * 0.9, 0.42))
   return m
@@ -247,21 +251,21 @@ function objet(nom: string): Mesh {
 const TOUFFES: (() => BufferGeometry)[] = [
   () => touffe('#4fae3a', '#6fcf4a', ['#ff5c7a', '#ffd23f', '#ffffff']),
   () => touffe('#7ed9ae', '#c2f5dc', ['#ff5c9a', '#5cc8ff', '#ffe14d']),
-  () => souder([boule('#fff3dc', 0, 0.09, 0, [0.22, 0.1, 0.18]), boule('#ffb59a', 0.45, 0.07, 0.1, [0.13, 0.08, 0.13]), boule('#d9b06a', -0.5, 0.1, -0.05, [0.3, 0.14, 0.2])]),
-  () => souder([boule('#ffffff', 0, 0.04, 0, [0.6, 0.22, 0.35]), boule('#ffffff', 0.55, 0.03, 0.08, [0.35, 0.15, 0.25])]),
-  () => souder([boule('#5b6690', 0, 0.1, 0, [0.24, 0.16, 0.2]), boule('#3fa08c', 0.35, 0.16, 0, [0.28, 0.24, 0.2])]),
+  () => souder([bille('#fff3dc', 0, 0.09, 0, [0.22, 0.1, 0.18]), bille('#ffb59a', 0.45, 0.07, 0.1, [0.13, 0.08, 0.13]), bille('#d9b06a', -0.5, 0.1, -0.05, [0.3, 0.14, 0.2])]),
+  () => souder([bille('#ffffff', 0, 0.04, 0, [0.6, 0.22, 0.35]), bille('#ffffff', 0.55, 0.03, 0.08, [0.35, 0.15, 0.25])]),
+  () => souder([bille('#5b6690', 0, 0.1, 0, [0.24, 0.16, 0.2]), bille('#3fa08c', 0.35, 0.16, 0, [0.28, 0.24, 0.2])]),
   // Des petits cailloux, à la couleur du sol.
-  () => souder([boule('#a08c84', 0, 0.07, 0, [0.26, 0.13, 0.2]), boule('#8a766f', 0.4, 0.05, 0.08, [0.14, 0.09, 0.13]), boule('#b7a49b', -0.36, 0.05, 0.05, [0.12, 0.08, 0.12])]),
+  () => souder([bille('#a08c84', 0, 0.07, 0, [0.26, 0.13, 0.2]), bille('#8a766f', 0.4, 0.05, 0.08, [0.14, 0.09, 0.13]), bille('#b7a49b', -0.36, 0.05, 0.05, [0.12, 0.08, 0.12])]),
   () => touffe('#3f9c48', '#7ed05a', ['#ff8f3f', '#ffe14d', '#ff8f3f']),
-  () => souder([boule('#a9adc4', 0, 0.06, 0, [0.24, 0.12, 0.19]), boule('#8f94ae', 0.38, 0.04, 0.08, [0.13, 0.08, 0.12]), boule('#d9dcea', -0.34, 0.04, 0.05, [0.11, 0.07, 0.11])]),
+  () => souder([bille('#a9adc4', 0, 0.06, 0, [0.24, 0.12, 0.19]), bille('#8f94ae', 0.38, 0.04, 0.08, [0.13, 0.08, 0.12]), bille('#d9dcea', -0.34, 0.04, 0.05, [0.11, 0.07, 0.11])]),
 ]
 function touffe(vert: string, clair: string, fleurs: string[]): BufferGeometry {
   const p: BufferGeometry[] = []
   for (let i = 0; i < 9; i++) p.push(piece(cone(0.055, 0.5 + (i % 3) * 0.14, 5), i % 2 ? vert : clair, { x: -0.36 + i * 0.09, y: 0.2, z: Math.sin(i * 2) * 0.1, rz: (4 - i) * 0.12 }))
   fleurs.forEach((c, i) => {
     const x = -0.3 + i * 0.32
-    for (let k = 0; k < 5; k++) p.push(boule(c, x + Math.sin(k * 1.257) * 0.085, 0.56 + (i % 2) * 0.12 + Math.cos(k * 1.257) * 0.085, 0.1, [0.06, 0.06, 0.03]))
-    p.push(boule(c === '#ffd23f' ? '#ff8f3f' : '#ffd23f', x, 0.56 + (i % 2) * 0.12, 0.13, 0.045))
+    for (let k = 0; k < 5; k++) p.push(bille(c, x + Math.sin(k * 1.257) * 0.085, 0.56 + (i % 2) * 0.12 + Math.cos(k * 1.257) * 0.085, 0.1, [0.06, 0.06, 0.03]))
+    p.push(bille(c === '#ffd23f' ? '#ff8f3f' : '#ffd23f', x, 0.56 + (i % 2) * 0.12, 0.13, 0.045))
   })
   return souder(p)
 }
@@ -455,6 +459,40 @@ function relief(hauteur: (a: number) => number, carre: boolean): BufferGeometry 
   g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3))
   return g
 }
+
+/** Les montagnes du fond : un versant au soleil, l'autre à l'ombre, de la neige sur les hautes crêtes, et la brume au pied. */
+function matiereRelief(brume: { value: Color }, neige: { value: number }, immeubles = false): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ fog: false, side: 2, depthWrite: false })
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uBrume: brume, uNeige: neige })
+    sh.vertexShader = 'varying vec3 vRoche;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoche = position;')
+    sh.fragmentShader = `varying vec3 vRoche;\nuniform vec3 uBrume;\nuniform float uNeige;
+      float alea(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+      float bruit(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x), mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y); }
+      ` + sh.fragmentShader.replace('#include <opaque_fragment>', immeubles
+      ? `
+      vec2 q = vRoche.xy * vec2(0.92, 0.6);
+      vec2 c = fract(q);
+      float vitre = step(0.25, c.x) * step(c.x, 0.75) * step(0.3, c.y) * step(c.y, 0.75) * step(0.55, alea(floor(q)));
+      outgoingLight = mix(outgoingLight, vec3(1.0, 0.82, 0.5), vitre * 0.55);
+      outgoingLight = mix(outgoingLight, uBrume, 0.5 * smoothstep(9.0, 0.0, vRoche.y));
+      #include <opaque_fragment>`
+      : `
+      // Des arêtes qui descendent des sommets ; la période de 260 unités se referme sans couture visible.
+      float x = vRoche.x + (bruit(vRoche.xy * 0.35) - 0.5) * 3.0;
+      float arete = bruit(vec2(x * 0.3 + vRoche.y * 0.14, vRoche.y * 0.07)) * 0.5 + bruit(vec2(x * 0.8 - vRoche.y * 0.3, vRoche.y * 0.22)) * 0.32 + bruit(vRoche.xy * vec2(1.9, 0.9)) * 0.18;
+      float jour = smoothstep(0.42, 0.58, arete);
+      float haut = smoothstep(2.0, 26.0, vRoche.y);
+      outgoingLight *= mix(1.0, mix(0.82, 1.12, jour), 0.35 + 0.65 * haut);
+      float blanc = smoothstep(19.0, 21.0, vRoche.y + (arete - 0.5) * 17.0) * uNeige;
+      outgoingLight = mix(outgoingLight, mix(uBrume, vec3(1.0), 0.65) * mix(0.8, 1.05, jour), blanc * 0.8);
+      outgoingLight = mix(outgoingLight, uBrume, 0.62 * smoothstep(11.0, 0.0, vRoche.y));
+      #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'relief' + immeubles
+  return m
+}
 const ondes = (base: number, forces: [number, number][]) => (a: number) => forces.reduce((h, [n, f]) => h + Math.abs(Math.sin(a * Math.PI * n + n)) * f, base)
 
 const MOTIF_SOL = 11
@@ -523,6 +561,11 @@ export class SceneSaut extends Monde3D {
   private aura: Mesh<PlaneGeometry, MeshBasicMaterial>
   private zoom = 0
   private nuit = { value: 0 }
+  private cimes = { value: 0 }
+  private temps = { value: 0 }
+  private soleilVu = { value: new Vector2(0.6, 0.6) }
+  private papillons = new Papillons(9, { x: [-24, 34], y: [1.3, 3.6], z: [-8, -2.6] }, 0.26, ['#ffb52e', '#ff7fb6', '#7cc7ff', '#fff3a6', '#c59bff'])
+  private volent = 0
   private hauteurs: Hauteurs
   private altitude = 0 // la caméra recule quand on prend de la hauteur
   private ombrelle = new Group()
@@ -530,13 +573,14 @@ export class SceneSaut extends Monde3D {
   private degagees = new WeakSet<RiviereVue>()
   private mares = { value: [new Vector2(9999, 9999), new Vector2(9999, 9999), new Vector2(9999, 9999)] }
   private poussiere = new Particules(90, false, 0.75)
-  private etincelles = new Particules(60, false, 1)
+  private etincelles = new Particules(60, false, 1, true)
   private flocons = new Particules(140, false, 0.95)
   private resteFlocons = 0
   private fumee = 0
   private etourdi = new Group()
   private onde: Mesh<TorusGeometry, MeshBasicMaterial>
   private ecrase = 0
+  private allege = false
   private secousse = 0
   private course = 0
   private echelle = 1 // hauteur vue, en H
@@ -623,14 +667,27 @@ export class SceneSaut extends Monde3D {
 
     // --- Le fond ---
     const ciel = new ShaderMaterial({
-      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, nuit: this.nuit },
+      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, blanc: { value: this.teintes.nuages }, chaud: { value: this.teintes.soleil }, nuit: this.nuit, t: this.temps, soleil: this.soleilVu },
       vertexShader: 'varying vec2 vP;\nvoid main() { vP = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 haut;
 uniform vec3 bas;
 varying vec2 vP;
 uniform float nuit;
+uniform float t;
+uniform vec2 soleil;
+uniform vec3 blanc;
+uniform vec3 chaud;
+float alea(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float bruit(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x), mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   vec3 c = mix(bas, haut, smoothstep(0.42, 0.72, vP.y));
+  // De longs voiles de nuages, très haut, et la lumière autour du soleil.
+  vec2 n = vec2(vP.x * 15.0 + t * 0.012, vP.y * 34.0);
+  float voile = bruit(n + bruit(n * 0.7) * 2.0) * 0.6 + bruit(n * vec2(2.3, 2.9)) * 0.28 + bruit(n * vec2(5.1, 6.7)) * 0.12;
+  c = mix(c, blanc, smoothstep(0.5, 0.86, voile) * 0.42 * (1.0 - nuit * 0.7) * smoothstep(0.47, 0.56, vP.y));
+  float pres = length((vP - soleil) * vec2(1500.0, 700.0));
+  c += chaud * exp(-pres / 60.0) * mix(0.22, 0.1, nuit);
   // Des étoiles, la nuit.
   vec2 g = vP * vec2(150.0, 70.0);
   vec2 q = floor(g);
@@ -670,17 +727,16 @@ void main() {
       ),
       -8,
     ) as Mesh<PlaneGeometry, MeshBasicMaterial>
-    const plat = () => new MeshBasicMaterial({ fog: false, side: 2, depthWrite: false })
     for (const [i, h] of [ondes(8, [[3, 20], [7, 9], [2, 10]]), ondes(3, [[4, 11], [9, 5]]), ondes(1, [[6, 5], [2, 4]])].entries()) {
-      const m = fond(new Mesh(relief(h, false), plat()), -7 + i)
+      const m = fond(new Mesh(relief(h, false), matiereRelief({ value: this.teintes.cielBas }, this.cimes)), -7 + i)
       m.position.z = -190 + i * 25
       this.montagnes.push(m)
     }
-    this.immeubles = fond(new Mesh(relief((a) => 6 + Math.abs(Math.sin(Math.round(a * 60) * 12.9) * 43.7 % 1) * 26, true), plat()), -4)
+    this.immeubles = fond(new Mesh(relief((a) => 6 + Math.abs(Math.sin(Math.round(a * 60) * 12.9) * 43.7 % 1) * 26, true), matiereRelief({ value: this.teintes.cielBas }, this.cimes, true)), -4)
     this.immeubles.position.z = -150
 
     const gNuage = souder([[0, 0, 0, 5], [5, -1, 1, 3.7], [-5, -1, 1, 3.9], [2, 2.5, -1, 3.8], [9, -2, 0, 2.3], [-9, -2, 0, 2.4]].map(([x, y, z, t]) => boule('#ffffff', x, y, z, [t, t * 0.78, t])))
-    const mNuage = new MeshLambertMaterial({ fog: false, emissive: '#ffffff', emissiveIntensity: 0.35 })
+    const mNuage = ouater(new MeshLambertMaterial({ fog: false, emissive: '#ffffff', emissiveIntensity: 0.35 }))
     for (let i = 0; i < 9; i++) {
       const m = new Mesh(gNuage, mNuage)
       m.position.set(-150 + i * 38, 31 + ((i * 37) % 26), -120 + ((i * 29) % 40))
@@ -713,7 +769,7 @@ void main() {
     this.aura = new Mesh(new PlaneGeometry(6, 6), new MeshBasicMaterial({ map: imageHalo(), color: '#ffe14d', transparent: true, blending: AdditiveBlending, depthWrite: false }))
     this.ombreHeros.position.y = 0.04
     scene.add(this.ombreHeros, this.arc, this.aura)
-    scene.add(this.boite, this.poussiere.mesh, this.etincelles.mesh, this.flocons.mesh)
+    scene.add(this.boite, this.poussiere.mesh, this.etincelles.mesh, this.flocons.mesh, this.papillons.mesh)
     this.onde = new Mesh(new TorusGeometry(1, 0.06, 6, 36).rotateX(Math.PI / 2), new MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }))
     scene.add(this.onde)
     for (let i = 0; i < 5; i++) {
@@ -891,24 +947,47 @@ void main() {
   }
 
   private ajouterMer(d: number) {
-    const mer = new Mesh(new PlaneGeometry(this.palier, 140).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.02, -87), new MeshLambertMaterial({ color: '#35bdec', map: this.eau, emissive: '#0b5c86', emissiveIntensity: 0.35 }))
+    const matiereMer = new MeshLambertMaterial({ color: '#35bdec', map: this.eau, emissive: '#0b5c86', emissiveIntensity: 0.35 })
+    matiereMer.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uT: this.temps, uCiel: { value: this.teintes.cielBas } })
+      sh.vertexShader = 'varying vec2 vOnde;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOnde = position.xz;')
+      sh.fragmentShader = `varying vec2 vOnde;\nuniform float uT;\nuniform vec3 uCiel;
+        float alea(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+        float bruit(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x), mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y); }
+        ` + sh.fragmentShader.replace('#include <opaque_fragment>', `
+        float loin = -vOnde.y - 17.0;
+        // Turquoise au bord, plus bleue au large, et le ciel qui s'y reflète à l'horizon.
+        outgoingLight = mix(outgoingLight * vec3(1.15, 1.2, 1.05) + vec3(0.03, 0.1, 0.06), outgoingLight * vec3(0.55, 0.78, 0.95), smoothstep(0.0, 34.0, loin));
+        outgoingLight = mix(outgoingLight, uCiel, 0.55 * smoothstep(30.0, 120.0, loin));
+        // Deux vagues qui viennent mourir sur le sable, l'une après l'autre.
+        for (int i = 0; i < 2; i++) {
+          float k = fract(uT * 0.11 + float(i) * 0.5);
+          float bord = (1.0 - k) * 7.5 - 0.4 + (bruit(vec2(vOnde.x * 0.35, float(i) * 9.0)) - 0.5) * 2.2;
+          float trait = smoothstep(bord - 0.12, bord + 0.05, loin) * smoothstep(bord + 0.35 + k * 1.5, bord + 0.1, loin);
+          trait *= 0.55 + 0.45 * bruit(vOnde * 3.1 + uT * 0.4);
+          outgoingLight = mix(outgoingLight, vec3(1.0), trait * sin(k * 3.14) * 0.9);
+        }
+        outgoingLight = mix(outgoingLight, vec3(1.0), 0.85 * smoothstep(0.75 + 0.35 * sin(uT * 0.7), 0.0, loin + bruit(vec2(vOnde.x * 0.9, uT * 0.25)) * 0.9));
+        // Le soleil qui scintille.
+        vec2 q = vOnde * vec2(1.1, 2.4) + vec2(uT * 0.25, 0.0);
+        float eclat = step(0.965, alea(floor(q))) * pow(max(0.0, sin(uT * 2.2 + alea(floor(q) + 7.0) * 40.0)), 6.0) * smoothstep(0.5, 0.05, length(fract(q) - 0.5));
+        outgoingLight += eclat * 0.9;
+        #include <opaque_fragment>`)
+    }
+    matiereMer.customProgramCacheKey = () => 'mer-saut'
+    const mer = new Mesh(new PlaneGeometry(this.palier, 140).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.02, -87), matiereMer)
     const uv = mer.geometry.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (this.palier / 14), uv.getY(i) * 7)
-    const matiereEcume = new MeshLambertMaterial({ color: '#ffffff' })
-    const ecume = new Mesh(new PlaneGeometry(this.palier, 0.8).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.05, -17), matiereEcume)
-    mer.add(ecume)
-    const vagues = Array.from({ length: 40 }, () => new PlaneGeometry(hasard(1.5, 4), 0.25).rotateX(-Math.PI / 2).translate(hasard(3, this.palier - 3), 0.06, hasard(-60, -20)))
-    const reflets = new Mesh(souder(vagues.map((g) => piece(g, '#ffffff'))), matiereEcume)
-    mer.add(reflets)
     this.scene.add(mer)
     this.poses.push({
       objet: mer,
       d,
       longueur: this.palier,
-      jeter: () => [mer, ecume, reflets].forEach((m) => {
-        m.geometry.dispose()
-        m.material.dispose()
-      }),
+      jeter: () => {
+        mer.geometry.dispose()
+        matiereMer.dispose()
+      },
     })
   }
 
@@ -1228,6 +1307,18 @@ void main() {
       m.scale.y = Math.max(0.12, n.montagnes * (i ? 1 : 1.15))
       m.position.x = -((d * (0.06 + i * 0.05)) % TOUR)
     })
+    const lieu = this.paysage(d)
+    // Pas de neige au loin chez les bonbons, au volcan, au désert, chez les dinosaures ni sur la lune.
+    const lisse = Math.min(1, e.dt * 1.5)
+    this.cimes.value += (([1, 5, 6, 7].includes(lieu.touffe) ? 0 : 1) - this.cimes.value) * lisse
+    // Des papillons là où il y a de l'herbe ; ailleurs ils sont partis.
+    this.volent += ((lieu.brins > 0 && n.nuit < 0.5 ? 1 : 0) - this.volent) * lisse
+    this.papillons.mesh.visible = this.volent > 0.05 && !this.allege
+    if (this.papillons.mesh.visible) {
+      this.papillons.mesh.position.y = (1 - this.volent) * 14
+      this.papillons.animer(e.temps, e.enJeu ? e.vitesse * UNITES * e.dt : 0)
+    }
+    this.temps.value = e.temps
     this.immeubles.material.color.copy(t.collines)
     this.immeubles.position.x = -((d * 0.17) % TOUR)
     this.immeubles.position.y = -40 * (1 - n.immeubles)
@@ -1275,6 +1366,9 @@ void main() {
     this.brume.near = recul + 60
     this.brume.far = recul + 215
     this.astre.position.set(x + (l / h) * 42, 88, -240)
+    // Le même soleil, vu dans la toile du ciel (plus loin derrière).
+    const loin = (330 + this.camera.position.z) / (240 + this.camera.position.z)
+    this.soleilVu.value.set((this.camera.position.x + (this.astre.position.x - this.camera.position.x) * loin) / 1500 + 0.5, (this.camera.position.y + (88 - this.camera.position.y) * loin) / 700 + 0.5)
   }
 
   dessiner(e: EtatSaut, l: number, h: number) {
@@ -1301,7 +1395,12 @@ void main() {
     this.afficher(e.dt)
   }
 
+  protected override alleger() {
+    this.allege = true
+  }
+
   liberer() {
+    this.papillons.liberer()
     for (const p of this.poses) p.jeter?.()
     this.heros.liberer()
     this.matiereFruit.dispose()

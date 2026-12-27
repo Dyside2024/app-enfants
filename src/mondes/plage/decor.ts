@@ -2,7 +2,7 @@ import { ConeGeometry, DoubleSide, ExtrudeGeometry, MeshBasicMaterial, Shape, Sp
 import { anneau, bille, boite, cone, tube, type Pieces } from '../../appartement/decor/formes'
 import { en } from '../../appartement/personnages/soin'
 import { piece } from '../../modules/jeux/course3d/outils'
-import { alea, pave, serie, touffe, type Arbre } from '../decor/nature'
+import { feuillage, alea, pave, serie, touffe, type Arbre } from '../decor/nature'
 import { MOULES, type Moule } from '../parc/jeux'
 
 /* Les objets de la plage. Chacun est dessiné autour de son milieu, posé au sol. */
@@ -88,7 +88,7 @@ export function palmier(graine: number, t = 1): Arbre {
 /** Un pin parasol. */
 export const pin = (graine: number, t = 1): Arbre => ({
   tronc: en('ecorce', [tube(0.13 * t, 0.22 * t, 2.9 * t, '#8a6246', 0, 0, 0, { rz: 0.06 }, 10), ...[-1, 1].map((s) => tube(0.05 * t, 0.08 * t, 0.9 * t, '#8a6246', s * 0.3 * t, 2.5 * t, 0, { rz: -s * 0.8 }, 8))]),
-  feuilles: serie(11, (i) => { const a = i * 2.4 + graine; const r = i ? (0.55 + alea(i + graine) * 0.6) * t : 0; return touffe(['#4c8a48', '#5b9d52', '#3f7a40'][i % 3], Math.sin(a) * r * 1.25, (3.2 + alea(i * 3) * 0.28 + (i ? 0 : 0.25)) * t, Math.cos(a) * r, [0.82 * t, 0.34 * t, 0.7 * t]) }),
+  feuilles: feuillage(serie(11, (i) => { const a = i * 2.4 + graine; const r = i ? (0.55 + alea(i + graine) * 0.6) * t : 0; return { couleur: ['#4c8a48', '#5b9d52', '#3f7a40'][i % 3], x: Math.sin(a) * r * 1.25, y: (3.2 + alea(i * 3) * 0.28 + (i ? 0 : 0.25)) * t, z: Math.cos(a) * r, r: 0.78 * t, plat: 0.42 } }), 0.6 * t, graine, 8),
   rayon: 1.7 * t,
 })
 
@@ -126,10 +126,12 @@ const tetes: Record<string, () => Pieces> = {
 const TORES: Record<string, [string, string]> = { canard: ['#ffd23c', '#fff0b8'], flamant: ['#ff8fb8', '#ffd0e0'], licorne: ['#fffdf8', '#ffb3d1'], requin: ['#7c93a8', '#dfe8ef'] }
 /** Un voilier au large, de profil : une grand-voile et un foc bien pointus. */
 export function voilierDuLarge(coque: string, voile: string, bande: string): Pieces {
-  const triangle = (c: string, ...pts: [number, number][]) => piece(new ExtrudeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x, y))), { depth: 0.02, bevelEnabled: false }), c, { x: -0.01, ry: -PI / 2 })
+  const bord = (y: number) => 0.02 - 0.6 * ((1.62 - y) / 1.32)
+  const triangle = (c: string, ...pts: [number, number][]) => piece(new ExtrudeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x, y))), { depth: 0.02, bevelEnabled: false }), c, { x: 0.01, ry: -PI / 2 })
   return [
     bille(coque, 0, 0.06, 0, [0.17, 0.14, 0.6]), bille(bande, 0, 0.13, 0, [0.165, 0.035, 0.585]), boite(0.2, 0.09, 0.32, '#fffdf8', 0, 0.16, -0.05, {}, 0.03), tube(0.012, 0.016, 1.55, '#e4e8ed', 0, 0.14, 0.06, {}, 6),
-    ...en('tissu', [triangle(voile, [0.02, 0.3], [0.02, 1.62], [-0.58, 0.3]), triangle(bande, [0.022, 0.62], [0.022, 0.8], [-0.44, 0.62]), triangle(voile, [0.1, 0.28], [0.1, 1.4], [0.55, 0.24])]),
+    ...en('tissu', [// La grand-voile est coupée en trois morceaux bout à bout : posée dessus, la bande clignoterait de loin.
+      triangle(voile, [0.02, 0.3], [0.02, 0.62], [bord(0.62), 0.62], [bord(0.3), 0.3]), triangle(bande, [0.02, 0.62], [0.02, 0.84], [bord(0.84), 0.84], [bord(0.62), 0.62]), triangle(voile, [0.02, 0.84], [0.02, 1.62], [bord(0.84), 0.84]), triangle(voile, [0.1, 0.28], [0.1, 1.4], [0.55, 0.24])]),
   ]
 }
 /** Une bouée gonflable, avec sa tête d'animal devant. */

@@ -72,6 +72,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Nouveau meuble : le dessiner dans `decor/meubles.ts`, le placer dans `MEUBLES`. Un meuble haut qui peut cacher l'enfant prend `cache` (il devient transparent). Nouvel objet à ouvrir : `ACCES`, avec sa place `devant` libre.
 - Bulles : visibles seulement quand l'objet est à l'écran. Pas de pastille gardée au bord de l'écran (demande des parents), y compris dans les mondes.
 - Un coin où l'enfant fait quelque chose sur place (sauter sur le lit des parents, dents, bain, piscine à balles, son lit, la fenêtre) : une ligne dans `COINS` (`plan.ts`), son jeu dans `coins.ts`, un geste, une icône. Sa bulle ne se montre que dans la même pièce. Toucher l'écran l'arrête.
+- Se mettre à table (`table`) : la bulle ne se montre que pendant un repas, quand quelqu'un mange. Tant que l'enfant est assis, la famille reste ; toucher quelqu'un, c'est lui parler sans se lever. `TABLE` (`plan.ts`) règle la table et les quatre places : rien ne doit entrer dans le plateau (bras, fourchette, pieds), et les enfants ont un tabouret sans dossier pour les sacs, les ailes et les fusées.
 - Alma vit sa vie : elle ne suit l'enfant que rarement et peu de temps (`alma.ts`).
 - Une forme ajoutée à la garde-robe (`tenue.ts`) doit aussi être dessinée dans `personnages/` (`cheveux.ts`, `chapeaux.ts`, `habits.ts`).
 - La famille est dans `src/appartement/famille/`, un fichier par personnage (`papa.ts`, `maman.ts`, `alma.ts`, `fratrie.ts` pour les autres enfants), avec son apparence et la liste de ses activités. `famille.ts` choisit qui fait quoi (selon `periode(heure)`, jamais deux au même endroit), lance les scènes à deux et les rencontres avec l'enfant ; `habitant.ts` fait bouger un personnage ; `pantin.ts` (corps articulé) et `chat.ts` (Alma) jouent les gestes.
@@ -125,6 +126,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `activites.ts` : la liste des dix-sept activités. Trois sortes : pas à pas (`etapes.ts`), trouver la même image (`associer.ts`), à part (`jeuxMaisons.ts`, `jeuxCaserne.ts`). Ce qui est toujours à l'étal vient de `garnir`.
 - `quetes.ts` : une quête à la fois, en images seulement (carte `.mo-quete` ; la toucher montre le chemin) : porter un objet à quelqu'un, ou faire une activité pour quelqu'un. Même carnet et même rythme de cadeaux que l'appartement, par `effortFini({ moyen: 'quete' })`. L'enfant y retrouve sa quête en revenant, jusqu'à la fermeture de l'app.
 - Aucune adresse, aucun nom de rue ni numéro nulle part. Enseignes inventées, aucune marque. À la pharmacie, on ne joue jamais à prendre un médicament.
+- Les voitures sont solides : `rouler` met leur place dans `terrain.mobiles`, et tout le monde les contourne. Un meuble ajouté doit avoir son obstacle dans `plan.ts`.
 - Un coin peut avoir `cache` : sa bulle et son rond disparaissent. `reculer()` : ce que fait la flèche avant de quitter le monde (ici, ressortir dans la rue).
 - `Monde.tsx` ne refait la 3D que si l'apparence de l'enfant change : un cadeau gagné ne recommence pas le monde.
 
@@ -136,6 +138,13 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `ombres.ts` : les ombres de ceux qui bougent (`userData.sansOmbre` pour en exclure un).
 - Personnages : `appartement/personnages/soin.ts` (peau, cheveux, tissu, joues fondues). `en('or', […])` impose une matière. Toute forme d'un personnage passe par `souderMatieres`.
 - Réglages de lumière par moment : `LUMIERES` dans `appartement/monde.ts` et `mondes/base/monde.ts`.
+- Deux surfaces ne se posent jamais exactement au même endroit : elles clignotent quand la vue bouge (façades, voiles). `boite`, `pave` et `Atelier.boite` s'en chargent (`gonfler` : chaque couleur grossit d'un petit rien). Pour un plan, une forme découpée ou une image collée sur une boîte : au moins 4 mm d'écart, ou des morceaux bout à bout. La caméra règle son plan proche avec `viserA`.
+- `feuillage.ts` : de vraies feuilles autour d'un cœur sombre. Sortes `feuilles` et `herbe` de `eclairage.matiere` : elles bougent au vent. Ne pas dépasser 600 000 triangles par lieu.
+- Appartement : la lumière des fenêtres au sol, la poussière et les rideaux qui bougent sont dans `decor/souffle.ts` ; `alleger()` en enlève une partie si l'appareil ralentit.
+- Les jeux en 3D (grand saut, fusée, ballons, salade) : `matiereGrain` (`scene3d/textures.ts`) donne le grain, le bord de lumière et le vent (`souple`) ; `scene3d/base.ts` a les nuages (`ouater`), les étoiles (`scintiller`, `imageEclat`), les flammes et une boule légère (`bille`, pour tout ce qui est petit) ; `scene3d/vie.ts` a les papillons.
+- La classe : ce qui bouge (aquarium, globe, fanions, poussière) est dans `mondes/ecole/vie.ts`.
+- Écrans dessinés : volumes, matières et petits mouvements dans `ui/vivant.css`. Seuls `transform` et `opacity` bougent.
+- Vêtements qui pendent (`appartement/famille/etoffes.ts`) : une jupe, une cape ou une queue marquée `souple(…)` suit les jambes. Les cheveux longs passent derrière les épaules, et s'aplatissent sous un chapeau (`Contraintes` dans `cheveux.ts`). Les bras contournent la tête et le buste (`pantin.ts`).
 - Fluidité : finesse 1,75 au départ ; si l'appareil ralentit, les ombres mobiles s'arrêtent, puis la finesse baisse. Le réglage est gardé d'un lieu à l'autre (`reglage`). Toujours comparer le temps d'une image avant et après un changement.
 - Nom au-dessus d'un personnage pendant une rencontre : `src/ui/Etiquette.tsx`. Seulement un plus pour l'œil : rien ne doit en dépendre, Liam ne lit pas.
 

@@ -37,8 +37,9 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { objetDecor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
-import { Monde3D, Particules, boule, imageHalo, reserve } from './base'
+import { Monde3D, Particules, bille, boule, formeFlamme, imageEclat, imageHalo, ouater, reserve, scintiller } from './base'
 import { imageCalculee, imageSol, matiereGrain, nuances, ombreContact } from './textures'
+import { Papillons } from './vie'
 
 /*
  * Le monde 3D du jeu des ballons. Ballons.tsx garde les règles et donne l'état à chaque image ; ici on montre.
@@ -409,7 +410,7 @@ export class SceneBallons extends Monde3D {
   private nacelle = new Group()
   private animal = new Group()
   private tissu: MeshStandardMaterial
-  private flammes: Mesh<ConeGeometry, MeshBasicMaterial>[] = []
+  private flammes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
   private lueur: Mesh<PlaneGeometry, MeshBasicMaterial>
   private ciel: ShaderMaterial
   private brume = new Fog('#ffffff', 75, 270)
@@ -417,13 +418,17 @@ export class SceneBallons extends Monde3D {
   private ambiance = new HemisphereLight('#ffffff', '#b9c4e8', 0.75)
   private astre: Mesh<PlaneGeometry, MeshBasicMaterial>
   private etoiles: Points<BufferGeometry, PointsMaterial>
-  private matiereNuage = new MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.32 })
+  /** Les plus belles, avec leurs quatre branches. */
+  private brillantes: Points<BufferGeometry, PointsMaterial>
+  private matiereNuage = ouater(new MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.32 }))
   private nuages: { m: Mesh; v: number }[] = []
   private iles: { g: Group; y: number; phase: number }[] = []
   private oiseaux: { g: Group; ailes: Mesh[]; y: number; v: number; phase: number }[] = []
   private voisines: { m: Mesh; y: number; v: number }[] = []
   private cascade = imageCascade()
   private terres: MeshLambertMaterial[] = []
+  private fleurs: InstancedMesh[] = []
+  private papillons = new Papillons(8, { x: [-22, 22], y: [-7, 4], z: [-14, -4] }, 0.55, ['#ffb52e', '#ff7fb6', '#7cc7ff', '#c59bff'])
   private lune = new Group()
   private planete = new Group()
   private vues = new Map<BallonVu, VueBallon>()
@@ -465,8 +470,15 @@ export class SceneBallons extends Monde3D {
       vertexShader: 'varying vec2 vP;\nvoid main() { vP = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: `uniform float t; uniform float forme; uniform float nuit; uniform float vite; uniform float y; uniform vec3 haut; uniform vec3 bas; varying vec2 vP;
         float alea(float x) { return fract(sin(x * 127.1) * 43758.5); }
+        float grain(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+        float bruit(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(grain(i), grain(i + vec2(1.0, 0.0)), f.x), mix(grain(i + vec2(0.0, 1.0)), grain(i + vec2(1.0, 1.0)), f.x), f.y); }
         void main() {
           vec3 c = mix(bas, haut, smoothstep(0.02, 1.0, vP.y));
+          // De longs voiles de nuages, très loin.
+          vec2 n = vec2(vP.x * forme * 2.4 + t * 0.012, vP.y * 5.0 + y * 0.03);
+          float voile = bruit(n + bruit(n * 0.7) * 2.0) * 0.6 + bruit(n * vec2(2.3, 3.1)) * 0.28 + bruit(n * vec2(5.1, 6.9)) * 0.12;
+          c = mix(c, mix(vec3(1.0), bas, 0.35), smoothstep(0.5, 0.88, voile) * 0.38 * (1.0 - nuit) * smoothstep(0.35, 0.6, vP.y));
           // Les aurores boréales.
           float x = vP.x * forme;
           for (int i = 0; i < 2; i++) {
@@ -496,8 +508,9 @@ export class SceneBallons extends Monde3D {
     this.astre = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, fog: false }))
     this.astre.renderOrder = -12
     scene.add(this.astre)
-    this.etoiles = this.fabriquerEtoiles(halo)
-    this.monte.add(this.etoiles)
+    this.etoiles = this.fabriquerEtoiles(halo, 420, 4.4)
+    this.brillantes = this.fabriquerEtoiles(imageEclat(), 46, 13)
+    this.monte.add(this.etoiles, this.brillantes)
 
     // La ficelle ondule : plus on descend, plus elle bouge.
     this.matiereFicelle = new MeshBasicMaterial({ color: '#ffffff', side: DoubleSide, fog: false })
@@ -516,9 +529,9 @@ export class SceneBallons extends Monde3D {
     this.heros.groupe.scale.setScalar(0.92)
     this.animal.add(this.heros.groupe)
     this.animal.position.set(0, 0.42, 0.12)
-    const cone = new ConeGeometry(0.34, 1, 18, 1, true).translate(0, 0.5, 0)
+    const cone = formeFlamme(0.34, 1)
     for (const [c, l] of [['#ff6a1f', 1], ['#ffb02e', 0.7], ['#fff6c4', 0.4]] as const) {
-      const m = new Mesh(cone, new MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }))
+      const m = new Mesh(cone, new MeshBasicMaterial({ color: c, vertexColors: true, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }))
       m.position.y = 3.68
       m.scale.x = m.scale.z = l
       this.flammes.push(m)
@@ -549,8 +562,7 @@ export class SceneBallons extends Monde3D {
 
   // --- Construction du décor ---
 
-  private fabriquerEtoiles(halo: Texture) {
-    const n = 420
+  private fabriquerEtoiles(halo: Texture, n: number, taille: number) {
     const [p, c] = [new Float32Array(n * 3), new Float32Array(n * 3)]
     const couleur = new Color()
     for (let i = 0; i < n; i++) {
@@ -560,7 +572,7 @@ export class SceneBallons extends Monde3D {
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(p, 3))
     g.setAttribute('color', new BufferAttribute(c, 3))
-    const m = new Points(g, new PointsMaterial({ size: 3.4, map: halo, vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }))
+    const m = new Points(g, scintiller(new PointsMaterial({ size: taille, map: halo, vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false })))
     m.frustumCulled = false
     m.renderOrder = -15
     return m
@@ -595,11 +607,36 @@ export class SceneBallons extends Monde3D {
       m.add(o)
       this.scene.add(m)
     }
+    this.semerFleurs()
     poser('moulin', 17, -48, 1.7)
     poser('maison', -30, -62, 1.7)
     poser('maison', 38, -74, 1.8)
     poser('maison', -4, -84, 1.7)
     for (let i = 0; i < 38; i++) poser(auHasard(['arbre', 'arbre', 'arbre', 'sapin', 'buisson', 'fleurs']), hasard(-75, 75), -hasard(22, 110), hasard(1.1, 1.8))
+  }
+
+  /** Des herbes hautes et des fleurs qui se balancent au bas de l'écran. */
+  private semerFleurs() {
+    const m = new Matrix4()
+    const q = new Quaternion()
+    const matiere = matiereGrain('feuille', { echelle: 1, force: 0.3, relief: 0, mat: 0.9, pied: 0.9, souple: 5 })
+    this.fleurs.push(...['#ff6f91', '#ffd23f', '#ffffff'].map((c, k) => {
+      const p = Array.from({ length: 13 }, (_, i) => piece(new ConeGeometry(0.05, 1 + (i % 4) * 0.3, 4).translate(0, 0.5 + (i % 4) * 0.15, 0), i % 2 ? '#58a838' : '#7ccb4a', { x: Math.sin(i * 2.4) * 0.42, z: Math.cos(i * 2.4) * 0.42, rz: -Math.sin(i * 2.4) * 0.28, rx: Math.cos(i * 2.4) * 0.28 }))
+      for (const [x, y] of [[-0.28, 1.45], [0.3, 1.2]]) {
+        for (let i = 0; i < 5; i++) p.push(bille(c, x + Math.sin(i * 1.257) * 0.13, y + Math.cos(i * 1.257) * 0.13, 0.3, [0.1, 0.1, 0.04]))
+        p.push(bille(k === 1 ? '#e8743a' : '#ffc531', x, y, 0.33, 0.07))
+      }
+      const touffes = new InstancedMesh(souder(p.map((g) => (g.index ? g.toNonIndexed() : g))), matiere, 34)
+      for (let i = 0; i < 34; i++) {
+        const z = -hasard(1, 34)
+        const t = hasard(0.8, 1.35)
+        touffes.setMatrixAt(i, m.compose(new Vector3(hasard(-1, 1) * (22 - z * 0.7), -9.62, z), q.setFromAxisAngle(new Vector3(0, 1, 0), hasard(-0.5, 0.5)), new Vector3(t, t, t)))
+      }
+      touffes.frustumCulled = false
+      this.scene.add(touffes)
+      return touffes
+    }))
+    this.scene.add(this.papillons.mesh)
   }
 
   private nuage(x: number, y: number, z: number, taille: number, v = hasard(0.3, 0.9)) {
@@ -839,7 +876,7 @@ export class SceneBallons extends Monde3D {
     const force = 0.55 + Math.min(1.9, e.montee * 1.5) + Math.sin(e.temps * 31) * 0.09
     this.feu += (force - this.feu) * Math.min(1, e.dt * 10)
     this.flammes.forEach((m, i) => {
-      m.scale.y = this.feu * (1.5 - i * 0.35) * (1 + Math.sin(e.temps * (23 + i * 9)) * 0.12)
+      m.scale.y = this.feu * (2.1 - i * 0.35) * (1 + Math.sin(e.temps * (23 + i * 9)) * 0.12)
       // Trois bonnes réponses d'affilée : la flamme prend toutes les couleurs.
       if (i < 2) m.material.color.setHSL(e.serie >= 3 ? (e.temps * 0.9 + i * 0.15) % 1 : 0.05 + i * 0.05, 1, 0.55)
     })
@@ -876,7 +913,8 @@ export class SceneBallons extends Monde3D {
     this.soleil.color.copy(c1.soleil).lerp(c2.soleil, k)
     this.soleil.intensity = HEURES[i].force + (HEURES[j].force - HEURES[i].force) * k
     this.etoiles.material.opacity = Math.max(0, nuit * 1.15 - 0.15)
-    this.etoiles.position.y = -a * 1.2
+    this.brillantes.material.opacity = this.etoiles.material.opacity
+    this.etoiles.position.y = this.brillantes.position.y = -a * 1.2
 
     // Le soleil descend et devient énorme au moment où il se couche.
     const couche = Math.max(0, Math.min(1, (a - 3) / 6))
@@ -891,6 +929,9 @@ export class SceneBallons extends Monde3D {
       m.opacity = Math.max(0, Math.min(1, (5.2 - a) / 1.7))
       m.visible = m.opacity > 0
     }
+    for (const f of this.fleurs) f.visible = a < 2
+    this.papillons.mesh.visible = a < 2
+    if (a < 2) this.papillons.animer(e.temps)
     for (const n of this.nuages) {
       n.m.position.x += n.v * e.dt
       if (n.m.position.x > 125) n.m.position.x -= 250
@@ -965,6 +1006,7 @@ export class SceneBallons extends Monde3D {
 
   override liberer() {
     this.heros.liberer()
+    this.papillons.liberer()
     super.liberer()
   }
 }

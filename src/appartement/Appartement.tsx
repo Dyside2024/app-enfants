@@ -41,7 +41,7 @@ interface Props {
 
 type BulleId = AccesId | CoinId
 const NOMS: Record<BulleId, string> = {
-  sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre',
+  table: 'Me mettre à table', sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre',
   histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
 }
 const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }

@@ -19,7 +19,7 @@ import { Atelier } from './atelier'
 import { ciel, oublierFeuilles } from './decor'
 import { Passager, Pilote } from './equipage'
 import { M, pedale, pedalier, PEDALIER, roue, ROUES, velo } from './longtail'
-import { matieres, oublierMatieres } from './matieres'
+import { matieres, oublierMatieres, souffler as faireVent } from './matieres'
 import { Pigeons } from './pigeons'
 import { auBout, butte, champ, copie, oublierFormes, place, quai, rue, RUE, type But, type Section } from './sections'
 
@@ -483,6 +483,7 @@ export class Balade extends Monde3D {
     const neuf = this.dimensionner(l, h)
     // La suite de la ville se fabrique un morceau à la fois, d'abord pendant que l'enfant choisit.
     if (this.temps > 0.25) this.taches.shift()?.()
+    faireVent(dt)
     this.avancer(dt)
     this.papa.image(dt, this.temps, this.tour)
     for (const p of this.passagers) p.image(dt, this.temps)
@@ -676,6 +677,7 @@ export class Balade extends Monde3D {
     const plat = Math.cos(v.pente) * d
     this.camera.position.set(v.x + Math.sin(v.tour) * plat, Math.max(0.4, v.y + Math.sin(v.pente) * d), v.z + Math.cos(v.tour) * plat)
     this.camera.lookAt(v.x, v.y, v.z)
+    this.viserA(d)
     this.camera.updateMatrixWorld()
   }
   private ecart: number | null = null

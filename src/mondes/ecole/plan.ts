@@ -24,7 +24,7 @@ export const PLAN_ECOLE: PlanMonde = {
     // La classe : on y entre par la porte, à gauche.
     [x0 - 0.12, 0, x0 + 0.12, 5.2], [x0 - 0.12, 6.9, x0 + 0.12, z1], [x0 - 0.12, z1 - 0.12, x1 + 0.2, z1 + 0.12],
     ...PUPITRES.map(([x, z]): [number, number, number, number] => [x - 0.55, z - 0.3, x + 0.55, z + 0.92]),
-    [25.9, 1.35, 27.9, 2.2], [19, 7.6, 21.2, 8.05], [XYLO.x - 0.9, XYLO.z - 0.25, XYLO.x + 0.9, XYLO.z + 0.3],
+    [25.9, 1.35, 27.9, 2.2], [19, 7.6, 21.2, 8.05], [21.85, 8.45, 23.1, 9.1], [28.05, 0, 28.8, 0.9], [XYLO.x - 0.9, XYLO.z - 0.25, XYLO.x + 0.9, XYLO.z + 0.3],
     // La cour : le banc du préau, les poteaux, le panier
     [1.6, 0.4, 5.2, 0.95], [28, 14.4, 28.6, 14.8],
   ],

@@ -1,7 +1,7 @@
 import type { ImageId } from '../famille/images'
 import type { Jeu } from '../famille/jeux'
 import { BASSIN } from '../jouets/balles'
-import type { CoinId } from '../plan'
+import { TABLE, type CoinId } from '../plan'
 
 /*
  * Toutes les quêtes. Chacune tient en une ou deux actions et se comprend avec des images : Liam ne lit pas.
@@ -71,7 +71,7 @@ export const QUETES: Quete[] = [
   { id: 'crayon', image: 'crayon', qui: 'enfant', objet: 'crayon', merci: { eux: 'tapeMain', enfant: 'tapeMain', signe: 'etoile', son: 'tape', rythme: 1.1 } },
   // Porter quelque chose de l'un à l'autre
   { id: 'bouquet', image: 'bouquet', de: 'papa', qui: 'maman', objet: 'bouquet', merci: { ...COEUR, eux: 'calinBaisse', enfant: 'calin' } },
-  { id: 'biscuit', image: 'biscuit', de: 'maman', qui: 'enfant', objet: 'biscuit', merci: { ...COEUR, eux: 'manger', enfant: 'manger' } },
+  { id: 'biscuit', image: 'biscuit', de: 'maman', qui: 'enfant', objet: 'biscuit', merci: { ...COEUR, eux: 'croquer', enfant: 'croquer' } },
   { id: 'dessin', image: 'dessin', de: 'enfant', qui: 'papa', objet: 'dessin', merci: { ...COEUR, eux: 'brasHaut', enfant: 'danser' } },
   { id: 'lettre', image: 'lettre', de: 'maman', qui: 'papa', objet: 'lettre', merci: { ...COEUR, eux: 'danser', enfant: 'danser' } },
   // Jouer avec quelqu'un
@@ -93,7 +93,7 @@ export const QUETES: Quete[] = [
   // Ramasser
   { id: 'ranger', image: 'canard', tas: { formes: ['canard', 'anneaux', 'fusee', 'cubeA', 'ballePois'], places: CHAMBRE, image: 'coffre', vers: COFFRE } },
   { id: 'chaussettes', image: 'chaussette', tas: { formes: ['chaussetteA', 'chaussetteB', 'chaussetteC', 'chaussetteA', 'chaussetteB'], places: [[11.2, 3.6], [10.5, 5.9], [12.4, 8.6], [8.4, 8.6], [7.7, 4.6]], image: 'laveLinge', vers: { x: 6.8, y: 0.5, z: 0.62 } } },
-  { id: 'fruits', image: 'pomme', tas: { formes: ['pomme', 'banane', 'orange', 'poire'], places: [[7.7, 4.6], [7.7, 1.4], [3.3, 2.1], [3.3, 4.4]], image: 'fruits', vers: { x: 1.6, y: 0.95, z: 1.6 } } },
+  { id: 'fruits', image: 'pomme', tas: { formes: ['pomme', 'banane', 'orange', 'poire'], places: [[7.7, 4.6], [7.7, 1.4], [3.5, 2.1], [3.3, 4.4]], image: 'fruits', vers: { x: TABLE.x, y: 0.95, z: TABLE.z } } },
   { id: 'echappees', image: 'balleBlanche', tas: { formes: ['balleBlanche', 'balleBeige', 'balleBlanche', 'balleBeige', 'balleBlanche'], places: [[8.4, 8.6], [10.5, 5.9], [11.6, 6.2], [11.2, 3.6], [11.7, 1.9]], image: 'balles', vers: { x: BASSIN.x, y: 0.6, z: BASSIN.z } } },
   { id: 'etoiles', image: 'etoile', tas: { formes: ['etoile', 'etoile', 'etoile', 'etoile', 'etoile'], places: [[3.3, 4.4], [7.7, 4.6], [4.7, 10.2], [8.4, 8.6], [11.2, 5.9]], image: 'lune' } },
   // Se servir de la maison
@@ -120,5 +120,5 @@ export const totalDe = (q: Quete) => q.tas?.places.length ?? (q.fois && q.fois >
 
 /** Où les objets perdus se trouvent : par terre, au milieu du passage, jamais derrière un meuble. */
 export const CACHETTES: [x: number, z: number][] = [
-  [3.3, 2.1], [1.4, 5.9], [3.3, 4.4], [7.7, 1.4], [7.7, 4.6], [4.7, 10.2], [6.9, 9.9], [8.4, 8.6], [10.4, 13.9], [12.4, 8.6], [12.2, 10.2], [12.3, 12.9], [12.9, 17], [12.9, 20.2], [11.2, 5.9], [11.7, 0.6],
+  [3.5, 2.1], [1.4, 5.9], [3.3, 4.4], [7.7, 1.4], [7.7, 4.6], [4.7, 10.2], [6.9, 9.9], [8.4, 8.6], [10.4, 13.9], [12.4, 8.6], [12.2, 10.2], [12.3, 12.9], [12.9, 17], [12.9, 20.2], [11.2, 5.9], [11.7, 0.6],
 ]

@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   Group,
@@ -16,8 +17,9 @@ import {
   type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { cartes, type Boule } from '../../../rendu/feuillage'
 import { FABRIQUES_PAYSAGES } from './paysages'
-import { auHasard, courber, hasard, imagePeinte, matiereDecor, matiereLumineuse, piece, silhouette, souder } from './outils'
+import { auHasard, courber, hasard, imagePeinte, matiereDecor, matiereLumineuse, matiereRameaux, matiereSouple, piece, silhouette, souder } from './outils'
 
 /*
  * Les paysages de la course (on en change tous les 50 mètres, en passant sous une arche, dans un ordre tiré au hasard),
@@ -156,13 +158,25 @@ function toit(l: number, h: number, p: number): BufferGeometry {
   return g
 }
 
+/** Les boules d'un arbre : le cœur, sombre, puis de vraies feuilles autour (`rameaux`). */
+const boulesArbre = (verts: string[]): Boule[] => [
+  { x: 0, y: 3.1, z: 0, r: 1.5, plat: 0.9, couleur: verts[0] },
+  { x: 0.75, y: 2.6, z: 0.4, r: 0.95, couleur: verts[1] },
+  { x: -0.8, y: 2.8, z: 0.3, r: 0.95, couleur: verts[2] },
+  { x: 0.1, y: 4.1, z: -0.1, r: 0.95, couleur: verts[1] },
+]
+const boulesBuisson: Boule[] = [
+  { x: 0, y: 0.5, z: 0, r: 0.85, plat: 0.82, couleur: '#4fae4a' },
+  { x: 0.8, y: 0.4, z: 0.2, r: 0.55, couleur: '#62c25a' },
+]
+const coeur = new IcosahedronGeometry(1, 1)
+const sombre = new Color()
+const coeurs = (boules: Boule[]) => boules.map((b) => piece(coeur, sombre.set(b.couleur).multiplyScalar(0.45).clone(), { x: b.x, y: b.y, z: b.z, t: [b.r * 0.92, b.r * 0.92 * (b.plat ?? 1), b.r * 0.92] }))
 function arbre(verts: string[]): BufferGeometry {
   return souder([
-    piece(tube(0.22, 0.34, 2), '#8a5a34', { y: 1 }),
-    piece(boule, verts[0], { y: 3.1, t: [1.5, 1.35, 1.5] }),
-    piece(boule, verts[1], { x: 0.75, y: 2.6, z: 0.4, t: 0.95 }),
-    piece(boule, verts[2], { x: -0.8, y: 2.8, z: 0.3, t: 0.95 }),
-    piece(boule, verts[1], { x: 0.1, y: 4.1, z: -0.1, t: 0.95 }),
+    piece(tube(0.22, 0.38, 2.2), '#8a5a34', { y: 1.1 }),
+    ...[-1, 1].map((s) => piece(tube(0.07, 0.13, 1.1, 7), '#7c5030', { x: s * 0.36, y: 2.1, rz: -s * 0.7 })),
+    ...coeurs(boulesArbre(verts)),
   ])
 }
 
@@ -382,16 +396,15 @@ function voilier(): BufferGeometry {
   ])
 }
 
+const VERTS: Record<string, string[][]> = {
+  arbre: [['#3fa34d', '#55b95c', '#348f45'], ['#6cbf3f', '#86d152', '#58a835'], ['#2f9a62', '#45b178', '#278555'], ['#ff9db8', '#ffb8cc', '#f786a7']],
+  arbreVille: [['#2f8f7a', '#3aa58c', '#267a68']],
+}
 const FABRIQUES: Record<string, (() => BufferGeometry)[]> = {
-  arbre: [
-    () => arbre(['#3fa34d', '#55b95c', '#348f45']),
-    () => arbre(['#6cbf3f', '#86d152', '#58a835']),
-    () => arbre(['#2f9a62', '#45b178', '#278555']),
-    () => arbre(['#ff9db8', '#ffb8cc', '#f786a7']),
-  ],
+  arbre: VERTS.arbre.map((v) => () => arbre(v)),
   sapin: [() => sapin('#2f7d4f', '#3c9460', false)],
   sapinNeige: [() => sapin('#2f7d5f', '#3a8f70', true), () => sapin('#3a6f80', '#467f90', true)],
-  buisson: [() => souder([piece(boule, '#4fae4a', { y: 0.5, t: [0.9, 0.7, 0.8] }), piece(boule, '#62c25a', { x: 0.8, y: 0.4, z: 0.2, t: 0.55 }), piece(boule, '#e8506a', { x: 0.2, y: 1, z: 0.45, t: 0.12 }), piece(boule, '#e8506a', { x: -0.4, y: 0.8, z: 0.6, t: 0.12 })])],
+  buisson: [() => souder([...coeurs(boulesBuisson), piece(boule, '#e8506a', { x: 0.2, y: 1, z: 0.45, t: 0.12 }), piece(boule, '#e8506a', { x: -0.4, y: 0.8, z: 0.6, t: 0.12 })])],
   fleurs: [fleurs],
   foin: [() => souder([piece(tube(0.9, 0.9, 1.3, 20), '#e8bd55', { y: 0.9, rz: Math.PI / 2 }), piece(tube(0.62, 0.62, 1.34, 20), '#d1a03c', { y: 0.9, rz: Math.PI / 2 }), piece(tube(0.3, 0.3, 1.38, 20), '#e8bd55', { y: 0.9, rz: Math.PI / 2 })])],
   barriere: [barriere],
@@ -413,7 +426,7 @@ const FABRIQUES: Record<string, (() => BufferGeometry)[]> = {
     () => immeuble('#3c5aa0', 11, ['#ffd76b', '#ff9db8', '#ffe9a8']),
     () => immeuble('#8a4a8c', 17, ['#9fe6ff', '#ffe9a8']),
   ],
-  arbreVille: [() => arbre(['#2f8f7a', '#3aa58c', '#267a68'])],
+  arbreVille: VERTS.arbreVille.map((v) => () => arbre(v)),
   lampadaire: [lampadaire],
   neon: [() => neon('#ff5cc8'), () => neon('#5cf08a')],
   tribune: [tribune],
@@ -536,9 +549,23 @@ function montrer(g: BufferGeometry, ombre = true): Mesh {
   return m
 }
 
+/** Ce qui pousse ou qui flotte : le vent le fait bouger. */
+const SOUPLES = new Set(['arbre', 'arbreVille', 'buisson', 'ble', 'tournesols', 'fleurs', 'palmier', 'sapin', 'sapinNeige', 'sapinNoel', 'etendard', 'buissonTaille'])
+/** Les vraies feuilles d'un arbre ou d'un buisson, à poser par-dessus. */
+const rameaux = (nom: string, i: number) =>
+  forme('rameaux-' + nom + i, () => (nom === 'buisson' ? cartes(boulesBuisson, 0.72, 7, 3) : cartes(boulesArbre(VERTS[nom][i]), 1.15, 3.4, i)))
+
 export function objetDecor(nom: string): Mesh {
   const i = Math.floor(Math.random() * FABRIQUES[nom].length)
-  return montrer(forme(nom + i, FABRIQUES[nom][i]))
+  const m = montrer(forme(nom + i, FABRIQUES[nom][i]))
+  if (SOUPLES.has(nom)) m.material = matiereSouple
+  if (VERTS[nom] || nom === 'buisson') {
+    const f = new Mesh(rameaux(nom, i), matiereRameaux())
+    f.castShadow = f.receiveShadow = true
+    f.frustumCulled = false
+    m.add(f)
+  }
+  return m
 }
 
 export function objetObstacle(sorte: SorteObstacle): Mesh {

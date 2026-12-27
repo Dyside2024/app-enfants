@@ -27,6 +27,7 @@ import { Volume } from '../rendu/volume'
 import { aCadeau } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { Dehors, ombreMaison } from './decor/dehors'
+import { Souffle } from './decor/souffle'
 import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/murs'
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
@@ -45,7 +46,7 @@ import type { Quete } from './quetes/catalogue'
 import { Quetes, type VueQuete } from './quetes/quetes'
 import { fabriquerEnfant } from './personnages/enfant'
 import { Cadenas, type Verrouille } from './verrouilles'
-import { ACCES, coinsDe, pieceEn, PIECES, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
+import { ACCES, coinsDe, pieceEn, PIECES, TABLE, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
 
 /*
  * L'appartement en 3D : il assemble le décor, l'enfant, la caméra et la lumière de l'heure.
@@ -161,6 +162,7 @@ export class Appartement3D extends Monde3D {
   private eclairage: Eclairage
   private forces = { value: ZONES.map(() => 0) }
   private dehors = new Dehors()
+  private souffle?: Souffle
   private jour = new DirectionalLight('#ffffff', 1)
   private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
   private lampes: { lumiere: PointLight; piece: PieceId | null }[] = []
@@ -223,7 +225,7 @@ export class Appartement3D extends Monde3D {
     this.famille.surVue = ecran.mini
     this.balles = new Balles(this.scene)
     this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, this.balles, profil.niveau === 'cp', (id) => {
-      this.famille.prise = id === 'balles' ? 'piscine' : id === 'sauter' ? 'litDesParents' : id === 'fenetre' ? 'fenetre' : id === 'lit' ? (profil.niveau === 'cp' ? 'litHaut' : 'litBas') : null
+      this.famille.prise = id === 'balles' ? 'piscine' : id === 'table' ? 'table1' : id === 'sauter' ? 'litDesParents' : id === 'fenetre' ? 'fenetre' : id === 'lit' ? (profil.niveau === 'cp' ? 'litHaut' : 'litBas') : null
       this.plongeAlma = 7
       ecran.coin(id)
     })
@@ -258,6 +260,8 @@ export class Appartement3D extends Monde3D {
       this.lampes.push({ lumiere, piece: null })
     }
 
+    this.souffle = new Souffle(this.scene, e)
+    if (reglage.sobre) this.souffle.alleger()
     this.eclairage.adopter(this.scene)
     this.changerMoment(moment)
     animerMurs(this.murs, this.piece, depart.z, 10)
@@ -351,6 +355,7 @@ export class Appartement3D extends Monde3D {
       x.piece = null
     }
     this.dehors.changerMoment(moment)
+    this.souffle?.changerMoment(moment)
     this.rendu.shadowMap.needsUpdate = true
   }
 
@@ -384,10 +389,17 @@ export class Appartement3D extends Monde3D {
       return
     }
     if (partie?.surPlace) return
+    // À table, toucher quelqu'un, c'est lui parler : l'enfant reste assis.
+    if (this.aTable && this.touchePersonne(doigt.x * this.largeur, doigt.y * this.hauteur)?.lieu?.startsWith('table')) return
     if (!partie) this.famille.quitter()
     this.coins.quitter()
     this.doigt = vers
     this.nouveau = true
+  }
+
+  /** L'enfant mange avec la famille. */
+  private get aTable() {
+    return this.coins.installe && this.coins.coin?.id === 'table'
   }
 
   /** Pose l'enfant devant un objet, tourné vers lui : c'est là qu'il sera en revenant. */
@@ -546,6 +558,8 @@ export class Appartement3D extends Monde3D {
     e.groupe.rotation.y = m.angle
     e.animer(dt, this.temps, this.pas, m.elan)
     this.coins.image(dt)
+    // Le repas est fini : il se lève avec tout le monde.
+    if (this.aTable && !this.famille.repas) this.coins.quitter()
     this.suivreEnvie(dt)
     this.jouets.image(dt, !this.famille.occupe && !this.coins.coin)
     this.maison.image(dt, this.piece)
@@ -567,6 +581,7 @@ export class Appartement3D extends Monde3D {
     const neuf = this.dimensionner(l, h)
     this.cadrer(neuf ? 1 : Math.min(1, dt * 5))
     this.dehors.animer(dt, this.camera, m)
+    this.souffle?.image(this.temps, this.piece)
     this.eclairage.image(dt, m.x, m.z, [e.groupe, ...this.famille.habitants.map((q) => q.corps.groupe)])
     this.afficher(dt)
   }
@@ -631,9 +646,9 @@ export class Appartement3D extends Monde3D {
     // Occupé dans un coin, l'enfant est vu de plus près, et de plus haut dans le bain, par-dessus l'armoire.
     const dehors = this.coins.installe && this.coins.coin?.id === 'fenetre'
     this.pres += ((this.coins.installe ? 1 : this.famille.partie?.surPlace ? 0.7 : 0) - this.pres) * Math.min(1, part * 0.7)
-    this.plongee += ((this.coins.installe && this.coins.coin?.id === 'bain' ? 0.14 : dehors ? -0.42 : 0) - this.plongee) * Math.min(1, part * 0.7)
+    this.plongee += ((this.coins.installe && this.coins.coin?.id === 'bain' ? 0.14 : dehors ? -0.42 : this.aTable ? -0.14 : 0) - this.plongee) * Math.min(1, part * 0.7)
     const pente = PENTE + this.plongee
-    const { x, z } = this.pres > 0.02 ? this.enfant.groupe.position : this.marcheur
+    const { x, z } = this.aTable ? TABLE : this.pres > 0.02 ? this.enfant.groupe.position : this.marcheur
     const aspect = this.camera.aspect
     // Assez large pour voir une pièce, même sur un téléphone debout.
     const haut = Math.max(7.6, Math.min(6.6 / aspect, 12.5)) * (1 - 0.42 * this.pres)
@@ -641,15 +656,17 @@ export class Appartement3D extends Monde3D {
     // L'enfant reste près du milieu, même dans les pièces du bord : la caméra va jusqu'au centre des chambres.
     const demi = (haut * aspect) / 2
     const bx = Math.max(Math.min(3.1, demi - 0.9), Math.min(Math.max(11.5, 14.9 - demi), x))
-    const bz = dehors ? 0.6 : Math.max(2.4, Math.min(20.6, z - 0.35))
+    const bz = dehors ? 0.6 : this.aTable ? 1.5 : Math.max(2.4, Math.min(20.6, z - 0.35))
     this.vise.x += (bx - this.vise.x) * part
     this.vise.z += (bz - this.vise.z) * part
     this.camera.position.set(this.vise.x, Math.sin(pente) * this.distance + 0.4, this.vise.z + Math.cos(pente) * this.distance)
     this.camera.lookAt(this.vise.x, 0.4, this.vise.z)
+    this.viserA(this.distance)
   }
 
   /** On ne saute pas sur le lit quand quelqu'un y dort. */
   private coinLibre(c: Coin) {
+    if (c.id === 'table') return this.famille.aTable
     if (c.id === 'lit') return !this.famille.endormi(this.listeCoins.some((q) => q.id === 'lit' && q.objet[1] > 1) ? 'litHaut' : 'litBas')
     return c.id !== 'sauter' || !this.famille.endormi('litPapa', 'litMaman')
   }
@@ -666,6 +683,7 @@ export class Appartement3D extends Monde3D {
   faireCoin(c: Coin) {
     this.famille.quitter()
     if (c.id === 'sauter') this.famille.faireSortir('litDesParents')
+    if (c.id === 'table') this.famille.passerATable()
     if (c.id === 'balles') this.famille.faireSortir('piscine')
     if (c.id === 'fenetre') this.famille.faireSortir('fenetre')
     this.coins.commencer(c)
@@ -684,6 +702,7 @@ export class Appartement3D extends Monde3D {
 
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()
+    this.souffle?.alleger()
   }
 
   liberer() {

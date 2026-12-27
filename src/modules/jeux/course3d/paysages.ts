@@ -231,7 +231,15 @@ function sapinNoel(): BufferGeometry {
       p.push(piece(caillou, lampes[(i + k * 2) % 5], { x: Math.cos(a) * r * 0.8, y: y - 0.45, z: Math.sin(a) * r * 0.8, t: 0.15 }, 2))
     }
   }
-  p.push(piece(cristal, '#ffe14d', { y: 5.55, t: [0.42, 0.5, 0.2] }, 2.4), piece(cristal, '#ffe14d', { y: 5.55, rz: 0.8, t: [0.4, 0.4, 0.18] }, 2.4))
+  // Une vraie étoile à cinq branches, bombée au milieu.
+  const branches = new Shape()
+  for (let i = 0; i < 10; i++) {
+    const [a, r] = [(i / 10) * Math.PI * 2, i % 2 ? 0.24 : 0.52]
+    if (i) branches.lineTo(Math.sin(a) * r, Math.cos(a) * r)
+    else branches.moveTo(0, r)
+  }
+  branches.closePath()
+  p.push(piece(new ExtrudeGeometry(branches, { depth: 0.05, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.12, bevelSegments: 2 }).translate(0, 0, -0.025), '#ffd83d', { y: 5.6 }, 1.7))
   return souder(p)
 }
 

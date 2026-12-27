@@ -19,14 +19,16 @@ import { anneauxBras, anneauxJambe, chaussure, mainFermee, mainOuverte, Membre, 
 
 const { sin, cos } = Math
 const mettre = (p: Pose, q: Partial<Pose>) => void Object.assign(p, q)
+/** Les vraies jambes sont cachées, mais une jupe ou une cape suit leur position. */
+const ASSISE = { jd: -1.2, jg: -1.2, jz: 0.3 }
 const gestes: Record<string, Geste> = {
   veloPedale: (t, p) => mettre(p, { bx: 0.06, bz: sin(t * 3.4) * 0.018, tx: -0.08, ty: 0, tz: sin(t * 3.4) * 0.02, y: 0 }),
   veloRit: (t, p) => mettre(p, { bx: -0.02, bz: 0.08 * sin(t * 9), tx: -0.32 + sin(t * 18) * 0.03, ty: -0.45, tz: 0.12 * sin(t * 9), y: 0 }),
-  veloAssis: (t, p) => mettre(p, { tx: -0.15, ty: sin(t * 0.7) * 0.35 - 0.2, tz: sin(t * 1.3) * 0.05, bz: sin(t * 1.7) * 0.02, y: 0 }),
-  veloCoucou: (t, p) => mettre(p, { tx: -0.2, ty: -0.45 + sin(t * 2) * 0.1, tz: sin(t * 7) * 0.05, bz: sin(t * 7) * 0.03, y: 0 }),
-  veloTend: (t, p) => mettre(p, { tx: -0.42, ty: -0.6, tz: sin(t * 4) * 0.04, bz: -0.05, y: 0 }),
-  veloHaut: (t, p) => mettre(p, { tx: -0.36 + sin(t * 9) * 0.04, ty: -0.4 + sin(t * 3) * 0.15, tz: sin(t * 9) * 0.07, bz: sin(t * 9) * 0.04, y: 0 }),
-  veloChatouille: (t, p) => mettre(p, { bx: 0.1, tx: -0.16, ty: -0.5, tz: sin(t * 12) * 0.08, y: 0 }),
+  veloAssis: (t, p) => mettre(p, { ...ASSISE, tx: -0.15, ty: sin(t * 0.7) * 0.35 - 0.2, tz: sin(t * 1.3) * 0.05, bz: sin(t * 1.7) * 0.02, y: 0 }),
+  veloCoucou: (t, p) => mettre(p, { ...ASSISE, tx: -0.2, ty: -0.45 + sin(t * 2) * 0.1, tz: sin(t * 7) * 0.05, bz: sin(t * 7) * 0.03, y: 0 }),
+  veloTend: (t, p) => mettre(p, { ...ASSISE, tx: -0.42, ty: -0.6, tz: sin(t * 4) * 0.04, bz: -0.05, y: 0 }),
+  veloHaut: (t, p) => mettre(p, { ...ASSISE, tx: -0.36 + sin(t * 9) * 0.04, ty: -0.4 + sin(t * 3) * 0.15, tz: sin(t * 9) * 0.07, bz: sin(t * 9) * 0.04, y: 0 }),
+  veloChatouille: (t, p) => mettre(p, { ...ASSISE, bx: 0.1, tx: -0.16, ty: -0.5, tz: sin(t * 12) * 0.08, y: 0 }),
 }
 Object.assign(GESTES, gestes)
 

@@ -49,6 +49,7 @@ export class Passant {
   readonly nom: string
   readonly corps: Personnage
   readonly marcheur: Marcheur
+  private terrain: Terrain
   readonly echanges: () => Echange[]
   /** Sa voix : grave (0,6) ou aiguë (1,5). */
   readonly hauteur: number
@@ -76,6 +77,7 @@ export class Passant {
     this.hauteur = o.hauteur ?? 1
     this.vitesse = o.vitesse ?? 1.5
     this.recul = o.recul ?? 1.1
+    this.terrain = o.terrain
     this.marcheur = new Marcheur({ x: 0, z: 0 }, 0, o.terrain)
     const [l, p] = o.ombre ?? [1, 0.9]
     this.ombre = ombreContact(l, p, 0.45)
@@ -149,7 +151,9 @@ export class Passant {
       const force = this.etat === 'face' || k > 0 ? 0 : Math.max(0, 0.95 - d)
       this.ecart.x += ((dx / d) * force - this.ecart.x) * Math.min(1, dt * 16)
       this.ecart.z += ((dz / d) * force - this.ecart.z) * Math.min(1, dt * 16)
-      const [x, z] = [m.x + this.ecart.x, m.z + this.ecart.z]
+      // On se pousse, mais jamais dans une voiture.
+      const ici = { x: m.x + this.ecart.x, z: m.z + this.ecart.z }
+      const { x, z } = this.terrain.mobiles.length ? this.terrain.ecarter(ici) : ici
       if (s) g.position.set(x + (s.x - x) * k, this.hausse + (s.y - this.corps.assise) * k, z + (s.z - z) * k)
       else g.position.set(x, this.hausse, z)
       g.rotation.y = m.angle

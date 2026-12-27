@@ -13,8 +13,10 @@ export interface Pose {
   jd: number; jg: number; jz: number
   /** Monte ou descend tout le corps. */
   y: number
+  /** L'objet tenu dans la main bascule vers l'avant (la fourchette, vers l'assiette). */
+  o: number
 }
-export const REPOS: Pose = { dx: 0, dz: 0.3, gx: 0, gz: 0.3, bx: 0, by: 0, bz: 0, tx: -0.24, ty: 0, tz: 0, jd: 0, jg: 0, jz: 0, y: 0 }
+export const REPOS: Pose = { dx: 0, dz: 0.3, gx: 0, gz: 0.3, bx: 0, by: 0, bz: 0, tx: -0.24, ty: 0, tz: 0, jd: 0, jg: 0, jz: 0, y: 0, o: 0 }
 
 export type Geste = (t: number, p: Pose) => void
 const { sin, cos, abs, max, PI } = Math
@@ -33,6 +35,11 @@ export const GESTES: Record<string, Geste> = {
   boire: (t, p) => {
     const k = parfois(t, 5, 0.4)
     mettre(p, { dx: -1.05 - k * 1.15, dz: -0.1 - k * 0.3, tx: -0.2 - k * 0.2, gx: -0.2, gz: 0.4 })
+  },
+  /** Debout, un biscuit à la main. */
+  croquer: (t, p) => {
+    const k = parfois(t, 2.2, 0.6)
+    mettre(p, { dx: -1.05 - k * 1.1, dz: -0.1 - k * 0.25, gx: -0.2, gz: 0.35, tx: -0.2 - k * 0.1 })
   },
   mettreTable: (t, p) => {
     const k = parfois(t, 3.2, 0.5)
@@ -115,8 +122,22 @@ export const GESTES: Record<string, Geste> = {
   },
   manger: (t, p) => {
     assis(p)
-    const k = parfois(t, 3.4, 0.45)
-    mettre(p, { dx: -0.95 - k * 1.15, dz: -0.15 - k * 0.15, gx: -0.9, gz: -0.05, tx: -0.1 - k * 0.12, ty: sin(t * 0.5) * 0.45 })
+    // Il pique dans l'assiette, porte la fourchette à la bouche, puis regarde les autres en mâchant.
+    const v = (t % 4.6) / 4.6
+    const doux = (a: number, b: number) => {
+      const k = max(0, Math.min(1, (v - a) / (b - a)))
+      return k * k * (3 - 2 * k)
+    }
+    const bouche = doux(0.22, 0.36) * (1 - doux(0.48, 0.62))
+    const pique = v < 0.22 ? sin((v / 0.22) * PI) : 0
+    const mache = doux(0.55, 0.65) * (1 - doux(0.92, 1))
+    mettre(p, { jd: -1.18, jg: -1.18, dx: -1.24 + pique * 0.08 - bouche * 0.88, dz: -0.1 - bouche * 0.2, o: 0.72 * (1 - bouche) + pique * 0.12, gx: -1.26, gz: 0.02, bx: 0.05 + pique * 0.05, tx: -0.08 - bouche * 0.1 + sin(t * 9) * 0.02 * mache, ty: sin(t * 0.5) * 0.5 * mache })
+  },
+  /** Une tasse à la main, assis à table. */
+  boireAssis: (t, p) => {
+    assis(p)
+    const k = parfois(t, 5, 0.4)
+    mettre(p, { jd: -1.18, jg: -1.18, dx: -1.36 - k * 0.84, dz: -0.1 - k * 0.3, tx: -0.12 - k * 0.2, gx: -1.26, gz: 0.02, ty: sin(t * 0.5) * 0.4 * (1 - k) })
   },
   regarder: (t, p) => {
     assis(p)

@@ -50,6 +50,16 @@ const DESSINS: Record<AccesId | CoinId | 'sonnette', React.ReactNode> = {
       <path d="M44 40h12M51 33l7 7-7 7" stroke="#d99a2b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
+  table: (
+    <>
+      <circle cx="32" cy="32" r="18" fill="#fff" stroke="#9fd0e6" strokeWidth="4" />
+      <circle cx="28" cy="33" r="7" fill="#e8604a" />
+      <circle cx="38" cy="29" r="5" fill="#7fb04a" />
+      <circle cx="37" cy="38" r="4" fill="#f2c14e" />
+      <path d="M8 12v10q0 5 4 5v25M12 12v10M16 12v10q0 5-4 5" stroke="#8d95a8" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+      <path d="M53 52V12q6 5 6 14 0 7-6 8" fill="#c3cad8" stroke="#8d95a8" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   balles: (
     <>
       <path d="M4 36h56v8q0 14-14 14H18Q4 58 4 44z" fill="#5fae6f" />

@@ -1,3 +1,4 @@
+import { MathUtils } from 'three'
 import { clair, luminosite, melange } from '../../personnage/dessin'
 import type { Choix } from '../../personnage/tenue'
 import { anneau, boule, calotte, cone, deux, perle, rouleau, serie, type Pieces } from './formes'
@@ -6,10 +7,52 @@ import { anneau, boule, calotte, cone, deux, perle, rouleau, serie, type Pieces 
 
 const coiffe = (c: string, gonfle = 1): Pieces => [calotte(c, [0.575 * gonfle, 0.6 * gonfle, 0.555 * gonfle], 1.66, 0.6, 0, -0.005)]
 
-/**
- * `couvert` : un chapeau cache le haut ; `capuche` : la tête est sous une capuche, seule la frange dépasse.
- */
-export function cheveux({ forme, couleur: c }: Choix, peau: string, couvert: boolean, capuche: boolean): Pieces {
+/** Ce qui est posé sur la tête ou dans le dos, et que les cheveux ne doivent pas traverser. */
+export interface Contraintes {
+  /** Un chapeau cache le haut. */
+  couvert?: boolean
+  /** La tête est sous une capuche : seule la frange dépasse. */
+  capuche?: boolean
+  /** La tête est dans la bulle de l'astronaute. */
+  bulle?: boolean
+  /** Il y a un sac, des ailes ou une capuche dans le dos : les longueurs s'arrêtent aux épaules. */
+  dos?: boolean
+  /** Quelque chose est posé sur le sommet du crâne : le chignon descend sur la nuque. */
+  sommet?: boolean
+  /** L'arceau d'un casque ou d'un serre-tête : les cheveux sont aplatis dessous. */
+  arceau?: [r: number, z: number] | null
+}
+
+const doux = MathUtils.smoothstep
+/** Déplace les points de chaque pièce ; `faire` rend de combien les rapprocher du centre (1 = rien). */
+const tasser = (pieces: Pieces, [cx, cy, cz]: [number, number, number], faire: (x: number, y: number, z: number) => [number, number]): Pieces =>
+  pieces.map((g) => {
+    const p = g.getAttribute('position')
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i) - cx, p.getY(i) - cy, p.getZ(i) - cz]
+      const [k, kz] = faire(x, y, z)
+      if (k < 1) p.setXYZ(i, cx + x * k, cy + y * k, cz + z * kz)
+    }
+    return g
+  })
+
+export function cheveux(choix: Choix, peau: string, sur: Contraintes): Pieces {
+  if (sur.bulle) {
+    const caches = ['longs', 'carre', 'tresses', 'couettes', 'chignon'].includes(choix.forme)
+    const g = caches ? [...coiffe(choix.couleur), ...(['longs', 'carre'].includes(choix.forme) ? meches(choix.couleur, 0.4) : [])] : coupe(choix, peau, {})
+    return tasser(g, [0, 0.03, -0.05], (x, y, z) => { const k = Math.min(1, 0.71 / (Math.hypot(x, y, z) || 1)); return [k, k] })
+  }
+  const g = coupe(choix, peau, sur)
+  // Les coiffures lisses passent déjà dessous.
+  if (!sur.arceau || ['tresses', 'couettes', 'chignon'].includes(choix.forme)) return g
+  const [r, ou] = sur.arceau
+  return tasser(g, [0, 0, ou], (x, y, z) => [y < -0.05 ? 1 : Math.min(1, (r - 0.04 + doux(Math.abs(z), 0.06, 0.16) * 0.5) / (Math.hypot(x, y) || 1)), 1])
+}
+/** Les deux grandes mèches du devant, de part et d'autre de la raie. */
+const meches = (c: string, pente: number): Pieces => deux((s) => [boule(c, s * 0.26, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * pente })])
+const sousChapeau = (c: string): Pieces => deux((s) => [boule(c, s * 0.24, 0.26, 0.38, [0.2, 0.06, 0.07], { rz: -s * 0.3 })])
+
+function coupe({ forme, couleur: c }: Choix, peau: string, { couvert = false, capuche = false, dos = false, sommet = false }: Contraintes): Pieces {
   const reflet = clair(c, luminosite(c) > 0.5 ? 0.25 : 0.07)
   if (capuche) return serie(5, (i) => perle(i % 2 ? reflet : c, (i - 2) * 0.12, 0.33 - Math.abs(i - 2) * 0.025, 0.4 - Math.abs(i - 2) * 0.03, [0.1, 0.07, 0.06]))
   switch (forme) {
@@ -33,21 +76,28 @@ export function cheveux({ forme, couleur: c }: Choix, peau: string, couvert: boo
       return g
     }
     case 'longs':
+      // Les longueurs passent derrière les épaules : devant, les bras les traverseraient à chaque geste.
       return [
-        ...coiffe(c), boule(c, 0, -0.32, -0.36, [0.52, 0.72, 0.2]), ...deux((s) => [boule(c, s * 0.5, -0.24, -0.04, [0.13, 0.56, 0.2]), couvert ? boule(c, s * 0.24, 0.26, 0.38, [0.2, 0.06, 0.07], { rz: -s * 0.3 }) : boule(c, s * 0.27, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.5 })]),
+        ...coiffe(c), dos ? boule(c, 0, -0.12, -0.32, [0.5, 0.44, 0.22]) : boule(c, 0, -0.3, -0.38, [0.5, 0.72, 0.18]),
+        ...deux((s) => [boule(c, s * 0.48, dos ? -0.1 : -0.15, -0.09, [0.14, dos ? 0.4 : 0.46, 0.21])]), ...(couvert ? sousChapeau(c) : meches(c, 0.5)),
       ]
     case 'carre':
-      return [...coiffe(c), boule(c, 0, -0.08, -0.2, [0.6, 0.46, 0.4]), ...deux((s) => [boule(c, s * 0.52, -0.14, 0.04, [0.13, 0.36, 0.24]), couvert ? boule(c, s * 0.24, 0.26, 0.38, [0.2, 0.06, 0.07], { rz: -s * 0.3 }) : boule(c, s * 0.25, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.4 })])]
-    case 'tresses':
+      return [...coiffe(c), boule(c, 0, -0.08, -0.2, [0.6, 0.44, 0.4]), ...deux((s) => [boule(c, s * 0.52, -0.14, 0.04, [0.13, 0.36, 0.24])]), ...(couvert ? sousChapeau(c) : meches(c, 0.4))]
+    case 'tresses': {
+      // Elles tombent derrière les épaules ; avec un sac ou des ailes, elles sont plus courtes.
+      const nb = dos ? 3 : 6
+      const place = (i: number) => ({ x: 0.55 - i * 0.012, y: -0.1 - i * 0.135, z: -0.06 - i * 0.055 })
+      const [lien, bout] = [place(nb - 0.2), place(nb + 0.45)]
       return [
-        ...coiffe(c), ...deux((s) => [...serie(6, (i) => perle(i % 2 ? reflet : c, s * (0.55 + (i % 2) * 0.025), -0.1 - i * 0.135, -0.02 + i * 0.012, [0.105 - i * 0.004, 0.1, 0.1])), anneau('#e85d9e', 0.065, 0.028, { x: s * 0.56, y: -0.88, z: 0.05, rx: Math.PI / 2 }), perle(c, s * 0.56, -0.97, 0.05, [0.075, 0.1, 0.075])]),
+        ...coiffe(c), ...deux((s) => [...serie(nb, (i) => { const p = place(i); return perle(i % 2 ? reflet : c, s * (p.x + (i % 2) * 0.025), p.y, p.z, [0.105 - i * 0.004, 0.1, 0.1]) }), anneau('#e85d9e', 0.065, 0.028, { ...lien, x: s * lien.x, rx: Math.PI / 2 }), perle(c, s * bout.x, bout.y, bout.z, [0.075, 0.1, 0.075])]),
       ]
+    }
     case 'couettes': {
       const y = couvert ? -0.12 : 0.3
       return [...coiffe(c), ...deux((s) => [anneau('#e85d9e', 0.1, 0.045, { x: s * 0.57, y, z: -0.08, ry: Math.PI / 2 }), boule(c, s * 0.78, y - 0.02, -0.08, 0.22), ...serie(9, (i) => perle(i % 3 ? c : reflet, s * (0.79 + Math.sin(i * 2.4) * 0.12), y - 0.02 + Math.cos(i * 2.4) * 0.16, -0.08 + Math.sin(i * 1.3) * 0.15, 0.105))])]
     }
     case 'chignon':
-      return [...coiffe(c), ...(couvert ? [boule(c, 0, -0.1, -0.6, 0.18)] : [anneau('#e85d9e', 0.13, 0.04, { y: 0.6, z: -0.08, rx: Math.PI / 2 }), boule(c, 0, 0.76, -0.08, 0.21), ...serie(8, (i) => perle(i % 3 ? c : reflet, Math.sin(i * 0.785) * 0.13, 0.78, -0.08 + Math.cos(i * 0.785) * 0.13, 0.1))])]
+      return [...coiffe(c), ...(couvert || sommet ? [boule(c, 0, -0.1, -0.6, 0.18)] : [anneau('#e85d9e', 0.13, 0.04, { y: 0.6, z: -0.08, rx: Math.PI / 2 }), boule(c, 0, 0.76, -0.08, 0.21), ...serie(8, (i) => perle(i % 3 ? c : reflet, Math.sin(i * 0.785) * 0.13, 0.78, -0.08 + Math.cos(i * 0.785) * 0.13, 0.1))])]
     case 'crete':
       return [
         calotte(melange(c, peau, 0.45), [0.562, 0.585, 0.575], 1.62, 0.6), ...(couvert ? [] : serie(8, (i) => {

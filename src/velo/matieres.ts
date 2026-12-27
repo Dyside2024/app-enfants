@@ -47,11 +47,32 @@ export function relief(e: HTMLCanvasElement, force = 2): CanvasTexture {
     c.putImageData(d, 0, 0)
   }), false)
 }
+/** Le temps qui passe : le vent dans les arbres et les rides de l'eau. */
+export const brise = { value: 0 }
+export function souffler(dt: number) {
+  brise.value += dt
+  const rides = cache?.eau.normalMap
+  if (rides) rides.offset.set(brise.value * 0.012, Math.sin(brise.value * 0.3) * 0.02 + brise.value * 0.006)
+}
 /** Une matière à part, qui garde la lumière normale de la scène. */
 export function mat(p: MeshStandardMaterialParameters & { feuillage?: boolean }): MeshStandardMaterial {
   const { feuillage, ...q } = p
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...q }); m.userData.branche = true
-  if (feuillage) m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')) }
+  if (feuillage) m.onBeforeCompile = (s) => {
+    // Le vent : l'arbre se balance, chaque grappe frissonne.
+    s.uniforms.uBrise = brise
+    s.vertexShader = 'uniform float uBrise;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 pied = vec3(0.0);
+      #ifdef USE_INSTANCING
+        pied = instanceMatrix[3].xyz;
+      #endif
+      float leve = max(0.0, transformed.y - 2.0) * 0.05;
+      float risee = 0.5 + 0.5 * sin(uBrise * 1.1 - pied.x * 0.3);
+      float f = uBrise * 3.7 + dot(transformed + pied, vec3(2.9, 4.1, 2.3));
+      transformed += vec3((risee * 0.9 + sin(uBrise * 1.6 + pied.x) * 0.4) * leve, 0.0, sin(uBrise * 1.3 + pied.x * 0.7) * 0.5 * leve);
+      transformed += vec3(sin(f), sin(f * 1.3), cos(f * 0.9)) * 0.03 * (0.4 + risee) * min(1.0, leve * 20.0);`)
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+  }
   return m
 }
 const rect = (c: C, f: string, x: number, y: number, l: number, h: number) => { c.fillStyle = f; c.fillRect(x, y, l, h) }

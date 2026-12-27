@@ -8,11 +8,11 @@ import type { Pantin } from './famille/pantin'
 import type { Signe, Signes } from './famille/signes'
 import { formeJouet } from './jouets/formes'
 import { boule, serie } from './personnages/formes'
-import type { Coin, CoinId } from './plan'
+import { autourDeLaTable, TABLE, type Coin, type CoinId } from './plan'
 
 /*
  * Les coins où l'enfant fait quelque chose sur place : sauter sur le lit des parents, se laver les dents, prendre son bain,
- * plonger dans la piscine à balles, se coucher dans son lit, regarder par la fenêtre.
+ * plonger dans la piscine à balles, se coucher dans son lit, regarder par la fenêtre, manger à table avec la famille.
  * Il y va, s'installe, et continue jusqu'à ce qu'on touche l'écran (les dents s'arrêtent toutes seules).
  */
 
@@ -33,7 +33,11 @@ interface Jeu {
   duree?: number
 }
 
+const [CHAISE_X, CHAISE_Z] = autourDeLaTable(TABLE.places.enfant, TABLE.siege)
+
 const JEUX: Record<CoinId, Jeu> = {
+  // `y` = la hauteur du coussin : l'enfant y pose les fesses.
+  table: { geste: 'manger', objets: ['fourchette'], pose: { x: CHAISE_X, y: 0.6, z: CHAISE_Z, angle: Math.atan2(TABLE.x - CHAISE_X, TABLE.z - CHAISE_Z) }, signe: 'coeur', haut: 1.7, tous: 6, son: () => {}, rythme: 9 },
   // Le rythme suit les sauts du geste « sauterLit ».
   sauter: { geste: 'sauterLit', pose: { x: 11.15, y: 0.56, z: 18.35, angle: 0.25 }, signe: 'etoile', haut: 1.9, tous: 1.1, son: jouerRessort, rythme: Math.PI / 4.2 },
   dents: { geste: 'dents', objets: ['brosseADents'], pose: { x: 12.5, y: 0, z: 12.2, angle: 0.35 }, signe: 'savon', haut: 1, tous: 0.7, son: jouerBrosse, rythme: 0.55, duree: 12 },
@@ -250,8 +254,9 @@ export class Coins {
     const k = this.place * this.place * (3 - 2 * this.place)
     const g = this.pantin.groupe
     const { x, z, angle } = jeu.pose
-    const y = this.coin.id === 'lit' && this.grand ? 1.48 : jeu.pose.y
-    const saut = y ? Math.sin(this.place * Math.PI) * 0.45 : 0
+    const aTable = this.coin.id === 'table'
+    const y = this.coin.id === 'lit' && this.grand ? 1.48 : jeu.pose.y - (aTable ? this.pantin.assise : 0)
+    const saut = y ? Math.sin(this.place * Math.PI) * (aTable ? 0.15 : 0.45) : 0
     g.position.set(j.x + (x - j.x) * k, y * k + saut + nage, j.z + (z - j.z) * k)
     g.rotation.y = j.angle + Math.atan2(Math.sin(angle - j.angle), Math.cos(angle - j.angle)) * k
   }

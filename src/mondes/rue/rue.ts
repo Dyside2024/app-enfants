@@ -383,7 +383,7 @@ export class Rue extends MondeLibre {
       const devant = (x: number) => (x - v.x) * v.sens
       let libre = 9
       for (const p of gens) if (Math.abs(p.z - z) < 1.6 && devant(p.x) > -1 && devant(p.x) < 9) libre = Math.min(libre, devant(p.x) - 2.6)
-      for (const w of this.voitures) if (w !== v && w.sens === v.sens && devant(w.x) > 0) libre = Math.min(libre, devant(w.x) - 3.6)
+      for (const w of this.voitures) if (w !== v && w.sens === v.sens && devant(w.x) > 0) libre = Math.min(libre, devant(w.x) - 4.4)
       const ligne = devant(PASSAGE.x) - 1.5 - PASSAGE.l / 2
       if (vert && ligne > 0) libre = Math.min(libre, ligne)
       const but = Math.max(0, Math.min(3.4, libre * 1.3))
@@ -396,6 +396,8 @@ export class Rue extends MondeLibre {
       v.o.position.x = v.x
       v.o.position.y = Math.sin(this.temps * 9 + v.x) * 0.008 * v.v
     }
+    // Une voiture est solide : on en fait le tour, comme d'un banc.
+    this.terrain.mobiles = this.voitures.filter((v) => v.o.visible).map(({ x, o: { position: { z } } }) => [x - 1.42, z - 0.68, x + 1.42, z + 0.68])
   }
 
   // ---------- La caméra ----------

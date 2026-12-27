@@ -119,10 +119,21 @@ export interface Meuble {
 
 const m = (piece: PieceId, forme: string, zone: Rect, face: Cote = 'bas', plus: Partial<Meuble> = {}): Meuble => ({ piece, forme, zone, face, ...plus })
 
+/**
+ * La table ronde. Les quatre places sont tournées vers la caméra ouverte devant : les parents au fond, les enfants de chaque
+ * côté, pour voir tous les visages. `siege` : du milieu de la table à celui qui est assis, assez loin pour que rien n'entre dans le plateau.
+ */
+export const TABLE = { x: 1.95, z: 2, rayon: 0.62, dessus: 0.85, siege: 0.92, places: { enfant: 105, maman: 31, autre: 255, papa: 329 } }
+/** Un point autour de la table : 0 degré = au fond, 90 = à droite. */
+export const autourDeLaTable = (degres: number, r: number): [x: number, z: number] => {
+  const a = (degres * Math.PI) / 180
+  return [TABLE.x + Math.sin(a) * r, TABLE.z - Math.cos(a) * r]
+}
+
 export const MEUBLES: Meuble[] = [
   // Séjour
   m('sejour', 'tapis', [1.35, 2.7, 4.1, 5.6], 'bas', { libre: true }),
-  m('sejour', 'tableRonde', [0.6, 0.6, 2.6, 2.6], 'bas', { rond: true }),
+  m('sejour', 'tableRonde', [TABLE.x - 1.1, TABLE.z - 1.1, TABLE.x + 1.1, TABLE.z + 1.1], 'bas', { rond: true }),
   m('sejour', 'meubleTele', [0.1, 2.9, 0.85, 5.6], 'droite'),
   m('sejour', 'guitareMur', [0.1, 5.85, 0.25, 6.55], 'droite', { libre: true }),
   m('sejour', 'lampadaire', [0.2, 6.35, 0.75, 6.9], 'bas', { rond: true, cache: 1.9 }),
@@ -247,7 +258,7 @@ export const ACCES: Acces[] = [
   },
 ]
 
-export type CoinId = 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre'
+export type CoinId = 'table' | 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre'
 
 /** Un coin où l'enfant fait quelque chose sur place (voir coins.ts). Sa bulle ne se montre que dans la même pièce. */
 export interface Coin {
@@ -262,6 +273,8 @@ export interface Coin {
 export const COINS: Coin[] = [
   { id: 'balles', piece: 'enfants', bulle: 'dessus', couleur: '#2f9e62', objet: [10.5, 0.75, 1.1], devant: [11.35, 2.2] },
   { id: 'lit', piece: 'enfants', bulle: 'dessus', couleur: '#8e6cef', objet: [13, 0.8, 2.6], devant: [11.75, 3.9] },
+  // Seulement pendant les repas, quand la famille est assise.
+  { id: 'table', piece: 'sejour', bulle: 'dessus', couleur: '#e8604a', objet: [autourDeLaTable(105, 1)[0], 0.95, autourDeLaTable(105, 1)[1]], devant: autourDeLaTable(145, 1.5) },
   { id: 'fenetre', piece: 'sejour', bulle: 'dessus', couleur: '#3a8ee6', objet: [2.85, 1.35, 0.15], devant: [2.95, 0.6] },
   { id: 'sauter', piece: 'parents', bulle: 'dessus', couleur: '#f0803c', objet: [11.6, 0.75, 18.35], devant: [12.95, 18.35] },
   { id: 'dents', piece: 'bain', bulle: 'dessus', couleur: '#2fb380', objet: [12.55, 1, 11.5], devant: [12.5, 12.25] },

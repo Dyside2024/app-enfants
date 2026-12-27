@@ -8,7 +8,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from 'three'
-import { imagePeinte } from '../course3d/outils'
+import { imagePeinte, vent } from '../course3d/outils'
 
 /*
  * Les textures du grand saut et de la fusée. Aucun fichier image : tout est calculé une seule fois, au premier besoin.
@@ -111,6 +111,10 @@ interface Options {
   metal?: number
   /** Assombrit le pied de l'objet, jusqu'à cette hauteur : il a l'air vraiment posé au sol. */
   pied?: number
+  /** Se balance au vent, de plus en plus en montant (même mouvement que les feuilles des arbres de la course). `souple` = force. */
+  souple?: number
+  /** Le bord de lumière qui détache l'objet du fond (0 = aucun). */
+  bord?: number
 }
 
 /**
@@ -118,14 +122,30 @@ interface Options {
  * donc il marche sur n'importe quelle forme, sans réglage.
  */
 export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMaterial {
-  const { echelle = 1, force = 0.3, relief = 0.03, mat = 0.6, metal = 0, pied = 0 } = o
+  const { echelle = 1, force = 0.3, relief = 0.03, mat = 0.6, metal = 0, pied = 0, souple = 0, bord = 0.5 } = o
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: mat, metalness: metal })
+  // Pas de veines de bois sur un toit enneigé, ni de feuillage sur l'étoile d'un sapin.
+  const tri = {
+    feuille: 'g = mix(0.5, g, 0.12 + 0.88 * smoothstep(-0.02, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)))',
+    bois: 'g = mix(g, 0.5, 0.85 * smoothstep(0.35, 0.6, diffuseColor.b))',
+  }[grain as string] ?? ''
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { grain: { value: imageGrain(grain) }, reglage: { value: [echelle, force, relief, pied] } })
+    Object.assign(s.uniforms, { grain: { value: imageGrain(grain) }, reglage: { value: [echelle, force, relief, pied] }, uBord: { value: bord }, uVent: vent })
     s.vertexShader =
-      'varying vec3 vObjet;\nvarying vec3 vObjetN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjet = position;\nvObjetN = normal;')
+      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform float uVent;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vObjet = position;
+        vObjetN = normal;
+        ${souple ? `float leve = min(transformed.y, 6.0);
+        leve = leve * leve * 0.011 * ${souple.toFixed(2)};
+        float graine = fract(length(modelMatrix[0].xyz) * 37.0 + modelMatrix[0].x * 5.0) * 6.28;
+        #ifdef USE_INSTANCING
+          graine += instanceMatrix[3].x;
+        #endif
+        transformed.x += (sin(uVent * 1.5 + graine) + 0.35 * sin(uVent * 3.7 + graine * 2.0 + position.y)) * leve;
+        transformed.z += sin(uVent * 1.2 + graine * 1.7) * 0.6 * leve;` : ''}`)
     s.fragmentShader =
-      'uniform sampler2D grain;\nuniform vec4 reglage;\nvarying vec3 vObjet;\nvarying vec3 vObjetN;\n' +
+      'uniform sampler2D grain;\nuniform vec4 reglage;\nuniform float uBord;\nvarying vec3 vObjet;\nvarying vec3 vObjetN;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -134,6 +154,7 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
           cotes /= cotes.x + cotes.y + cotes.z;
           vec3 pg = vObjet * reglage.x;
           float g = texture2D(grain, pg.zy).r * cotes.x + texture2D(grain, pg.xz).r * cotes.y + texture2D(grain, pg.xy).r * cotes.z;
+          ${tri};
           diffuseColor.rgb *= 1.0 + (g - 0.5) * reglage.y * 2.0;
           if (reglage.w > 0.0) diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.1, 1.0, vObjet.y / reglage.w));`,
         )
@@ -149,8 +170,14 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
           float gy = clamp(dFdy(g), -0.2, 0.2) * reglage.z;
           normal = normalize(abs(aire) * normal - sign(aire) * (gx * r1 + gy * r2));`,
         )
+        .replace(
+          '#include <opaque_fragment>',
+          `float lisiere = pow(1.0 - saturate(dot(normalize(vNormal) * faceDirection, normalize(vViewPosition))), 3.0);
+          outgoingLight += (diffuseColor.rgb * 0.6 + 0.07) * lisiere * uBord * (0.4 + 0.6 * saturate(vObjetN.y + 0.4));
+          #include <opaque_fragment>`,
+        )
   }
-  m.customProgramCacheKey = () => 'grain'
+  m.customProgramCacheKey = () => 'grain' + (tri ? grain : '') + souple
   return m
 }
 
@@ -290,10 +317,10 @@ export function imageSol(nom: Sol): CanvasTexture {
 export function imageChemin(): CanvasTexture {
   const [l, h] = [1024, 512]
   const t = imageCalculee(l, h, (u, v) => {
-    const bord = Math.min(v, 1 - v) - 0.035 - nuances(u, v, 14, 3, 21, 3) * 0.075
+    const bord = Math.min(v, 1 - v) - 0.02 - nuances(u, v, 9, 3, 21, 4) * 0.12
     const orniere = Math.exp(-(((v - 0.34) / 0.05) ** 2)) + Math.exp(-(((v - 0.68) / 0.05) ** 2))
-    const g = 214 + (nuances(u, v, 8, 4, 22, 5) - 0.5) * 84 + (nuances(u, v, 120, 60, 23, 1) - 0.5) * 34 - orniere * 17 - Math.max(0, 1 - bord / 0.05) * 44
-    return [g, g, g, Math.max(0, Math.min(1, bord / 0.018)) * 255]
+    const g = 214 + (nuances(u, v, 8, 4, 22, 5) - 0.5) * 84 + (nuances(u, v, 120, 60, 23, 1) - 0.5) * 34 - orniere * 17 - Math.max(0, 1 - bord / 0.05) * 26
+    return [g, g, g, Math.max(0, Math.min(1, bord / 0.045)) * 255]
   })
   const ctx = (t.image as HTMLCanvasElement).getContext('2d')!
   for (let i = 0; i < 150; i++) {

@@ -22,10 +22,9 @@ export function etoile(r: number, epais = 0.04): ExtrudeGeometry {
   return new ExtrudeGeometry(s, { depth: epais, bevelEnabled: true, bevelSize: r * 0.08, bevelThickness: epais * 0.4, bevelSegments: 2 })
 }
 
-const rideau = (x: number, couleur: string): Pieces => Array.from({ length: 5 }, (_, i) => tube(0.045, 0.06, 1.72, couleur, x + (i - 2) * 0.075, 0.55, 0.17, {}, 10))
-const rideaux = (l: number, couleur: string): Pieces => [
+/** Seulement la tringle : les pans bougent, ils sont dans `souffle.ts`. */
+const tringle = (l: number): Pieces => [
   tube(0.022, 0.022, l + 0.7, BOIS, 0, 2.29, 0.17, { rz: Math.PI / 2, y: 2.3 }, 12), ...[-1, 1].map((c) => bille(BOIS, c * (l / 2 + 0.36), 2.3, 0.17, 0.045)),
-  ...rideau(-l / 2 - 0.13, couleur), ...rideau(l / 2 + 0.13, couleur),
 ]
 
 export const ACCROCHABLES: Record<string, (l: number) => Forme> = {
@@ -38,8 +37,8 @@ export const ACCROCHABLES: Record<string, (l: number) => Forme> = {
       ...cadre(l * 0.36, 0.42, l * 0.26, 1.62, BLANC, '#ef8d6b'), plat('#fbf3e2', l * 0.26, 1.83, 0.09, 0.12), ...cadre(l * 0.3, 0.3, l * 0.23, 1.25, '#3b3b42', '#cfe3ee'), plat('#e85d9e', l * 0.23, 1.4, 0.07, 0.07),
     ],
   }),
-  rideaux: (l) => ({ pieces: rideaux(l, '#eadcc3') }),
-  rideauxEnfants: (l) => ({ pieces: rideaux(l, '#f4c56a') }),
+  rideaux: (l) => ({ pieces: tringle(l) }),
+  rideauxEnfants: (l) => ({ pieces: tringle(l) }),
   horloge: () => ({ pieces: [tube(0.24, 0.24, 0.05, '#3b3b42', 0, 0, 0.03, { rx: Math.PI / 2, y: 1.75 }, 32), tube(0.2, 0.2, 0.06, '#ffffff', 0, 0, 0.03, { rx: Math.PI / 2, y: 1.75 }, 32), boite(0.02, 0.14, 0.01, '#3b3b42', 0, 1.75, 0.068, {}, 0.002), boite(0.1, 0.02, 0.01, '#e8483f', 0.05, 1.74, 0.07, {}, 0.002)] }),
   hotte: (l) => ({ pieces: [boite(l, 0.12, 0.55, '#c3c8d0', 0, 1.72, 0.28, {}, 0.03), boite(0.36, 0.62, 0.3, '#d5d9df', 0, 1.82, 0.16, {}, 0.03)], lumieres: [boite(0.5, 0.02, 0.2, '#fff0cf', 0, 1.71, 0.3, {}, 0.005)] }),
   etagere: (l) => ({ pieces: [boite(l, 0.05, 0.26, BOIS, 0, 1.5, 0.14, {}, 0.012), ...['#7fb7a4', '#ef8d6b', '#fbf3e2', '#f4c56a', '#9db7dd'].map((c, i) => tube(0.075, 0.06, 0.12 + (i % 2) * 0.05, c, -l / 2 + 0.18 + i * 0.26, 1.55, 0.14))] }),

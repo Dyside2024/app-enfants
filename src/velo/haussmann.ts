@@ -59,7 +59,7 @@ export function immeuble(at: Atelier, x0: number, { n = 4, i, boutique, porte = 
     const RDC = 3.7, E = 2.75, ETAGES = 5
     const prof = 5
     // Le corps, derrière la façade
-    at.boite('pierre', l, RDC + ETAGES * E, prof - 0.35, P, 0, 0, -prof / 2 - 0.2)
+    at.boite('pierre', l - 0.04, RDC + ETAGES * E, prof - 0.35, P, 0, -0.05, -prof / 2 - 0.2)
     // ---------- Le rez-de-chaussée ----------
     const baies = serie(n, (k) => ({ x: X(k), y: k === porte ? 0 : 0.0, l: k === porte ? 1.45 : 1.72, h: k === porte ? 3.05 : 3.0, arc: k === porte ? 0.3 : 0 }))
     at.mur('refend', l, RDC, 0.4, P, baies, 0, 0, 0, [0.72, 1])

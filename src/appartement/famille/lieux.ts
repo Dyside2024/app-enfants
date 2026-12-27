@@ -1,3 +1,5 @@
+import { autourDeLaTable, TABLE } from '../plan'
+
 /*
  * Les endroits où la famille s'installe. Deux personnages ne prennent jamais le même.
  * `ou` = où l'on se tient debout (un point libre du sol) ; `angle` = vers où l'on regarde (0 = vers nous).
@@ -17,6 +19,12 @@ const FOND = Math.PI
 const siege = (ou: [number, number], x: number, y: number, z: number, angle: number): Lieu => ({ ou, angle, pose: { x, y, z, angle } })
 const lit = (ou: [number, number], x: number, y: number, z: number, angle: number): Lieu => ({ ou, angle, pose: { x, y, z, angle, couche: true } })
 
+/** Une place à table, face à son assiette. Les enfants ont un coussin sur leur chaise. */
+const aTable = (ou: [number, number], degres: number, y: number): Lieu => {
+  const [x, z] = autourDeLaTable(degres, TABLE.siege)
+  return siege(ou, x, y, z, Math.atan2(TABLE.x - x, TABLE.z - z))
+}
+
 export const LIEUX = {
   // Cuisine
   gaziniere: { ou: [7.3, 3.45], angle: GAUCHE },
@@ -27,11 +35,12 @@ export const LIEUX = {
   canape1: siege([3.95, 3.7], 4.88, 0.5, 3.72, GAUCHE),
   canape2: siege([3.95, 4.85], 4.88, 0.5, 4.78, GAUCHE),
   bureau: siege([4.3, 1.5], 4.86, 0.5, 1.2, DROITE),
-  table1: siege([2.55, 2.55], 2.14, 0.5, 2.14, -2.36),
-  table2: siege([2.6, 0.7], 2.14, 0.5, 1.06, -0.785),
-  table3: siege([1.35, 2.98], 1.06, 0.5, 2.14, 2.36),
-  table4: siege([2.92, 1.6], 1.06, 0.5, 1.06, 0.785),
-  autourTable: { ou: [2.95, 1.7], angle: GAUCHE },
+  // La première est celle de l'enfant qui joue : personne ne la prend pendant les repas.
+  table1: aTable(autourDeLaTable(145, 1.5), TABLE.places.enfant, 0.6),
+  table2: aTable(autourDeLaTable(68, 1.5), TABLE.places.maman, 0.5),
+  table3: aTable([1.2, 3.3], TABLE.places.autre, 0.6),
+  table4: aTable(autourDeLaTable(292, 1.45), TABLE.places.papa, 0.5),
+  autourTable: { ou: autourDeLaTable(150, 1.45), angle: -2.6 },
   plante: { ou: [1.25, 5.35], angle: GAUCHE },
   fenetre: { ou: [3.5, 0.55], angle: FOND },
   danse1: { ou: [2.3, 4.2], angle: DROITE },
@@ -65,7 +74,7 @@ export const LIEUX = {
   coussin: siege([3.95, 4.3], 4.95, 0.56, 4.25, -1.1),
   rebord: siege([3.05, 0.55], 3, 0.88, 0.17, 0.5),
   carton: siege([7, 10.4], 7.08, 0.04, 11, 0),
-  soleil: { ou: [2, 3.2], angle: 0.5 },
+  soleil: { ou: [2.1, 3.6], angle: 0.5 },
   teleHaut: siege([1.25, 4.4], 0.5, 0.49, 4.4, DROITE),
   litDesParents: siege([12.95, 18.3], 12, 0.56, 18.35, 0.6),
   surBureau: siege([4.45, 0.75], 5.18, 0.8, 1.12, -1),

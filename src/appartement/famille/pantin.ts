@@ -1,5 +1,6 @@
 import { DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry, type Object3D } from 'three'
 import { souderMatieres as souder } from '../../rendu/matieres'
+import { Etoffe } from './etoffes'
 import { ACCESSOIRES, type Accessoire } from './accessoires'
 import { GESTES, REPOS, type Geste, type Pose } from './gestes'
 
@@ -26,6 +27,8 @@ export interface Personnage {
 
 export interface Corps {
   corps: BufferGeometry
+  /** Jupe, robe, cape ou queue : ce qui suit les jambes (etoffes.ts). */
+  souple: BufferGeometry | null
   tete: BufferGeometry
   yeux: BufferGeometry | null
   bras: BufferGeometry
@@ -44,11 +47,13 @@ export interface Mesures {
   yeux: number
 }
 
-/** Ces gestes vont exprès jusqu'au visage : on n'écarte pas la main. */
-const AU_VISAGE = new Set(['boire', 'manger', 'dents', 'lecher', 'maquiller', 'telephoner', 'chanter', 'photo', 'cache', 'yeuxCaches'])
+/** Ces gestes vont exprès jusqu'au visage : la main n'est pas écartée sur le côté, elle s'arrête devant. */
+const AU_VISAGE = new Set(['boire', 'boireAssis', 'manger', 'croquer', 'dents', 'lecher', 'maquiller', 'telephoner', 'chanter', 'photo', 'cache', 'yeuxCaches'])
 
 /** La place que prend une tête dans chaque direction, avec ses cheveux et son chapeau (gardée avec la forme). */
 const [TOURS, RANGS] = [24, 14]
+/** Sous cette hauteur, ce n'est plus la tête. */
+const BAS = -0.6
 const volumes = new WeakMap<BufferGeometry, Float32Array>()
 const direction = (x: number, y: number, z: number, r: number) =>
   Math.min(TOURS - 1, Math.floor(((Math.atan2(x, z) / Math.PI + 1) / 2) * TOURS)) * RANGS + Math.min(RANGS - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y / r))) / Math.PI) * RANGS))
@@ -60,7 +65,8 @@ function volumeDe(g: BufferGeometry): Float32Array {
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
     const r = Math.hypot(x, y, z)
-    if (r < 0.01) continue
+    // Des cheveux longs qui tombent dans le dos ne comptent pas : ils passent derrière les bras.
+    if (r < 0.01 || y < BAS) continue
     const d = direction(x, y, z, r)
     if (r > v[d]) v[d] = r
   }
@@ -94,6 +100,7 @@ export class Pantin implements Personnage {
   private avant: Pose = { ...REPOS }
   private passage = 1
   private allonge = 0
+  private etoffe: Etoffe | null
   private couche = false
   private objets: Mesh[] = []
   private tenus = ''
@@ -104,12 +111,17 @@ export class Pantin implements Personnage {
   sousCasque: (() => BufferGeometry) | null = null
   private visage: Mesh
   private coiffee: BufferGeometry
-  /** De combien chaque bras s'écarte pour ne pas entrer dans la tête. */
-  private large = [0, 0]
+  private torse: Float32Array
+  /** Ce qui ne doit entrer ni dans la tête ni dans le buste, pour chaque bras : des boules (x, y, z, rayon) dans le repère du bras. */
+  private boules: [Boule[], Boule[]]
+  /** De combien chaque bras s'écarte (z) et se baisse (x) pour cela. */
+  private large = [[0, 0], [0, 0]]
 
   constructor(f: Corps, m: Mesures) {
     this.m = m
     this.volume = volumeDe(f.tete)
+    this.torse = volumeDe(f.corps)
+    this.boules = [this.membre(), this.membre()]
     this.matiere = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide })
     this.hauteur = (m.buste + m.tete + 0.56 * m.tailleTete) * m.echelle
     this.assise = (m.hanche - 0.12) * m.echelle
@@ -130,6 +142,8 @@ export class Pantin implements Personnage {
     montrer(f.corps, this.buste)
     this.visage = montrer(f.tete, this.tete)
     this.coiffee = f.tete
+    this.etoffe = f.souple && new Etoffe(f.souple, this.matiere, m.hanche - m.buste)
+    if (this.etoffe) this.buste.add(this.etoffe.mesh)
     this.yeux = f.yeux && montrer(f.yeux, this.tete, 0, m.yeux)
     this.jambes = [montrer(f.gauche, this.bascule, -0.165, m.hanche), montrer(f.droite, this.bascule, 0.165, m.hanche)]
     this.bras = [-1, 1].map((c) => montrer(f.bras, this.buste, c * m.epaule[0], m.epaule[1]))
@@ -146,6 +160,7 @@ export class Pantin implements Personnage {
     for (const o of this.objets) o.removeFromParent()
     this.visage.geometry = (objets.some((o) => CASQUES.has(o)) && this.sousCasque?.()) || this.coiffee
     this.volume = volumeDe(this.visage.geometry)
+    this.boules = [this.membre(), this.membre()]
     this.objets = objets.map((id) => {
       const a: Accessoire = ACCESSOIRES[id]
       let g = formesObjets.get(id)
@@ -158,7 +173,9 @@ export class Pantin implements Personnage {
       else if (a.ou === 'corps') this.bascule.add(o)
       else {
         o.position.y = -this.m.bras
-        this.bras[a.ou === 'droite' ? 0 : 1].add(o)
+        const i = a.ou === 'droite' ? 0 : 1
+        this.bras[i].add(o)
+        this.boules[i].push(...enveloppe(g).map(([x, y, z, r]): Boule => [x, y - this.m.bras, z, r]))
       }
       return o
     })
@@ -230,11 +247,14 @@ export class Pantin implements Personnage {
     this.tete.updateMatrix()
     versTete.copy(this.tete.matrix).invert()
     ;[[q.dx, q.dz], [q.gx, q.gz]].forEach(([x, z], i) => {
-      const but = AU_VISAGE.has(this.nom) ? 0 : this.ecarter(i, x, z)
-      // Il s'écarte vite, et revient doucement.
-      this.large[i] += (but - this.large[i]) * Math.min(1, dt * (Math.abs(but) > Math.abs(this.large[i]) ? 40 : 6))
-      this.bras[i].rotation.set(x, 0, (i ? 1 : -1) * (z + this.large[i]))
+      const but = this.couche ? LIBRE : this.ecarter(i, x, z)
+      const l = this.large[i]
+      // Il s'écarte tout de suite, et revient doucement.
+      for (const k of [0, 1]) l[k] += (but[k] - l[k]) * Math.min(1, dt * (Math.abs(but[k]) > Math.abs(l[k]) ? 60 : 6))
+      this.bras[i].rotation.set(x + l[1], 0, (i ? 1 : -1) * (z + l[0]))
     })
+    for (const o of this.objets) if (o.parent === this.bras[0]) o.rotation.x = q.o
+    this.etoffe?.poser(q.jd - q.bx, q.jg - q.bx, q.jz, elan)
     if (!this.yeux) return
     this.yeux.visible = !this.couche
     this.yeux.scale.y = Math.max(0.08, Math.min(1, Math.abs(((temps + m.echelle * 9) % 3.9) - 0.12) * 11))
@@ -246,26 +266,68 @@ export class Pantin implements Personnage {
     return Math.max(1, Math.min(1.2, haut[Math.floor(haut.length * 0.9)] / 0.62))
   }
 
-  /** De combien écarter ce bras pour que la main et l'avant-bras restent hors de la tête, quelle que soit la coiffure. */
-  private ecarter(cote: number, x: number, z: number): number {
-    // Le bras est bas : rien à craindre.
-    if (Math.cos(x) * Math.cos(z) > 0.35) return 0
-    const { epaule, bras } = this.m
-    const s = cote ? 1 : -1
-    // Un bras déjà très haut redescend sur le côté ; les autres s'ouvrent.
-    const sens = z > 1.4 ? -1 : 1
-    for (let plus = 0; plus < 2.2; plus += 0.08) {
-      const a = z + sens * plus
-      const libre = [1.12, 0.75].every((part) => {
-        const l = bras * part
-        point.set(s * (epaule[0] + Math.sin(a) * l), epaule[1] - Math.cos(a) * Math.cos(x) * l, -Math.cos(a) * Math.sin(x) * l).applyMatrix4(versTete)
-        const r = point.length()
-        return r > this.volume[direction(point.x, point.y, point.z, r || 1)] + 0.07
-      })
-      if (libre) return sens * plus
-    }
-    return 0
+  /** L'avant-bras et la main. */
+  private membre(): Boule[] {
+    const l = this.m.bras
+    return [[0, -l, 0.01, 0.1], [0, -l * 0.72, 0, 0.095], [0, -l * 0.5, 0, 0.05]]
   }
+
+  /** Tout est-il hors de la tête et du buste, avec ce bras à cet angle ? `main` : on ne regarde que la main. */
+  private libre(cote: number, x: number, z: number, main = false): boolean {
+    const { epaule } = this.m
+    const s = cote ? 1 : -1
+    const [cx, sx, cz, sz] = [Math.cos(x), Math.sin(x), Math.cos(z), s * Math.sin(z)]
+    return this.boules[cote].every(([a, b, c, r], n) => {
+      if (main && n) return true
+      const [px, h] = [a * cz - b * sz, a * sz + b * cz]
+      point.set(s * epaule[0] + px, epaule[1] + h * cx - c * sx, h * sx + c * cx)
+      // Le bras part du buste : seule la main (et ce qu'elle tient) ne doit pas y entrer.
+      if (n === 0 || n > 2) {
+        const t = point.length()
+        if (t < this.torse[direction(point.x, point.y, point.z, t || 1)] + r * 0.75) return false
+      }
+      point.applyMatrix4(versTete)
+      const t = point.length()
+      return t > this.volume[direction(point.x, point.y, point.z, t || 1)] + r
+    })
+  }
+
+  /** De combien écarter et baisser ce bras pour que rien n'entre dans la tête ni dans le buste, quelle que soit la coiffure. */
+  private ecarter(cote: number, x: number, z: number): readonly [number, number] {
+    if (this.libre(cote, x, z)) return LIBRE
+    const visage = AU_VISAGE.has(this.nom)
+    // Un bras très haut redescend sur le côté ; les autres s'ouvrent.
+    const sens = z > 1.4 ? -1 : 1
+    // Si le bras ne trouve pas de place, au moins la main.
+    for (const main of [false, true]) for (let plus = 0.05; plus < 1.6; plus += 0.05) {
+      // Vers le visage, la main s'arrête juste devant. Un bras tendu devant le ventre se lève un peu.
+      if (visage && this.libre(cote, x + plus, z, main)) return [0, plus]
+      if (!visage && this.libre(cote, x, z + sens * plus, main)) return [sens * plus, 0]
+      if (!visage && x < -0.3 && x > -1.3 && this.libre(cote, x - plus, z, main)) return [0, -plus]
+    }
+    return LIBRE
+  }
+}
+type Boule = [x: number, y: number, z: number, r: number]
+const LIBRE = [0, 0] as const
+const enveloppes = new WeakMap<BufferGeometry, Boule[]>()
+/** Quelques points qui font le tour d'un objet tenu dans la main : les plus loin dans quatorze directions. */
+function enveloppe(g: BufferGeometry): Boule[] {
+  let e = enveloppes.get(g)
+  if (e) return e
+  const p = g.attributes.position
+  e = []
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
+    if (![1, 3].includes(Math.abs(x) + Math.abs(y) + Math.abs(z))) continue
+    let [loin, qui] = [-Infinity, 0]
+    for (let i = 0; i < p.count; i++) {
+      const d = p.getX(i) * x + p.getY(i) * y + p.getZ(i) * z
+      if (d > loin) [loin, qui] = [d, i]
+    }
+    e.push([p.getX(qui), p.getY(qui), p.getZ(qui), 0.012])
+  }
+  enveloppes.set(g, e)
+  return e
 }
 const versTete = new Matrix4()
 const point = new Vector3()

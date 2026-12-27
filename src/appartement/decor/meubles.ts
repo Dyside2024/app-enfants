@@ -1,6 +1,7 @@
 import { Shape, ExtrudeGeometry } from 'three'
 import { piece } from '../../modules/jeux/course3d/outils'
 import { anneau, bille, boite, cone, tube, type Pieces } from './formes'
+import { autourDeLaTable, TABLE } from '../plan'
 
 /*
  * Tous les meubles. Chaque forme reçoit sa largeur `l` et sa profondeur `p`, et se dessine posée au sol (y = 0),
@@ -45,12 +46,19 @@ function livres(x0: number, x1: number, y: number, z: number, haut: number, grai
 
 function plante(x: number, y: number, z: number, t = 1): Pieces {
   return [
-    tube(0.13 * t, 0.1 * t, 0.2 * t, '#e9a27c', x, y, z),
-    ...serie(9, (i) => {
+    tube(0.13 * t, 0.1 * t, 0.2 * t, '#e9a27c', x, y, z), tube(0.145 * t, 0.145 * t, 0.045 * t, '#e29168', x, y + 0.16 * t, z), tube(0.122 * t, 0.122 * t, 0.012 * t, '#5a4032', x, y + 0.2 * t, z, {}, 16),
+    // Chaque feuille monte, puis retombe : deux morceaux qui se suivent.
+    ...serie(13, (i) => {
       const a = i * 2.4
-      const pli = 0.35 + (i % 3) * 0.28
-      return bille(i % 2 ? '#4f9d5b' : '#6fb86a', x + Math.sin(a) * 0.13 * t * pli * 2, y + (0.42 - pli * 0.14) * t, z + Math.cos(a) * 0.13 * t * pli * 2, [0.055 * t, 0.17 * t, 0.03 * t], { rx: Math.cos(a) * pli, rz: -Math.sin(a) * pli, ry: a })
-    }),
+      const pli = 0.22 + (i % 4) * 0.2
+      const long = (0.15 + ((i * 5) % 4) * 0.018) * t
+      const vert = ['#4f9d5b', '#6fb86a', '#3f8a4e'][i % 3]
+      const [s, c] = [Math.sin(a), Math.cos(a)]
+      const morceau = (r: number, h: number, p: number, d: number, large: number) => bille(vert, x + s * r, y + h, z + c * r, [large, d, 0.014 * t], { rx: p, ry: a })
+      const [r1, h1] = [Math.sin(pli) * long, 0.2 * t + Math.cos(pli) * long]
+      const p2 = pli + 0.75
+      return [morceau(r1, h1, pli, long, 0.042 * t), morceau(r1 * 1.8 + Math.sin(p2) * long * 0.6, 0.2 * t + (h1 - 0.2 * t) * 1.8 + Math.cos(p2) * long * 0.6, p2, long * 0.72, 0.05 * t)]
+    }).flat(),
   ]
 }
 
@@ -67,6 +75,15 @@ const chaise = (x: number, z: number, ry: number, assise: string, pieds: string)
       const [px, pz] = en(dx, dz)
       return tube(0.025, 0.02, 0.43, pieds, px, 0, pz, {}, 10)
     }),
+  ]
+}
+
+/** Un tabouret avec un coussin, sans dossier : un sac à dos, des ailes ou une queue ne traversent rien. */
+const tabouret = (x: number, z: number, ry: number, coussin: string): Pieces => {
+  const [s, c] = [Math.sin(ry), Math.cos(ry)]
+  return [
+    boite(0.42, 0.09, 0.4, '#b3b6bd', x, 0.43, z, { ry }, 0.045), boite(0.4, 0.1, 0.38, coussin, x, 0.51, z, { ry }, 0.045),
+    ...[[-0.15, -0.14], [0.15, -0.14], [-0.15, 0.14], [0.15, 0.14]].map(([dx, dz]) => tube(0.025, 0.02, 0.44, '#3b3b42', x + dx * c + dz * s, 0, z - dx * s + dz * c, {}, 10)),
   ]
 }
 
@@ -128,8 +145,14 @@ export const FORMES: Record<string, (l: number, p: number) => Forme> = {
   }),
   tableRonde: () => ({
     pieces: [
-      tube(0.72, 0.7, 0.09, '#a9abad', 0, 0.76, 0, {}, 40), tube(0.13, 0.2, 0.74, '#96989b', 0, 0.02, 0), tube(0.4, 0.44, 0.06, '#96989b', 0, 0, 0, {}, 32),
-      ...[0.785, 2.356, 3.927, 5.498].flatMap((a) => chaise(Math.sin(a) * 0.72, Math.cos(a) * 0.72, a + Math.PI, '#b3b6bd', '#3b3b42')),
+      tube(TABLE.rayon, TABLE.rayon - 0.02, 0.09, '#a9abad', 0, TABLE.dessus - 0.09, 0, {}, 40), tube(0.13, 0.2, 0.74, '#96989b', 0, 0.02, 0), tube(0.4, 0.44, 0.06, '#96989b', 0, 0, 0, {}, 32),
+      ...Object.entries(TABLE.places).flatMap(([qui, degres]) => {
+        // Le siège est un peu derrière celui qui s'assoit : son dos ne traverse pas le dossier.
+        const adulte = qui === 'papa' || qui === 'maman'
+        const [x, z] = autourDeLaTable(degres, TABLE.siege + (adulte ? 0.09 : 0.01))
+        const place = [x - TABLE.x, z - TABLE.z, Math.atan2(TABLE.x - x, TABLE.z - z)] as const
+        return adulte ? chaise(...place, '#b3b6bd', '#3b3b42') : tabouret(...place, qui === 'enfant' ? '#ef8fb4' : '#4aa0b5')
+      }),
       tube(0.2, 0.12, 0.09, '#f3e7d3', 0.05, 0.85, 0.05), ...[['#e8483f', -0.03, 0], ['#f2a93c', 0.1, 0.08], ['#8fbf4d', 0.09, -0.04]].map(([c, x, z]) => bille(c as string, 0.03 + (x as number), 0.95, 0.03 + (z as number), 0.075)),
     ],
   }),

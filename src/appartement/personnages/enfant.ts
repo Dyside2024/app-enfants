@@ -3,11 +3,12 @@ import { clair, fonce, luminosite, melange } from '../../personnage/dessin'
 import { avecCils } from '../../personnage/scenes'
 import { tenueDe, type Tenue } from '../../personnage/tenue'
 import type { Profil } from '../../stockage/db'
+import { separer } from '../famille/etoffes'
 import { Pantin, type Corps } from '../famille/pantin'
 import { lunettes, TETE, YEUX } from './chapeaux'
 import { cheveux } from './cheveux'
 import { anneau, boule, capsule, deux, perle, surface, type Pieces } from './formes'
-import { bras, corps, habitsDe, jambe } from './habits'
+import { bras, contraintes, corps, habitsDe, jambe } from './habits'
 import { coiffer, en, tete, vetir } from './soin'
 import { souderMatieres as souder } from '../../rendu/matieres'
 
@@ -62,11 +63,13 @@ export function fabriquerEnfant(profil: Profil): Pantin {
   if (g?.cle !== cle) {
     // Des lunettes de soleil ou à motif cachent les vrais yeux.
     const caches = ['soleil', 'etoiles', 'coeurs'].includes(t.yeux.forme)
+    const { fixes, souples } = separer(vetir(corps(h, t.peau)))
     g = {
       cle,
       formes: {
-        corps: souder(vetir(corps(h, t.peau))),
-        tete: souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, h.couvre, h.capuche)), ...en('habit', h.tete), ...lunettes(t.yeux)]),
+        corps: souder(fixes),
+        souple: souples.length ? souder(souples) : null,
+        tete: souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, contraintes(t, h))), ...en('habit', h.tete), ...lunettes(t.yeux)]),
         yeux: caches ? null : souder(yeux()),
         bras: souder(bras(h, t.peau), 'habit'),
         gauche: souder(jambe(h, t.peau, -1), 'habit'),
@@ -77,7 +80,7 @@ export function fabriquerEnfant(profil: Profil): Pantin {
   }
   const e = new Pantin(g.formes, { echelle: TAILLE[profil.niveau], hanche: 0.5, buste: 0.84, tete: 0.93, tailleTete: 1, epaule: [0.345, 0.22], bras: 0.37, yeux: YEUX.y })
   // À poney, le casque remplace le chapeau : la tête est refaite sans lui.
-  e.sousCasque = () => (g.casquee ??= souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, true, false)), ...lunettes(t.yeux)]))
+  e.sousCasque = () => (g.casquee ??= souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, { couvert: true, dos: h.dos })), ...lunettes(t.yeux)]))
   if (h.vitre) {
     const v = new Mesh(new SphereGeometry(0.76, 28, 20), new MeshPhysicalMaterial({ color: '#cfeaff', transparent: true, opacity: 0.17, roughness: 0.05, depthWrite: false }))
     v.position.set(0, 0.03, 0.02)

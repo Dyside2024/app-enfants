@@ -18,6 +18,9 @@ export const cone = (c: string, r: number, h: number, p: Place): BufferGeometry 
 export const rouleau = (c: string, haut: number, bas: number, h: number, p: Place, ouvert = false): BufferGeometry => piece(new CylinderGeometry(haut, bas, h, 32, 1, ouvert), c, p)
 export const anneau = (c: string, r: number, e: number, p: Place, arc = Math.PI * 2, cotes = 36): BufferGeometry => piece(new TorusGeometry(r, e, 10, cotes, arc), c, p)
 
+/** Un tissu qui tombe, ouvert en bas et assez découpé pour se plier (voir famille/etoffes.ts). */
+export const pan = (c: string, haut: number, bas: number, h: number, p: Place): BufferGeometry => piece(new CylinderGeometry(haut, bas, h, 32, 8, true), c, p)
+
 /** Une calotte qui coiffe la tête : `ouverture` = jusqu'où elle descend (en radians depuis le sommet), `recul` = penchée vers l'arrière. */
 export const calotte = (c: string, t: Trois, ouverture: number, recul: number, y = 0, z = 0): BufferGeometry =>
   piece(new SphereGeometry(1, 36, 20, 0, Math.PI * 2, 0, ouverture), c, { y, z, rx: -recul, t })

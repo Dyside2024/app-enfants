@@ -12,10 +12,10 @@ const OR = '#f0c04a'
 
 function coiffure(): Pieces {
   return [
-    calotte(NOIR, [0.585, 0.615, 0.575], 1.66, 0.62), boule(NOIR, 0, -0.42, -0.34, [0.5, 0.82, 0.2]),
+    calotte(NOIR, [0.585, 0.615, 0.575], 1.66, 0.62), boule(NOIR, 0, -0.4, -0.38, [0.52, 0.84, 0.18]),
     ...deux((s) => [
-      // Une raie sur le côté, et de longues mèches qui tombent devant les épaules.
-      boule(NOIR, s * 0.51, -0.4, -0.03, [0.115, 0.7, 0.19], { rz: s * 0.04 }), boule(NOIR, s * 0.3 + 0.03, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.55 }), capsule('#3a2822', 0.014, 0.5, { x: s * 0.6, y: -0.35, z: 0.06, rz: s * 0.04 }),
+      // Une raie sur le côté, et de longues mèches qui passent derrière les épaules : devant, les bras les traverseraient.
+      boule(NOIR, s * 0.49, -0.2, -0.1, [0.135, 0.46, 0.21]), boule(NOIR, s * 0.3 + 0.03, 0.38, 0.3, [0.31, 0.125, 0.17], { rz: -s * 0.55 }), capsule('#3a2822', 0.014, 0.3, { x: s * 0.605, y: -0.2, z: -0.02 }),
       // Ses créoles dorées
       ...en('or', [anneau(OR, 0.075, 0.013, { x: s * 0.575, y: -0.23, z: 0.13, ry: 0.5 * s }, Math.PI * 2, 18)]),
     ]),
@@ -27,7 +27,7 @@ export const fabriquerMaman = (ete = false) =>
   fabriquerAdulte({
     echelle: 0.735, peau: PEAU, cheveux: { forme: 'longs', couleur: NOIR }, cils: true, carrure: 0.93,
     haut: { forme: 'pull', couleur: '#c9552f' }, bas: '#f1e2c8', chaussures: '#7c2f3a',
-    tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])]), ...(ete ? en('paille', chapeau({ forme: 'paille', couleur: '#c9552f' }, false).pieces) : [])],
+    tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])]), ...(ete ? en('paille', chapeau({ forme: 'paille', couleur: '#c9552f' }, 'longs').pieces) : [])],
     corps: en('or', serie(11, (i) => (i - 5) * 0.26).map((a) => perle(OR, Math.sin(a) * 0.21, 0.27 - Math.cos(a) * 0.07, Math.cos(a) * 0.19 + 0.05, 0.026))),
     ...(ete && { haut: { forme: 'robe', couleur: '#f2b93c' }, bas: PEAU, chaussures: '#c9552f' }),
   })

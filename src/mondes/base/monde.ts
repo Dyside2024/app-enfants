@@ -5,12 +5,13 @@ import type { Pantin } from '../../appartement/famille/pantin'
 import { Signes } from '../../appartement/famille/signes'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import type { Rect } from '../../appartement/plan'
-import { imagePeinte } from '../../modules/jeux/course3d/outils'
+import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
 import { imageHalo, Monde3D, reglage } from '../../modules/jeux/scene3d/base'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../../rendu/eclairage'
+import { estFeuilles, matiereFeuilles, semerHerbe } from '../../rendu/feuillage'
 import { souderMatieres } from '../../rendu/matieres'
-import { boitesDe, Volume, type Lampe } from '../../rendu/volume'
+import { boitesDe, Volume, type Boite, type Lampe } from '../../rendu/volume'
 import type { Profil } from '../../stockage/db'
 import { baisserMusique } from '../../ui/musique'
 import { Horizon } from '../decor/horizon'
@@ -37,11 +38,11 @@ interface Lumiere extends Reglage {
 const LUMIERES: Record<Moment, Lumiere> = {
   jour: {
     soleil: '#fff0d2', puissance: 3.3, position: [-10, 17, 9], ciel: '#cfe4ff', sol: '#b7ab84', force: 1.35,
-    ambiance: 0.75, haut: '#5fb0ea', horizon: '#f4fbff', eclat: 14, fenetres: 0, rebond: 0.9, lampe: '#ffc67d', exposition: 1.0, lampes: 0, brume: '#d8eef7',
+    ambiance: 0.75, haut: '#5fb0ea', horizon: '#f4fbff', eclat: 14, fenetres: 0, rebond: 0.9, lampe: '#ffc67d', exposition: 1.0, nuages: 0.5, lampes: 0, brume: '#d8eef7',
   },
   soir: {
     soleil: '#ffb070', puissance: 3, position: [-17, 11, 7], ciel: '#b9a9e8', sol: '#a57a66', force: 1.05,
-    ambiance: 0.7, haut: '#6a62b8', horizon: '#ffb98a', eclat: 12, fenetres: 0, rebond: 1.6, lampe: '#ffb765', exposition: 0.98, lampes: 6, brume: '#f0b39c',
+    ambiance: 0.7, haut: '#6a62b8', horizon: '#ffb98a', eclat: 12, fenetres: 0, rebond: 1.6, lampe: '#ffb765', exposition: 0.98, nuages: 0.35, lampes: 6, brume: '#f0b39c',
   },
   nuit: {
     soleil: '#b9c4ff', puissance: 1.2, position: [-8, 19, 10], ciel: '#a9b2ec', sol: '#50527a', force: 1.2,
@@ -81,6 +82,8 @@ interface Haut {
   matiere: MeshStandardMaterial
   /** L'enfant est derrière quand il est dans ce rectangle. */
   derriere: Rect
+  /** Ce qu'on en voit encore quand l'enfant est derrière (0 = plus rien). */
+  voile: number
 }
 export interface Voisin {
   p: Passant
@@ -127,6 +130,13 @@ export abstract class MondeLibre extends Monde3D {
   protected moment: Moment = 'jour'
   private fixes: BufferGeometry[] = []
   private lumieres: BufferGeometry[] = []
+  /** Les feuillages posés pour de bon, et leur matière. */
+  private rameaux: BufferGeometry[] = []
+  private feuilles: MeshStandardMaterial
+  /** L'image du sol, pour savoir où pousse l'herbe. */
+  private imageSol: HTMLCanvasElement
+  /** Ce qui couvre le sol : pas d'herbe dans une écurie ni sous un socle. */
+  private couvert: Boite[] = []
   private hauts: Haut[] = []
   protected lampes: Point[] = []
   /** Des lampes sans lampadaire (dans une pièce) : à remplir avant `pret()`. */
@@ -161,12 +171,12 @@ export abstract class MondeLibre extends Monde3D {
     this.marcheur = new Marcheur(d, d.angle, this.terrain)
 
     this.volume = new Volume(new Vector3(-1.2, 0, -1.2), new Vector3(l + 1.2, 5.6, p + 1.2), 0.4)
-    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5))
+    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5, true))
     if (reglage.sobre) this.alleger()
     this.matiere = e.matiere('objet', { vertexColors: true, roughness: 0.7 })
 
     // Le sol, puis ce qu'il y a au-delà.
-    const px = Math.min(64, 2600 / l, 2600 / p)
+    const px = Math.min(64, 3800 / l, 2600 / p)
     const image = imagePeinte(Math.round(l * px), Math.round(p * px), (ctx) => {
       ctx.scale(px, px)
       plan.sol(ctx)
@@ -176,6 +186,8 @@ export abstract class MondeLibre extends Monde3D {
     this.volume.peindreSol(image.image as HTMLCanvasElement, l, p)
     const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), e.matiere('terrain', { color: plan.autour, roughness: 1 }))
     loin.receiveShadow = true
+    this.imageSol = image.image as HTMLCanvasElement
+    this.feuilles = matiereFeuilles(e)
     this.horizon = new Horizon(plan.horizon, l / 2, p / 2)
     this.scene.add(sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
 
@@ -206,11 +218,21 @@ export abstract class MondeLibre extends Monde3D {
 
   /** À appeler à la fin du constructeur de chaque monde, quand tout est posé. */
   protected pret(moment: Moment) {
+    const [l, p] = this.plan.taille
+    const herbe = semerHerbe(this.eclairage, this.imageSol, l, p, (x, z) => !this.plan.ronds.some((r) => Math.hypot(r.x - x, r.z - z) < r.r + 0.05) && !this.couvert.some((b) => x > b.a[0] && x < b.b[0] && z > b.a[2] && z < b.b[2]))
+    if (herbe) this.scene.add(herbe)
+    this.couvert = []
     if (this.fixes.length) {
       const o = new Mesh(souderMatieres(this.fixes), this.matiere)
       o.castShadow = o.receiveShadow = true
       this.scene.add(o)
       this.fixes = []
+    }
+    if (this.rameaux.length) {
+      const o = new Mesh(souder(this.rameaux), this.feuilles)
+      o.castShadow = o.receiveShadow = true
+      this.scene.add(o)
+      this.rameaux = []
     }
     if (this.lumieres.length) this.scene.add(new Mesh(souderMatieres(this.lumieres), this.lueur))
     for (const c of this.coins) {
@@ -238,8 +260,12 @@ export abstract class MondeLibre extends Monde3D {
   // ---------- Poser le décor ----------
   /** Ce qui ne bouge jamais : tout est soudé en un seul objet. */
   protected poser(g: BufferGeometry[], x = 0, y = 0, z = 0, ry = 0) {
-    const pieces = place(g, x, y, z, ry)
-    this.volume.occuper(boitesDe(pieces))
+    const toutes = place(g, x, y, z, ry)
+    this.rameaux.push(...toutes.filter(estFeuilles))
+    const pieces = toutes.filter((q) => !estFeuilles(q))
+    const boites = boitesDe(pieces)
+    this.volume.occuper(boites)
+    this.couvert.push(...boites.filter((b) => b.a[1] < 2.6 && b.b[0] - b.a[0] > 0.5 && b.b[2] - b.a[2] > 0.5))
     this.fixes.push(...pieces)
   }
   protected eclairer(g: BufferGeometry[], x = 0, y = 0, z = 0) {
@@ -255,13 +281,22 @@ export abstract class MondeLibre extends Monde3D {
     return o
   }
   /** Quelque chose de haut : il devient transparent quand l'enfant passe derrière. */
-  protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect) {
+  protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect, vent = false, voile = 0.3) {
+    const [pieces, rameaux] = [g.filter((q) => !estFeuilles(q)), g.filter(estFeuilles)]
     const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
-    this.volume.occuper(boitesDe(g), x, y, z)
-    this.hauts.push({ objet: this.objet(g, x, y, z, true, matiere), matiere, derriere })
+    if (vent) matiere.defines!.VENT = ''
+    this.volume.occuper(boitesDe(pieces), x, y, z)
+    this.hauts.push({ objet: this.objet(pieces, x, y, z, true, matiere), matiere, derriere, voile })
+    if (!rameaux.length) return
+    const feuilles = matiereFeuilles(this.eclairage)
+    const o = new Mesh(souder(rameaux), feuilles)
+    o.position.set(x, y, z)
+    o.castShadow = o.receiveShadow = true
+    this.scene.add(o)
+    this.hauts.push({ objet: o, matiere: feuilles, derriere, voile })
   }
-  protected planter(a: Arbre, x: number, z: number, derriere: Rect = [x - a.rayon - 0.5, z - a.rayon * 4.2, x + a.rayon + 0.5, z - 0.2]) {
-    this.poserHaut([...a.tronc, ...a.feuilles], x, 0, z, derriere)
+  protected planter(a: Arbre, x: number, z: number, derriere: Rect = [x - a.rayon - 0.5, z - a.rayon * 4.2, x + a.rayon + 0.5, z - 0.2], voile = 0.3) {
+    this.poserHaut([...a.tronc, ...a.feuilles], x, 0, z, derriere, true, voile)
   }
   protected poserLampe(x: number, z: number) {
     const { corps, lumiere } = lampadaire()
@@ -523,15 +558,16 @@ export abstract class MondeLibre extends Monde3D {
       if (cache) this.effaces.add(p)
       else this.effaces.delete(p)
     }
-    for (const { objet, matiere, derriere: [x0, z0, x1, z1] } of this.hauts) {
+    for (const { objet, matiere, derriere: [x0, z0, x1, z1], voile } of this.hauts) {
       objet.visible = !(scene && (this.partie?.degage || this.gene(objet.position.x, objet.position.z, 1.9, 0.9)))
-      const but = x > x0 && x < x1 && z > z0 && z < z1 ? 0.3 : 1
+      const but = x > x0 && x < x1 && z > z0 && z < z1 ? voile : 1
       if (matiere.opacity === but) continue
       matiere.opacity += (but - matiere.opacity) * Math.min(1, dt * 7)
       if (Math.abs(but - matiere.opacity) < 0.01) matiere.opacity = but
       const transparent = matiere.opacity < 1
       if (matiere.transparent !== transparent) {
         matiere.transparent = transparent
+        if (matiere.alphaTest) matiere.alphaToCoverage = !transparent
         matiere.needsUpdate = true
       }
     }
@@ -587,6 +623,7 @@ export abstract class MondeLibre extends Monde3D {
     const plat = Math.cos(v.pente) * d
     this.camera.position.set(v.x + Math.sin(v.tour) * plat, v.y + Math.sin(v.pente) * d, v.z + Math.cos(v.tour) * plat)
     this.camera.lookAt(v.x, v.y, v.z)
+    this.viserA(d)
     this.camera.updateMatrixWorld()
   }
   private vueLarge() {
