@@ -7,12 +7,17 @@
 .ap-paquet svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 20px #0006); }
 @keyframes ap-tombe { from { transform: translateY(-90vh) rotate(-20deg); } }
 @keyframes ap-paquet { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-7deg) scale(1.06); } 20% { transform: rotate(7deg) scale(1.06); } }
-.ap-cadeau { position: relative; margin-bottom: 110px; height: min(62vh, 560px); width: min(80vw, 520px); display: grid; place-items: center; animation: ap-surgit 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.ap-cadeau > img { position: relative; max-width: 100%; height: min(62vh, 560px); object-fit: contain; }
+.ap-cadeau { position: relative; margin-bottom: 110px; height: min(66vh, 620px); width: min(92vw, 560px); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; place-items: center; animation: ap-surgit 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ap-cadeau > img { position: relative; max-width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .ap-cadeau-image { position: relative; width: min(52vmin, 340px); height: min(52vmin, 340px); padding: min(8vmin, 52px); background: #fffdf6; border: 8px solid #ffb52e; border-radius: 50%; box-shadow: 0 10px 30px #0005; }
 .ap-cadeau-image svg { width: 100%; height: 100%; display: block; }
-.ap-cadeau-avec { position: absolute; right: 8%; bottom: 8%; width: min(22vmin, 130px); height: min(22vmin, 130px); padding: 8px; background: #fffdf6; border: 6px solid #4bb7d8; border-radius: 50%; }
-.ap-cadeau-avec svg { width: 100%; height: 100%; display: block; }
+/* Une flèche, et l'endroit où le trouver */
+.ap-ou { position: relative; display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 10px 22px 10px 14px; background: #fffdf6; color: #3a3350; border-radius: 60px; box-shadow: 0 8px 22px #0004; animation: ap-surgit 0.4s 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.ap-ou > svg { flex: none; width: 40px; height: 40px; }
+.ap-ou-rond { flex: none; width: min(17vmin, 104px); height: min(17vmin, 104px); padding: min(2.4vmin, 15px); background: #ffe6a8; border: 4px solid #ffb52e; border-radius: 50%; animation: ap-appelle 0.9s 1.2s ease-in-out infinite; }
+.ap-ou-rond svg { display: block; width: 100%; height: 100%; }
+.ap-ou p { margin: 0; font-size: clamp(1rem, 3vmin, 1.35rem); line-height: 1.2; }
+.ap-ou b { display: block; font-size: 1.15em; }
 .ap-rayons { pointer-events: none; position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
 @keyframes ap-tourne { to { transform: rotate(1turn); } }
 .ap-cadeau-boutons { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 30px; }
@@ -38,13 +43,13 @@
 .vr-cadeau { position: relative; display: grid; place-items: center; width: min(34vmin, 270px); height: min(46vmin, 360px); }
 .vr-cadeau > img { width: 100%; height: 100%; object-fit: contain; }
 .vr-cadeau .ap-cadeau-image { width: min(31vmin, 240px); height: min(31vmin, 240px); padding: min(5vmin, 38px); box-shadow: none; }
-.vr-cadeau .ap-cadeau-avec { left: -4%; right: auto; top: 0; bottom: auto; width: min(14vmin, 96px); height: min(14vmin, 96px); }
 .vr-cadenas { position: absolute; right: -2%; bottom: 2%; width: min(15vmin, 110px); height: min(15vmin, 110px); filter: drop-shadow(0 4px 5px #0004); }
 .vr-fermer { position: absolute; right: -22px; top: -22px; width: 68px; height: 68px; padding: 14px; border-radius: 50%; border: 5px solid white; background: #9aa0b4; box-shadow: 0 4px 0 #0003; }
 @media (max-width: 560px) and (orientation: portrait) { .vr-carte { gap: 8px; padding: 30px 14px 24px; } .vr-fermer { right: -4px; top: -40px; } }
 @media (max-height: 500px) and (orientation: landscape) {
-  .ap-cadeau { height: 78vh; margin: 0 200px 0 0; }
-  .ap-cadeau > img { height: 78vh; }
+  .ap-cadeau { height: 84vh; margin: 0 200px 0 0; gap: 8px; }
+  .ap-cadeau-image { width: 42vh; height: 42vh; padding: 6vh; }
+  .ap-ou-rond { width: 68px; height: 68px; padding: 9px; }
   .ap-cadeau-boutons { left: auto; right: 90px; bottom: auto; top: 50%; translate: 0 -50%; flex-direction: column-reverse; }
 }
-@media (prefers-reduced-motion: reduce) { .ap-paquet, .ap-rayons, .ap-cadeau-boutons .oui, .vr-rond { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ap-paquet, .ap-rayons, .ap-cadeau-boutons .oui, .ap-ou, .ap-ou-rond, .vr-rond { animation: none !important; } }

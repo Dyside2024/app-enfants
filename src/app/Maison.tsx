@@ -2,6 +2,7 @@ import { lazy, useState } from 'react'
 import type { Espace } from '../modules/espaces'
 import { toutOuvrir } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
+import { dejaMarche } from '../rendu/reprise'
 import { AvecChargement } from '../ui/Chargement'
 import { Filet } from './Filet'
 import { Menu } from './Menu'
@@ -25,7 +26,7 @@ interface Props {
   onModifier: (profil: Profil) => void
 }
 
-/** Retenu jusqu'à la fermeture de l'app : inutile de réessayer la 3D à chaque retour. */
+/** La 3D n'a jamais marché ici : retenu jusqu'à la fermeture de l'app, inutile de réessayer à chaque retour. */
 let sans3D = false
 
 /** Chez nous : l'appartement en 3D, ou l'ancien menu si la 3D ne démarre pas. */
@@ -34,8 +35,11 @@ export function Maison({ profil, autres, onOuvrir, onChangerProfil, onHabiller, 
   const moment = useMoment()
   if (secours) return <Menu profil={profil} onOuvrir={onOuvrir} onChangerProfil={onChangerProfil} onChoisirAvatar={onHabiller} />
   const passerAuMenu = () => {
-    sans3D = true
-    toutOuvrir()
+    // Une panne passagère : on retrouvera l'appartement au prochain retour.
+    if (!dejaMarche()) {
+      sans3D = true
+      toutOuvrir()
+    }
     setSecours(true)
   }
   return (

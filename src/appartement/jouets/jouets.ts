@@ -23,6 +23,8 @@ export interface Chose {
   devant?: Point
   /** Encore verrouillé : le cadeau à gagner. */
   verrou?: string
+  /** Une lampe ou la télé : allumée ? */
+  allume?: () => boolean
   agir: () => void
 }
 

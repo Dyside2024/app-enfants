@@ -136,6 +136,15 @@
 .jx-carte.visible .jx-carte-face { transform: rotateY(0); }
 .jx-carte.trouvee .jx-carte-face { background: #e3f8ee; outline: 5px solid #2fb380; }
 
+/* Téléphone couché : l'écran est large et bas, les cartes se rangent sur deux lignes pour rester grandes. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .jx-paires {
+    --larges: calc(var(--colonnes) * var(--lignes) / 2);
+    grid-template-columns: repeat(calc(var(--colonnes) * var(--lignes) / 2), 1fr); grid-template-rows: repeat(2, 1fr);
+    width: min(100%, calc((100vh - 110px) * var(--larges) / 2 * 0.8));
+  }
+}
+
 /* Ballons (le jeu est en 3D : ici, seulement la pancarte de la question) */
 .jx-ciel { background: linear-gradient(#bfe6ff, #fff8ec); }
 .jx-question {
@@ -150,7 +159,7 @@
 .jx-question.trouve { background: #e3f8ee; border-color: #2fb380; box-shadow: 0 6px 0 #1d7a56; }
 @keyframes jx-pancarte { from { transform: translateY(-60px) scale(0.7); opacity: 0; } }
 .jx-nombre { font-size: 1.35em; line-height: 1; }
-.jx-reecouter { font-size: 0.55em; background: none; padding: 0; min-width: 60px; min-height: 60px; }
+.jx-reecouter { flex: none; font-size: 0.55em; background: none; padding: 0; min-width: 60px; min-height: 60px; }
 .jx-egal { color: #1d7a56; animation: jx-pop 0.4s both; }
 /* Les fruits se touchent un par un pour les compter. */
 .jx-fruits { display: flex; flex-wrap: wrap; justify-content: center; max-width: min(100%, 500px); }
@@ -184,6 +193,11 @@
 .jx-modele { width: clamp(120px, 22vmin, 220px); aspect-ratio: 3 / 2; border-radius: 12px; border: 4px solid white; box-shadow: 0 4px 0 #0002; opacity: 0.9; }
 .jx-puzzle-fini { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; }
 
+@media (max-height: 500px) and (orientation: landscape) {
+  .jx-puzzle-zone { flex-wrap: nowrap; }
+  .jx-puzzle { width: min(100% - 160px, calc((100vh - 110px) * 1.5)); }
+}
+
 /* Paires à deux */
 .jx-duo { flex: 1; display: flex; justify-content: center; gap: clamp(10px, 3vmin, 28px); }
 .jx-joueur {
@@ -192,6 +206,13 @@
 }
 .jx-joueur b { margin-left: 6px; color: var(--couleur); }
 .jx-joueur.actif { border-color: var(--couleur); opacity: 1; transform: scale(1.12); }
+@media (max-width: 500px) {
+  .jx-duo { gap: 6px; min-width: 0; }
+  .jx-joueur { display: flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 1rem; }
+  .jx-joueur b { margin-left: 0; }
+  .jx-joueur.actif { transform: none; }
+  .jx-barre:has(.jx-duo) { gap: 6px; }
+}
 .jx-duo-fin { display: flex; gap: clamp(16px, 5vmin, 48px); }
 .jx-duo-score {
   background: white; border-radius: 30px; border: 5px solid var(--couleur); padding: 16px 28px;
@@ -266,7 +287,10 @@
   .jx-garage-scene { flex: 0.8; }
 }
 @media (max-height: 500px) {
-  .jx-garage-modele { min-height: 44px; border-radius: 14px; }
-  .jx-garage-couleurs .pastille { width: 38px; height: 38px; }
-  .jx-garage-partir { min-height: 56px; }
+  /* Assez basses pour que « C'est parti » tienne en entier. */
+  .jx-garage-modele { aspect-ratio: auto; height: 15vh; min-height: 44px; border-radius: 14px; }
+  .jx-garage-couleurs { column-gap: 18px; row-gap: 8px; }
+  .jx-garage-couleurs .pastille { width: 42px; height: 42px; }
+  .jx-garage-choix { gap: 9px; }
+  .jx-garage-partir { min-height: 52px; padding-block: 6px; }
 }

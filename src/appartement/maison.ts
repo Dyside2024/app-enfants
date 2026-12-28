@@ -25,6 +25,9 @@ const ROBINETS: { id: string; x: number; z: number; bas: number; haut: number; d
 ]
 const [L, H] = [160, 88]
 
+/** Celles que l'on voit bien : la lampe de la cuisine est cachée par son mur, et la guirlande des enfants se voit de côté. */
+export const LAMPES_VISIBLES = [0, 3, 4, 5, 6, 7, 8].map((i) => ({ id: 'lampe' + i, piece: LAMPES[i][0] }))
+
 export class Maison {
   private halos: { piece: PieceId; halo: Sprite }[]
   private reglees = new Map<PieceId, boolean>()
@@ -113,8 +116,8 @@ export class Maison {
   get choses(): Chose[] {
     const p = ([x, z]: readonly [number, number]) => ({ x, z })
     return [
-      ...LAMPES.map(([piece, x, y, z, d], i) => ({ id: 'lampe' + i, x, y, z, devant: p(d), agir: () => this.basculer(piece) })),
-      { id: 'tele', x: 0.2, y: 1.3, z: 4.25, devant: { x: 1.5, z: 4.25 }, agir: () => this.regarderTele(!this.tele) },
+      ...LAMPES.map(([piece, x, y, z, d], i) => ({ id: 'lampe' + i, x, y, z, devant: p(d), allume: () => this.allumee(piece), agir: () => this.basculer(piece) })),
+      { id: 'tele', x: 0.2, y: 1.3, z: 4.25, devant: { x: 1.5, z: 4.25 }, allume: () => this.tele, agir: () => this.regarderTele(!this.tele) },
       { id: 'frigo', x: 8.42, y: 1.1, z: 5.92, devant: { x: 7.7, z: 6.1 }, agir: () => this.ouvrirFrigo() },
       ...ROBINETS.map((r, i) => ({ id: r.id, x: r.x, y: r.haut, z: r.z, devant: p(r.devant), agir: () => this.couler(i) })),
       { id: 'clochette', x: 6.42, y: 0.65, z: 11.02, devant: { x: 6.3, z: 10.35 }, agir: () => this.tinter() },

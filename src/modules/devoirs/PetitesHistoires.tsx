@@ -67,6 +67,10 @@ function Lecture({ profil, histoire, onRetour }: { profil: Profil; histoire: Pet
     parler(question.question)
   }, [question])
 
+  // Sorti pendant le « Bravo » : rien ne doit se passer après.
+  const suite = useRef(0)
+  useEffect(() => () => clearTimeout(suite.current), [])
+
   const repondre = (i: number) => {
     if (!question || typeof etape !== 'number' || verdict === true) return
     if (i === question.bonne) {
@@ -74,7 +78,7 @@ function Lecture({ profil, histoire, onRetour }: { profil: Profil; histoire: Pet
       setReussies(total)
       setVerdict(true)
       parler(`Oui, ${question.choix[i].texte} ! Bravo !`)
-      setTimeout(() => {
+      suite.current = window.setTimeout(() => {
         setVerdict(null)
         setRates([])
         if (etape + 1 < histoire.questions.length) {
@@ -112,7 +116,7 @@ function Lecture({ profil, histoire, onRetour }: { profil: Profil; histoire: Pet
 
       {question && (
         <div className="dv-questions">
-          <button className="dv-question-texte" onClick={() => parler(question.question)}>🔊 {question.question}</button>
+          <button className="dv-question-texte" onClick={() => parler(question.question)}>🔊 {question.question.replace(' ?', '\u00a0?')}</button>
           <div className="dv-images">
             {question.choix.map((c, i) => (
               <button key={i} className="dv-image-choix avec-texte" disabled={rates.includes(i)} onClick={() => repondre(i)}>

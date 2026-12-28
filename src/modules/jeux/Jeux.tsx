@@ -3,6 +3,8 @@ import type { Profil, RecordJeu } from '../../stockage/db'
 import { meilleurDe, recordsDe } from '../../stockage/jeux'
 import { parler } from '../../ui/parler'
 import { useMusique } from '../../ui/musique'
+import { JEU_PERDU } from '../../rendu/reprise'
+import { Filet } from '../../app/Filet'
 import { AvecChargement } from '../../ui/Chargement'
 import { JEUX, NIVEAUX, niveauConseille, type Jeu, type Niveau } from './jeux'
 import { Paires } from './Paires'
@@ -24,6 +26,9 @@ const Fusee = lazy(() => chargerFusee().then((m) => ({ default: m.Fusee })))
 const Salade = lazy(() => chargerSalade().then((m) => ({ default: m.Salade })))
 const Ballons = lazy(() => chargerBallons().then((m) => ({ default: m.Ballons })))
 
+/** Le fond de l'écran d'attente des jeux en 3D. */
+const FONDS = { ballons: 'jx-ciel', sauts: 'jx-ciel', course: 'jx-route', fusee: 'jx-espace', fruits: 'jx-verger' }
+
 interface Props {
   profil: Profil
   onRetour: () => void
@@ -40,6 +45,14 @@ export function Jeux({ profil, onRetour }: Props) {
   const [jeu, setJeu] = useState<Jeu | null>(null)
   const [niveau, setNiveau] = useState<Niveau | null>(null)
   const [records, setRecords] = useState<RecordJeu[]>([])
+  /** Augmente quand iOS a repris la surface 3D pour de bon : le jeu se rouvre. */
+  const [reprises, setReprises] = useState(0)
+
+  useEffect(() => {
+    const rouvrir = () => setReprises((n) => n + 1)
+    window.addEventListener(JEU_PERDU, rouvrir)
+    return () => window.removeEventListener(JEU_PERDU, rouvrir)
+  }, [])
 
   // Les jeux de vitesse ont une musique plus entraînante (la fusée reprend celle de la course).
   const enPartie = niveau ? jeu?.id : undefined
@@ -67,43 +80,20 @@ export function Jeux({ profil, onRetour }: Props) {
     const communs = { profil, jeu, onRetour: retourAuxJeux }
     const props = { ...communs, niveau }
     if (jeu.id === 'paires') return <Paires {...props} />
-    if (jeu.id === 'ballons') {
-      return (
-        <AvecChargement profil={profil} fond="jx-ciel">
-          <Ballons {...props} />
-        </AvecChargement>
-      )
-    }
-    if (jeu.id === 'sauts') {
-      return (
-        <AvecChargement profil={profil} fond="jx-ciel">
-          <Sauts {...communs} />
-        </AvecChargement>
-      )
-    }
-    if (jeu.id === 'course') {
-      return (
-        <AvecChargement profil={profil} fond="jx-route">
-          <Course {...communs} />
-        </AvecChargement>
-      )
-    }
     if (jeu.id === 'blocs') return <Blocs {...props} />
-    if (jeu.id === 'fusee') {
-      return (
-        <AvecChargement profil={profil} fond="jx-espace">
-          <Fusee {...communs} />
+    if (jeu.id === 'puzzle') return <Puzzle {...props} />
+    return (
+      // Une panne de la 3D ramène aux jeux, jamais à un écran vide.
+      <Filet secours={retourAuxJeux}>
+        <AvecChargement key={reprises} profil={profil} fond={FONDS[jeu.id]}>
+          {jeu.id === 'ballons' && <Ballons {...props} />}
+          {jeu.id === 'sauts' && <Sauts {...communs} />}
+          {jeu.id === 'course' && <Course {...communs} />}
+          {jeu.id === 'fusee' && <Fusee {...communs} />}
+          {jeu.id === 'fruits' && <Salade {...communs} />}
         </AvecChargement>
-      )
-    }
-    if (jeu.id === 'fruits') {
-      return (
-        <AvecChargement profil={profil} fond="jx-verger">
-          <Salade {...communs} />
-        </AvecChargement>
-      )
-    }
-    return <Puzzle {...props} />
+      </Filet>
+    )
   }
 
   if (jeu) {

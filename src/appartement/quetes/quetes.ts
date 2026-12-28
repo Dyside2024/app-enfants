@@ -8,6 +8,7 @@ import type { Jeu } from '../famille/jeux'
 import type { Pantin } from '../famille/pantin'
 import type { Bulle } from '../famille/signes'
 import type { Chose } from '../jouets/jouets'
+import { LAMPES_VISIBLES } from '../maison'
 import { pieceEn, type Coin, type CoinId, type PieceId } from '../plan'
 import { choisir, noter, reposDe } from './carnet'
 import { melanger } from '../../modules/jeux/jeux'
@@ -54,6 +55,10 @@ interface EnCours {
   ranges: number[]
   /** Combien de fois c'est fait, ou depuis combien de secondes. */
   fait: number
+  /** La lampe à allumer : toujours la même, du début à la fin. */
+  lampe?: string
+  /** L'enfant n'est pas dans le rond doré : y entrer compte. */
+  hors?: boolean
 }
 /** Par enfant, tant que l'app reste ouverte : la quête en cours continue en revenant dans l'appartement. */
 const memoire = new Map<string, { enCours: EnCours | null; repos: number }>()
@@ -74,7 +79,11 @@ export interface Maisonnee {
   /** Un coin, s'il est ouvert et libre. */
   coin: (id: CoinId) => Coin | undefined
   allerAuCoin: (c: Coin) => void
+  /** L'enfant y va et s'en sert. */
+  faire: (c: Chose) => void
 }
+/** La bulle flotte à cette hauteur au-dessus de la chose dont il faut se servir. */
+export const BULLE = 0.22
 /** Le temps à passer dans un coin, en secondes. */
 const DANS_LE_COIN = 4
 /** Le plus grand tas. */
@@ -171,15 +180,25 @@ export class Quetes {
     if (q.si && !this.chez.a(q.si)) return false
     if (q.eveilles && !this.trouver('papa') && !this.trouver('maman')) return false
     if ((q.qui && !this.trouver(q.qui)) || (q.de && !this.trouver(q.de))) return false
-    if (q.chose && !this.cible(q)) return false
+    if (q.chose && q.chose !== 'lampe' && !this.cible(q)) return false
     return !q.coin || !!this.chez.coin(q.coin)
   }
 
-  /** La chose dont il faut se servir ; pour une lampe, la plus proche. */
+  /** La chose dont il faut se servir. */
   private cible(q: Quete): Chose | undefined {
-    if (q.chose !== 'lampe') return this.chez.chose(q.chose!)
-    const loin = (c: Chose) => Math.hypot(c.devant!.x - this.joueur.x, c.devant!.z - this.joueur.z)
-    return Array.from({ length: 9 }, (_, i) => this.chez.chose('lampe' + i)).filter((c) => !!c).sort((a, b) => loin(a) - loin(b))[0]
+    return this.chez.chose(q.chose === 'lampe' ? (this.m.enCours?.lampe ?? this.lampe()) : q.chose!)
+  }
+
+  /** La lampe la plus proche à pied, parmi celles que l'on voit bien, sans gêner quelqu'un qui dort ou qui s'en sert. */
+  private lampe(): string {
+    const j = this.joueur
+    const prises = this.famille.habitants.filter((h) => h.genre !== 'chat').map((h) => pieceEn(h.x, h.z))
+    const libres = LAMPES_VISIBLES.filter((l) => !prises.includes(l.piece) && l.piece !== pieceEn(j.x, j.z))
+    const loin = (id: string) => {
+      const but = this.chez.chose(id)!.devant!
+      return longueur(j, CHEZ_NOUS.chemin(j, but))
+    }
+    return (libres.length ? libres : LAMPES_VISIBLES).map((l) => ({ id: l.id, d: loin(l.id) })).sort((a, b) => a.d - b.d)[0].id
   }
 
   /** L'enfant veut une quête : la sienne, ou une nouvelle tout de suite. */
@@ -199,7 +218,7 @@ export class Quetes {
   commencer(quete: Quete) {
     if (!this.possible(quete)) return
     const qui = quete.qui ? this.trouver(quete.qui)! : null
-    this.m.enCours = { quete, qui: qui?.id ?? null, de: quete.de ? this.trouver(quete.de)!.id : null, objet: quete.objet && !quete.de ? this.cachette(qui!) : null, porte: false, ranges: [], fait: 0 }
+    this.m.enCours = { quete, qui: qui?.id ?? null, de: quete.de ? this.trouver(quete.de)!.id : null, objet: quete.objet && !quete.de ? this.cachette(qui!) : null, porte: false, ranges: [], fait: 0, lampe: quete.chose === 'lampe' ? this.lampe() : undefined }
     this.cherche = 0
     jouerSerie(3)
     this.installer()
@@ -245,10 +264,10 @@ export class Quetes {
     return (e.quete.tas?.places ?? []).map(([x, z], i) => ({ id: 'ranger' + i, x, y: 0.25, z, agir: () => this.ranger(i) })).filter((_, i) => !e.ranges.includes(i))
   }
 
-  /** L'enfant vient de se servir de cette chose. */
-  aFait(id: string) {
+  /** L'enfant vient de se servir de cette chose. Une lampe ou la télé doit être allumée ; n'importe quelle lampe compte. */
+  aFait(c: Chose) {
     const e = this.m.enCours
-    if (!e?.quete.chose || !(e.quete.chose === 'lampe' ? id.startsWith('lampe') : id === e.quete.chose)) return
+    if (!e?.quete.chose || !(e.quete.chose === 'lampe' ? /^lampe\d/.test(c.id) : c.id === e.quete.chose) || c.allume?.() === false) return
     e.fait++
     this.cherche = 0
     this.dire()
@@ -408,9 +427,14 @@ export class Quetes {
     if (e.quete.coin && !coin && !this.chez.coin(e.quete.coin)) return this.oublier()
     if (h && h.genre !== 'chat' && !e.porte && !e.objet && h.activite?.dort) return this.oublier()
     if (this.donne && this.famille.occupe?.h !== this.donne) this.donne = null
-    // La bulle de celui qui demande.
+    // Il fait noir près de la lampe à allumer, même le soir.
+    const chose = e.quete.chose ? this.cible(e.quete) : undefined
+    if (chose && !e.quete.fois && chose.allume?.()) chose.agir()
+    // La bulle de celui qui demande, ou de ce dont il faut se servir.
     const avec = this.famille.occupe?.h === h
-    this.bulle.montrer((h && !avec && e.quete.image) || null)
+    const la = !!chose && libre && pieceEn((chose.devant ?? chose).x, (chose.devant ?? chose).z) === piece
+    this.bulle.montrer((((h && !avec) || la) && e.quete.image) || null)
+    if (chose) this.bulle.animer(dt, this.temps, chose.x, chose.y + BULLE, chose.z)
     if (h) this.bulle.animer(dt, this.temps, h.x, h.y + (h.genre === 'chat' ? 0.62 : h.dort ? 0.8 : h.corps.hauteur + 0.05), h.z)
 
     // L'objet : par terre, dans un rond doré, puis dans les mains de l'enfant.
@@ -419,7 +443,16 @@ export class Quetes {
     // Le rond doré : sous l'objet perdu, ou devant ce dont il faut se servir.
     const ailleurs = (e.quete.chose || e.quete.coin) && !coin && b
     this.rond.visible = parTerre || !!ailleurs
-    if (ailleurs) this.animerRond(this.rond, b.x, b.z)
+    if (ailleurs) {
+      this.animerRond(this.rond, b.x, b.z)
+      // Marcher dans le rond doré suffit, comme pour un objet perdu.
+      const loin = Math.hypot(b.x - j.x, b.z - j.z)
+      if (loin > 0.8) e.hors = true
+      else if (e.hors && loin < 0.42 && libre && mains && j.arrive && !e.quete.fois) {
+        e.hors = false
+        if (this.choses[0]) this.chez.faire(this.choses[0])
+      }
+    }
     const enMain = e.porte && ((libre && mains) || (!!this.donne && this.famille.occupe?.etape === 'approche'))
     this.objet.visible = parTerre || enMain
     if (parTerre) {

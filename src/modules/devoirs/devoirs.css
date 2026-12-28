@@ -78,7 +78,12 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .dv-bureau { display: none; }
   .dv-tableau { padding: 10px; }
-  .dv-tableau:not(:only-child) .dv-fiche { width: 112px; }
+  /* Toutes les fiches se voient sans faire défiler : une seule rangée pour la lecture. */
+  .dv-tableau:not(:only-child):first-child { flex-grow: 4; }
+  .dv-tableau:not(:only-child) .dv-fiche { width: min(112px, calc(25% - 6px)); }
+  .dv-tableau:not(:only-child):last-child .dv-fiche { width: 106px; }
+  .dv-fiche { padding: 14px 4px 6px; }
+  .dv-vignette { --v: 1.9rem; }
   .dv-fiches { gap: 14px 8px; }
 }
 
@@ -243,6 +248,7 @@
 .dv-texte { background: white; border-radius: 28px; padding: 20px 32px; max-width: 1000px; box-shadow: 0 6px 0 #0002; font-size: clamp(1.8rem, 5.5vmin, 2.8rem); line-height: 1.7; }
 .dv-texte p { margin: 0 0 0.3em; }
 .dv-texte .mot { cursor: pointer; }
+.dv-questions .lien { min-height: 60px; padding: 0 20px; font-size: 1.2rem; }
 .dv-question-texte { background: white; border-radius: 24px; padding: 14px 28px; font-size: clamp(1.4rem, 4.5vmin, 2.2rem); font-weight: 700; box-shadow: 0 4px 0 #0002; }
 
 /* Défi 1 minute */
@@ -271,6 +277,11 @@
   .dv-tuile { min-height: 100px; padding: 10px; }
   .dv-gros-bouton { min-height: 64px; }
   .dv-grande-image, .dv-image-choix { font-size: 4rem; padding: 10px 20px; }
+  /* Le titre est déjà sur la pancarte ; le bouton reste à côté du texte, toujours visible. */
+  .dv-titre-histoire { display: none; }
+  .dv-lecture { flex-direction: row; align-items: flex-start; }
+  .dv-texte { flex: 1; padding: 10px 24px; line-height: 1.6; }
+  .dv-lecture .dv-gros-bouton { position: sticky; top: 0; flex: none; }
 }
 
 /* Grande section */
@@ -289,4 +300,5 @@
 @media (max-width: 560px) and (orientation: portrait) {
   .dv-barre:has(.dv-points) .pancarte, .dv-barre:has(.dv-chrono) .pancarte { display: none; }
   .dv-points { margin: 0 auto; }
+  .gs-paniers { flex-direction: column; gap: 6px; }
 }

@@ -17,8 +17,13 @@
 const SELECTEUR = '.bouton-retour, [data-retour]'
 const MARGE = 24 // px : le doigt peut se lever un peu à côté du bouton
 
+/** Deux touchers plus rapprochés que cela (ms) sont un seul retour : un doigt d'enfant tape souvent deux fois. */
+const DOUBLE = 350
+
 let appui: { bouton: HTMLElement; id: number } | null = null
-let declencheA = 0
+let declencheA = -Infinity
+/** Un nouveau doigt s'est posé depuis le retour : son clic est un vrai, sur l'écran d'après. */
+let nouveau = true
 
 function boutonSous(cible: EventTarget | null): HTMLElement | null {
   const el = cible instanceof Element ? cible.closest(SELECTEUR) : null
@@ -30,7 +35,9 @@ export function activerBoutonsRetour(): void {
     'pointerdown',
     (e) => {
       const bouton = boutonSous(e.target)
-      appui = bouton && e.pointerType !== 'mouse' ? { bouton, id: e.pointerId } : null
+      // Une main posée ailleurs n'annule pas un doigt déjà sur le bouton.
+      if (bouton && e.pointerType !== 'mouse') appui = { bouton, id: e.pointerId }
+      nouveau = true
     },
     { capture: true, passive: true },
   )
@@ -39,26 +46,29 @@ export function activerBoutonsRetour(): void {
     'pointerup',
     (e) => {
       const a = appui
+      if (!a || a.id !== e.pointerId) return
       appui = null
-      if (!a || a.id !== e.pointerId || !a.bouton.isConnected) return
+      if (!a.bouton.isConnected) return
       const r = a.bouton.getBoundingClientRect()
       const dedans =
         e.clientX > r.left - MARGE && e.clientX < r.right + MARGE && e.clientY > r.top - MARGE && e.clientY < r.bottom + MARGE
       if (!dedans) return
+      const avant = declencheA
       declencheA = performance.now()
-      a.bouton.click()
+      nouveau = false
+      if (declencheA - avant > DOUBLE) a.bouton.click()
     },
     { capture: true },
   )
 
-  window.addEventListener('pointercancel', () => (appui = null), { capture: true })
+  window.addEventListener('pointercancel', (e) => void (appui?.id === e.pointerId && (appui = null)), { capture: true })
 
   // Le vrai clic qui arrive juste après (quand iOS l'envoie quand même), ou un clic « fantôme »
   // sur ce qui se trouve maintenant sous le doigt : ignoré.
   window.addEventListener(
     'click',
     (e) => {
-      if (!e.isTrusted || performance.now() - declencheA > 700) return
+      if (nouveau || !e.isTrusted || performance.now() - declencheA > 700) return
       e.stopPropagation()
       e.preventDefault()
     },

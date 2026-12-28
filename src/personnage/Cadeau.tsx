@@ -2,24 +2,17 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dessin } from '../appartement/Bulles'
 import type { ImageId } from '../appartement/famille/images'
+import { Icone } from '../appartement/icones'
 import type { Profil } from '../stockage/db'
 import { jouerBravo, jouerPop } from '../ui/bruitages'
 import { PAQUET } from '../ui/paquet'
+import { ficheCadeau, GARDE_ROBE } from './neufs'
 import { imageEnfant } from './scenes'
 import { habiller, rayonsDe, tenueDe, type Tenue } from './tenue'
 import { moyenDe, vetementDe, type Moyen } from './verrous'
 import './cadeau.css'
 
 /* Le paquet cadeau que l'on ouvre, et ce que montre un cadeau encore verrouillé : quoi faire pour l'ouvrir. */
-
-/** L'image d'un cadeau qui n'est pas un vêtement. */
-const IMAGES: Record<string, ImageId> = {
-  'geste:musique': 'guitare', 'geste:lumiere': 'lumiere', 'geste:sport': 'haltere', 'geste:sauter': 'sauterLit',
-  'jouet:bulles': 'savon', 'jouet:dino': 'dino', 'jouet:avionPapier': 'avionPapier', 'jouet:train': 'train', 'jouet:toupie': 'toupie', 'jouet:robot': 'robot',
-  'deco:posterFusee': 'posterFusee', 'deco:posterLicorne': 'posterLicorne', 'deco:lampeLune': 'lampeLune', 'collier:grelot': 'collierGrelot', 'collier:etoile': 'collierEtoile',
-}
-/** Avec qui l'on s'en sert : son visage est montré à côté. */
-const AVEC: Record<string, ImageId> = { 'geste:musique': 'papa', 'geste:sport': 'maman', 'geste:lumiere': 'alma', 'collier:grelot': 'alma', 'collier:etoile': 'alma' }
 
 /** L'enfant avec son nouveau vêtement. */
 function tenueAvec(profil: Profil, cadeau: string): Tenue | null {
@@ -30,12 +23,25 @@ function tenueAvec(profil: Profil, cadeau: string): Tenue | null {
   return forme ? habiller(tenue, v.rayon, { forme: forme.id, couleur: forme.couleur ?? tenue[v.rayon].couleur }) : null
 }
 
+/** Où le trouver : le visage de la personne, l'endroit, un jouet à toucher, ou la garde-robe. */
+function Ou({ profil, cadeau }: { profil: Profil; cadeau: string }) {
+  const f = ficheCadeau(cadeau)
+  const v = vetementDe(cadeau)
+  const nom = f?.nom ?? rayonsDe(profil).find((r) => r.id === v?.rayon)?.formes.find((x) => x.id === v?.forme)?.nom
+  return (
+    <div className="ap-ou">
+      <svg viewBox="0 0 32 32" aria-hidden><path d="M5 16h20M17 7l9 9-9 9" stroke="#f0803c" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+      <span className="ap-ou-rond">{!f ? <Icone id={GARDE_ROBE} /> : f.ou === 'lit' ? <Icone id="lit" /> : <Dessin id={f.ou} />}</span>
+      <p><b>{nom}</b>{f?.mots ?? 'Dans ta garde-robe'}</p>
+    </div>
+  )
+}
+
 function ImageCadeau({ profil, cadeau }: { profil: Profil; cadeau: string }) {
   const tenue = tenueAvec(profil, cadeau)
   return (
     <>
-      {tenue ? <img src={imageEnfant(profil, tenue, 'tout')} alt="" /> : <span className="ap-cadeau-image"><Dessin id={IMAGES[cadeau]} /></span>}
-      {AVEC[cadeau] && <span className="ap-cadeau-avec"><Dessin id={AVEC[cadeau]} /></span>}
+      {tenue ? <img src={imageEnfant(profil, tenue, 'tout')} alt="" /> : <span className="ap-cadeau-image"><Dessin id={ficheCadeau(cadeau)!.image} /></span>}
     </>
   )
 }
@@ -72,12 +78,12 @@ export function Verrou({ profil, cadeau, onAller, onFermer }: { profil: Profil; 
   )
 }
 
-export function Cadeau({ profil, cadeau, onPorter, onFermer, tard }: { profil: Profil; cadeau: string; onPorter: (t: Tenue) => void; onFermer: () => void; /** Laisse d'abord voir la fin de l'histoire ou du devoir. */ tard?: boolean }) {
+export function Cadeau({ profil, cadeau, onPorter, onAller, onFermer, tard }: { profil: Profil; cadeau: string; onPorter: (t: Tenue) => void; /** Aller s'en servir. */ onAller: () => void; onFermer: () => void; /** Laisse d'abord voir la fin de l'histoire ou du devoir. */ tard?: boolean }) {
   const [ouvert, setOuvert] = useState(false)
   const tenue = tenueAvec(profil, cadeau)
   // Le doigt était peut-être déjà posé quand le paquet est tombé : seul compte un toucher commencé ici (ou le clavier).
   const commence = useRef(false)
-  const prendre = () => (tenue ? onPorter(tenue) : onFermer())
+  const prendre = () => (tenue ? onPorter(tenue) : onAller())
   /** Toucher ce qu'on a reçu, c'est le prendre ; mais pas en tapotant encore le paquet. */
   const ouvertA = useRef(0)
   if (!ouvert)
@@ -105,10 +111,11 @@ export function Cadeau({ profil, cadeau, onPorter, onFermer, tard }: { profil: P
       <div className="ap-cadeau" data-touche onClick={() => performance.now() - ouvertA.current > 1500 && prendre()}>
         <span className="ap-rayons" aria-hidden />
         <ImageCadeau profil={profil} cadeau={cadeau} />
+        <Ou profil={profil} cadeau={cadeau} />
       </div>
       <div className="ap-cadeau-boutons">
-        {tenue && <button className="non" aria-label="Plus tard" onClick={onFermer}><svg viewBox="0 0 64 64" aria-hidden><path d="M17 17l30 30M47 17L17 47" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></svg></button>}
-        <button className="oui" aria-label={tenue ? 'Le mettre' : 'Super'} onClick={prendre}><svg viewBox="0 0 64 64" aria-hidden><path d="M13 34l13 13 26-30" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg></button>
+        <button className="non" aria-label="Plus tard" onClick={onFermer}><svg viewBox="0 0 64 64" aria-hidden><path d="M17 17l30 30M47 17L17 47" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></svg></button>
+        <button className="oui" aria-label={tenue ? 'Le mettre' : 'Y aller'} onClick={prendre}><svg viewBox="0 0 64 64" aria-hidden><path d="M13 34l13 13 26-30" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg></button>
       </div>
     </div>
   )

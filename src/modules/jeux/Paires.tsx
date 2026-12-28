@@ -162,8 +162,14 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
   }, [retournees, duo])
 
   const toucher = (i: number) => {
-    if (retournees.length >= 2 || retournees.includes(i) || trouvees.has(cartes[i].animal.e)) return
+    if (retournees.includes(i) || trouvees.has(cartes[i].animal.e)) return
     jouerCarte()
+    // Pressé : toucher une autre carte recache tout de suite les deux précédentes.
+    if (retournees.length >= 2) {
+      setRetournees([i])
+      if (duo) setDuo({ ...duo, tour: duo.tour === 0 ? 1 : 0 })
+      return
+    }
     if (retournees.length === 0) {
       setRetournees([i])
       return

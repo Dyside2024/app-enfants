@@ -101,6 +101,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .gr-miroir img { animation: none; } }
 
+/* Tout juste gagné : une étoile, jusqu'à la première fois. */
+.gr-rayons button.neuf { box-shadow: inset 0 0 0 5px #ffc531; }
+.gr-habits button.neuf { position: relative; border-color: #ffc531; background: #fff3cc; }
+.gr-neuf { position: absolute; right: 2%; top: 2%; width: 36%; aspect-ratio: 1; animation: gr-neuf 0.9s ease-in-out infinite; }
+.gr-neuf svg { display: block; width: 100%; height: 100%; }
+@keyframes gr-neuf { 50% { transform: scale(1.18) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .gr-neuf { animation: none; } }
+
 /* Pas encore gagné : grisé, avec un cadenas et ce qu'il faut faire. */
 .gr-habits .gr-verrouille { position: relative; background: #e4e0ea; box-shadow: none; }
 .gr-verrouille img { filter: grayscale(0.85) opacity(0.5); }

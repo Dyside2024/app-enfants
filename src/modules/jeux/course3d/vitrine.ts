@@ -34,6 +34,10 @@ export class Vitrine {
 
   private pilote: string
 
+  get toile() {
+    return this.rendu.domElement
+  }
+
   constructor(pilote: string) {
     this.rendu.debug.checkShaderErrors = import.meta.env.DEV
     this.pilote = pilote

@@ -29,6 +29,7 @@ import { Cadence } from '../../../rendu/cadence'
 import { Finition } from '../../../rendu/finition'
 import { SANS_REFLET } from '../../../rendu/miroir'
 import { demanderProgrammes, toutDessiner, unSeulPassage } from '../../../rendu/preparation'
+import { aMarche, JEU_PERDU, quandVisible } from '../../../rendu/reprise'
 import { ouvert, ouvre } from '../../../ui/ouverture'
 import { imagePeinte, piece, vent } from '../course3d/outils'
 
@@ -251,9 +252,11 @@ export class Monde3D {
   private finesse: number
   /** Le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre, et d'un jeu à l'autre. */
   private reglage: ReglageAppareil
-  private etat: 'neuf' | 'attend' | 'chaud' | 'pret' = 'neuf'
+  private etat: 'neuf' | 'attend' | 'chaud' | 'pret' | 'perdu' = 'neuf'
   private cadence = new Cadence({ essayer: (finesse) => this.essayer(finesse), retablir: () => this.retablir(), baisser: () => this.baisser() })
   private ciel3d: WebGLRenderTarget | null = null
+  private annulerAttente = () => {}
+  private quitte = false
 
   /** `reflets` : le ciel qui éclaire un jeu ; l'appartement et les mondes règlent le leur eux-mêmes (src/rendu/). */
   constructor(angle: number, ambiance: number, ombres: boolean, reflets: Reflets | null = CIEL_JEUX) {
@@ -273,9 +276,26 @@ export class Monde3D {
     this.finesse = Math.min(window.devicePixelRatio || 1, this.reglage.finesse)
     if (this.reglage.simple) this.finition?.alleger()
     if (!reflets) return
+    this.refaireCiel(reflets)
+    this.scene.environmentIntensity = ambiance
+    // L'appartement et les mondes se refont en entier (rendu/reprise.ts). Un jeu, lui, garde sa partie : le temps s'arrête
+    // (`enPlace`), puis reprend quand iOS rend la surface. S'il ne la rend pas, on rouvre le jeu (Jeux.tsx).
+    this.toile.addEventListener('webglcontextlost', () => {
+      if (this.quitte) return
+      this.etat = 'perdu'
+      this.annulerAttente()
+      this.annulerAttente = quandVisible(() => window.dispatchEvent(new Event(JEU_PERDU)), 2500)
+    })
+    this.toile.addEventListener('webglcontextrestored', () => {
+      this.annulerAttente()
+      this.refaireCiel(reflets)
+      this.etat = 'neuf'
+    })
+  }
+
+  private refaireCiel(reflets: Reflets) {
     this.ciel3d = imageReflets(this.rendu, reflets)
     this.scene.environment = this.ciel3d.texture
-    this.scene.environmentIntensity = ambiance
   }
 
   /** `d` : la distance de la caméra à ce qu'elle regarde. Plus rien ne se dessine tout contre l'objectif,
@@ -322,7 +342,7 @@ export class Monde3D {
 
   /** Tout est fabriqué à l'ouverture, pour que rien ne se fige ensuite. Vrai quand c'est fini. */
   private toutPreparer(): boolean {
-    if (this.etat === 'attend') return false
+    if (this.etat === 'attend' || this.etat === 'perdu') return false
     const cible = this.finition?.image ?? null
     const essais = this.etat === 'neuf' ? this.echantillons() : this.exemples
     if (this.etat === 'neuf') {
@@ -348,6 +368,7 @@ export class Monde3D {
     this.etat = 'pret'
     this.toile.style.opacity = '1' // d'un coup : c'est l'écran d'attente, posé dessus, qui s'efface en douceur
     ouvert(this)
+    aMarche()
     return true
   }
   private exemples: Object3D[] = []
@@ -393,6 +414,8 @@ export class Monde3D {
 
   liberer() {
     ouvert(this)
+    this.quitte = true
+    this.annulerAttente()
     this.etat = 'attend'
     this.ciel3d?.dispose()
     this.finition?.liberer()

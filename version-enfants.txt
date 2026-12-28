@@ -1,3 +1,6 @@
+2026-12-28 (9) : la 3D revient toute seule après une coupure, les mises à jour n'interrompent plus une partie, devoirs et petites histoires entiers en paysage
+2026-12-28 (8) : les boutons répondent du premier coup partout (retour, listes, bulles, « Qui joue ? », cartes, blocs)
+2026-12-28 (7) : les cadeaux gagnés montrent où les trouver, la quête de la lampe marche, toucher un objet n'ouvre plus la bulle d'à côté
 2026-12-28 (6) : histoires de Liam, le haut-parleur lit toute la page et n'est plus caché quand l'écran est couché
 2026-12-28 (5) : dessin, les outils, les couleurs et les tampons répondent du premier coup
 2026-12-28 (4) : les boutons et les cadeaux répondent toujours, l'ascenseur de la maison marche, le panier de courses reste jusqu'à Papa

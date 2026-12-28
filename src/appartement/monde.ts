@@ -30,6 +30,7 @@ import { souderMatieres } from '../rendu/matieres'
 import { Volume } from '../rendu/volume'
 import { formePortee } from '../mondes/rue/objets'
 import { enMains } from '../mondes/rue/porte'
+import { ficheCadeau, neufs, servi } from '../personnage/neufs'
 import { aCadeau } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { Dehors, ombreMaison } from './decor/dehors'
@@ -49,9 +50,10 @@ import { Balles } from './jouets/balles'
 import { Jouets, type Chose, type Tenu } from './jouets/jouets'
 import { Maison } from './maison'
 import type { Vue } from './minijeux/partie'
+import { Neufs, type Neuf } from './neufs'
 import { Decos, type DecoId } from './quetes/deco'
 import type { Quete } from './quetes/catalogue'
-import { Quetes, type VueQuete } from './quetes/quetes'
+import { BULLE, Quetes, type VueQuete } from './quetes/quetes'
 import { fabriquerEnfant } from './personnages/enfant'
 import { Cadenas, type Verrouille } from './verrouilles'
 import { ACCES, coinsDe, pieceEn, PIECES, TABLE, type Acces, type Coin, type CoinId, type Meuble, type PieceId } from './plan'
@@ -149,6 +151,11 @@ export class Appartement3D extends Monde3D {
   /** Les coins de cet enfant. */
   private listeCoins: Coin[]
   /** Ce que l'enfant va toucher, dès qu'il y sera. */
+  private neufs: Neufs
+  private listeNeufs: string[]
+  /** Un cadeau vers lequel l'enfant doit aller en arrivant. */
+  aMontrer: string | null = null
+  private presDuNeuf = 0
   private envie: { id: string; t: number; acces?: Acces; ouvrir?: () => void } | null = null
   private clin = 2
   private plongeAlma = 0
@@ -262,12 +269,15 @@ export class Appartement3D extends Monde3D {
     this.famille.permis = (jeu) => this.a('geste:' + jeu)
     this.decos = new Decos(this.scene, (id) => this.a(id), gris)
     this.cadenas = new Cadenas(this.scene, this.famille.signes.dansBulle, () => this.verrouilles())
+    this.neufs = new Neufs(this.scene, this.famille.signes.dansBulle)
+    this.listeNeufs = neufs(profil)
     for (const id of ['grelot', 'etoile']) if (this.a('collier:' + id)) this.mettreCollier(id)
     this.quetes = new Quetes(this.scene, profil.id, {
       a: (id) => this.a(id),
       chose: (id) => [...this.jouets.choses, ...this.maison.choses].find((c) => c.id === id),
       coin: (id) => this.listeCoins.find((c) => c.id === id && this.coinLibre(c)),
       allerAuCoin: (c) => this.faireCoin(c),
+      faire: (c) => this.allerFaire(c),
     }, this.marcheur, this.enfant, this.famille, ecran.quete, ecran.gagne)
 
     // Le soleil : l'ombre des meubles ne se recalcule que quand un mur bouge.
@@ -321,6 +331,7 @@ export class Appartement3D extends Monde3D {
   /** Un cadeau vient d'être ouvert : il apparaît, et des étoiles y mènent. */
   recevoir(profil: Profil, cadeau: string) {
     this.profil = profil
+    this.listeNeufs = neufs(profil)
     this.listeCoins = this.coinsOuverts()
     const [sorte, id] = cadeau.split(':')
     const chez = (qui: string) => this.famille.habitants.find((h) => h.id === qui)
@@ -337,6 +348,84 @@ export class Appartement3D extends Monde3D {
       const c = this.listeCoins.find((q) => q.id === id)
       this.quetes.guider(c ? { x: c.devant[0], z: c.devant[1] } : chez(id === 'musique' ? 'papa' : id === 'sport' ? 'maman' : 'alma'))
     }
+  }
+
+  private habitant = (cadeau: string) => {
+    const qui = ficheCadeau(cadeau)?.ou
+    return this.famille.habitants.find((h) => h.id === qui)
+  }
+
+  /** L'enfant va tout droit à son cadeau et s'en sert : il sait alors où le retrouver. */
+  montrerCadeau(cadeau: string) {
+    const [sorte, id] = cadeau.split(':')
+    const h = this.habitant(cadeau)
+    const coin = this.listeCoins.find((c) => 'geste:' + c.id === cadeau)
+    const chose = this.choses().find((c) => c.id === id)
+    if (h) {
+      this.quetes.guider({ x: h.x, z: h.z })
+      // On ne réveille personne : les étoiles et la bulle montrent qui c'est.
+      if (!h.activite?.dort || h.genre === 'chat') this.famille.aborder(h)
+    } else if (coin && this.coinLibre(coin)) this.faireCoin(coin)
+    else if (coin) this.quetes.guider({ x: coin.devant[0], z: coin.devant[1] })
+    else if (chose) this.allerFaire(chose)
+    else if (sorte === 'deco') {
+      this.envie = null
+      this.famille.quitter()
+      this.coins.quitter()
+      this.quetes.guider(Decos.OU[id as DecoId])
+      this.marcheur.aller(Decos.OU[id as DecoId], true)
+    }
+  }
+
+  /** L'enfant s'est servi de son cadeau : sa bulle dorée s'en va. */
+  servi(cadeau: string) {
+    if (!this.listeNeufs.includes(cadeau)) return
+    servi(this.profil, cadeau)
+    this.listeNeufs = neufs(this.profil)
+  }
+
+  /** Les cadeaux neufs de cette pièce, et où flotte leur bulle. */
+  private lesNeufs(): Neuf[] {
+    if (this.famille.occupe || this.coins.coin) return []
+    return this.listeNeufs.flatMap((cadeau) => {
+      const f = ficheCadeau(cadeau)
+      if (!f) return []
+      const [sorte, id] = cadeau.split(':')
+      const h = this.habitant(cadeau)
+      let p: { x: number; y: number; z: number } | undefined
+      if (h) p = this.quetes.demandeur(h) ? undefined : { x: h.x, y: h.y + (h.genre === 'chat' ? 1 : h.corps.hauteur + 0.5), z: h.z }
+      else if (sorte === 'deco') p = { ...Decos.place(id as DecoId), y: id === 'lampeLune' ? 1.75 : 2.25 }
+      else if (sorte === 'jouet') {
+        const c = this.choses().find((q) => q.id === id)
+        p = c && { x: c.x, y: c.y + 0.75, z: c.z }
+      }
+      return p && pieceEn(p.x, p.z) === this.piece ? [{ cadeau, image: f.image, ...p }] : []
+    })
+  }
+
+  /** La bulle dorée sous ce point de l'écran. */
+  toucheNeuf(x: number, y: number): string | null {
+    const u = this.largeur / this.vueLarge()
+    const loin = (n: Neuf) => {
+      const p = this.surEcran(n.x, n.y, n.z)
+      return Math.hypot(x - p.x, y - p.y)
+    }
+    return this.lesNeufs().filter((n) => loin(n) < Math.max(36, u * 0.45)).sort((a, b) => loin(a) - loin(b))[0]?.cadeau ?? null
+  }
+
+  private suivreNeufs(dt: number) {
+    if (this.aMontrer && this.enPlace && this.temps > 1) {
+      const c = this.aMontrer
+      this.aMontrer = null
+      this.montrerCadeau(c)
+    }
+    const liste = this.lesNeufs()
+    this.neufs.image(dt, liste)
+    // Un poster ou un collier se regarde : en être tout près suffit.
+    const { x, z } = this.marcheur
+    const vu = liste.find((n) => /^collier|^deco:poster/.test(n.cadeau) && Math.hypot(n.x - x, n.z - z) < 1.6)
+    this.presDuNeuf = vu && this.marcheur.arrive ? this.presDuNeuf + dt : 0
+    if (vu && this.presDuNeuf > 2.5) this.servi(vu.cadeau)
   }
 
   /** Une pluie de balles tout autour de l'enfant. */
@@ -488,8 +577,12 @@ export class Appartement3D extends Monde3D {
       return Math.hypot(x - p.x, y - p.y)
     }
     const pris = (liste: Chose[]) => liste.filter((c) => loin(c) < portee).sort((a, b) => loin(a) - loin(b))[0] ?? null
-    // Ce que cherche la quête passe devant : un jouet posé à côté ne le cache pas.
-    return pris(this.quetes.choses) ?? pris(this.choses()) ?? pris(this.cadenas.choses.filter((c) => pieceEn(c.x, c.z) === this.piece))
+    // Ce que cherche la quête passe devant : un jouet posé à côté ne le cache pas. Sa bulle et son rond doré comptent aussi.
+    const q = this.quetes
+    const ici = (c: Chose) => pieceEn((c.devant ?? c).x, (c.devant ?? c).z) === this.piece
+    const bulle = q.enCours?.chose && q.choses.find((c) => ici(c) && loin({ ...c, y: c.y + BULLE + 0.45 }) < portee)
+    const rond = (q.enCours?.chose || q.enCours?.coin) && q.choses.find((c) => c.devant && ici(c) && loin({ ...c, ...c.devant, y: 0 }) < portee)
+    return bulle || rond || (pris(this.quetes.choses) ?? pris(this.choses()) ?? pris(this.cadenas.choses.filter((c) => pieceEn(c.x, c.z) === this.piece)))
   }
 
   private choses() {
@@ -557,7 +650,8 @@ export class Appartement3D extends Monde3D {
           m.angle = Math.atan2(c.x - m.x, c.z - m.z)
           this.envie = null
           c.agir()
-          this.quetes.aFait(c.id)
+          this.quetes.aFait(c)
+          this.servi((c.id === 'lampeLune' ? 'deco:' : 'jouet:') + c.id)
         } else if (m.arrive && e.t > 0.3) m.aller(c.devant ?? this.aCote(c), true)
       }
     }
@@ -633,6 +727,7 @@ export class Appartement3D extends Monde3D {
     this.maison.image(dt, this.piece)
     this.decos.image(dt, this.piece)
     this.cadenas.image(dt, this.famille.occupe || this.coins.coin ? null : this.piece)
+    this.suivreNeufs(dt)
     if (this.quetes.donne) this.doigt = null
     this.famille.almaDemande = this.quetes.demandeur(this.famille.habitants.find((h) => h.genre === 'chat')!)
     this.quetes.image(dt, this.piece, !this.famille.occupe && !this.coins.coin, !this.jouets.tenu, this.coins.installe ? this.coins.coin!.id : null)
@@ -757,6 +852,7 @@ export class Appartement3D extends Monde3D {
     this.quetes.laisser()
     this.envie = this.doigt = null
     this.famille.quitter()
+    this.servi('geste:' + c.id)
     if (c.id === 'sauter') this.famille.faireSortir('litDesParents')
     if (c.id === 'table') this.famille.passerATable()
     if (c.id === 'balles') this.famille.faireSortir('piscine')

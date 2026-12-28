@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import type { ChoixVoiture } from '../../stockage/garage'
 import { imagePilote } from '../../personnage/scenes'
+import { surveiller } from '../../rendu/reprise'
 import { parler } from '../../ui/parler'
 import { demarrerBoucle } from './dessin'
 import type { Jeu } from './jeux'
@@ -64,6 +65,8 @@ interface Props {
 export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Props) {
   const grandRef = useRef<HTMLCanvasElement>(null)
   const [vitrine, setVitrine] = useState<Vitrine | null>(null)
+  /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
+  const [essai, setEssai] = useState(0)
 
   useEffect(() => {
     parler('Bienvenue au garage ! Choisis ta voiture et sa couleur.')
@@ -74,9 +77,11 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
   useEffect(() => {
     let v: Vitrine | null = null
     let parti = false
+    let lacher = () => {}
     const ouvrir = () => {
       if (parti) return
       const neuve = (v = new Vitrine(pilote))
+      lacher = surveiller(neuve.toile, () => setEssai((n) => n + 1), () => {})
       const montrer = () => {
         if (!parti) setVitrine(neuve)
       }
@@ -89,9 +94,11 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
     image.src = pilote
     return () => {
       parti = true
+      lacher()
       v?.liberer()
+      setVitrine(null)
     }
-  }, [pilote])
+  }, [pilote, essai])
 
   // La grande voiture tourne sur son plateau.
   useEffect(() => {

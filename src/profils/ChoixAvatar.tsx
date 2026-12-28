@@ -8,8 +8,9 @@ import {
 } from '../personnage/tenue'
 import { Dessin } from '../appartement/Bulles'
 import { MOYENS, Verrou } from '../personnage/Cadeau'
+import { neufs, servi } from '../personnage/neufs'
 import { souhaiter } from '../personnage/souhait'
-import { formeOuverte, garderPortes, idTenue, moyenDe, type Moyen } from '../personnage/verrous'
+import { formeOuverte, garderPortes, idTenue, moyenDe, vetementDe, type Moyen } from '../personnage/verrous'
 import { jouerPop } from '../ui/bruitages'
 import { Chambre } from './Chambre'
 import { AVATARS, COULEURS } from './avatars'
@@ -35,7 +36,9 @@ const SOUS_DEGUISEMENT: Rayon[] = ['haut', 'bas', 'pieds', 'tete', 'plus']
 /** La garde-robe : l'enfant habille son personnage, sans avoir besoin de lire. */
 export function ChoixAvatar({ profil, onModifier, onRetour, onGagner }: Props) {
   const moment = useMoment()
-  const [ouvert, setOuvert] = useState<Rayon | 'jeux'>('deguisement')
+  /** Les vêtements tout juste gagnés : on ouvre leur rayon, et une étoile les montre tant qu'ils n'ont pas été mis. */
+  const [nouveaux, setNouveaux] = useState(() => neufs(profil).filter((id) => vetementDe(id)))
+  const [ouvert, setOuvert] = useState<Rayon | 'jeux'>(() => vetementDe(nouveaux.at(-1) ?? '')?.rayon ?? 'deguisement')
   const [verrou, setVerrou] = useState<string | null>(null)
   const montrerVerrou = (id: string) => {
     jouerPop()
@@ -65,13 +68,18 @@ export function ChoixAvatar({ profil, onModifier, onRetour, onGagner }: Props) {
         <section className="gr-armoire">
           <nav className="gr-rayons">
             {[...rayons, { id: 'jeux' as const, nom: 'Mon animal et ma couleur', icone: '🐾' }].map((r) => (
-              <button key={r.id} className={r.id === ouvert ? 'choisi' : ''} aria-label={r.nom} aria-pressed={r.id === ouvert} onClick={() => setOuvert(r.id)}>
+              <button key={r.id} className={(r.id === ouvert ? 'choisi' : '') + (nouveaux.some((n) => vetementDe(n)?.rayon === r.id) ? ' neuf' : '')} aria-label={r.nom} aria-pressed={r.id === ouvert} onClick={() => setOuvert(r.id)}>
                 {r.icone}
               </button>
             ))}
           </nav>
           {rayon ? (
-            <Etagere key={rayon.id} profil={profil} tenue={tenue} rayon={rayon} onPorter={porter} onVerrou={montrerVerrou} />
+            <Etagere key={rayon.id} profil={profil} tenue={tenue} rayon={rayon} nouveaux={nouveaux} onPorter={(t) => {
+              const id = idTenue(rayon.id, t[rayon.id].forme)
+              servi(profil, id)
+              setNouveaux((l) => l.filter((n) => n !== id))
+              porter(t)
+            }} onVerrou={montrerVerrou} />
           ) : (
             <>
               <div key="jeux" className="gr-etagere">
@@ -100,11 +108,14 @@ export function ChoixAvatar({ profil, onModifier, onRetour, onGagner }: Props) {
 }
 
 /** Un rayon : l'enfant porte déjà chaque vêtement sur le bouton, puis choisit la couleur. */
-function Etagere({ profil, tenue, rayon, onPorter, onVerrou }: { profil: Profil; tenue: Tenue; rayon: FicheRayon; onPorter: (t: Tenue) => void; onVerrou: (cadeau: string) => void }) {
+function Etagere({ profil, tenue, rayon, nouveaux, onPorter, onVerrou }: { profil: Profil; tenue: Tenue; rayon: FicheRayon; nouveaux: string[]; onPorter: (t: Tenue) => void; onVerrou: (cadeau: string) => void }) {
   const actuel = tenue[rayon.id]
   const cache = tenue.deguisement.forme !== 'rien' && SOUS_DEGUISEMENT.includes(rayon.id)
   const fiche = rayon.formes.find((f) => f.id === actuel.forme)
-  const ouvertes = rayon.formes.filter((f) => formeOuverte(profil, rayon.id, f.id))
+  // Ce qui était neuf en arrivant est rangé devant, et y reste.
+  const [devant] = useState(nouveaux)
+  const rang = (id: string) => (devant.includes(idTenue(rayon.id, id)) ? 0 : 1)
+  const ouvertes = rayon.formes.filter((f) => formeOuverte(profil, rayon.id, f.id)).sort((a, b) => rang(a.id) - rang(b.id))
   const fermees = rayon.formes.filter((f) => !ouvertes.includes(f))
   // La couleur de départ reste toujours proposée, même si elle n'est pas dans la palette.
   const depart = fiche?.couleur ?? tenueDe({ ...profil, tenue: undefined })[rayon.id].couleur
@@ -118,9 +129,11 @@ function Etagere({ profil, tenue, rayon, onPorter, onVerrou }: { profil: Profil;
           {ouvertes.map((f) => {
             const choisi = f.id === actuel.forme && !cache
             const essai = habiller(tenue, rayon.id, { forme: f.id, couleur: choisi ? actuel.couleur : (f.couleur ?? actuel.couleur) })
+            const neuf = nouveaux.includes(idTenue(rayon.id, f.id))
             return (
-              <button key={f.id} className={choisi ? 'choisi' : ''} aria-label={f.nom} aria-pressed={choisi} onClick={() => onPorter(essai)}>
+              <button key={f.id} className={(choisi ? 'choisi' : '') + (neuf ? ' neuf' : '')} aria-label={f.nom} aria-pressed={choisi} onClick={() => onPorter(essai)}>
                 <img src={imageEnfant(profil, essai, CADRAGES[rayon.id])} alt="" draggable={false} />
+                {neuf && <span className="gr-neuf"><Dessin id="etoile" /></span>}
               </button>
             )
           })}

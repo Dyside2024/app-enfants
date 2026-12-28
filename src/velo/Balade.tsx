@@ -8,6 +8,7 @@ import { Balade as Monde } from './trajet'
 import { DESSINS } from './images'
 import type { But } from './sections'
 import '../mondes/mondes.css'
+import { surveiller } from '../rendu/reprise'
 import './velo.css'
 
 const LIEUX: { id: But; nom: string; couleur: string }[] = [
@@ -71,12 +72,7 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
     monde.current = m
     boite.append(m.toile)
     if (import.meta.env.VITE_ROBOT) Object.assign(window, { monde: m })
-    const perdue = (e: Event) => {
-      e.preventDefault()
-      if (essai < 2) setEssai(essai + 1)
-      else dernieres.current.onSecours()
-    }
-    m.toile.addEventListener('webglcontextlost', perdue)
+    const lacher = surveiller(m.toile, () => setEssai((n) => n + 1), () => dernieres.current.onSecours())
 
     let image = 0
     let avant = performance.now()
@@ -106,7 +102,7 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
     })
     return () => {
       cancelAnimationFrame(image)
-      m.toile.removeEventListener('webglcontextlost', perdue)
+      lacher()
       m.liberer()
       monde.current = null
       doigt.current = null

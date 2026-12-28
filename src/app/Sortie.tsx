@@ -2,6 +2,7 @@ import { lazy, useState } from 'react'
 import type { MondeId } from '../mondes/base/types'
 import { Destinations } from '../mondes/Destinations'
 import type { Profil } from '../stockage/db'
+import { dejaMarche } from '../rendu/reprise'
 import { AvecChargement } from '../ui/Chargement'
 import { Filet } from './Filet'
 import { useMoment } from './moment'
@@ -16,7 +17,7 @@ interface Props {
   onRentrer: () => void
 }
 
-/** Retenu jusqu'à la fermeture de l'app : inutile de réessayer la balade à chaque sortie. */
+/** La 3D n'a jamais marché ici : retenu jusqu'à la fermeture de l'app, inutile de réessayer la balade à chaque sortie. */
 let sansBalade = false
 
 /** On sort de l'appartement : Papa nous emmène à vélo. Si la 3D ne démarre pas, on choisit simplement où aller. */
@@ -29,7 +30,7 @@ export function Sortie({ profil, autres, onAller, onRentrer }: Props) {
   if (train) return <Train profils={[profil, ...autres]} moment={moment} onArriver={() => onAller('plage')} onRentrer={onRentrer} />
   if (secours) return <Destinations onAller={partir} onRetour={onRentrer} />
   const passer = () => {
-    sansBalade = true
+    sansBalade = !dejaMarche()
     setSecours(true)
   }
   return (

@@ -17,14 +17,16 @@ export function BulleParler({ ref, chat, onToucher }: { ref: Ref<HTMLButtonEleme
   )
 }
 
-export function Choix({ ref, rencontre, demande, onChoisir, onVerrou }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; demande?: string; onChoisir: (j: Jeu) => void; onVerrou: (j: Jeu) => void }) {
+export function Choix({ ref, rencontre, demande, neufs, onChoisir, onVerrou }: { ref: Ref<HTMLDivElement>; rencontre: Rencontre; demande?: string; /** Les jeux tout juste gagnés : un doigt les montre. */ neufs?: string[]; onChoisir: (j: Jeu) => void; onVerrou: (j: Jeu) => void }) {
   return (
     <div ref={ref} className="ap-choix">
       {rencontre.jeux.map((j, i) => {
         const ferme = rencontre.verrous?.includes(j.id)
+        const neuf = !ferme && neufs?.includes(j.id)
         return (
-          <button key={j.id} className={ferme ? 'verrouille' : j.id === demande ? 'demande' : ''} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom + (ferme ? ', verrouillé' : '')} onClick={() => (ferme ? onVerrou(j) : onChoisir(j))}>
+          <button key={j.id} className={ferme ? 'verrouille' : j.id === demande || neuf ? 'demande' : ''} style={{ animationDelay: `${i * 60}ms` }} aria-label={j.nom + (ferme ? ', verrouillé' : '')} onClick={() => (ferme ? onVerrou(j) : onChoisir(j))}>
             <Dessin id={j.image} />
+            {neuf && <span className="ap-neuf-doigt"><Dessin id="doigt" /></span>}
             {ferme && <span className="ap-cadenas"><Dessin id="cadenas" /></span>}
           </button>
         )

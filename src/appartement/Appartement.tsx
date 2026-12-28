@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
 import { Cadeau, Verrou } from '../personnage/Cadeau'
+import { aMontrer, ajouterNeuf, neufs, servi } from '../personnage/neufs'
 import { souhait, souhaiter } from '../personnage/souhait'
-import { avecCadeau, garderPortes, prochainCadeau, type Moyen } from '../personnage/verrous'
+import { avecCadeau, garderPortes, prochainCadeau, vetementDe, type Moyen } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
+import { Dessus } from '../ui/dessus'
+import { toucherServi } from '../ui/toucherSur'
 import { Etiquette, poserRencontre } from '../ui/Etiquette'
 import { NOMS as PROCHES, type ProcheId } from '../mondes/personnages/proches'
 import { BulleParler, Choix, Dessin } from './Bulles'
@@ -22,6 +25,7 @@ import { ACCES, coinsDe, type Acces, type AccesId, type Coin, type CoinId } from
 import { CarteQuete } from './quetes/Quete'
 import type { Quete } from './quetes/catalogue'
 import type { VueQuete } from './quetes/quetes'
+import { surveiller } from '../rendu/reprise'
 import './appartement.css'
 
 interface Props {
@@ -46,7 +50,7 @@ const NOMS: Record<BulleId, string> = {
 }
 const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }
 /** Un petit toucher, et non une marche : durée (ms) et écart (px) au plus. Un enfant appuie longtemps, et son doigt glisse. */
-const TOUCHER = { duree: 650, ecart: 26 }
+const TOUCHER = { duree: 900, ecart: 26 }
 /** En dessous, un doigt qui tremble ne change pas la marche (px). */
 const TREMBLE = 14
 
@@ -115,6 +119,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
       }
       aOuvrir.set(profil.id, suivant)
       moi.current = avecCadeau(moi.current, suivant)
+      ajouterNeuf(moi.current, suivant)
       modifier.current(moi.current)
       attente = window.setTimeout(() => setCadeau(suivant), 1300)
     }
@@ -127,14 +132,11 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
       return
     }
     monde.current = m
+    m.aMontrer = aMontrer.get(profil.id) ?? null
+    aMontrer.delete(profil.id)
     boite.append(m.toile)
     if (import.meta.env.VITE_ROBOT) Object.assign(window, { appartement: m })
-    const perdue = (e: Event) => {
-      e.preventDefault()
-      if (essai < 3) setEssai(essai + 1)
-      else secours.current()
-    }
-    m.toile.addEventListener('webglcontextlost', perdue)
+    const lacher = surveiller(m.toile, () => setEssai((n) => n + 1), () => secours.current())
 
     let image = 0
     let avant = performance.now()
@@ -142,6 +144,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     let dernierVoisin: string | null = null
     let dernierAvec: string | null = null
     let sonnait = false
+    const dessus = new Dessus()
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
       const dt = Math.min(0.05, (t - avant) / 1000)
@@ -154,10 +157,12 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
         const b = bulles.current.get(r.acces.id)
         if (!b) continue
         // Hors de l'écran, pas de bulle : elle ne servirait à rien.
-        b.dataset.visible = String(r.visible)
-        if (!r.visible) continue
+        // Sous un autre bouton non plus : on toucherait l'autre.
+        const visible = r.visible && (r.proche || !dessus.cache(r.x, r.y, 20))
+        b.dataset.visible = String(visible)
+        if (!visible) continue
         const [x, y] = r.proche ? [Math.max(66, Math.min(l - 66, r.x)), Math.max(66, Math.min(h - 74, r.y))] : [r.x, r.y]
-        b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+        b.style.transform = `translate(${x.toFixed(1)}px, ${(r.proche ? dessus.sous(x, y, true) : y).toFixed(1)}px)`
         if (r.proche) pres = r.acces.id
       }
       // Les images d'une rencontre au-dessus de la tête, ou dessous s'il n'y a pas la place.
@@ -186,7 +191,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
       setCadeau(aOuvrir.get(profil.id) ?? null)
       const { x, z, angle } = m.marcheur
       garderPlace(profil.id, { x, z, angle })
-      m.toile.removeEventListener('webglcontextlost', perdue)
+      lacher()
       m.liberer()
       monde.current = null
       setRencontre(null)
@@ -208,11 +213,13 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
 
-  const rangerCadeau = () => {
+  /** `y` : l'enfant y va tout de suite. */
+  const rangerCadeau = (y = false) => {
     const recu = cadeau!
     aOuvrir.delete(profil.id)
     setCadeau(null)
     monde.current?.recevoir(profil, recu)
+    if (y) monde.current?.montrerCadeau(recu)
     if ((profil.cadeaux?.length ?? 0) % PLUIE === 0) setTimeout(() => monde.current?.pluie(), 900)
   }
 
@@ -248,6 +255,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     if (!m || m.famille.partie) return null
     const r = cadre.current!.getBoundingClientRect()
     const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+    const neuf = m.toucheNeuf(x, y)
+    if (neuf) return () => m.montrerCadeau(neuf)
     const a = m.toucheObjet(x, y)
     const h = m.touchePersonne(x, y)
     const c = m.toucheChose(x, y)
@@ -268,7 +277,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     doigt.current = null
     monde.current?.toucher(null)
     if (e.type !== 'pointerup' || performance.now() - d.debut > TOUCHER.duree) return
-    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.famille.partie) d.cible?.()
+    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.famille.partie && d.cible) {
+      toucherServi()
+      d.cible()
+    }
   }
   /** Un bouton est touché : le doigt resté sur le sol ne commande plus rien. */
   const surBouton = (e: React.PointerEvent) => {
@@ -276,6 +288,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     doigt.current = null
     monde.current?.toucher(null)
   }
+
+  // Ce qui est tout neuf : les bulles et les jeux à montrer, et la garde-robe s'il y a un vêtement.
+  const lesNeufs = neufs(profil)
+  const nouveaux: string[] = [...lesNeufs.filter((id) => id.startsWith('geste:')).map((id) => id.slice(6)), ...(lesNeufs.some((id) => vetementDe(id)) ? ['habiller'] : [])]
 
   return (
     <main onPointerDownCapture={surBouton} className={'appartement' + (rencontre || coin ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
@@ -305,7 +321,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
           <button
             key={a.id}
             ref={(el) => void (el ? bulles.current.set(a.id, el) : bulles.current.delete(a.id))}
-            className={`ap-repere ${a.bulle}` + (proche === a.id ? ' proche' : '') + (sonne && a.id === 'sortir' ? ' sonne' : '')}
+            className={`ap-repere ${a.bulle}` + (nouveaux.includes(a.id) ? ' neuf' : '') + (proche === a.id ? ' proche' : '') + (sonne && a.id === 'sortir' ? ' sonne' : '')}
             style={{ '--couleur': a.couleur } as React.CSSProperties}
             aria-label={sonne && a.id === 'sortir' ? 'Ouvrir la porte' : NOMS[a.id]}
             tabIndex={proche === a.id ? 0 : -1}
@@ -323,7 +339,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
         }} />
       )}
       {avec && !mini && <Etiquette ref={etiquette} nom={GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
-      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} onChoisir={(j) => monde.current?.famille.choisir(j)} onVerrou={(j) => {
+      {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} neufs={nouveaux} onChoisir={(j) => {
+        monde.current?.servi('geste:' + j.id)
+        monde.current?.famille.choisir(j)
+      }} onVerrou={(j) => {
         monde.current?.famille.quitter()
         montrerVerrou('geste:' + j.id)
       }} />}
@@ -347,8 +366,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
           key={cadeau}
           profil={profil}
           cadeau={cadeau}
-          onFermer={rangerCadeau}
+          onFermer={() => rangerCadeau()}
+          onAller={() => rangerCadeau(true)}
           onPorter={(tenue) => {
+            servi(profil, cadeau)
             rangerCadeau()
             onModifier({ ...garderPortes(profil), tenue })
           }}

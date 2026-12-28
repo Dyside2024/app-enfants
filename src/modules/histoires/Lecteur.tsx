@@ -184,6 +184,11 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
     setGlisse(0)
     if (!d || !aGlisse.current) return
     const dx = e.clientX - d.x
+    // Un tout petit glissement est un toucher maladroit, pas une page qu'on tourne.
+    if (Math.abs(dx) < 30) {
+      aGlisse.current = false
+      return
+    }
     if (dx <= -SEUIL_GLISSE && peutAvancer) {
       setADejaGlisse(true)
       tourner('gauche', suivante)

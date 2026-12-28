@@ -110,6 +110,11 @@ export class Decos {
     for (const o of this.objets[id]) if (o instanceof Mesh) o.material = this.vraies.get(o) ?? o.material
   }
 
+  /** Le milieu de cette décoration. */
+  static place(id: DecoId): { x: number; y: number; z: number } {
+    return id === 'lampeLune' ? { x: LUNE.x, y: 0.9, z: LUNE.z } : POSTERS[id]
+  }
+
   /** Ce qui est encore verrouillé, et où. */
   get verrouilles() {
     const ou: Record<DecoId, { x: number; y: number; z: number }> = { ...POSTERS, lampeLune: { x: LUNE.x, y: 0.9, z: LUNE.z } }

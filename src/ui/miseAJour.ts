@@ -38,6 +38,24 @@ function afficherMessageNouvelleVersion() {
   setTimeout(() => bulle.remove(), 3100)
 }
 
+/** Ce qu'on ne coupe pas en plein milieu : un dessin, une partie, un exercice, une histoire, un réglage. */
+const OCCUPE = '.atelier, .lecteur, .parent, .jeux, .devoirs:not(.dv-classe)'
+/** La liste des jeux, ou l'écran « Bravo » : on peut recharger. */
+const FINI = '.jx-grille, .jx-fin, .dv-fin'
+
+/** Attend que l'enfant ait fini, ou qu'il ait quitté l'app. */
+function quandFini(faire: () => void) {
+  const voir = () => {
+    if (document.visibilityState === 'visible' && document.querySelector(OCCUPE) && !document.querySelector(FINI)) return
+    clearInterval(n)
+    document.removeEventListener('visibilitychange', voir)
+    faire()
+  }
+  const n = window.setInterval(voir, 1000)
+  document.addEventListener('visibilitychange', voir)
+  voir()
+}
+
 export function activerMiseAJourAuto() {
   try {
     if (sessionStorage.getItem(CLE_NOUVELLE_VERSION)) {
@@ -52,6 +70,9 @@ export function activerMiseAJourAuto() {
   const recharger = () => {
     if (recharge) return
     recharge = true
+    quandFini(maintenant)
+  }
+  const maintenant = () => {
     try { sessionStorage.setItem(CLE_NOUVELLE_VERSION, '1') } catch { /* rien */ }
     window.location.reload()
   }

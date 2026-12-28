@@ -96,6 +96,11 @@ export class Lumiere implements Partie {
         m.aller({ x: p.x, z: p.z }, true)
       }
       m.avancer(dt, 1.3)
+      // Alma ne peut pas aller jusque-là : la lumière revient dans un endroit plus facile.
+      if (this.immobile > 3 && m.arrive) {
+        this.but = pointAuHasard(joueur, 1.8)
+        this.immobile = 0
+      }
       return this.calme < 60
     }
     m.arreter()

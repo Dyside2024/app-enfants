@@ -307,7 +307,8 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
   const geste = useRef<{ id: number; x: number; y: number; t: number; bouge: boolean; lache: boolean } | null>(null)
   const debutGeste = (e: React.PointerEvent) => {
     e.preventDefault()
-    if (geste.current) return
+    // Le premier doigt commande ; s'il a été levé sans que l'app le sache, le suivant prend sa place.
+    if (geste.current && !e.isPrimary) return
     e.currentTarget.setPointerCapture(e.pointerId)
     geste.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, bouge: false, lache: false }
   }
@@ -368,6 +369,13 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
       <svg viewBox="0 0 24 24" aria-hidden><path d={FLECHES[nom]} /></svg>
     </button>
   )
+
+  // La fin de la partie enlève les boutons sous le doigt : ils ne préviennent pas qu'on les a lâchés.
+  useEffect(() => {
+    if (!fini) return
+    clearTimeout(repetition.current)
+    geste.current = null
+  }, [fini])
 
   const recommencer = () => {
     setScore(0)

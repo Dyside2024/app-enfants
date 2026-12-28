@@ -23,6 +23,7 @@ import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
 import { Jeux } from '../modules/jeux/Jeux'
 import { Cadeau } from '../personnage/Cadeau'
+import { aMontrer, ajouterNeuf, servi } from '../personnage/neufs'
 import { cadeauDeQuete, cadeauDuTravail, suivreEfforts } from '../personnage/souhait'
 import { avecCadeau, garderPortes, type Moyen } from '../personnage/verrous'
 import { ChangerEnfant } from '../ui/ChangerEnfant'
@@ -69,7 +70,9 @@ export function App() {
       const p = profils.find((x) => x.id === id)
       const gagne = p && (moyen === 'quete' ? cadeauDeQuete(p) : cadeauDuTravail(p, moyen))
       if (!gagne) return
-      modifierProfil(avecCadeau(p, gagne))
+      const riche = avecCadeau(p, gagne)
+      modifierProfil(riche)
+      ajouterNeuf(riche, gagne)
       setCadeau(gagne)
     }),
   )
@@ -203,7 +206,15 @@ export function App() {
           cadeau={cadeau}
           tard
           onFermer={() => setCadeau(null)}
+          onAller={() => {
+            // Chez lui, l'enfant ira tout droit vers son cadeau.
+            aMontrer.set(profil.id, cadeau)
+            setCadeau(null)
+            setEspace(null)
+            setLieu('maison')
+          }}
           onPorter={(tenue) => {
+            servi(profil, cadeau)
             setCadeau(null)
             modifierProfil({ ...garderPortes(profil), tenue })
           }}

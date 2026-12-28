@@ -3,6 +3,8 @@ import { useMoment, type Moment } from '../app/moment'
 import type { Point } from '../appartement/deplacement'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
+import { Dessus } from '../ui/dessus'
+import { toucherServi } from '../ui/toucherSur'
 import { Etiquette, poserRencontre } from '../ui/Etiquette'
 import type { Ecran, MondeLibre } from './base/monde'
 import type { Coin, MondeId } from './base/types'
@@ -12,6 +14,7 @@ import { Centre } from './poneys/centre'
 import { Plage } from './plage/plage'
 import { Rue } from './rue/rue'
 import { Image } from './Image'
+import { surveiller } from '../rendu/reprise'
 import './mondes.css'
 
 type Place = Point & { angle: number }
@@ -29,7 +32,7 @@ interface Props {
 }
 
 /** Un petit toucher, et non une marche : durée (ms) et écart (px) au plus. Un enfant appuie longtemps, et son doigt glisse. */
-const TOUCHER = { duree: 650, ecart: 26 }
+const TOUCHER = { duree: 900, ecart: 26 }
 /** En dessous, un doigt qui tremble ne change pas la marche (px). */
 const TREMBLE = 14
 const RIEN: Ecran = { partie: false, boutons: [], actif: null, compteur: false, echanges: null, avec: false }
@@ -94,12 +97,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     setCoins(m.coins)
     boite.append(m.toile)
     if (import.meta.env.VITE_ROBOT) Object.assign(window, { monde: m })
-    const perdue = (e: Event) => {
-      e.preventDefault()
-      if (essai < 3) setEssai(essai + 1)
-      else dernieres.current.onSecours()
-    }
-    m.toile.addEventListener('webglcontextlost', perdue)
+    const lacher = surveiller(m.toile, () => setEssai((n) => n + 1), () => dernieres.current.onSecours())
 
     let image = 0
     let avant = performance.now()
@@ -107,6 +105,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     let dernierVoisin: string | null = null
     let dernierNom: string | null = null
     let nombre = -1
+    const dessus = new Dessus()
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
       const dt = Math.min(0.05, (t - avant) / 1000)
@@ -125,7 +124,8 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
         const vu = r.x > 24 && r.x < l - 24 && r.y > 90 && r.y < h - 12
         b.dataset.cache = String(!vu && !r.proche)
         const [x, y] = r.proche ? [Math.max(66, Math.min(l - 66, r.x)), Math.max(66, Math.min(h - 74, r.y))] : [Math.max(40, Math.min(l - 40, r.x)), Math.max(122, Math.min(h - 48, r.y))]
-        placer(b, x, y)
+        // Sous la carte de la quête, on ne pourrait pas la toucher : elle descend juste dessous.
+        placer(b, x, dessus.sous(x, y, r.proche))
         if (r.proche) pres = r.coin.id
       }
       if (pres !== dernierProche) {
@@ -170,7 +170,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
 
     return () => {
       cancelAnimationFrame(image)
-      m.toile.removeEventListener('webglcontextlost', perdue)
+      lacher()
       const { x, z, angle } = m.marcheur
       place.current = { x, z, angle }
       m.liberer()
@@ -200,7 +200,10 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     doigt.current = null
     envoyer('leve', e)
     if (e.type !== 'pointerup' || performance.now() - d.debut > TOUCHER.duree) return
-    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.partie) d.cible?.()
+    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.partie && d.cible) {
+      toucherServi()
+      d.cible()
+    }
   }
   /** Un bouton est touché : le doigt resté sur le sol ne commande plus rien. */
   const surBouton = (e: React.PointerEvent) => {
