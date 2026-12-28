@@ -11,6 +11,7 @@ import { ACTIVITES, type ActiviteId } from './activites'
 import { FICHES_GENS, type GensId } from './gens'
 import { formePortee } from './objets'
 import { lieuDe, milieu, MUR, type LieuId } from './plan'
+import { enMains } from './porte'
 import type { Rue } from './rue'
 import { Souhait } from './vignettes'
 
@@ -36,6 +37,8 @@ const PRISES: Record<LieuId, [x: number, y: number, z: number]> = {
 }
 const fiche = (id: GensId) => FICHES_GENS.find((f) => f.id === id)!
 const REPOS = 7
+/** Il donne dès qu'il est dans la même pièce, à cette distance : même en allant droit à l'ascenseur. */
+const DONNER = 3.4
 
 interface Memoire {
   enCours: Quete | null
@@ -73,6 +76,8 @@ export class Quetes {
   }
   private installer() {
     const q = this.e.enCours
+    if (q && 'objet' in q && this.e.porte) enMains.set(this.m.profil.id, q.objet)
+    else enMains.delete(this.m.profil.id)
     if (this.objet) this.m.oter(this.objet)
     this.objet = null
     this.cle = ''
@@ -98,6 +103,8 @@ export class Quetes {
   /** Une activité commence : l'enfant pose ce qu'il porte. */
   poser() {
     this.libre = false
+    // Papa garde le sien : aucune activité n'a besoin de ses mains.
+    if (this.recu?.qui !== 'papa') this.rendreAuxGens()
     this.bulle.cacher()
     this.cle = ''
     if (this.objet) this.objet.visible = false
@@ -110,7 +117,37 @@ export class Quetes {
   /** Une activité est réussie. */
   reussi(jeu: ActiviteId | 'feu') {
     const q = this.e.enCours
-    if (q && 'jeu' in q && q.jeu === jeu) this.gagner(q)
+    if (!q) return
+    // Les courses sont faites : l'enfant repart avec le panier, et l'apporte à Papa.
+    if (jeu === 'courses' && ('jeu' in q ? q.jeu === jeu : q.objet === 'courses' && !this.e.porte)) {
+      this.e.enCours = { id: q.id, lieu: 'courses', objet: 'courses', pour: q.pour }
+      this.e.porte = true
+      this.installer()
+    } else if ('jeu' in q && q.jeu === jeu) this.gagner(q)
+  }
+  /** Il garde l'objet dans les bras. Faux s'il ne porte rien. */
+  tenir(): boolean {
+    const q = this.e.enCours
+    if (!q || !('objet' in q) || !this.e.porte) return false
+    this.m.joueur.faire('porterObjet', ['porte-' + q.objet])
+    return true
+  }
+  /** L'objet vole jusque dans les bras de celui qui l'attend, et il le garde tant que l'enfant est là. */
+  private donner(q: Quete & { objet: ImageId }) {
+    const { m } = this
+    const p = m.gens.get(q.pour)!
+    const j = m.joueur.groupe
+    const o = m.mobile(m.lieu!, formePortee(q.objet)(), j.position.x + Math.sin(j.rotation.y) * 0.45, 0.5, j.position.z + Math.cos(j.rotation.y) * 0.45, true)
+    m.quitterRencontre()
+    m.joueur.faire('donner')
+    jouerBravo()
+    m.voler(o, [p.x + Math.sin(p.corps.groupe.rotation.y) * 0.4, p.corps.hauteur * 0.42, p.z + Math.cos(p.corps.groupe.rotation.y) * 0.4], 0.7, 0.7, () => {
+      m.oter(o)
+      this.recu = { qui: q.pour, objet: q.objet }
+      for (let i = 0; i < 5; i++) m.coeur(p.x, p.corps.hauteur + 0.1, p.z + 0.2)
+    })
+    this.gagner(q)
+    this.merci = 2.6
   }
   private gagner(q: Quete) {
     this.e.enCours = null
@@ -164,6 +201,11 @@ export class Quetes {
       if (la > this.chemin.points.length) this.chemin = null
     }
     this.bulle.image(dt)
+    if (this.recu) {
+      const p = m.gens.get(this.recu.qui)!
+      if (fiche(this.recu.qui).lieu !== m.lieu) this.rendreAuxGens()
+      else if (p.etat === 'poste') p.corps.faire('porterObjet', ['porte-' + this.recu.objet])
+    }
     if (!this.libre) return
     const q = e.enCours
     if (!q) {
@@ -193,28 +235,20 @@ export class Quetes {
       this.installer()
       jouerJuste()
       m.feter({ x: but.x, z: but.z }, 4, but.y - 0.8)
-    } else if (ici && e.porte && Math.hypot(j.x - but.x, j.z - but.z) < 2.1) {
-      const p = m.gens.get(q.pour)!
-      m.quitterRencontre()
-      m.joueur.faire('donner')
-      jouerBravo()
-      p.corps.faire('porterObjet', ['porte-' + q.objet])
-      for (let i = 0; i < 5; i++) m.coeur(p.x, p.corps.hauteur + 0.1, p.z + 0.2)
-      this.gagner(q)
-      this.merci = 2.6
-      this.qui = q.pour
-      return
-    }
-    // Il garde l'objet dans les bras en marchant.
-    if (e.porte && !m.rencontre) m.joueur.faire('porterObjet', ['porte-' + q.objet])
+    } else if (ici && e.porte && Math.hypot(j.x - but.x, j.z - but.z) < DONNER) return this.donner(q)
+    if (!m.rencontre) this.tenir()
   }
   private merci = 0
-  private qui: GensId | null = null
-  /** Après le merci, chacun reprend ce qu'il faisait. */
+  private recu: { qui: GensId; objet: ImageId } | null = null
+  /** L'enfant s'en va : celui qui a reçu l'objet le range et reprend ce qu'il faisait. */
+  private rendreAuxGens() {
+    const p = this.recu && this.m.gens.get(this.recu.qui)
+    this.recu = null
+    if (p?.etat === 'poste') p.corps.faire(p.poste?.geste, p.poste?.objets)
+  }
+  /** Après le merci, l'enfant reprend ce qu'il faisait. */
   apres(dt: number) {
     if (this.merci <= 0 || (this.merci -= dt) > 0) return
-    const p = this.qui && this.m.gens.get(this.qui)
-    if (p?.etat === 'poste') p.corps.faire(p.poste?.geste, p.poste?.objets)
     if (!this.m.partie && !this.e.porte && !this.m.rencontre) this.m.joueur.faire()
   }
 

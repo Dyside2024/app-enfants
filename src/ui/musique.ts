@@ -93,6 +93,8 @@ function arreter(fondu: number) {
 let contexteSuivi: AudioContext | null = null
 
 function actualiser() {
+  // Le lecteur a été remplacé (voir voixEnregistrees.ts) : l'ancienne musique s'est tue avec lui.
+  if (lecture && lecture.volume.context !== contexteAudio()) lecture = null
   const nom = voulue()
   if (nom === (lecture?.nom ?? null)) {
     jeton++ // annule un chargement devenu inutile
@@ -114,7 +116,7 @@ function actualiser() {
   charger(c, nom)
     .then((son) => {
       if (moi !== jeton || voulue() !== nom) return
-      if (!baisse) {
+      if (!baisse || baisse.context !== c) {
         baisse = c.createGain()
         baisse.gain.value = voixParle ? SOUS_LA_VOIX : 1
         baisse.connect(c.destination)

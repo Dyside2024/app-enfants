@@ -2,7 +2,7 @@
 @keyframes ap-appelle { 50% { transform: scale(1.08); } }
 @keyframes ap-surgit { from { transform: scale(0); } }
 .ap-panneau { position: fixed; inset: 0; z-index: 40; display: grid; grid-template: 100% / 100%; place-items: center; background: #1d1b3899; animation: ap-paraitre 0.2s; }
-@keyframes ap-paraitre { from { opacity: 0; } }
+@keyframes ap-paraitre { from { opacity: 0; visibility: hidden; } }
 .ap-paquet { width: min(56vmin, 380px); height: min(56vmin, 380px); padding: 0; background: none; animation: ap-tombe 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, ap-paquet 1.1s 0.8s ease-in-out infinite; }
 .ap-paquet svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 20px #0006); }
 @keyframes ap-tombe { from { transform: translateY(-90vh) rotate(-20deg); } }
@@ -13,7 +13,7 @@
 .ap-cadeau-image svg { width: 100%; height: 100%; display: block; }
 .ap-cadeau-avec { position: absolute; right: 8%; bottom: 8%; width: min(22vmin, 130px); height: min(22vmin, 130px); padding: 8px; background: #fffdf6; border: 6px solid #4bb7d8; border-radius: 50%; }
 .ap-cadeau-avec svg { width: 100%; height: 100%; display: block; }
-.ap-rayons { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
+.ap-rayons { pointer-events: none; position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffd84d55 0 12deg, #0000 12deg 24deg); mask-image: radial-gradient(#000 12%, #0000 46%); -webkit-mask-image: radial-gradient(#000 12%, #0000 46%); animation: ap-tourne 26s linear infinite; pointer-events: none; }
 @keyframes ap-tourne { to { transform: rotate(1turn); } }
 .ap-cadeau-boutons { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 30px; }
 .ap-cadeau-boutons button { width: 92px; height: 92px; padding: 18px; border-radius: 50%; border: 5px solid white; box-shadow: 0 5px 0 #0004, 0 8px 18px #0003; }
@@ -21,7 +21,7 @@
 .ap-cadeau-boutons svg { width: 100%; height: 100%; display: block; }
 .ap-cadeau-boutons .oui { background: #2fb380; animation: ap-appelle 0.9s ease-in-out infinite; }
 .ap-cadeau-boutons .non { background: #9aa0b4; }
-/* Après une histoire ou un devoir : on voit d'abord la fin. */
+/* Après une histoire ou un devoir : on voit d'abord la fin, et ses boutons répondent jusque-là. */
 .ap-panneau.tard { animation-delay: 2.2s; animation-fill-mode: backwards; }
 .ap-panneau.tard .ap-paquet { animation-delay: 2.3s, 3.1s; }
 

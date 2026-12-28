@@ -7,6 +7,7 @@ import { afficherQuandEcranStable } from './ui/ecranStable'
 import { activerMiseAJourAuto } from './ui/miseAJour'
 import { activerTicBoutons } from './ui/bruitages'
 import { activerBoutonsRetour } from './ui/boutonRetour'
+import { activerToucherSur } from './ui/toucherSur'
 import { activerSynchro } from './stockage/synchro'
 import { afficherEtiquetteEssai } from './stockage/essai'
 
@@ -15,6 +16,7 @@ afficherQuandEcranStable()
 activerMiseAJourAuto()
 activerTicBoutons()
 activerBoutonsRetour()
+activerToucherSur()
 activerSynchro()
 afficherEtiquetteEssai()
 

@@ -75,32 +75,40 @@ export function Verrou({ profil, cadeau, onAller, onFermer }: { profil: Profil; 
 export function Cadeau({ profil, cadeau, onPorter, onFermer, tard }: { profil: Profil; cadeau: string; onPorter: (t: Tenue) => void; onFermer: () => void; /** Laisse d'abord voir la fin de l'histoire ou du devoir. */ tard?: boolean }) {
   const [ouvert, setOuvert] = useState(false)
   const tenue = tenueAvec(profil, cadeau)
+  // Le doigt était peut-être déjà posé quand le paquet est tombé : seul compte un toucher commencé ici (ou le clavier).
+  const commence = useRef(false)
+  const prendre = () => (tenue ? onPorter(tenue) : onFermer())
+  /** Toucher ce qu'on a reçu, c'est le prendre ; mais pas en tapotant encore le paquet. */
+  const ouvertA = useRef(0)
   if (!ouvert)
+    // Le paquet bouge : toucher à côté l'ouvre aussi.
     return (
-      <div className={'ap-panneau' + (tard ? ' tard' : '')}>
-        <button
-          className="ap-paquet"
-          data-muet
-          aria-label="Ouvrir le cadeau"
-          onClick={() => {
-            jouerPop()
-            jouerBravo()
-            setOuvert(true)
-          }}
-        >
+      <div
+        className={'ap-panneau' + (tard ? ' tard' : '')}
+        data-touche
+        onPointerDownCapture={() => void (commence.current = true)}
+        onClick={(e) => {
+          if (!commence.current && e.detail) return
+          jouerPop()
+          jouerBravo()
+          ouvertA.current = performance.now()
+          setOuvert(true)
+        }}
+      >
+        <button className="ap-paquet" data-muet aria-label="Ouvrir le cadeau">
           <svg viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: PAQUET }} />
         </button>
       </div>
     )
   return (
     <div className="ap-panneau">
-      <div className="ap-cadeau">
+      <div className="ap-cadeau" data-touche onClick={() => performance.now() - ouvertA.current > 1500 && prendre()}>
         <span className="ap-rayons" aria-hidden />
         <ImageCadeau profil={profil} cadeau={cadeau} />
       </div>
       <div className="ap-cadeau-boutons">
         {tenue && <button className="non" aria-label="Plus tard" onClick={onFermer}><svg viewBox="0 0 64 64" aria-hidden><path d="M17 17l30 30M47 17L17 47" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></svg></button>}
-        <button className="oui" aria-label={tenue ? 'Le mettre' : 'Super'} onClick={() => (tenue ? onPorter(tenue) : onFermer())}><svg viewBox="0 0 64 64" aria-hidden><path d="M13 34l13 13 26-30" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg></button>
+        <button className="oui" aria-label={tenue ? 'Le mettre' : 'Super'} onClick={prendre}><svg viewBox="0 0 64 64" aria-hidden><path d="M13 34l13 13 26-30" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg></button>
       </div>
     </div>
   )

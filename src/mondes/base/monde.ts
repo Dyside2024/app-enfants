@@ -390,20 +390,22 @@ export abstract class MondeLibre extends Monde3D {
       this.partie.toucher?.({ sorte, ecran, sol: this.pointSous(ecran) })
       return
     }
-    this.vaVers = null
     if (sorte === 'leve') {
+      // Un bouton touché entre-temps le fait marcher ailleurs : on ne l'arrête pas.
+      if (!this.doigt) return
       this.doigt = null
       this.marcheur.arreter()
       return
     }
+    this.vaVers = null
     if (this.rencontre) this.quitterRencontre()
     this.doigt = ecran
     this.nouveau = true
   }
 
-  /** Un petit toucher : sur quelqu'un, ou sur un coin. */
-  petitToucher(px: number, py: number): void {
-    if (this.partie) return
+  /** Ce que fait un petit toucher ici : aller voir quelqu'un, ou se servir de ce qu'on touche. */
+  sousLeDoigt(px: number, py: number): (() => void) | null {
+    if (this.partie) return null
     const u = this.largeur / this.vueLarge()
     let [mieux, distance] = [null as Passant | null, Infinity]
     for (const p of this.passants) {
@@ -412,7 +414,17 @@ export abstract class MondeLibre extends Monde3D {
       const d = Math.hypot(px - e.x, py - e.y)
       if (d < Math.max(38, u * 0.75) && d < distance) [mieux, distance] = [p, d]
     }
-    if (mieux) this.aborder(mieux)
+    if (mieux) {
+      const p = mieux
+      return () => this.aborder(p)
+    }
+    const coin = this.coins.find((c) => {
+      if (!c.zone || c.cache?.()) return false
+      const [x0, y0, x1, y1, z] = c.zone
+      const [a, b] = [this.surEcran(x0, y1, z), this.surEcran(x1, y0, z)]
+      return px > a.x && px < b.x && py > a.y && py < b.y
+    })
+    return coin ? () => this.allerVers(coin) : null
   }
 
   aborder(p: Passant) {

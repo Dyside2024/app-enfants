@@ -13,7 +13,7 @@ import { fabriquerCopain } from '../personnages/camarades'
 import { fabriquerProche } from '../personnages/proches'
 import { etage, terrasseHaute } from './decor'
 import { toits } from './facades'
-import { CABINE, FRESQUE, GATEAU, milieu, MUR } from './plan'
+import { ASCENSEUR, CABINE, FRESQUE, GATEAU, milieu, MUR } from './plan'
 import type { Rue } from './rue'
 import { plaque } from './vignettes'
 
@@ -180,17 +180,21 @@ export class Ascenseur implements Partie {
   }
   choisir(id: string) {
     const n = Number(id)
-    if (this.etape === 'monte' || (n === this.niveau && this.etape !== 'dedans')) return
+    if (n === this.niveau && this.etape !== 'dedans') return
     jouerClic()
     this.m.actif = id
     if (n === this.niveau) return
     this.niveau = n
+    // Il montait déjà, ou il retournait à la cabine : il ira au nouvel étage.
+    if (this.etape === 'monte') this.t = 0
+    if (this.etape === 'monte' || this.etape === 'rentre') return
     this.passer(this.etape === 'dedans' ? 'monte' : 'rentre')
   }
   private passer(e: Ascenseur['etape']) {
     this.etape = e
     this.t = 0
-    if (e !== 'visite') this.m.joueur.faire()
+    // S'il porte quelque chose, il le garde pendant tout le trajet.
+    if (e !== 'visite' && !this.m.quetes.tenir()) this.m.joueur.faire()
   }
   image(dt: number) {
     const { m } = this
@@ -224,7 +228,7 @@ export class Ascenseur implements Partie {
         this.passer('visite')
         this.sons = 0
         const v = this.invites.find((q) => q.n === this.niveau)!
-        m.joueur.faire('saluer')
+        if (!m.quetes.tenir()) m.joueur.faire('saluer')
         v.parler()
         if (!this.vus.has(this.niveau)) {
           this.vus.add(this.niveau)
@@ -236,7 +240,7 @@ export class Ascenseur implements Partie {
     } else if (this.etape === 'visite') {
       angle = this.niveau === 5 ? -0.5 : -0.75
       const v = this.invites.find((q) => q.n === this.niveau)!
-      if (this.t > 1.3 && this.t - dt <= 1.3) m.joueur.faire(v.enfant, v.objetsEnfant)
+      if (this.t > 1.3 && this.t - dt <= 1.3 && !m.quetes.tenir()) m.joueur.faire(v.enfant, v.objetsEnfant)
       if ((this.sons += dt) > (this.niveau === 1 ? 0.75 : 2.6)) {
         this.sons = 0
         v.parler()
@@ -268,6 +272,91 @@ export class Ascenseur implements Partie {
     this.paris.traverse((o) => (o as Mesh).geometry?.dispose())
     this.paris.removeFromParent()
     m.placer(CABINE.x - 0.2, 2.2)
+  }
+}
+
+// ---------- Rentrer à l'appartement ----------
+/** Les portes de l'ascenseur de la maison et ses lumières, toujours là. */
+export function ascenseurMaison(m: Rue) {
+  const { x, devant } = ASCENSEUR
+  // Chaque porte se replie vers son côté.
+  const portes = [-1, 1].map((s) => m.mobile('maison', [pave(0.722, 2.34, 0.05, '#d3d7dd', -s * 0.361), pave(0.03, 2.1, 0.02, '#aab1bd', -s * 0.12, 0.12, 0.03), pave(0.03, 2.34, 0.06, '#8f97a5', -s * 0.7)], x + s * 0.72, 0.04, devant - 0.04))
+  const lampes = serie(5, (i) => {
+    const o = m.objet([bille('#8a6a3c', 0, 0, 0, 0.06)], x - 0.52 + i * 0.26, 2.56, devant + 0.06, false, m.lueur.clone())
+    ;(o.material as typeof m.lueur).emissive.set('#ffa81e')
+    m.pieces.get('maison')!.add(o)
+    return o
+  })
+  const allumer = (n: number) => lampes.forEach((o, i) => ((o.material as typeof m.lueur).emissiveIntensity = i <= n ? 1.4 : 0))
+  const ouvrir = (k: number) => portes.forEach((o) => (o.scale.x = 1 - 0.86 * k))
+  allumer(0)
+  return { ouvrir, allumer }
+}
+/** Les portes s'ouvrent, l'enfant entre, elles se ferment, les lumières montent : le voilà chez lui. */
+export class MonterChezNous implements Partie {
+  private m: Rue
+  private etape: 'ouvre' | 'entre' | 'ferme' | 'monte' | 'la' = 'ouvre'
+  private t = 0
+  private pos: { x: number; z: number }
+  constructor(m: Rue) {
+    this.m = m
+    m.force = 'maison'
+    this.pos = { x: m.marcheur.x, z: m.marcheur.z }
+    jouerDing()
+  }
+  cadre = (): Cadre => ({ x: ASCENSEUR.x, y: 1.4, z: ASCENSEUR.devant, haut: 4.2, large: 3, pente: 0.3 })
+  private passer(e: MonterChezNous['etape']) {
+    this.etape = e
+    this.t = 0
+  }
+  image(dt: number) {
+    const { m, pos } = this
+    const a = m.ascenseur
+    this.t += dt
+    m.elan = 0
+    let angle = Math.atan2(ASCENSEUR.x - pos.x, ASCENSEUR.z - pos.z)
+    if (this.etape === 'ouvre') {
+      a.ouvrir(Math.min(1, this.t / 0.5))
+      if (this.t > 0.5) this.passer('entre')
+    } else if (this.etape === 'entre') {
+      // D'abord bien en face des portes, puis tout droit.
+      const face = Math.abs(pos.x - ASCENSEUR.x) < 0.06 || pos.z < ASCENSEUR.devant + 0.35
+      const [x, z] = [ASCENSEUR.x, face ? ASCENSEUR.z + 0.08 : ASCENSEUR.devant + 0.6]
+      const d = Math.hypot(x - pos.x, z - pos.z)
+      const v = Math.min(d, dt * 2.6)
+      if (d > 0.01) {
+        pos.x += ((x - pos.x) / d) * v
+        pos.z += ((z - pos.z) / d) * v
+        angle = Math.atan2(x - pos.x, z - pos.z)
+        if (d < 0.05) angle = Math.PI
+        m.pas += v * 4.4
+        m.elan = 1
+      } else if (face) this.passer('ferme')
+    } else {
+      angle = 0
+      if (this.etape === 'ferme') {
+        // Il se retourne et fait coucou.
+        if (this.t - dt === 0 && !m.quetes.tenir()) m.joueur.faire('saluer')
+        a.ouvrir(1 - Math.max(0, Math.min(1, (this.t - 0.55) / 0.5)))
+        if (this.t > 1.15) this.passer('monte')
+      } else if (this.etape === 'monte') {
+        const n = Math.floor(this.t / 0.22)
+        if (n !== Math.floor((this.t - dt) / 0.22) && n < 5) jouerClic()
+        a.allumer(n)
+        if (n >= 5) {
+          jouerDing()
+          this.passer('la')
+        }
+      } else if (this.t - dt === 0) m.onDemande('sortir')
+    }
+    m.glisser(pos.x, pos.z < ASCENSEUR.devant ? 0.06 : 0, pos.z, angle, dt, 12)
+  }
+  finir() {
+    const { m } = this
+    m.elan = 0
+    m.ascenseur.ouvrir(0)
+    m.ascenseur.allumer(0)
+    m.placer(ASCENSEUR.x, ASCENSEUR.devant + 0.65)
   }
 }
 

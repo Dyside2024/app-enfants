@@ -45,8 +45,10 @@ const NOMS: Record<BulleId, string> = {
   histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
 }
 const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }
-/** Un petit toucher, et non une marche : durée (ms) et mouvement (px) au plus. */
-const TOUCHER = { duree: 280, bouge: 14 }
+/** Un petit toucher, et non une marche : durée (ms) et écart (px) au plus. Un enfant appuie longtemps, et son doigt glisse. */
+const TOUCHER = { duree: 650, ecart: 26 }
+/** En dessous, un doigt qui tremble ne change pas la marche (px). */
+const TREMBLE = 14
 
 /** Un cadeau gagné mais pas encore ouvert : il attend, même si l'on est sorti entre-temps. */
 const aOuvrir = new Map<string, string>()
@@ -62,7 +64,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<Appartement3D | null>(null)
   const bulles = useRef(new Map<BulleId, HTMLButtonElement>())
-  const doigt = useRef<{ id: number; x: number; y: number; debut: number; bouge: boolean } | null>(null)
+  const doigt = useRef<{ id: number; x: number; y: number; depart: [number, number]; debut: number; bouge: boolean; cible: (() => void) | null } | null>(null)
   const [proche, setProche] = useState<BulleId | null>(null)
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
@@ -216,6 +218,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
 
   const ouvrir = (a: Acces | Coin) => {
     if ('piece' in a) return monde.current?.faireCoin(a)
+    if (monde.current && !monde.current.estPres(a)) return monde.current.allerOuvrir(a, () => ouvrirIci(a))
+    ouvrirIci(a)
+  }
+  const ouvrirIci = (a: Acces) => {
     monde.current?.placerDevant(a)
     if (a.id === 'sortir') {
       if (!monde.current?.famille.visites.ouvrir()) onSortir()
@@ -236,45 +242,57 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     else onOuvrir(ESPACES.find((e) => e.id === (m === 'histoire' ? 'histoires' : 'devoirs'))!)
   }
 
-  const viser = (e: React.PointerEvent) => {
+  /** Ce qu'il y a sous le doigt : l'objet lui-même s'ouvre aussi, comme sa bulle. */
+  const chercher = (e: React.PointerEvent): (() => void) | null => {
+    const m = monde.current
+    if (!m || m.famille.partie) return null
     const r = cadre.current!.getBoundingClientRect()
-    monde.current?.toucher({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height })
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+    const a = m.toucheObjet(x, y)
+    const h = m.touchePersonne(x, y)
+    const c = m.toucheChose(x, y)
+    if (c && m.quetes.estCherchee(c)) return () => m.allerFaire(c)
+    if (h) return () => m.famille.aborder(h)
+    if (a) return () => ouvrir(a)
+    const { verrou } = c ?? {}
+    if (verrou) return () => montrerVerrou(verrou)
+    return c && (() => m.allerFaire(c))
+  }
+  const viser = (e: React.PointerEvent, pose = false) => {
+    const r = cadre.current!.getBoundingClientRect()
+    monde.current?.toucher({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }, pose)
   }
   const lever = (e: React.PointerEvent) => {
     const d = doigt.current
     if (d?.id !== e.pointerId) return
     doigt.current = null
     monde.current?.toucher(null)
-    // Un petit toucher sur l'objet lui-même l'ouvre aussi, comme sa bulle.
-    if (e.type !== 'pointerup' || d.bouge || performance.now() - d.debut > TOUCHER.duree) return
-    const r = cadre.current!.getBoundingClientRect()
-    const [x, y] = [e.clientX - r.left, e.clientY - r.top]
-    const m = monde.current
-    if (!m || m.famille.partie) return
-    const a = m.toucheObjet(x, y)
-    const h = m.touchePersonne(x, y)
-    const c = m.toucheChose(x, y)
-    if (c && m.quetes.estCherchee(c)) m.allerFaire(c)
-    else if (h) m.famille.aborder(h)
-    else if (a) ouvrir(a)
-    else if (c?.verrou) montrerVerrou(c.verrou)
-    else if (c) m.allerFaire(c)
+    if (e.type !== 'pointerup' || performance.now() - d.debut > TOUCHER.duree) return
+    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.famille.partie) d.cible?.()
+  }
+  /** Un bouton est touché : le doigt resté sur le sol ne commande plus rien. */
+  const surBouton = (e: React.PointerEvent) => {
+    if (!doigt.current || !(e.target as Element).closest('button')) return
+    doigt.current = null
+    monde.current?.toucher(null)
   }
 
   return (
-    <main className={'appartement' + (rencontre || coin ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
+    <main onPointerDownCapture={surBouton} className={'appartement' + (rencontre || coin ? ' avec' : '')} data-moment={moment} style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <div
         ref={cadre}
         className="ap-scene"
         onPointerDown={(e) => {
-          if (doigt.current) return // un seul doigt commande la marche
+          // Un seul doigt commande : le dernier posé (une paume peut rester sur l'écran).
           e.currentTarget.setPointerCapture(e.pointerId)
-          doigt.current = { id: e.pointerId, x: e.clientX, y: e.clientY, debut: performance.now(), bouge: false }
-          viser(e)
+          const [x, y] = [e.clientX, e.clientY]
+          // La cible se choisit tout de suite : ensuite l'enfant marche et l'image avance.
+          doigt.current = { id: e.pointerId, x, y, depart: [x, y], debut: performance.now(), bouge: false, cible: chercher(e) }
+          viser(e, true)
         }}
         onPointerMove={(e) => {
           const d = doigt.current
-          if (d?.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) < (d.bouge ? 5 : TOUCHER.bouge)) return
+          if (d?.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) < (d.bouge ? 5 : TREMBLE)) return
           Object.assign(d, { x: e.clientX, y: e.clientY, bouge: true })
           viser(e)
         }}

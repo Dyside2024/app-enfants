@@ -86,6 +86,9 @@ export class Coins {
   /** Sous les balles : le temps depuis le plongeon. */
   private plongeon = 0
   private plongees = 0
+  /** Un bouton touché trop tôt (il arrive, ou il est sous les balles) : ce sera juste après. */
+  private voulu: 'plonger' | 'lancer' | null = null
+  private essais = 0
   private lancer = 0
   private tresor: Mesh
   private montre = 0
@@ -114,7 +117,8 @@ export class Coins {
     if (this.coin) return
     this.coin = coin
     this.etape = 'va'
-    this.t = 0
+    this.t = this.essais = 0
+    this.voulu = null
     this.marcheur.aller({ x: coin.devant[0], z: coin.devant[1] }, true)
     this.prevenir(coin.id)
   }
@@ -131,7 +135,13 @@ export class Coins {
 
   /** Un bouton de la piscine à balles. */
   agir(id: 'plonger' | 'lancer') {
-    if (this.coin?.id !== 'balles' || this.etape !== 'joue' || this.plongeon > 0) return
+    if (this.coin?.id !== 'balles' || this.etape === 'descend') return
+    if (this.etape !== 'joue' || this.plongeon > 0) {
+      this.voulu = id
+      jouerPop()
+      return
+    }
+    this.voulu = null
     this.montre = 0
     this.tresor.visible = false
     if (id === 'plonger') {
@@ -209,8 +219,13 @@ export class Coins {
     const j = this.marcheur
     this.t += dt
     if (this.etape === 'va') {
-      if (!j.arrive && this.t < 7) return
-      if (Math.hypot(j.x - this.coin.devant[0], j.z - this.coin.devant[1]) > 0.6) return this.finir()
+      if (!j.arrive && this.t < 12) return
+      const [x, z] = this.coin.devant
+      if (Math.hypot(j.x - x, j.z - z) > 0.6) {
+        // Quelqu'un l'a arrêté en route : il repart.
+        if (this.t > 12 || this.essais++ > 3) return this.finir()
+        return j.aller({ x, z }, true)
+      }
       j.arreter()
       this.etape = 'monte'
       this.sons = this.signes = 0
@@ -232,7 +247,10 @@ export class Coins {
       this.place = Math.max(0, this.place - dt / 0.45)
       if (this.place === 0) return this.finir()
     } else {
-      if (this.coin.id === 'balles') nage = this.nager(dt)
+      if (this.coin.id === 'balles') {
+        nage = this.nager(dt)
+        if (this.voulu && !this.plongeon) this.agir(this.voulu)
+      }
       this.sons -= dt
       this.signes -= dt
       if (this.sons < 0) {

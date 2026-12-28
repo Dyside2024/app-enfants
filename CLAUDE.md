@@ -30,6 +30,9 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Voix enregistrées
 - Les textes connus d'avance (mots des histoires, devoirs, consignes) sont lus avec des MP3 de `content/voix/` (voix libre Kyutai Pocket TTS « french_24l »), via `src/ui/voixEnregistrees.ts`. La voix de synthèse de l'appareil n'est JAMAIS utilisée (demande ferme de l'utilisateur) : une phrase sans MP3 est dite par morceaux enregistrés (prénom, nombre, morceau fixe), et ce qui manque reste muet. Pour une phrase qui change (prénom, score), garder les morceaux fixes dans le code et ajouter au besoin un modèle dans `liste-extras.txt` ({prenom}, {n:2-20}).
+- Le 🔊 des histoires (Liam) et un mot touché parlent même si « Lire les boutons à voix haute » est coupé (`demande` dans `parler.ts`). Pendant la lecture de la page, toucher un mot ne la coupe pas.
+- iOS met parfois le lecteur audio en pause (appel, écran éteint) : `jouerEnregistree` attend sa reprise, puis en ouvre un neuf. Ne jamais garder `contexteAudio()` dans une constante : le redemander à chaque son.
+- Une barre en `position: absolute` doit compter l'encoche (`env(safe-area-inset-right)`), sinon son bouton de droite passe sous « changer d'enfant ».
 - Après tout ajout ou changement de texte (nouvelle histoire, nouvelle consigne), lancer `scripts/voix/generer.py` (mode d'emploi en tête du fichier) : il fabrique seulement les MP3 qui manquent. Phrases à ajouter à la main : `scripts/voix/liste-extras.txt`.
 
 ## Musique d'ambiance
@@ -64,6 +67,12 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 ## Accueil et menu
 - `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
 - `content/accueil/` : les décors (`accueil-fond-<espace>.svg`) et Alma (`accueil-alma-bonjour.svg`). Les enfants sont dessinés par le code, voir plus bas ; les fichiers `accueil-chloe-*`, `accueil-liam-*` et les autres `accueil-alma-*` ne servent plus. Garder le préfixe `accueil-` : c'est lui qui les fait installer avec l'app (`vite.config.ts`).
+
+## Boutons et touchers
+- Un enfant appuie longtemps, son doigt glisse, sa paume reste sur l'écran : iOS n'envoie alors pas de « clic ». `ui/toucherSur.ts` le rattrape pour tous les `<button>` ; ailleurs, mettre `data-touche`. Sur une page qui se tourne du doigt, mettre `data-glisse`.
+- Atelier de dessin : outils, tailles et pinceaux répondent dès que le doigt se pose (`desAppui`). Dans la bande des couleurs, qui défile, le choix est rendu si le doigt fait défiler (`essayer`). L'enregistrement fige l'écran : il attend 2,5 s sans toucher.
+- Dans l'appartement et les mondes, la cible se choisit quand le doigt se pose (ensuite l'image avance), et le dernier doigt posé commande.
+- Un bouton visible répond toujours. S'il est touché trop tôt, l'action attend son tour (piscine à balles, ascenseur) ; une bulle touchée de loin y envoie l'enfant. Rien d'invisible ne doit couvrir l'écran, et une carte qui arrive laisse passer le doigt (`data-pose`).
 
 ## Appartement en 3D (écran d'accueil d'un enfant)
 - Il remplace le menu à portes. `src/app/Maison.tsx` le charge à part et retombe sur `Menu.tsx` si la 3D est impossible ou plante : garder `Menu` en état de marche.
@@ -121,10 +130,10 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Tenue d'été pour les adultes et les proches (paramètre `ete`), pieds nus pour l'enfant. Il y fait toujours beau.
 
 ## Rue de Paris (`src/mondes/rue/`)
-- Sept lieux côte à côte, tous ouverts : la maison (hall de l'immeuble, son ascenseur ramène à l'appartement), le magasin, la boulangerie, l'immeuble haussmannien, le bricolage, la pharmacie, la caserne. Quand l'enfant passe la porte, la façade se soulève comme celle d'une maison de poupée ; `lieu` dit où il est, `force` l'impose pendant une activité.
+- Sept lieux côte à côte, tous ouverts : la maison (hall de l'immeuble, son ascenseur s'ouvre et ramène à l'appartement : `MonterChezNous`), le magasin, la boulangerie, l'immeuble haussmannien, le bricolage, la pharmacie, la caserne. Quand l'enfant passe la porte, la façade se soulève comme celle d'une maison de poupée ; `lieu` dit où il est, `force` l'impose pendant une activité.
 - `plan.ts` : mesures et places de tout. `facades.ts` : les façades (outils de `velo/haussmann.ts`). `decor.ts` : les intérieurs. `gens.ts` : ceux qui y travaillent. `objets.ts` : pains, produits, outils, objets portés et gestes. `vignettes.ts` : plaques et bulles d'images.
 - `activites.ts` : la liste des dix-sept activités. Trois sortes : pas à pas (`etapes.ts`), trouver la même image (`associer.ts`), à part (`jeuxMaisons.ts`, `jeuxCaserne.ts`). Ce qui est toujours à l'étal vient de `garnir`.
-- `quetes.ts` : une quête à la fois, en images seulement (carte `.mo-quete` ; la toucher montre le chemin) : porter un objet à quelqu'un, ou faire une activité pour quelqu'un. Même carnet et même rythme de cadeaux que l'appartement, par `effortFini({ moyen: 'quete' })`. L'enfant y retrouve sa quête en revenant, jusqu'à la fermeture de l'app.
+- `quetes.ts` : une quête à la fois, en images seulement (carte `.mo-quete` ; la toucher montre le chemin) : porter un objet à quelqu'un, ou faire une activité pour quelqu'un. Même carnet et même rythme de cadeaux que l'appartement, par `effortFini({ moyen: 'quete' })`. L'enfant y retrouve sa quête en revenant, jusqu'à la fermeture de l'app. Ce qu'il porte ne disparaît jamais : il le garde dans l'ascenseur (`tenir`), le pose dans l'entrée de l'appartement (`porte.ts`), et celui qui le reçoit le garde tant que l'enfant est là. Après le jeu des courses, il repart avec le panier.
 - Aucune adresse, aucun nom de rue ni numéro nulle part. Enseignes inventées, aucune marque. À la pharmacie, on ne joue jamais à prendre un médicament.
 - Les voitures sont solides : `rouler` met leur place dans `terrain.mobiles`, et tout le monde les contourne. Un meuble ajouté doit avoir son obstacle dans `plan.ts`.
 - Un coin peut avoir `cache` : sa bulle et son rond disparaissent. `reculer()` : ce que fait la flèche avant de quitter le monde (ici, ressortir dans la rue).

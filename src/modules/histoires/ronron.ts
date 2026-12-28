@@ -1,8 +1,9 @@
+import { contexteAudio } from '../../ui/voixEnregistrees'
+
 /** Fabrique un ron-ron de chat (sans fichier son) avec le synthétiseur du navigateur. */
 export function jouerRonron(duree = 3): Promise<void> {
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-  if (!AC) return Promise.resolve()
-  const ctx = new AC()
+  const ctx = contexteAudio()
+  if (!ctx) return Promise.resolve()
   const t0 = ctx.currentTime + 0.05
 
   // Bruit grave (bruit « brun ») qui sert de matière au ron-ron.
@@ -48,9 +49,8 @@ export function jouerRonron(duree = 3): Promise<void> {
   lfo.stop(t0 + duree)
 
   return new Promise((ok) => {
-    bruit.onended = () => {
-      void ctx.close()
-      ok()
-    }
+    bruit.onended = () => ok()
+    // Si le son ne part pas, l'histoire continue quand même.
+    setTimeout(ok, duree * 1000 + 800)
   })
 }

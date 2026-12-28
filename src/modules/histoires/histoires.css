@@ -235,6 +235,8 @@
 /* Téléphone à l'horizontale : le texte à gauche, le dessin à droite */
 @media (orientation: landscape) and (max-height: 560px) {
   .lecteur .barre { position: absolute; z-index: 2; left: 0; right: 0; top: 0; padding: 8px max(12px, env(safe-area-inset-left)); pointer-events: none; }
+  /* La barre va jusqu'au bord : sans l'encoche, le haut-parleur passait sous le bouton « changer d'enfant ». */
+  .avec-changer-enfant .lecteur .barre { padding-right: calc(max(10px, env(safe-area-inset-right)) + 66px); }
   .lecteur .barre > * { pointer-events: auto; }
   .feuille { flex-direction: row; align-items: stretch; justify-content: center; width: 100%; }
   .livre-ouvert { padding-top: 0; }
@@ -250,6 +252,8 @@
     padding-top: 70px;
     font-size: clamp(1.1rem, 6vmin, 1.8rem);
   }
+  /* Un texte long ne doit pas monter sous le haut-parleur. */
+  .texte-page.long { font-size: clamp(1rem, 5vmin, 1.5rem); }
   .scene { width: min(58vw, calc((100dvh - 24px) * 1.5)); flex: none; border-radius: 24px 0 0 24px; align-self: center; }
 }
 

@@ -25,9 +25,9 @@ import { alentours, colonne, cour, facade } from './facades'
 import { fabriquerGens, FICHES_GENS } from './gens'
 import { ACTIVITES, type ActiviteId } from './activites'
 import { garnir } from './associer'
-import { fresque } from './jeuxMaisons'
+import { ascenseurMaison, fresque, MonterChezNous } from './jeuxMaisons'
 import { nichoir, oiseau } from './objets'
-import { ARBRE_CHAT, ARBRES, BANCS, CAMION, FILES, LAMPES, LIEUX, lieuDe, milieu, MUR, ou, PASSAGE, PERCHE, PLAFOND, PLAN_RUE, type LieuId } from './plan'
+import { ARBRE_CHAT, ASCENSEUR, CABINE, ARBRES, BANCS, CAMION, FILES, LAMPES, LIEUX, lieuDe, milieu, MUR, ou, PASSAGE, PERCHE, PLAFOND, PLAN_RUE, type LieuId } from './plan'
 import { Quetes } from './quetes'
 import { plaque } from './vignettes'
 
@@ -77,6 +77,8 @@ export class Rue extends MondeLibre {
   camion!: Mesh
   readonly colonne = colonne()
   etals!: ReturnType<typeof garnir>
+  /** L'ascenseur de la maison : ses portes et ses lumières. */
+  ascenseur!: ReturnType<typeof ascenseurMaison>
   readonly quetes: Quetes
   private facades: Facade[] = []
   private dedans = new Map<LieuId, Passant[]>()
@@ -141,6 +143,7 @@ export class Rue extends MondeLibre {
       this.bonshommes.push({ rouge: lampe('#ff3b30', 2.33), vert: lampe('#35d06a', 2.06) })
     }
     fresque(this)
+    this.ascenseur = ascenseurMaison(this)
     this.etals = garnir(this)
     this.camion = this.mobile('caserne', camion(), CAMION.x, 0, CAMION.z, true)
     this.mobile('caserne', perche(PERCHE.haut), PERCHE.x, 0, PERCHE.z, true)
@@ -243,8 +246,8 @@ export class Rue extends MondeLibre {
       coins.push({ id: 'porte-' + l.id, lieu: null, nom: l.nom, image: l.id, couleur: l.couleur, objet: [l.porte, 2.2, MUR + 0.3], devant: [l.porte, MUR + 1], ouvrir: () => this.marcheur.aller({ x: l.porte, z: MUR - 2.5 }, true) })
       coins.push({ id: 'rue-' + l.id, lieu: l.id, nom: 'Sortir dans la rue', image: 'rue', couleur: '#e0a030', objet: [l.porte, 0.9, MUR], devant: [l.porte, MUR - 0.75], ouvrir: () => void this.reculer() })
     }
-    for (const a of ACTIVITES) coins.push({ id: a.id, lieu: a.lieu, nom: a.nom, image: a.image, couleur: a.couleur, objet: a.objet, devant: a.devant, ouvrir: () => a.jouer(this), prevoir: a.prevoir && (() => a.prevoir!(this)) })
-    coins.push({ id: 'sortir', lieu: 'maison', nom: "Rentrer dans l'appartement", image: 'maison', couleur: '#b5703a', objet: [milieu('maison') + 2.7, 1.25, 0.4], devant: [milieu('maison') + 2.7, 1.15], ouvrir: () => 'sortir' })
+    for (const a of ACTIVITES) coins.push({ id: a.id, lieu: a.lieu, nom: a.nom, image: a.image, couleur: a.couleur, objet: a.objet, devant: a.devant, zone: a.id === 'ascenseur' ? [CABINE.x - 0.95, 0, CABINE.x + 0.95, 2.9, CABINE.z + 0.75] : undefined, ouvrir: () => a.jouer(this), prevoir: a.prevoir && (() => a.prevoir!(this)) })
+    coins.push({ id: 'sortir', lieu: 'maison', nom: "Rentrer dans l'appartement", image: 'maison', couleur: '#b5703a', objet: [ASCENSEUR.x, 1.45, ASCENSEUR.devant], devant: [ASCENSEUR.x, ASCENSEUR.devant + 0.65], zone: [ASCENSEUR.x - 0.95, 0, ASCENSEUR.x + 0.95, 2.9, ASCENSEUR.devant], ouvrir: () => new MonterChezNous(this) })
     coins.push({ id: 'feu', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x - 2, 2.9, 10.2], devant: [PASSAGE.x - 1.4, 9.8], ouvrir: () => this.traverser() })
     coins.push({ id: 'feu2', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x + 2, 2.9, 16.2], devant: [PASSAGE.x + 1.4, 16.7], ouvrir: () => this.traverser() })
     for (const c of coins) {

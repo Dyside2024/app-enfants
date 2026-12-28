@@ -83,6 +83,8 @@ const TAS = Math.max(...QUETES.map((q) => q.tas?.places.length ?? 0))
 export class Quetes {
   /** On est en train de rendre l'objet : l'écran n'interrompt pas ce moment. */
   donne: Habitant | null = null
+  /** Celui que l'enfant vient de quitter en touchant ailleurs : on ne le rappelle pas tout de suite. */
+  private laisse: { h: Habitant; t: number } | null = null
   private m: { enCours: EnCours | null; repos: number }
   private bulle: Bulle
   private objet: Mesh
@@ -289,6 +291,14 @@ export class Quetes {
     this.famille.aborder(h)
   }
 
+  /** L'enfant touche ailleurs pendant qu'il s'approche : il fait ce qu'il veut, la quête attendra. */
+  laisser(): boolean {
+    if (!this.donne || this.famille.occupe?.etape !== 'approche') return false
+    this.laisse = { h: this.donne, t: 4 }
+    this.donne = null
+    return true
+  }
+
   /** Appelé quand l'enfant est arrivé devant quelqu'un : le jeu à jouer tout de suite, au lieu des images. */
   private merciDe(h: Habitant): Jeu | null {
     const e = this.m.enCours
@@ -431,8 +441,10 @@ export class Quetes {
     } else if (libre && mains) this.lacher()
     else this.tenait = false
 
+    const l = this.laisse
+    if (l && ((l.t -= dt) < 0 || Math.hypot(l.h.x - j.x, l.h.z - j.z) > DONNER + 0.5)) this.laisse = null
     // Il s'approche de la bonne personne : il lui donne.
-    if ((e.porte || e.de) && libre && h && !this.donne && pieceEn(h.x, h.z) === piece && Math.hypot(h.x - j.x, h.z - j.z) < DONNER && (h.lieu || toutDroit(j, h))) this.rendre(h)
+    if (h !== this.laisse?.h && (e.porte || e.de) && libre && h && !this.donne && pieceEn(h.x, h.z) === piece && Math.hypot(h.x - j.x, h.z - j.z) < DONNER && (h.lieu || toutDroit(j, h))) this.rendre(h)
 
     // Les jouets à ranger.
     for (const [i, o] of this.jouets.entries()) {

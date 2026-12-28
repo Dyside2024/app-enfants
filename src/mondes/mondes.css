@@ -74,6 +74,8 @@
   background: #fffdf6; border: 4px solid #ffb52e; border-radius: 40px; box-shadow: 0 4px 0 #c9851a, 0 6px 16px #0003;
   transform-origin: 0 0; animation: mo-quete-arrive 2.6s cubic-bezier(0.5, 0, 0.3, 1) backwards;
 }
+/* Tant qu'elle arrive, elle laisse passer le doigt : elle couvre d'autres boutons. */
+.mo-quete:not([data-pose]) { pointer-events: none; }
 .mo-quete:active { translate: 0 3px; }
 .mo-quete span { width: 56px; height: 56px; padding: 5px; border-radius: 50%; display: block; }
 .mo-quete .lieu { width: 44px; height: 44px; padding: 2px; }
@@ -112,7 +114,7 @@
   .mo-quete span { width: 46px; height: 46px; }
   .mo-quete .lieu { width: 36px; height: 36px; }
 }
-@media (prefers-reduced-motion: reduce) { .mo-bulle, .mo-parler span, .mo-choix button, .mo-main span, .mo-quete, .mo-quete * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mo-quete:not([data-pose]) { pointer-events: auto; } .mo-bulle, .mo-parler span, .mo-choix button, .mo-main span, .mo-quete, .mo-quete * { animation: none !important; } }
 
 /* La porte d'entrée : où va-t-on ? */
 .sortie {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { parler, parlerPuis, taire } from '../../ui/parler'
+import { parler, parlerPuis, preparerVoix, taire } from '../../ui/parler'
 import type { Choix, Histoire } from './histoires'
 import { jouerRonron } from './ronron'
 import { jouerBravo, jouerPage } from '../../ui/bruitages'
@@ -75,22 +75,27 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
     }
   }, [page, pages, histoire])
 
+  const texteVoix = page.toucher ? `${page.voix ?? page.texte} ${page.toucher.consigne}` : (page.voix ?? page.texte)
+
+  // La voix de la page est chargée d'avance : le haut-parleur répond tout de suite.
+  useEffect(() => {
+    if (avecHautParleur) preparerVoix(texteVoix)
+  }, [avecHautParleur, texteVoix])
+
   // Le haut-parleur lit toute la page.
   const lirePage = () => {
     stopper()
     setLecture(true)
-    const texte = page.voix ?? page.texte
-    annulerRef.current = parlerPuis(page.toucher ? `${texte} ${page.toucher.consigne}` : texte, () =>
-      setLecture(false),
-    )
+    annulerRef.current = parlerPuis(texteVoix, () => setLecture(false), true)
   }
 
   // Toucher un mot le fait lire.
   const toucherMot = (mot: string) => {
-    if (aGlisse.current) return
+    // Pendant la lecture de la page, un doigt posé sur le texte ne la coupe pas.
+    if (aGlisse.current || lecture) return
     stopper()
     const propre = mot.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')
-    if (propre) parler(propre)
+    if (propre) parler(propre, true)
   }
 
   const choisir = (c: Choix, i: number) => {
@@ -212,6 +217,7 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
 
       <div
         className="livre-ouvert"
+        data-glisse
         onPointerDown={surAppui}
         onPointerMove={surDeplacement}
         onPointerUp={surRelache}
@@ -270,7 +276,7 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
               </div>
             )}
           </div>
-          <p className="texte-page">
+          <p className={'texte-page' + (page.texte.length > 66 ? ' long' : '')}>
             <TexteSyllabes syllabes={page.syllabes} texte={page.texte} onMot={toucherMot} />
           </p>
         </div>

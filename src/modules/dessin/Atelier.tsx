@@ -38,6 +38,10 @@ interface Zoom {
 
 const SANS_ZOOM: Zoom = { echelle: 1, x: 0, y: 0 }
 const ZOOM_MAX = 5
+/** L'enregistrement fige l'écran un instant : on attend que l'enfant lève la main (ms). */
+const PAUSE_ENREGISTRER = 2500
+/** Dans la bande des couleurs, au-delà de ce glissement (px), l'enfant fait défiler : il ne choisit pas. */
+const DEFILE = 26
 
 /** L'atelier : une feuille carrée, des outils et des couleurs, tout au doigt ou à l'Apple Pencil. */
 export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
@@ -97,7 +101,11 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   const geste = () => {
     aEnregistrer.current = true
     window.clearTimeout(minuterie.current)
-    minuterie.current = window.setTimeout(enregistrer, 800)
+    minuterie.current = window.setTimeout(enregistrer, PAUSE_ENREGISTRER)
+  }
+  /** L'enfant touche encore l'écran : l'enregistrement attend la prochaine pause. */
+  const repousser = () => {
+    if (aEnregistrer.current) geste()
   }
 
   // Chargement : dessin à continuer et traits du coloriage (pour le pot de peinture).
@@ -324,12 +332,33 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     geste()
   }
 
-  const choisirOutil = (o: (typeof OUTILS)[number]) => {
-    setOutil(o.id)
+  // Bande qui défile : le choix est fait dès que le doigt se pose, et rendu si le doigt fait défiler.
+  // (iOS annule l'appui au moindre glissement de côté : attendre le clic ne marche pas ici.)
+  const essai = useRef<{ x: number; defile: number; rendre: () => void } | null>(null)
+  const rubanRef = useRef<HTMLDivElement>(null)
+  const essayer = (choisir: () => void) => ({
+    onClick: choisir,
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse') return
+      essai.current = {
+        x: e.clientX,
+        defile: rubanRef.current!.scrollLeft,
+        rendre: () => {
+          setCouleur(couleur)
+          setTampon(tampon)
+          setOutil(outil)
+        },
+      }
+      choisir()
+    },
+  })
+  const finEssai = (rendre: boolean) => {
+    if (rendre) essai.current?.rendre()
+    essai.current = null
   }
 
   return (
-    <main className="atelier" style={{ '--couleur': profil.couleur, '--encre': couleur } as React.CSSProperties}>
+    <main className="atelier" style={{ '--couleur': profil.couleur, '--encre': couleur } as React.CSSProperties} onPointerDownCapture={repousser}>
       <nav className="atelier-outils">
         <button
           className="bouton-atelier"
@@ -355,7 +384,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             className={'bouton-atelier outil' + (o.id === outil ? ' choisi' : '')}
             aria-label={o.nom}
             aria-pressed={o.id === outil}
-            onClick={() => choisirOutil(o)}
+            {...desAppui(() => setOutil(o.id))}
           >
             <span aria-hidden>
               {o.id === 'tampon' ? tampon : o.id === 'magie' ? PINCEAUX.find((x) => x.id === pinceau)!.icone : o.icone}
@@ -396,9 +425,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             className={'bouton-atelier epaisseur' + (ep.valeur === epaisseur ? ' choisi' : '')}
             aria-label={ep.nom}
             aria-pressed={ep.valeur === epaisseur}
-            onClick={() => {
-              setEpaisseur(ep.valeur)
-            }}
+            {...desAppui(() => setEpaisseur(ep.valeur))}
           >
             <span className="point" style={{ '--t': (0.15 + ep.valeur / 130).toFixed(2) } as React.CSSProperties} />
           </button>
@@ -424,7 +451,19 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
             ))}
           </div>
         )}
-        <div className="ruban">
+        <div
+          className="ruban"
+          ref={rubanRef}
+          onScroll={(e) => {
+            const a = essai.current
+            if (a && Math.abs(e.currentTarget.scrollLeft - a.defile) > DEFILE) finEssai(true)
+          }}
+          onTouchEnd={(e) => {
+            const a = essai.current
+            if (a) finEssai(Math.abs(e.changedTouches[0].clientX - a.x) > DEFILE)
+          }}
+          onTouchCancel={() => finEssai(false)}
+        >
         {outil === 'tampon'
           ? PACKS_TAMPONS.find((x) => x.id === packId)!.tampons.map((t) => (
               <button
@@ -432,7 +471,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
                 className={'bouton-atelier tampon' + (t.emoji === tampon ? ' choisi' : '')}
                 aria-label={t.nom}
                 aria-pressed={t.emoji === tampon}
-                onClick={() => setTampon(t.emoji)}
+                {...essayer(() => setTampon(t.emoji))}
               >
                 {t.emoji}
               </button>
@@ -444,10 +483,10 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
                 style={{ background: c.valeur }}
                 aria-label={c.nom}
                 aria-pressed={c.valeur === couleur}
-                onClick={() => {
+                {...essayer(() => {
                   setCouleur(c.valeur)
                   if (outil === 'gomme') setOutil('crayon')
-                }}
+                })}
               />
             ))}
         </div>
@@ -470,6 +509,16 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
       )}
     </main>
   )
+}
+
+/** Un choix (outil, taille, pinceau) répond dès que le doigt se pose, sans attendre le clic qu'iOS oublie parfois. */
+function desAppui(choisir: () => void) {
+  return {
+    onClick: choisir,
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'mouse') choisir()
+    },
+  }
 }
 
 function trait(cx: CanvasRenderingContext2D, de: Point, a: Point, l: number, couleur: string) {
@@ -583,7 +632,7 @@ function BoutonChoix({ choix, choisi, onChoisir }: BoutonChoixProps) {
       className={'bouton-atelier achat' + (choisi ? ' choisi' : '')}
       aria-label={choix.nom}
       aria-pressed={choisi}
-      onClick={onChoisir}
+      {...desAppui(onChoisir)}
     >
       <span aria-hidden>{choix.icone}</span>
     </button>

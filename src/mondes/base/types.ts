@@ -72,6 +72,8 @@ export interface Coin {
   couleur: string
   /** Le point au-dessus duquel la bulle flotte. */
   objet: [x: number, y: number, z: number]
+  /** Ce que l'on peut toucher en plus de la bulle : une façade droite (gauche, bas, droite, haut, profondeur). */
+  zone?: [x0: number, y0: number, x1: number, y1: number, z: number]
   /** Où l'enfant se tient. */
   devant: [x: number, z: number]
   /** Commence une activité, ou demande autre chose à l'app. */

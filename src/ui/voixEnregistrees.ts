@@ -134,21 +134,69 @@ if (typeof window !== 'undefined') {
 /** Le lecteur audio commun (voix et bruitages). */
 export const contexteAudio = ctx
 
+/** Attend que le lecteur soit ouvert et avance vraiment, au plus `delai` ms. */
+async function ouvert(c: AudioContext, delai: number): Promise<boolean> {
+  const limite = performance.now() + delai
+  if (c.state !== 'running') void c.resume().catch(() => {})
+  let depart: number | null = null
+  for (;;) {
+    if (c.state === 'running') {
+      depart ??= c.currentTime
+      if (c.currentTime > depart) return true
+    } else depart = null
+    if (performance.now() > limite) return false
+    await new Promise((ok) => setTimeout(ok, 20))
+  }
+}
+
+/**
+ * Après un appel, un écran éteint ou une autre app, iOS laisse parfois le lecteur en pause (« interrupted »),
+ * ou « running » mais figé : tout restait muet jusqu'à la fermeture de l'app. On l'attend un peu, puis on en
+ * ouvre un neuf. S'il ne s'ouvre pas tout de suite, le prochain toucher le débloque.
+ */
+async function lecteurPret(): Promise<AudioContext | null> {
+  const c = ctx()
+  if (!c) return null
+  if (await ouvert(c, 1200)) return c
+  if (document.visibilityState === 'hidden') return null
+  if (contexte === c) {
+    contexte = null
+    // Fermé un peu plus tard : des sons sont peut-être encore en train de s'y préparer.
+    setTimeout(() => void c.close().catch(() => {}), 10_000)
+  }
+  const neuf = ctx()
+  return neuf && (await ouvert(neuf, 1200)) ? neuf : null
+}
+
 const tampons = new Map<string, Promise<AudioBuffer>>()
+/** Les sons décodés prennent de la place : on garde les derniers utilisés. */
+const TAMPONS_MAX = 60
 
 function charger(c: AudioContext, url: string): Promise<AudioBuffer> {
   let p = tampons.get(url)
   if (!p) {
-    p = fetch(url)
-      .then((r) => {
+    const prendre = () =>
+      fetch(url).then((r) => {
         if (!r.ok) throw new Error('son introuvable')
         return r.arrayBuffer()
       })
+    // Le réseau d'un iPhone saute parfois : on redemande une fois.
+    p = prendre()
+      .catch(() => new Promise((ok) => setTimeout(ok, 400)).then(prendre))
       .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
     p.catch(() => tampons.delete(url))
-    tampons.set(url, p)
   }
+  // Remis au bout de la liste : les plus anciens partent les premiers.
+  tampons.delete(url)
+  tampons.set(url, p)
+  if (tampons.size > TAMPONS_MAX) tampons.delete(tampons.keys().next().value!)
   return p
+}
+
+/** Charge d'avance ce qui sera dit, pour que la voix parte dès qu'on la demande. */
+export function preparerEnregistree(urls: string[]) {
+  const c = ctx()
+  if (c) for (const url of urls) charger(c, url).catch(() => {})
 }
 
 // La musique d'ambiance écoute ici pour baisser quand une voix parle.
@@ -191,13 +239,15 @@ export function jouerEnregistree(
 ) {
   arreterEnregistree()
   const moi = jeton
-  const c = ctx()
-  if (!c) return echec()
-  if (c.state !== 'running') void c.resume()
-  Promise.all(urls.map((u) => charger(c, u)))
-    .then((sons) => {
+  const depart = ctx()
+  if (!depart) return echec()
+  // Un morceau introuvable est sauté : le reste de la page est lu quand même.
+  const morceaux = Promise.all(urls.map((u) => charger(depart, u).catch(() => null)))
+  Promise.all([lecteurPret(), morceaux])
+    .then(([c, trouves]) => {
       if (moi !== jeton) return
-      if (c.state !== 'running') return echec()
+      const sons = trouves.filter((s) => s !== null)
+      if (!c || !sons.length) return echec()
       signalerVoix(true)
       debut?.(sons.reduce((t, s) => t + s.duration, 0))
       const suivant = (i: number) => {

@@ -26,7 +26,10 @@ import { ombreContact } from '../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../rendu/eclairage'
 import { S_EFFACE } from '../rendu/preparation'
 import { STYLE, type Style } from '../rendu/finition'
+import { souderMatieres } from '../rendu/matieres'
 import { Volume } from '../rendu/volume'
+import { formePortee } from '../mondes/rue/objets'
+import { enMains } from '../mondes/rue/porte'
 import { aCadeau } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { Dehors, ombreMaison } from './decor/dehors'
@@ -146,7 +149,7 @@ export class Appartement3D extends Monde3D {
   /** Les coins de cet enfant. */
   private listeCoins: Coin[]
   /** Ce que l'enfant va toucher, dès qu'il y sera. */
-  private envie: { id: string; t: number } | null = null
+  private envie: { id: string; t: number; acces?: Acces; ouvrir?: () => void } | null = null
   private clin = 2
   private plongeAlma = 0
   private enfant: Pantin
@@ -245,6 +248,15 @@ export class Appartement3D extends Monde3D {
     // Ce qui n'est pas encore gagné est là, mais tout gris.
     const gris = new MeshStandardMaterial({ color: '#a39db5', roughness: 0.9, transparent: true, opacity: 0.85 })
     this.jouets = new Jouets(this.scene, this.marcheur, this.enfant, this.famille, ecran.tenu, () => ecran.panneau('xylo'), (id) => this.a('jouet:' + id), gris)
+    // Ce qu'il rapporte de la rue attend près de la porte, pour repartir avec.
+    const rapporte = enMains.get(profil.id)
+    if (rapporte) {
+      const o = new Mesh(souderMatieres(formePortee(rapporte)()), new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }))
+      o.position.set(4.5, 0.02, 10.95)
+      o.scale.setScalar(1.25)
+      o.castShadow = o.receiveShadow = true
+      this.scene.add(o)
+    }
     this.maison = new Maison(this.scene, this.famille, () => this.reglerLampes(), () => ecran.panneau('miroir'))
 
     this.famille.permis = (jeu) => this.a('geste:' + jeu)
@@ -393,16 +405,18 @@ export class Appartement3D extends Monde3D {
   }
 
   /** Le doigt posé sur l'écran (de 0 à 1 en largeur et en hauteur), ou `null` quand il se lève. */
-  toucher(doigt: { x: number; y: number } | null) {
+  /** `pose` : le doigt vient de se poser, il ne fait pas que glisser. */
+  toucher(doigt: { x: number; y: number } | null, pose = false) {
     if (!doigt) {
+      // Un bouton touché entre-temps le fait marcher ailleurs : on ne l'arrête pas.
+      if (this.doigt) this.marcheur.arreter()
       this.doigt = null
-      this.marcheur.arreter()
       return
     }
     const vers = new Vector2(doigt.x * 2 - 1, 1 - doigt.y * 2)
     const partie = this.famille.partie
-    // Il est en train de rendre un objet : on le laisse finir.
-    if (this.quetes.donne) return
+    // Il est en train de rendre un objet : on le laisse finir. Mais tant qu'il s'approche, il peut changer d'avis.
+    if (this.quetes.donne && !(pose && this.quetes.laisser())) return
     this.envie = null
     // Pendant un petit jeu, le doigt déplace la lumière, ou fait marcher pour chercher ; il n'arrête jamais le jeu.
     if (partie?.viser) {
@@ -486,8 +500,22 @@ export class Appartement3D extends Monde3D {
   allerFaire(c: Chose) {
     this.famille.quitter()
     this.coins.quitter()
+    this.doigt = null
     this.envie = { id: c.id, t: 0 }
     this.marcheur.aller(c.devant ?? this.aCote(c), true)
+  }
+
+  /** Tout près de cet objet ? */
+  estPres = (a: Acces | Coin) => this.proche === a
+
+  /** Une bulle touchée de loin : l'enfant y va tout seul, puis cela s'ouvre. */
+  allerOuvrir(acces: Acces, ouvrir: () => void) {
+    this.quetes.laisser()
+    this.famille.quitter()
+    this.coins.quitter()
+    this.doigt = null
+    this.envie = { id: '', t: 0, acces, ouvrir }
+    this.marcheur.aller({ x: acces.devant[0], z: acces.devant[1] }, true)
   }
 
   /** Juste à côté d'un jouet, du côté où l'on arrive. */
@@ -504,7 +532,20 @@ export class Appartement3D extends Monde3D {
   private suivreEnvie(dt: number) {
     const e = this.envie
     const m = this.marcheur
-    if (e) {
+    // Quelqu'un lui parle en route : il repart ensuite, sauf s'il l'a voulu lui-même.
+    if (e && this.famille.occupe) {
+      if (!this.quetes.donne) this.envie = null
+    } else if (e?.acces) {
+      const [x, z] = e.acces.devant
+      e.t += dt
+      const d = Math.hypot(x - m.x, z - m.z)
+      if (e.t > 16) this.envie = null
+      else if (d < 0.3 || (m.arrive && d < PORTEE)) {
+        m.arreter()
+        this.envie = null
+        e.ouvrir!()
+      } else if (m.arrive && e.t > 0.3) m.aller({ x, z }, true)
+    } else if (e) {
       const c = this.choses().find((q) => q.id === e.id)
       e.t += dt
       if (!c || e.t > 14) this.envie = null
@@ -703,6 +744,8 @@ export class Appartement3D extends Monde3D {
 
   /** On sonne : l'enfant va jusqu'à la porte d'entrée. */
   allerPorte() {
+    this.quetes.laisser()
+    this.envie = this.doigt = null
     this.famille.quitter()
     this.coins.quitter()
     const [x, z] = ACCES.find((a) => a.id === 'sortir')!.devant
@@ -711,6 +754,8 @@ export class Appartement3D extends Monde3D {
 
   /** L'enfant va sauter sur le lit, se laver les dents ou prendre son bain. */
   faireCoin(c: Coin) {
+    this.quetes.laisser()
+    this.envie = this.doigt = null
     this.famille.quitter()
     if (c.id === 'sauter') this.famille.faireSortir('litDesParents')
     if (c.id === 'table') this.famille.passerATable()

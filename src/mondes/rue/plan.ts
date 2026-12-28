@@ -48,6 +48,8 @@ export const PASSAGE = { x: 31.4, l: 3 }
 /** Une place dans un lieu : `x` compté depuis son milieu. */
 const dans = (id: LieuId, x: number, z: number) => ({ x: milieu(id) + x, z })
 export const CHEZ_NOUS = { ...dans('maison', 2.7, 0.3), pots: [-3.5, -2.35, -1.2].map((x) => dans('maison', x, 2.4)), boites: dans('maison', 0.2, 0.2) }
+/** L'ascenseur qui monte à l'appartement, contre le mur du hall ; `devant` : la place de ses portes. */
+export const ASCENSEUR = { ...dans('maison', 2.7, 0.65), l: 1.9, p: 1.3, devant: 1.26 }
 export const RAYONS = { ...dans('courses', -1.5, 0.55), l: 5.2 }
 export const CAISSE = dans('courses', 2.6, 3)
 export const FOUR = dans('boulangerie', 3.1, 0.7)
@@ -87,8 +89,8 @@ export const PLAN_RUE: PlanMonde = {
   zones: [[0, 0, LARGE, PROFOND]],
   murs: [
     [-1, -1, LARGE + 1, 0.2], [-1, 0, 0.3, PROFOND], [LARGE - 0.3, 0, LARGE + 1, PROFOND], [0, PROFOND - 0.45, LARGE, PROFOND + 1], ...murs,
-    // La maison : les plantes, le banc
-    ...CHEZ_NOUS.pots.map((p) => bloc(p, 0.7, 0.7)), bloc(dans('maison', -2.4, 0.5), 2.6, 0.7), bloc(dans('maison', 4.12, 5.4), 0.4, 1.2), bloc(dans('maison', 4.05, 0.75), 0.4, 0.4),
+    // La maison : l'ascenseur, les plantes, le banc
+    bloc(ASCENSEUR, ASCENSEUR.l, ASCENSEUR.p), ...CHEZ_NOUS.pots.map((p) => bloc(p, 0.7, 0.7)), bloc(dans('maison', -2.4, 0.5), 2.6, 0.7), bloc(dans('maison', 4.12, 5.4), 0.4, 1.2), bloc(dans('maison', 4.05, 0.75), 0.4, 0.4),
     // Le magasin
     bloc(RAYONS, RAYONS.l, 1.1), bloc(CAISSE, 1.1, 2.6), bloc(dans('courses', 2.7, 0.5), 2.4, 0.9), bloc(dans('courses', -3.2, 5.75), 1.8, 0.6),
     // La boulangerie

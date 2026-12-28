@@ -14,7 +14,7 @@ export function CarteQuete({ vue, autres, onGuider }: { vue: VueQuete; autres: P
   }
   const fleche = <svg className="ap-quete-fleche" viewBox="0 0 32 32" aria-hidden><path d="M5 16h20M17 7l9 9-9 9" stroke="#f0803c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
   return (
-    <button key={vue.id} className={'ap-quete' + (vue.porte ? ' porte' : '') + (vue.de ? ' trois' : '')} data-muet aria-label="Montrer le chemin de la quête" onClick={onGuider}>
+    <button key={vue.id} className={'ap-quete' + (vue.porte ? ' porte' : '') + (vue.de ? ' trois' : '')} data-muet aria-label="Montrer le chemin de la quête" onAnimationEnd={(e) => void (e.target === e.currentTarget && (e.currentTarget.dataset.pose = 'true'))} onClick={onGuider}>
       {vue.de && <span className="ap-quete-rond de">{visage(vue.de)}</span>}
       <span className="ap-quete-rond objet">{vue.image ? <Dessin id={vue.image} /> : <Icone id={vue.coin!} />}</span>
       {vue.vers ? <>{fleche}<span className="ap-quete-rond vers">{visage(vue.vers)}</span></> : <span className="ap-quete-rond doigt"><Dessin id="doigt" /></span>}

@@ -1,4 +1,4 @@
-import { arreterEnregistree, fichiersPour, jouerEnregistree } from './voixEnregistrees'
+import { arreterEnregistree, fichiersPour, jouerEnregistree, preparerEnregistree } from './voixEnregistrees'
 
 /**
  * Tout ce que l'app dit vient des voix enregistrées d'avance (content/voix/*.mp3).
@@ -19,9 +19,19 @@ export function voixDisponible() {
   return voixActive
 }
 
-/** Lit un texte à voix haute avec les voix enregistrées. */
-export function parler(texte: string) {
-  if (!voixActive) return
+/** Prépare la voix de ce texte, qui sera sans doute demandée bientôt. */
+export function preparerVoix(texte: string) {
+  const urls = fichiersPour(texte)
+  if (urls) preparerEnregistree(urls)
+}
+
+/**
+ * Lit un texte à voix haute avec les voix enregistrées.
+ * `demande` : l'enfant l'a demandé lui-même (haut-parleur, mot touché dans une histoire). On le lit
+ * même si les parents ont coupé la lecture des boutons.
+ */
+export function parler(texte: string, demande = false) {
+  if (!voixActive && !demande) return
   taire()
   const urls = fichiersPour(texte)
   if (urls) jouerEnregistree(urls, { echec: () => {} })
@@ -31,8 +41,9 @@ export function parler(texte: string) {
  * Lit un texte, puis appelle `fin` quand la voix a terminé.
  * Renvoie une fonction qui annule (la voix se tait et `fin` n'est pas appelée).
  * Si la voix est coupée ou s'il n'y a rien à dire, `fin` est appelée un peu plus tard.
+ * `demande` : comme pour `parler`.
  */
-export function parlerPuis(texte: string, fin: () => void): () => void {
+export function parlerPuis(texte: string, fin: () => void, demande = false): () => void {
   let fini = false
   const terminer = () => {
     if (fini) return
@@ -40,9 +51,10 @@ export function parlerPuis(texte: string, fin: () => void): () => void {
     clearTimeout(secours)
     fin()
   }
-  const urls = voixActive ? fichiersPour(texte) : null
+  const active = voixActive || demande
+  const urls = active ? fichiersPour(texte) : null
   // Filet de sécurité si le son ne se charge pas ou ne signale pas sa fin.
-  let secours = setTimeout(terminer, urls ? 2500 + texte.length * 110 : voixActive ? 300 : 1000 + texte.length * 60)
+  let secours = setTimeout(terminer, urls ? 5000 + texte.length * 110 : active ? 300 : 1000 + texte.length * 60)
   if (!urls) {
     return () => {
       fini = true

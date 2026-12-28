@@ -22,7 +22,7 @@
 .ap-raccourcis button:active { transform: translateY(3px); box-shadow: none; }
 .ap-icone { width: 100%; height: 100%; display: block; }
 
-/* Les repères : de loin une petite pastille, de près une grosse bulle à toucher. */
+/* Les repères : de loin une petite bulle (l'enfant y va tout seul), de près une grosse. */
 .ap-bulles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .ap-repere { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; background: none; pointer-events: none; z-index: 1; }
 .ap-bulle {
@@ -38,7 +38,8 @@
   transition: width 0.2s, height 0.2s, left 0.2s, top 0.2s, opacity 0.2s;
 }
 .ap-repere:not([data-visible='true']) .ap-bulle { opacity: 0; }
-.ap-repere.proche[data-visible='true'] { pointer-events: auto; z-index: 3; }
+.ap-repere[data-visible='true'] { pointer-events: auto; }
+.ap-repere.proche[data-visible='true'] { z-index: 3; }
 .ap-repere.proche .ap-bulle { --taille: clamp(104px, 17vmin, 140px); padding: 16px; border-width: 6px; opacity: 1; animation: ap-appelle 0.9s ease-in-out infinite; }
 /* La queue de la bulle montre l'objet. */
 .ap-bulle::after {
@@ -48,7 +49,7 @@
 .ap-repere.dessous .ap-bulle::after { bottom: auto; top: -13px; border: 9px solid transparent; border-bottom-color: var(--couleur); border-top: 0; }
 .ap-repere.dessus.proche .ap-bulle { top: calc(var(--taille) * -0.85); }
 .ap-repere.dessous.proche .ap-bulle { top: calc(var(--taille) * -0.15); }
-.ap-repere.proche:active .ap-bulle { filter: brightness(0.93); }
+.ap-repere:active .ap-bulle { filter: brightness(0.93); }
 /* On sonne à la porte : la bulle grossit et s'agite ; de loin, un bouton en haut de l'écran mène à la porte. */
 .ap-repere.sonne { z-index: 2; }
 .ap-repere.sonne[data-visible='true'] .ap-bulle { --taille: 84px; padding: 10px; border-width: 5px; border-color: #e8483f; opacity: 1; animation: ap-sonne 1s ease-in-out infinite; }
@@ -76,7 +77,7 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .ap-barre { top: max(10px, env(safe-area-inset-top)); }
 }
-@media (prefers-reduced-motion: reduce) { .ap-bulle, .ap-parler span, .ap-choix button, .ap-gestes button { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ap-quete:not([data-pose]) { pointer-events: auto; } .ap-bulle, .ap-parler span, .ap-choix button, .ap-gestes button { animation: none !important; } }
 
 /* En bas de l'écran : ce qu'on fait avec un jouet, ou dans la piscine à balles. */
 .ap-gestes { position: absolute; z-index: 4; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 22px; pointer-events: none; }
@@ -133,6 +134,8 @@
   background: #fffdf6; border: 4px solid #ffb52e; border-radius: 40px; box-shadow: 0 4px 0 #c9851a, 0 6px 16px #0003;
   transform-origin: 0 0; animation: ap-quete-arrive 2.6s cubic-bezier(0.5, 0, 0.3, 1) backwards;
 }
+/* Tant qu'elle arrive, elle laisse passer le doigt : elle couvre d'autres boutons. */
+.ap-quete:not([data-pose]) { pointer-events: none; }
 .ap-quete:active { translate: 0 3px; }
 .ap-quete-rond { width: 56px; height: 56px; padding: 5px; border-radius: 50%; display: block; }
 .ap-quete-rond svg, .ap-quete-rond .tete { width: 100%; height: 100%; display: block; }

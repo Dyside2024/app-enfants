@@ -28,8 +28,10 @@ interface Props {
   onSecours: () => void
 }
 
-/** Un petit toucher, et non une marche : durée (ms) et mouvement (px) au plus. */
-const TOUCHER = { duree: 280, bouge: 14 }
+/** Un petit toucher, et non une marche : durée (ms) et écart (px) au plus. Un enfant appuie longtemps, et son doigt glisse. */
+const TOUCHER = { duree: 650, ecart: 26 }
+/** En dessous, un doigt qui tremble ne change pas la marche (px). */
+const TREMBLE = 14
 const RIEN: Ecran = { partie: false, boutons: [], actif: null, compteur: false, echanges: null, avec: false }
 /** En revenant des devoirs, l'enfant est toujours à son pupitre. */
 let retour: { cle: string; place: Place } | null = null
@@ -43,7 +45,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<MondeLibre | null>(null)
-  const doigt = useRef<{ id: number; x: number; y: number; debut: number; bouge: boolean } | null>(null)
+  const doigt = useRef<{ id: number; x: number; y: number; depart: [number, number]; debut: number; bouge: boolean; cible: (() => void) | null } | null>(null)
   const bulles = useRef(new Map<string, HTMLButtonElement>())
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
@@ -197,27 +199,38 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     if (d?.id !== e.pointerId) return
     doigt.current = null
     envoyer('leve', e)
-    if (e.type !== 'pointerup' || d.bouge || performance.now() - d.debut > TOUCHER.duree) return
-    const [x, y] = ou(e)
-    monde.current?.petitToucher(x, y)
+    if (e.type !== 'pointerup' || performance.now() - d.debut > TOUCHER.duree) return
+    if (Math.hypot(e.clientX - d.depart[0], e.clientY - d.depart[1]) < TOUCHER.ecart && !monde.current?.partie) d.cible?.()
+  }
+  /** Un bouton est touché : le doigt resté sur le sol ne commande plus rien. */
+  const surBouton = (e: React.PointerEvent) => {
+    const d = doigt.current
+    if (!d || !(e.target as Element).closest('button')) return
+    doigt.current = null
+    const r = cadre.current!.getBoundingClientRect()
+    monde.current?.toucher('leve', (d.x - r.left) / r.width, (d.y - r.top) / r.height)
   }
   const { partie, boutons, actif, echanges, quete } = ecran
 
   return (
-    <main className={'monde' + (partie ? ' joue' : '') + (ecran.avec ? ' avec' : '')} data-moment={moment}>
+    <main onPointerDownCapture={surBouton} className={'monde' + (partie ? ' joue' : '') + (ecran.avec ? ' avec' : '')} data-moment={moment}>
       <div
         ref={cadre}
         className="mo-scene"
         onPointerDown={(e) => {
-          if (doigt.current) return // un seul doigt commande
+          // Un seul doigt commande : le premier dans une activité, le dernier posé en marchant (une paume peut rester sur l'écran).
+          if (doigt.current && partie && !monde.current?.partie?.marche) return
           e.currentTarget.setPointerCapture(e.pointerId)
-          doigt.current = { id: e.pointerId, x: e.clientX, y: e.clientY, debut: performance.now(), bouge: false }
+          const [x, y] = [e.clientX, e.clientY]
+          // La cible se choisit tout de suite : ensuite l'enfant marche et l'image avance.
+          const [px, py] = ou(e)
+          doigt.current = { id: e.pointerId, x, y, depart: [x, y], debut: performance.now(), bouge: false, cible: monde.current?.sousLeDoigt(px, py) ?? null }
           envoyer('pose', e)
         }}
         onPointerMove={(e) => {
           const d = doigt.current
           // En marchant, un doigt qui tremble ne compte pas ; en dessinant, tout compte.
-          const seuil = partie ? 1 : d?.bouge ? 5 : TOUCHER.bouge
+          const seuil = partie ? 1 : d?.bouge ? 5 : TREMBLE
           if (d?.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) < seuil) return
           Object.assign(d, { x: e.clientX, y: e.clientY, bouge: true })
           envoyer('bouge', e)
@@ -280,7 +293,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
         </div>
       )}
       {quete && !partie && (
-        <button key={quete.id} className={'mo-quete' + (quete.porte ? ' porte' : '')} data-muet aria-label="Montrer le chemin de la quête" onClick={() => monde.current?.guider()}>
+        <button key={quete.id} className={'mo-quete' + (quete.porte ? ' porte' : '')} data-muet aria-label="Montrer le chemin de la quête" onAnimationEnd={(e) => void (e.target === e.currentTarget && (e.currentTarget.dataset.pose = 'true'))} onClick={() => monde.current?.guider()}>
           <span className="lieu"><Image id={quete.lieu} /></span>
           <span className="objet"><Image id={quete.objet} /></span>
           <svg className="fleche" viewBox="0 0 32 32" aria-hidden><path d="M5 16h20M17 7l9 9-9 9" stroke="#f0803c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
