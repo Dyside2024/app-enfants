@@ -30,11 +30,31 @@ export function separer(pieces: Pieces): { fixes: Pieces; souples: Pieces } {
 const doux = MathUtils.smoothstep
 const { sin, cos, abs, max, min, sign } = Math
 
+/** Les triangles se partagent leurs coins : pour chaque point, le premier qui est au même endroit. On ne calcule que ceux-là. */
+const pareils = new WeakMap<BufferGeometry, Int32Array>()
+function premiers(g: BufferGeometry): Int32Array {
+  let r = pareils.get(g)
+  if (r) return r
+  const [p, n] = [g.getAttribute('position').array, g.getAttribute('normal').array]
+  const vus = new Map<string, number>()
+  r = new Int32Array(p.length / 3)
+  for (let i = 0; i < r.length; i++) {
+    const k = i * 3
+    const cle = `${p[k]},${p[k + 1]},${p[k + 2]},${n[k]},${n[k + 1]},${n[k + 2]}`
+    const j = vus.get(cle)
+    if (j === undefined) vus.set(cle, i)
+    r[i] = j ?? i
+  }
+  pareils.set(g, r)
+  return r
+}
+
 export class Etoffe {
   readonly mesh: Mesh
   private repos: Float32Array
   private normales: Float32Array
   private sortes: Float32Array
+  private premiers: Int32Array
   private hanche: number
   private derniere = [9, 9, 9, 9]
 
@@ -45,6 +65,7 @@ export class Etoffe {
     this.normales = g.getAttribute('normal').array as Float32Array
     this.sortes = g.getAttribute('souple').array as Float32Array
     this.hanche = hanche
+    this.premiers = premiers(g)
     this.mesh = new Mesh(forme, matiere)
     this.mesh.receiveShadow = true
     // La forme change : elle est toujours affichée avec le corps.
@@ -60,7 +81,15 @@ export class Etoffe {
     const pos = this.mesh.geometry.getAttribute('position')
     const nor = this.mesh.geometry.getAttribute('normal')
     const assis = doux(-max(jd, jg), 0.65, 1.25)
+    const { premiers } = this
+    const [p, n] = [pos.array, nor.array]
     for (let i = 0; i < pos.count; i++) {
+      const j = premiers[i]
+      if (j !== i) {
+        p.copyWithin(i * 3, j * 3, j * 3 + 3)
+        n.copyWithin(i * 3, j * 3, j * 3 + 3)
+        continue
+      }
       const [x, y, z] = [repos[i * 3], repos[i * 3 + 1], repos[i * 3 + 2]]
       if (sortes[i] === SORTES.jupe) {
         const a = MathUtils.lerp(jd, jg, doux(x, -0.17, 0.17))

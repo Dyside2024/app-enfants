@@ -57,14 +57,19 @@ export class Signes {
   lancer(s: Signe, p: Vector3, taille = 0.3, chemin = false) {
     // Le chemin d'étoiles passe toujours en entier.
     if (this.vols.length > (chemin ? 80 : 24)) return
-    const sprite = this.libres.pop() ?? new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false }))
+    const sprite = this.libres.pop() ?? new Sprite(new SpriteMaterial({ map: this.image(s, () => peindre(s)), transparent: true, depthWrite: false, depthTest: false }))
     sprite.renderOrder = 6 // devant la mer de la plage
     sprite.material.map = this.image(s, () => peindre(s))
-    sprite.material.needsUpdate = true
     sprite.position.copy(p)
     if (!chemin) sprite.position.x += (Math.random() - 0.5) * 0.35
     this.scene.add(sprite)
     this.vols.push({ sprite, age: 0, duree: 1.5 + Math.random() * 0.6, x: sprite.position.x, taille })
+  }
+
+  /** Un exemplaire de chaque signe, prêt dès l'ouverture : le premier cœur ne fige pas l'image. */
+  echantillons(): Sprite[] {
+    this.libres = (Object.keys(DESSINS) as Signe[]).map((s) => new Sprite(new SpriteMaterial({ map: this.image(s, () => peindre(s)), transparent: true, depthWrite: false, depthTest: false })))
+    return [...this.libres]
   }
 
   /** Une bulle blanche avec une image, à garder et à déplacer soi-même. */
@@ -136,8 +141,8 @@ export class Bulle {
   /** `null` : la bulle s'en va. */
   montrer(id: ImageId | null) {
     if (id && id !== this.id) {
+      this.sprite.material.needsUpdate = !this.sprite.material.map // d'une image à l'autre, rien à refabriquer
       this.sprite.material.map = this.image(id)
-      this.sprite.material.needsUpdate = true
     }
     this.id = id
   }

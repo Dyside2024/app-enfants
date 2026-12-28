@@ -45,6 +45,24 @@ function note(type: OscillatorType, de: number, a: number, duree: number, volume
   osc.stop(t0 + duree + 0.02)
 }
 
+/** Le bruit brut est gardé : une vague de trois secondes, ce sont plus de cent mille nombres à tirer au sort. */
+const souffles = new Map<string, AudioBuffer>()
+function souffleDe(c: AudioContext, duree: number, forme: 'sec' | 'bosse'): AudioBuffer {
+  const cle = duree + forme + c.sampleRate
+  let tampon = souffles.get(cle)
+  if (tampon) return tampon
+  const taille = Math.max(1, Math.floor(c.sampleRate * duree))
+  tampon = c.createBuffer(1, taille, c.sampleRate)
+  const d = tampon.getChannelData(0)
+  for (let i = 0; i < taille; i++) {
+    const x = i / taille
+    const enveloppe = forme === 'bosse' ? Math.sin(Math.PI * x) * (1 - x * 0.4) : Math.pow(1 - x, 3)
+    d[i] = (Math.random() * 2 - 1) * enveloppe
+  }
+  souffles.set(cle, tampon)
+  return tampon
+}
+
 /** Un souffle de bruit filtré (papier, carte, claquement…). */
 function souffle(opts: {
   duree: number
@@ -61,16 +79,8 @@ function souffle(opts: {
   if (!c) return
   const { duree, volume, type, de, a = de, q = 1, retard = 0, forme = 'sec' } = opts
   const t0 = c.currentTime + 0.01 + retard
-  const taille = Math.max(1, Math.floor(c.sampleRate * duree))
-  const tampon = c.createBuffer(1, taille, c.sampleRate)
-  const d = tampon.getChannelData(0)
-  for (let i = 0; i < taille; i++) {
-    const x = i / taille
-    const enveloppe = forme === 'bosse' ? Math.sin(Math.PI * x) * (1 - x * 0.4) : Math.pow(1 - x, 3)
-    d[i] = (Math.random() * 2 - 1) * enveloppe
-  }
   const bruit = c.createBufferSource()
-  bruit.buffer = tampon
+  bruit.buffer = souffleDe(c, duree, forme)
   const filtre = c.createBiquadFilter()
   filtre.type = type
   filtre.Q.value = q

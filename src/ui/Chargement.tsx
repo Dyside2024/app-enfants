@@ -1,22 +1,30 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Tete } from '../personnage/Tete'
 import type { Profil } from '../stockage/db'
+import { repartir, toutEstOuvert } from './ouverture'
 import './chargement.css'
 
 /** L'image attend au moins ce temps (ms) : un écran qui clignote est pire qu'une petite attente. */
 const MINIMUM = 700
+/** Et jamais plus que cela (ms) une fois le lieu monté, même si l'appareil ne répond pas. */
+const MAXIMUM = 12000
 
 /** `calcul` = l'image est affichée, on peut fabriquer la 3D dessous ; `sortie` = elle s'efface. */
 type Etape = 'image' | 'calcul' | 'sortie' | 'fini'
 
-/** Prévient quand ses voisins du dessus sont en place (ils sont montés avant lui). */
+/** Prévient quand ses voisins du dessus sont en place (ils sont montés avant lui) et que leur décor est dessiné. */
 function EnPlace({ onPret }: { onPret: () => void }) {
   const prevenir = useRef(onPret)
   useEffect(() => {
-    // Deux images plus tard : la première image 3D, la plus longue, est affichée.
-    let n = requestAnimationFrame(() => {
-      n = requestAnimationFrame(() => prevenir.current())
-    })
+    const limite = performance.now() + MAXIMUM
+    let vues = 0
+    // Deux images après l'ouverture : la première image 3D, la plus longue, est affichée.
+    const voir = () => {
+      if (toutEstOuvert() || performance.now() > limite) vues++
+      if (vues > 2) prevenir.current()
+      else n = requestAnimationFrame(voir)
+    }
+    let n = requestAnimationFrame(voir)
     return () => cancelAnimationFrame(n)
   }, [])
   return null
@@ -59,6 +67,7 @@ export function AvecChargement({ profil, fond, maison, children }: Props) {
 
   useEffect(() => {
     debut.current = performance.now()
+    repartir()
     let n = requestAnimationFrame(() => {
       n = requestAnimationFrame(() => setEtape('calcul'))
     })

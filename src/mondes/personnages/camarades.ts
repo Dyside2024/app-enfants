@@ -1,5 +1,5 @@
 import type { Pantin } from '../../appartement/famille/pantin'
-import { fabriquerEnfant } from '../../appartement/personnages/enfant'
+import { fabriquerEnfant, prevoirEnfant } from '../../appartement/personnages/enfant'
 import type { Tenue } from '../../personnage/tenue'
 import type { Profil } from '../../stockage/db'
 
@@ -22,4 +22,7 @@ const COPAINS: { niveau: Profil['niveau']; tenue: Tenue }[] = [
 export const PRENOMS = ['Zoé', 'Tom', 'Awa', 'Emma', 'Malik', 'Lina', 'Hugo']
 export const NOMBRE_COPAINS = COPAINS.length
 
-export const fabriquerCopain = (i: number): Pantin => fabriquerEnfant({ id: `copain-${i}`, prenom: '', avatar: '', couleur: '#ffffff', niveau: COPAINS[i].niveau, tenue: COPAINS[i].tenue } as Profil)
+const profil = (i: number) => ({ id: `copain-${i}`, prenom: '', avatar: '', couleur: '#ffffff', niveau: COPAINS[i].niveau, tenue: COPAINS[i].tenue }) as Profil
+export const fabriquerCopain = (i: number): Pantin => fabriquerEnfant(profil(i))
+/** Ils arrivent bientôt : on les prépare petit à petit. */
+export const prevoirCopains = (...n: number[]) => n.forEach((i) => prevoirEnfant(profil(i)))

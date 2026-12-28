@@ -10,6 +10,7 @@ import type { Bulle } from '../famille/signes'
 import type { Chose } from '../jouets/jouets'
 import { pieceEn, type Coin, type CoinId, type PieceId } from '../plan'
 import { choisir, noter, reposDe } from './carnet'
+import { melanger } from '../../modules/jeux/jeux'
 import { CACHETTES, QUETES, totalDe, type Quete, type Qui } from './catalogue'
 import { formeQuete } from './formes'
 
@@ -205,10 +206,12 @@ export class Quetes {
   /** Une cachette dans une autre pièce que l'enfant, ni trop près, ni au bout de l'appartement. */
   private cachette(h: Habitant): Point {
     const j = this.joueur
-    const notes = CACHETTES.map(([x, z]) => {
+    const ici = ([x, z]: readonly number[]) => pieceEn(x, z) === pieceEn(j.x, j.z) || Math.hypot(x - h.x, z - h.z) < 2.5
+    const ailleurs = melanger(CACHETTES.filter((c) => !ici(c)))
+    // Cinq au hasard suffisent : chercher le chemin de chacune figerait l'image.
+    const notes = (ailleurs.length ? ailleurs : melanger([...CACHETTES])).slice(0, 5).map(([x, z]) => {
       const loin = longueur(j, CHEZ_NOUS.chemin(j, { x, z }))
-      const ici = pieceEn(x, z) === pieceEn(j.x, j.z) || Math.hypot(x - h.x, z - h.z) < 2.5
-      return { x, z, note: (ici ? 100 : 0) + Math.abs(loin - 8) + Math.random() * 7 }
+      return { x, z, note: Math.abs(loin - 8) + Math.random() * 7 }
     }).sort((a, b) => a.note - b.note)
     return { x: notes[0].x, z: notes[0].z }
   }

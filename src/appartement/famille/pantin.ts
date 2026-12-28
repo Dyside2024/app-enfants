@@ -2,6 +2,7 @@ import { DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3, type B
 import { souderMatieres as souder } from '../../rendu/matieres'
 import { Etoffe } from './etoffes'
 import { ACCESSOIRES, type Accessoire } from './accessoires'
+import { plusTard } from './reserve'
 import { GESTES, REPOS, type Geste, type Pose } from './gestes'
 
 /*
@@ -57,12 +58,13 @@ const BAS = -0.6
 const volumes = new WeakMap<BufferGeometry, Float32Array>()
 const direction = (x: number, y: number, z: number, r: number) =>
   Math.min(TOURS - 1, Math.floor(((Math.atan2(x, z) / Math.PI + 1) / 2) * TOURS)) * RANGS + Math.min(RANGS - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y / r))) / Math.PI) * RANGS))
-function volumeDe(g: BufferGeometry): Float32Array {
+export function volumeDe(g: BufferGeometry): Float32Array {
   let v = volumes.get(g)
   if (v) return v
   v = new Float32Array(TOURS * RANGS)
   const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
+  // Les triangles se partagent leurs coins : un coin sur trois suffit pour les voir tous.
+  for (let i = 0; i < p.count; i += 3) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
     const r = Math.hypot(x, y, z)
     // Des cheveux longs qui tombent dans le dos ne comptent pas : ils passent derrière les bras.
@@ -79,6 +81,13 @@ const CASQUES = new Set(['bombe', 'casquePompier'])
 
 const CLES = Object.keys(REPOS) as (keyof Pose)[]
 const formesObjets = new Map<string, BufferGeometry>()
+function formeObjet(id: string): BufferGeometry {
+  let g = formesObjets.get(id)
+  if (!g) formesObjets.set(id, (g = souder(ACCESSOIRES[id].forme())))
+  return g
+}
+/** Quelqu'un va s'en servir ici : les plus détaillés se fabriquent d'avance, un par un. */
+export const prevoirObjets = (...ids: string[]) => ids.forEach((id) => plusTard(() => enveloppe(formeObjet(id))))
 
 export class Pantin implements Personnage {
   readonly groupe = new Group()
@@ -163,8 +172,7 @@ export class Pantin implements Personnage {
     this.boules = [this.membre(), this.membre()]
     this.objets = objets.map((id) => {
       const a: Accessoire = ACCESSOIRES[id]
-      let g = formesObjets.get(id)
-      if (!g) formesObjets.set(id, (g = souder(a.forme())))
+      const g = formeObjet(id)
       const o = new Mesh(g, this.matiere)
       // Un casque se met par-dessus les cheveux.
       if (CASQUES.has(id)) o.scale.setScalar(this.tourDeTete())
@@ -320,7 +328,7 @@ function enveloppe(g: BufferGeometry): Boule[] {
   for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
     if (![1, 3].includes(Math.abs(x) + Math.abs(y) + Math.abs(z))) continue
     let [loin, qui] = [-Infinity, 0]
-    for (let i = 0; i < p.count; i++) {
+    for (let i = 0; i < p.count; i += 3) {
       const d = p.getX(i) * x + p.getY(i) * y + p.getZ(i) * z
       if (d > loin) [loin, qui] = [d, i]
     }

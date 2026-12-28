@@ -6,9 +6,11 @@ import type { Personnage } from '../appartement/famille/pantin'
 import { Signes, type Bulle } from '../appartement/famille/signes'
 import { tube } from '../appartement/decor/formes'
 import '../mondes/gestes'
-import { fabriquerCopain, PRENOMS } from '../mondes/personnages/camarades'
+import { oublierAttendus } from '../appartement/famille/adultes'
+import { avancerReserve, finirReserve, plusTard } from '../appartement/famille/reserve'
+import { fabriquerCopain, prevoirCopains, PRENOMS } from '../mondes/personnages/camarades'
 import { fabriquerPoney } from '../mondes/personnages/poney'
-import { fabriquerProche, NOMS, VOIX, type ProcheId } from '../mondes/personnages/proches'
+import { fabriquerProche, NOMS, prevoirProches, VOIX, type ProcheId } from '../mondes/personnages/proches'
 import { imageHalo, Monde3D, reglage } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../rendu/eclairage'
@@ -146,7 +148,7 @@ export class Balade extends Monde3D {
   private elan = 0
   private arret = Infinity
   private sections: Pose[] = []
-  /** Ce qui reste à fabriquer pendant que l'enfant choisit où aller. */
+  /** Ce qui reste à fabriquer. */
   private taches: (() => void)[] = []
   private fin = 0
 
@@ -331,14 +333,19 @@ export class Balade extends Monde3D {
       const debut = x
       this.poser(s, debut)
       this.arret = debut + s.arret!
-      const gens: [Personnage, string, number, string][] =
-        but === 'ecole' ? [[fabriquerProche('maitresse'), NOMS.maitresse, VOIX.maitresse, 'saluer'], [fabriquerCopain(copains.pop() ?? 0), '', 1.5, 'sauterHaut']]
-        : but === 'poneys' ? [[fabriquerProche('maylis'), NOMS.maylis, VOIX.maylis, 'saluer']]
-        : but === 'plage' ? [[fabriquerMaman(true), 'Maman', 1.1, 'saluer']]
-        : but === 'tour' ? [[fabriquerProche('maylis'), NOMS.maylis, VOIX.maylis, 'photo']]
-        : [[fabriquerCopain(copains.pop() ?? 0), '', 1.5, 'sauterHaut']]
-      gens.forEach(([corps, nom, voix, geste], i) => this.inviter(corps, nom, voix, debut + s.gens[i + 1 < s.gens.length ? i + 1 : i][0], s.gens[1][1], geste))
-      if (but === 'poneys') this.inviter(fabriquerPoney('caramel'), 'Caramel', 1, debut + 27.6, -1.6, 'content', true)
+      // Ceux qui attendent là-bas se préparent en route, petit à petit.
+      const copain = copains.pop() ?? 0
+      const proche: ProcheId | null = but === 'ecole' ? 'maitresse' : but === 'poneys' || but === 'tour' ? 'maylis' : null
+      if (proche) prevoirProches(proche)
+      const seul = but === 'ecole' || (!proche && but !== 'plage')
+      if (seul) prevoirCopains(copain)
+      type Attend = [corps: () => Personnage, nom: string, voix: number, geste: string]
+      const attendent: Attend[] = []
+      if (proche) attendent.push([() => fabriquerProche(proche), NOMS[proche], VOIX[proche], but === 'tour' ? 'photo' : 'saluer'])
+      if (but === 'plage') attendent.push([() => fabriquerMaman(true), 'Maman', 1.1, 'saluer'])
+      if (seul) attendent.push([() => fabriquerCopain(copain), '', 1.5, 'sauterHaut'])
+      attendent.forEach(([corps, nom, voix, geste], i) => plusTard(() => this.inviter(corps(), nom, voix, debut + s.gens[i + 1 < s.gens.length ? i + 1 : i][0], s.gens[1][1], geste)))
+      if (but === 'poneys') plusTard(() => this.inviter(fabriquerPoney('caramel'), 'Caramel', 1, debut + 27.6, -1.6, 'content', true))
     }
   }
   private poserFin = () => {}
@@ -492,11 +499,21 @@ export class Balade extends Monde3D {
     return this.fin ? Math.max(0, 1 - Math.abs(this.fin - 0.5) / 0.5) : 0
   }
 
+  protected override echantillons(): Object3D[] {
+    return this.signes.echantillons()
+  }
+
   image(dt: number, l: number, h: number) {
     this.temps += dt
     const neuf = this.dimensionner(l, h)
-    // La suite de la ville se fabrique un morceau à la fois, d'abord pendant que l'enfant choisit.
-    if (this.temps > 0.25) this.taches.shift()?.()
+    // Toute la ville se fabrique avant la première image, un morceau à la fois : rien ne se fige ensuite.
+    if (!this.enPlace && this.taches.length) {
+      const debut = performance.now()
+      while (this.taches.length && performance.now() - debut < 50) this.taches.shift()!()
+      return
+    }
+    this.taches.shift()?.()
+    avancerReserve()
     faireVent(dt)
     this.avancer(dt)
     this.papa.image(dt, this.temps, this.tour)
@@ -520,6 +537,7 @@ export class Balade extends Monde3D {
       if (avant < 0.5 && this.fin >= 0.5) {
         // Sous le voile : on a tout fabriqué, on est devant la tour.
         while (this.taches.length) this.taches.shift()!()
+        finirReserve()
         this.x = this.arret - 3
         this.sauter = true
       }
@@ -730,6 +748,7 @@ export class Balade extends Monde3D {
   }
 
   liberer() {
+    oublierAttendus()
     this.signes.liberer()
     this.taches = []
     const matieresVues = new Set<Material>()

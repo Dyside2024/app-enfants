@@ -29,6 +29,7 @@ import { Cadence } from '../../../rendu/cadence'
 import { Finition } from '../../../rendu/finition'
 import { SANS_REFLET } from '../../../rendu/miroir'
 import { demanderProgrammes, toutDessiner, unSeulPassage } from '../../../rendu/preparation'
+import { ouvert, ouvre } from '../../../ui/ouverture'
 import { imagePeinte, piece, vent } from '../course3d/outils'
 
 /*
@@ -251,7 +252,7 @@ export class Monde3D {
   /** Le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre, et d'un jeu à l'autre. */
   private reglage: ReglageAppareil
   private etat: 'neuf' | 'attend' | 'chaud' | 'pret' = 'neuf'
-  private cadence = new Cadence({ essayer: () => this.essayer(), retablir: () => this.retablir(), baisser: () => this.baisser() })
+  private cadence = new Cadence({ essayer: (finesse) => this.essayer(finesse), retablir: () => this.retablir(), baisser: () => this.baisser() })
   private ciel3d: WebGLRenderTarget | null = null
 
   /** `reflets` : le ciel qui éclaire un jeu ; l'appartement et les mondes règlent le leur eux-mêmes (src/rendu/). */
@@ -261,9 +262,12 @@ export class Monde3D {
     const fini = Finition.possible()
     this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: !fini, powerPreference: 'high-performance' })
     this.finition = fini ? new Finition(this.rendu) : null
+    // Relire les messages de la carte graphique la fait attendre, surtout sur iPhone : utile seulement en développement.
+    this.rendu.debug.checkShaderErrors = import.meta.env.DEV
     this.rendu.shadowMap.enabled = ombres
     this.rendu.shadowMap.type = PCFShadowMap
     this.toile.className = 'jx-canvas'
+    ouvre(this)
     this.toile.style.opacity = '0'
     this.reglage = reflets ? reglageJeux : reglage
     this.finesse = Math.min(window.devicePixelRatio || 1, this.reglage.finesse)
@@ -342,18 +346,18 @@ export class Monde3D {
     this.finition?.preparer(this.camera)
     this.rendu.shadowMap.needsUpdate = true
     this.etat = 'pret'
-    this.toile.style.transition = 'opacity 0.35s'
-    this.toile.style.opacity = '1'
+    this.toile.style.opacity = '1' // d'un coup : c'est l'écran d'attente, posé dessus, qui s'efface en douceur
+    ouvert(this)
     return true
   }
   private exemples: Object3D[] = []
 
   // ---------- La vitesse ----------
   /** Un instant avec l'image la plus légère, pour savoir si c'est bien le calcul qui ralentit. */
-  private essayer() {
+  private essayer(finesse: boolean) {
     this.finition?.alleger()
     this.simplifier(true)
-    this.rendu.setPixelRatio(1)
+    if (finesse || this.reglage.simple) this.rendu.setPixelRatio(1)
   }
 
   private retablir() {
@@ -388,6 +392,7 @@ export class Monde3D {
   protected alleger() {}
 
   liberer() {
+    ouvert(this)
     this.etat = 'attend'
     this.ciel3d?.dispose()
     this.finition?.liberer()

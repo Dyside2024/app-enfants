@@ -35,6 +35,7 @@ export class Vitrine {
   private pilote: string
 
   constructor(pilote: string) {
+    this.rendu.debug.checkShaderErrors = import.meta.env.DEV
     this.pilote = pilote
     this.rendu.shadowMap.enabled = true
     this.rendu.shadowMap.type = PCFShadowMap

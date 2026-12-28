@@ -29,12 +29,15 @@ export class Pansage implements Partie {
     // S'il rentrait encore de promenade, il est déjà là.
     this.p.aller({ ou: ATTACHE[1], angle: -PI / 2 }, true)
     ;[this.x, this.z] = ATTACHE[1]
-    this.salir()
     m.joueur.faire('brosserPoney')
   }
+  /** Une tache par image : chercher la peau du poney est long. */
+  private aSalir = [[-0.35, 1.05], [-0.1, 0.8], [0.15, 1.1], [0.42, 0.95], [0.5, 1.2], [-0.05, 1.18], [0.25, 0.75], [-0.5, 0.85]]
   private salir() {
     // Sur le flanc, l'épaule, la croupe et l'encolure ; un rayon trouve la surface du poney.
-    for (const [dx, y] of [[-0.35, 1.05], [-0.1, 0.8], [0.15, 1.1], [0.42, 0.95], [0.5, 1.2], [-0.05, 1.18], [0.25, 0.75], [-0.5, 0.85]]) {
+    const ou = this.aSalir.shift()
+    if (ou) {
+      const [dx, y] = ou
       const [ax, ay] = [this.x + dx * 0.95, y * 0.98]
       const o = this.m.objet(saleteForme(), ax, ay, this.z + this.m.flanc(this.p, ax, ay, this.z))
       o.rotation.z = dx * 9
@@ -57,7 +60,7 @@ export class Pansage implements Partie {
       this.m.feter({ x, z: z + 0.2 }, 4, y)
     }
     this.taches = this.taches.filter((t) => t.reste > 0)
-    if (this.taches.length) return
+    if (this.taches.length || this.aSalir.length) return
     this.fini = 3
     jouerBravo()
     jouerHennir()
@@ -65,6 +68,7 @@ export class Pansage implements Partie {
     for (let i = 0; i < 6; i++) this.m.signes.lancer('coeur', new Vector3(this.x - 0.6 + i * 0.25, 1.6, this.z + 0.3), 0.34)
   }
   image(dt: number) {
+    this.salir()
     this.m.glisser(this.x + 1.45, 0, this.z + 0.7, PI + 0.75, dt)
     this.frotte -= dt
     this.m.joueur.faire(this.fini > 0 ? 'encourager' : 'brosserPoney')

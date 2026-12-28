@@ -2,7 +2,8 @@ import { Raycaster, Vector3, type Mesh } from 'three'
 import type { Moment } from '../../app/moment'
 import { Terrain, type Point } from '../../appartement/deplacement'
 import { boite } from '../../appartement/decor/formes'
-import { fabriquerEnfant } from '../../appartement/personnages/enfant'
+import { prevoirObjets } from '../../appartement/famille/pantin'
+import { fabriquerEnfant, prevoirCasque } from '../../appartement/personnages/enfant'
 import type { Pantin } from '../../appartement/famille/pantin'
 import type { Profil } from '../../stockage/db'
 import { jouerCroquettes, jouerHennir, jouerRire } from '../../ui/bruitages'
@@ -54,6 +55,7 @@ export class Centre extends MondeLibre {
     this.construire()
     this.peupler(autres)
     this.coins = this.activites()
+    prevoirObjets('bombe', 'brosse')
     this.pret(moment)
   }
 
@@ -126,6 +128,7 @@ export class Centre extends MondeLibre {
     this.auxPortes = ['biscuit', 'noisette', 'cerise'].map((r, i) => this.poney(r, { ou: [PORTES[i], ECURIE.z - 0.62], angle: 0 }, () => [CARESSE, CAROTTE]))
     this.rosyla = this.poney('rosyla', { ou: ROSYLA, angle: -0.9, geste: 'brouter' }, () => [CALIN, CARESSE, CAROTTE])
 
+    prevoirCasque(this.profil)
     this.maylis = new Passant({ id: 'maylis', nom: 'Maylis', corps: fabriquerProche('maylis'), terrain: this.terrain, echanges: () => echangesAvec('maylis'), hauteur: VOIX.maylis }, this.scene)
     this.maylis.aller(this.accueil, true)
     this.passants.push(this.maylis)

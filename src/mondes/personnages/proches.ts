@@ -1,5 +1,5 @@
 import type { Personnage } from '../../appartement/famille/pantin'
-import { fabriquerAdulte, type Adulte } from '../../appartement/famille/adultes'
+import { fabriquerAdulte, prevoirAdulte, type Adulte } from '../../appartement/famille/adultes'
 import { souple } from '../../appartement/famille/etoffes'
 import { lunettes } from '../../appartement/personnages/chapeaux'
 import { anneau, boule, calotte, capsule, cone, deux, perle, serie, type Pieces } from '../../appartement/personnages/formes'
@@ -97,8 +97,11 @@ export const NOMS: Record<ProcheId, string> = {
 export const VOIX: Record<ProcheId, number> = { corinne: 1.05, sabine: 0.95, tristan: 0.68, papiGuitare: 0.58, fany: 1.1, cathy: 0.92, guy: 0.52, maylis: 1.12, maitresse: 1.05 }
 
 /** `ete` : manches courtes, short et sandales. */
-export function fabriquerProche(id: ProcheId, ete = false): Personnage {
+function fiche(id: ProcheId, ete: boolean): Adulte {
   const f = FICHES[id]()
-  if (!ete || f.haut.forme === 'robe') return fabriquerAdulte(f)
-  return fabriquerAdulte({ ...f, haut: { ...f.haut, forme: 'tshirt' }, corps: id === 'guy' || id === 'papiGuitare' ? f.corps : [], short: true, bottes: false })
+  if (!ete || f.haut.forme === 'robe') return f
+  return { ...f, haut: { ...f.haut, forme: 'tshirt' }, corps: id === 'guy' || id === 'papiGuitare' ? f.corps : [], short: true, bottes: false }
 }
+export const fabriquerProche = (id: ProcheId, ete = false): Personnage => fabriquerAdulte(() => fiche(id, ete), id + ete)
+/** Il arrive bientôt : on le prépare petit à petit. */
+export const prevoirProches = (...ids: ProcheId[]) => ids.forEach((id) => prevoirAdulte(id + false, () => fiche(id, false)))

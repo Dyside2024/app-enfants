@@ -2,6 +2,7 @@ import { CircleGeometry, Group, Mesh, MeshStandardMaterial, RingGeometry, type M
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
 import { bille, boite } from '../../appartement/decor/formes'
+import { prevoirObjets } from '../../appartement/famille/pantin'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import type { Profil } from '../../stockage/db'
 import { Passant, vers, type Poste } from '../base/gens'
@@ -61,6 +62,7 @@ export class Parc extends MondeLibre {
     this.construire()
     this.peupler(autres)
     this.coins = this.activites()
+    prevoirObjets('guitareSeche', 'micro')
     this.pret(moment)
   }
 

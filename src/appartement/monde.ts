@@ -16,6 +16,7 @@ import {
   Vector3,
   Vector4,
   type Material,
+  type Object3D,
   type Texture,
 } from 'three'
 import type { Moment } from '../app/moment'
@@ -33,6 +34,8 @@ import { Souffle } from './decor/souffle'
 import { animerMurs, fabriquerMurs, formeSocle, type MurVivant } from './decor/murs'
 import { mobilier, objetDe, type Objet } from './decor/pieces'
 import { formeSol, imageSolAppartement } from './decor/sol'
+import { oublierAttendus } from './famille/adultes'
+import { avancerReserve } from './famille/reserve'
 import { estLibre, Marcheur, type Point } from './deplacement'
 import { Coins } from './coins'
 import { Famille, type Rencontre } from './famille/famille'
@@ -557,8 +560,13 @@ export class Appartement3D extends Monde3D {
     return 2 * this.distance * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect
   }
 
+  protected override echantillons(): Object3D[] {
+    return this.famille.signes.echantillons()
+  }
+
   image(dt: number, l: number, h: number) {
     this.temps += dt
+    avancerReserve()
     const m = this.marcheur
     // Le doigt : on vise un point du sol, et on le garde jusqu'à y être. Doigt immobile, on repart alors plus loin.
     if (this.doigt && !this.coins.installe && (this.nouveau || m.arrive)) {
@@ -734,6 +742,7 @@ export class Appartement3D extends Monde3D {
   }
 
   liberer() {
+    oublierAttendus()
     this.quetes.liberer()
     this.jouets.liberer()
     this.balles.liberer()

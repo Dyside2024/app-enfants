@@ -20,7 +20,18 @@ export interface Rond {
   r: number
 }
 
+/** Le rangement des obstacles : pour chaque carré du sol, ceux qui peuvent gêner. Chercher un chemin ne fige plus l'image. */
+const CARRE = 1
+/** Au-delà de cette marge, on regarde tous les obstacles. */
+const LOIN = 0.75
+
 const VOISINS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+
+const touche = ([x0, z0, x1, z1]: Rect, x: number, z: number, marge: number) => {
+  const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0
+  const dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0
+  return dx * dx + dz * dz < marge * marge
+}
 
 /** Un lieu où l'on marche : ses zones, ce qui gêne, et comment aller d'un point à un autre. */
 export class Terrain {
@@ -33,6 +44,8 @@ export class Terrain {
   private colonnes: number
   private lignes: number
   private libres: boolean[]
+  private large: number
+  private rangees: { rects: Rect[]; ronds: Rond[] }[]
   /** Ce qui bouge et que l'on contourne aussi (les voitures de la rue), remis à jour à chaque image. */
   mobiles: Rect[] = []
 
@@ -45,6 +58,12 @@ export class Terrain {
     this.rayon = rayon
     this.colonnes = Math.ceil(Math.max(...zones.map((z) => z[2])) / maille)
     this.lignes = Math.ceil(Math.max(...zones.map((z) => z[3])) / maille)
+    this.large = Math.ceil((this.colonnes * maille) / CARRE) + 1
+    this.rangees = Array.from({ length: this.large * (Math.ceil((this.lignes * maille) / CARRE) + 1) }, (_, i) => {
+      const [x, z] = [(i % this.large) * CARRE, Math.floor(i / this.large) * CARRE]
+      const pres = (x0: number, z0: number, x1: number, z1: number) => x0 < x + CARRE + LOIN && x1 > x - LOIN && z0 < z + CARRE + LOIN && z1 > z - LOIN
+      return { rects: rects.filter((q) => pres(...q)), ronds: ronds.filter((c) => pres(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r)) }
+    })
     this.libres = Array.from({ length: this.colonnes * this.lignes }, (_, i) => {
       const { x, z } = this.centre(i)
       return this.estLibre(x, z)
@@ -95,16 +114,38 @@ export class Terrain {
   }
 
   estLibre(x: number, z: number, marge = this.rayon): boolean {
-    if (!this.zones.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false
-    for (const [x0, z0, x1, z1] of this.rects) {
-      if (Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) < marge) return false
+    let dedans = false
+    for (const [x0, z0, x1, z1] of this.zones) {
+      if (x < x0 || x > x1 || z < z0 || z > z1) continue
+      dedans = true
+      break
     }
-    return this.passe(x, z, marge) && this.ronds.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + marge)
+    if (!dedans) return false
+    const pres = marge <= LOIN ? this.rangees[Math.floor(z / CARRE) * this.large + Math.floor(x / CARRE)] : undefined
+    const rects = pres?.rects ?? this.rects
+    const ronds = pres?.ronds ?? this.ronds
+    for (const q of rects) if (touche(q, x, z, marge)) return false
+    for (const c of ronds) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + marge) ** 2) return false
+    return this.passe(x, z, marge)
   }
 
   /** Rien qui bouge à cet endroit ? */
   private passe(x: number, z: number, marge: number): boolean {
-    return this.mobiles.every(([x0, z0, x1, z1]) => Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) >= marge)
+    for (const q of this.mobiles) if (touche(q, x, z, marge)) return false
+    return true
+  }
+
+  /** Les cases où se trouve quelque chose qui bouge. */
+  private prises(): Uint8Array | null {
+    if (!this.mobiles.length) return null
+    const r = new Uint8Array(this.libres.length)
+    const { maille, colonnes, lignes, rayon } = this
+    for (const q of this.mobiles) {
+      const [c0, l0, c1, l1] = q.map((v, i) => Math.floor((v + (i < 2 ? -rayon : rayon)) / maille))
+      for (let l = Math.max(0, l0); l <= Math.min(lignes - 1, l1); l++)
+        for (let c = Math.max(0, c0); c <= Math.min(colonnes - 1, c1); c++) if (touche(q, (c + 0.5) * maille, (l + 0.5) * maille, rayon)) r[l * colonnes + c] = 1
+    }
+    return r
   }
 
   /** La case où l'on peut marcher la plus proche d'un point. */
@@ -126,10 +167,12 @@ export class Terrain {
   toutDroit(a: Point, b: Point): boolean {
     const d = Math.hypot(b.x - a.x, b.z - a.z)
     const pas = Math.ceil(d / 0.07)
-    for (let i = 1; i <= pas; i++) {
-      const k = i / pas
-      if (!this.estLibre(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, this.rayon - 0.02)) return false
-    }
+    // D'abord de loin en loin : un mur se trouve tout de suite.
+    for (const saut of [8, 1])
+      for (let i = saut; i <= pas; i += saut) {
+        const k = i / pas
+        if (!this.estLibre(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, this.rayon - 0.02)) return false
+      }
     return true
   }
 
@@ -141,7 +184,12 @@ export class Terrain {
     const cout = new Float32Array(this.libres.length).fill(Infinity)
     const avant = new Int32Array(this.libres.length).fill(-1)
     const fin = this.centre(arrivee)
-    const reste = (i: number) => Math.hypot(this.centre(i).x - fin.x, this.centre(i).z - fin.z)
+    const pris = this.prises()
+    const { maille } = this
+    const reste = (i: number) => {
+      const [x, z] = [((i % this.colonnes) + 0.5) * maille - fin.x, (Math.floor(i / this.colonnes) + 0.5) * maille - fin.z]
+      return Math.sqrt(x * x + z * z)
+    }
     // Un tas trié : la case la plus prometteuse toujours en premier.
     const tas: [number, number][] = [[reste(depart), depart]]
     const ajouter = (e: [number, number]) => {
@@ -179,7 +227,7 @@ export class Terrain {
         const [nc, nl] = [c + dc, l + dl]
         if (nc < 0 || nl < 0 || nc >= this.colonnes || nl >= this.lignes) continue
         const j = nl * this.colonnes + nc
-        if (!this.libres[j] || (this.mobiles.length && !this.passe(this.centre(j).x, this.centre(j).z, this.rayon)) || (dc && dl && (!this.libres[l * this.colonnes + nc] || !this.libres[nl * this.colonnes + c]))) continue
+        if (!this.libres[j] || pris?.[j] || (dc && dl && (!this.libres[l * this.colonnes + nc] || !this.libres[nl * this.colonnes + c]))) continue
         const n = cout[i] + this.maille * (dc && dl ? Math.SQRT2 : 1)
         if (n >= cout[j] - 1e-4) continue
         cout[j] = n

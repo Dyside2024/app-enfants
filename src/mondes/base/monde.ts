@@ -3,6 +3,8 @@ import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
 import type { Pantin } from '../../appartement/famille/pantin'
 import { Signes } from '../../appartement/famille/signes'
+import { oublierAttendus } from '../../appartement/famille/adultes'
+import { avancerReserve } from '../../appartement/famille/reserve'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import type { Rect } from '../../appartement/plan'
 import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
@@ -491,8 +493,22 @@ export abstract class MondeLibre extends Monde3D {
   /** La vie propre à chaque monde. */
   protected abstract vivre(dt: number): void
 
+  protected override echantillons(): Object3D[] {
+    return this.signes.echantillons()
+  }
+
+  /** Ceux qui viendront jouer se préparent pendant que l'enfant marche vers l'activité. */
+  private prevoir() {
+    avancerReserve()
+    if (this.partie || ++this.compteImages % 20) return
+    const { x, z } = this.marcheur
+    for (const c of this.coins) if (c.prevoir && (c === this.vaVers || (!c.cache?.() && Math.hypot(c.devant[0] - x, c.devant[1] - z) < 7))) c.prevoir()
+  }
+  private compteImages = 0
+
   image(dt: number, l: number, h: number) {
     this.temps += dt
+    if (this.enPlace) this.prevoir()
     const neuf = this.dimensionner(l, h)
     const m = this.marcheur
     const g = this.joueur.groupe
@@ -708,6 +724,7 @@ export abstract class MondeLibre extends Monde3D {
   }
 
   liberer() {
+    oublierAttendus()
     this.quitterRencontre()
     this.arreterPartie()
     baisserMusique(false)

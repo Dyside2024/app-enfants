@@ -1,6 +1,7 @@
 import { Group, Mesh, Vector3, type MeshBasicMaterial, type Object3D } from 'three'
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
+import { prevoirObjets } from '../../appartement/famille/pantin'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import { bille, type Pieces } from '../../appartement/decor/formes'
 import { Particules } from '../../modules/jeux/scene3d/base'
@@ -108,6 +109,7 @@ export class Rue extends MondeLibre {
     this.peupler(autres)
     this.quetes = new Quetes(this)
     this.coins = this.lesCoins()
+    prevoirObjets('guitareSeche', 'lanceMain', 'casquePompier')
     this.pret(moment)
     this.eclairage.lampes.forEach((x) => (x.force = moment === 'jour' ? 0 : 1))
     this.suivreSoleil(true)
@@ -241,7 +243,7 @@ export class Rue extends MondeLibre {
       coins.push({ id: 'porte-' + l.id, lieu: null, nom: l.nom, image: l.id, couleur: l.couleur, objet: [l.porte, 2.2, MUR + 0.3], devant: [l.porte, MUR + 1], ouvrir: () => this.marcheur.aller({ x: l.porte, z: MUR - 2.5 }, true) })
       coins.push({ id: 'rue-' + l.id, lieu: l.id, nom: 'Sortir dans la rue', image: 'rue', couleur: '#e0a030', objet: [l.porte, 0.9, MUR], devant: [l.porte, MUR - 0.75], ouvrir: () => void this.reculer() })
     }
-    for (const a of ACTIVITES) coins.push({ id: a.id, lieu: a.lieu, nom: a.nom, image: a.image, couleur: a.couleur, objet: a.objet, devant: a.devant, ouvrir: () => a.jouer(this) })
+    for (const a of ACTIVITES) coins.push({ id: a.id, lieu: a.lieu, nom: a.nom, image: a.image, couleur: a.couleur, objet: a.objet, devant: a.devant, ouvrir: () => a.jouer(this), prevoir: a.prevoir && (() => a.prevoir!(this)) })
     coins.push({ id: 'sortir', lieu: 'maison', nom: "Rentrer dans l'appartement", image: 'maison', couleur: '#b5703a', objet: [milieu('maison') + 2.7, 1.25, 0.4], devant: [milieu('maison') + 2.7, 1.15], ouvrir: () => 'sortir' })
     coins.push({ id: 'feu', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x - 2, 2.9, 10.2], devant: [PASSAGE.x - 1.4, 9.8], ouvrir: () => this.traverser() })
     coins.push({ id: 'feu2', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x + 2, 2.9, 16.2], devant: [PASSAGE.x + 1.4, 16.7], ouvrir: () => this.traverser() })

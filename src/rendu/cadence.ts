@@ -7,7 +7,9 @@
 /** Le rythme choisi par l'appareil (millisecondes par image), ou 0. Oublié en quittant l'app. */
 let plafond = 0
 let jugeLe = 0
-const VALABLE = 240_000 // puis on revérifie : il n'est peut-être plus en économie d'énergie
+/** L'essai le plus léger change la finesse : cela se voit un peu, donc une seule fois, si enlever les effets n'a rien donné. */
+let approfondi = false
+const VALABLE = 600_000 // puis on revérifie : il n'est peut-être plus en économie d'énergie
 
 const milieu = (t: number[]) => [...t].sort((a, b) => a - b)[t.length >> 1]
 const LENT = 25 // millisecondes : moins de 40 images par seconde
@@ -16,12 +18,12 @@ export class Cadence {
   private temps: number[] = []
   private avant = 0
   private derniere = 0
-  private essai = false
+  private essai: false | 'effets' | 'finesse' = false
   private repos = 0
-  private actions: { essayer: () => void; retablir: () => void; baisser: () => void }
+  private actions: { essayer: (finesse: boolean) => void; retablir: () => void; baisser: () => void }
 
   /** `essayer` : l'image la plus légère, pour un instant ; `retablir` : tout revient ; `baisser` : on enlève vraiment quelque chose. */
-  constructor(actions: { essayer: () => void; retablir: () => void; baisser: () => void }) {
+  constructor(actions: { essayer: (finesse: boolean) => void; retablir: () => void; baisser: () => void }) {
     this.actions = actions
   }
 
@@ -37,6 +39,12 @@ export class Cadence {
     const m = milieu(this.temps)
     this.temps = []
     if (this.essai) {
+      if (this.essai === 'effets' && m > this.avant * 0.85 && !approfondi) {
+        approfondi = true
+        this.essai = 'finesse'
+        this.repos = 15
+        return this.actions.essayer(true)
+      }
       this.essai = false
       this.repos = 20
       this.actions.retablir()
@@ -49,7 +57,7 @@ export class Cadence {
     this.avant = m
     this.repos = 15
     if (plafond) return this.actions.baisser() // son rythme est connu, et il est en dessous
-    this.essai = true
-    this.actions.essayer()
+    this.essai = 'effets'
+    this.actions.essayer(false)
   }
 }

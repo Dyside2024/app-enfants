@@ -4,7 +4,8 @@ import { avecCils } from '../../personnage/scenes'
 import { tenueDe, type Tenue } from '../../personnage/tenue'
 import type { Profil } from '../../stockage/db'
 import { separer } from '../famille/etoffes'
-import { Pantin, type Corps } from '../famille/pantin'
+import { Pantin, volumeDe } from '../famille/pantin'
+import { chacune, dUnCoup, Moule, petitAPetit, plusTard, Travail } from '../famille/reserve'
 import { lunettes, TETE, YEUX } from './chapeaux'
 import { cheveux } from './cheveux'
 import { anneau, boule, capsule, deux, perle, surface, type Pieces } from './formes'
@@ -52,35 +53,68 @@ export const yeux = (iris = '#6a3c1e'): Pieces =>
   })
 
 /** Les formes d'une tenue sont gardées : revenir dans l'appartement est immédiat. */
-const gardees = new Map<string, { cle: string; formes: Corps; casquee?: BufferGeometry }>()
+const gardees = new Map<string, { cle: string; moule: Moule; casquee: Travail<BufferGeometry> }>()
 const TAILLE = { cp: 0.7, maternelle: 0.64 }
 
-export function fabriquerEnfant(profil: Profil): Pantin {
+function moulerEnfant(profil: Profil) {
   const t = tenueDe(profil)
-  const h = habitsDe(t)
   const cle = JSON.stringify(t)
-  let g = gardees.get(profil.id)
-  if (g?.cle !== cle) {
-    // Des lunettes de soleil ou à motif cachent les vrais yeux.
-    const caches = ['soleil', 'etoiles', 'coeurs'].includes(t.yeux.forme)
-    const { fixes, souples } = separer(vetir(corps(h, t.peau)))
-    g = {
-      cle,
-      formes: {
-        corps: souder(fixes),
-        souple: souples.length ? souder(souples) : null,
-        tete: souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, contraintes(t, h))), ...en('habit', h.tete), ...lunettes(t.yeux)]),
-        yeux: caches ? null : souder(yeux()),
-        bras: souder(bras(h, t.peau), 'habit'),
-        gauche: souder(jambe(h, t.peau, -1), 'habit'),
-        droite: souder(jambe(h, t.peau, 1), 'habit'),
-      },
-    }
-    gardees.set(profil.id, g)
+  const deja = gardees.get(profil.id)
+  if (deja?.cle === cle) return deja
+  const h = habitsDe(t)
+  // Des lunettes de soleil ou à motif cachent les vrais yeux.
+  const caches = ['soleil', 'etoiles', 'coeurs'].includes(t.yeux.forme)
+  const habits = new Travail(function* () {
+    const pieces = corps(h, t.peau)
+    yield
+    return separer(yield* chacune(pieces, vetir))
+  })
+  function* tete(coiffure: () => Pieces, chapeau: Pieces) {
+    const v = visage(t, avecCils(profil.id))
+    yield
+    const meches = coiffure()
+    yield
+    const c = yield* chacune(meches, coiffer)
+    return souder([...v, ...c, ...en('habit', chapeau), ...lunettes(t.yeux)])
   }
-  const e = new Pantin(g.formes, { echelle: TAILLE[profil.niveau], hanche: 0.5, buste: 0.84, tete: 0.93, tailleTete: 1, epaule: [0.345, 0.22], bras: 0.37, yeux: YEUX.y })
-  // À poney, le casque remplace le chapeau : la tête est refaite sans lui.
-  e.sousCasque = () => (g.casquee ??= souder([...visage(t, avecCils(profil.id)), ...coiffer(cheveux(t.cheveux, t.peau, { couvert: true, dos: h.dos })), ...lunettes(t.yeux)]))
+  const g = {
+    cle,
+    moule: new Moule({
+      *corps() {
+        const { fixes } = yield* habits.suite()
+        yield
+        return souder(fixes)
+      },
+      *souple() {
+        const { souples } = yield* habits.suite()
+        return souples.length ? souder(souples) : null
+      },
+      tete: () => tete(() => cheveux(t.cheveux, t.peau, contraintes(t, h)), h.tete),
+      yeux: dUnCoup(() => caches ? null : souder(yeux())),
+      bras: dUnCoup(() => souder(bras(h, t.peau), 'habit')),
+      gauche: dUnCoup(() => souder(jambe(h, t.peau, -1), 'habit')),
+      droite: dUnCoup(() => souder(jambe(h, t.peau, 1), 'habit')),
+    }),
+    // À poney, le casque remplace le chapeau : la tête est refaite sans lui.
+    casquee: new Travail(() => tete(() => cheveux(t.cheveux, t.peau, { couvert: true, dos: h.dos }), [])),
+  }
+  gardees.set(profil.id, g)
+  return g
+}
+/** Il arrive bientôt : on le prépare petit à petit. */
+export const prevoirEnfant = (profil: Profil) => moulerEnfant(profil).moule.prevoir(volumeDe)
+/** Il va mettre un casque. */
+export const prevoirCasque = (profil: Profil) => {
+  const { casquee } = moulerEnfant(profil)
+  petitAPetit(casquee)
+  plusTard(() => volumeDe(casquee.tout))
+}
+
+export function fabriquerEnfant(profil: Profil): Pantin {
+  const h = habitsDe(tenueDe(profil))
+  const g = moulerEnfant(profil)
+  const e = new Pantin(g.moule.formes, { echelle: TAILLE[profil.niveau], hanche: 0.5, buste: 0.84, tete: 0.93, tailleTete: 1, epaule: [0.345, 0.22], bras: 0.37, yeux: YEUX.y })
+  e.sousCasque = () => g.casquee.tout
   if (h.vitre) {
     const v = new Mesh(new SphereGeometry(0.76, 28, 20), new MeshPhysicalMaterial({ color: '#cfeaff', transparent: true, opacity: 0.17, roughness: 0.05, depthWrite: false }))
     v.position.set(0, 0.03, 0.02)

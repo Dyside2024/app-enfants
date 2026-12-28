@@ -8,7 +8,8 @@ import { anneau, boule, capsule, rouleau, type Pieces } from '../personnages/for
 import { coiffer, en, vetir } from '../personnages/soin'
 import { souderMatieres as souder } from '../../rendu/matieres'
 import { separer } from './etoffes'
-import { Pantin, type Corps } from './pantin'
+import { Pantin, volumeDe } from './pantin'
+import { chacune, dUnCoup, Moule, Travail, uneFois, viderReserve } from './reserve'
 
 /* Ce que Papa et Maman ont en commun : un corps plus grand que celui des enfants, et leurs vêtements. */
 
@@ -56,21 +57,68 @@ function jambe(a: Adulte, cote: number): Pieces {
   ]
 }
 
-export function fabriquerAdulte(a: Adulte): Pantin {
+function mouler(fiche: () => Adulte): Moule {
+  const a = uneFois(fiche)
+  const portrait = uneFois(() => a().portrait?.())
+  const habits = new Travail(() => habiller(a))
+  return new Moule({
+    *corps() {
+      const { fixes } = yield* habits.suite()
+      yield
+      return souder(fixes)
+    },
+    *souple() {
+      const { souples } = yield* habits.suite()
+      return souples.length ? souder(souples) : null
+    },
+    *tete() {
+      const fait = portrait()?.tete
+      if (fait) return fait
+      const v = visage(a(), a().cils)
+      yield
+      const c = yield* chacune(a().tete, coiffer)
+      return souder([...v, ...c])
+    },
+    yeux: dUnCoup(() => portrait()?.yeux ?? souder(yeux())),
+    *bras() {
+      return souder(etirer(bras((yield* habits.suite()).h, a().peau), 0.95, 1.3), 'habit')
+    },
+    gauche: dUnCoup(() => souder(jambe(a(), -1), 'habit')),
+    droite: dUnCoup(() => souder(jambe(a(), 1), 'habit')),
+  })
+}
+function* habiller(fiche: () => Adulte) {
+  const a = fiche()
+  yield
   const rien = { forme: 'rien', couleur: '#ffffff' }
   const h = habitsDe({ peau: a.peau, cheveux: a.cheveux, haut: a.haut, bas: { forme: 'pantalon', couleur: a.bas }, pieds: rien, tete: rien, yeux: rien, plus: rien, deguisement: rien })
   h.sansCol = true
-  const portrait = a.portrait?.()
-  const { fixes, souples } = separer(etirer(vetir([...(['capuche', 'veste'].includes(a.haut.forme) ? [] : [anneau(a.col ?? fonce(a.haut.couleur, 0.14), 0.19, 0.045, { y: 0.35, z: 0.02, rx: Math.PI / 2 - 0.12 })]), ...corps(h, a.peau), ...(a.corps ?? [])]), a.carrure, 1.24))
-  const formes: Corps = {
-    corps: souder(fixes),
-    souple: souples.length ? souder(souples) : null,
-    tete: portrait?.tete ?? souder([...visage(a, a.cils), ...coiffer(a.tete)]),
-    yeux: portrait?.yeux ?? souder(yeux()),
-    bras: souder(etirer(bras(h, a.peau), 0.95, 1.3), 'habit'),
-    gauche: souder(jambe(a, -1), 'habit'),
-    droite: souder(jambe(a, 1), 'habit'),
-  }
-  return new Pantin(formes, { echelle: a.echelle, hanche: HANCHE, buste: 1.18, tete: 1.03, tailleTete: 0.88, epaule: [0.35 * a.carrure, 0.3], bras: 0.48, yeux: YEUX.y })
+  const pieces = [...(['capuche', 'veste'].includes(a.haut.forme) ? [] : [anneau(a.col ?? fonce(a.haut.couleur, 0.14), 0.19, 0.045, { y: 0.35, z: 0.02, rx: Math.PI / 2 - 0.12 })]), ...corps(h, a.peau), ...(a.corps ?? [])]
+  yield
+  const vetues = yield* chacune(pieces, vetir)
+  return { h, ...separer(etirer(vetues, a.carrure, 1.24)) }
+}
+
+/** Ceux qui vont bientôt arriver. Chacun ne sert qu'une fois : rien ne s'accumule en mémoire. */
+const attendus = new Map<string, Moule>()
+/** Quelqu'un va arriver : ses formes se préparent petit à petit. `cle` : la même que pour `fabriquerAdulte`. */
+export function prevoirAdulte(cle: string, fiche: () => Adulte) {
+  if (attendus.has(cle)) return
+  const moule = mouler(fiche)
+  attendus.set(cle, moule)
+  moule.prevoir(volumeDe)
+}
+/** On quitte ce lieu : plus personne n'est attendu. */
+export function oublierAttendus() {
+  attendus.clear()
+  viderReserve()
+}
+
+export function fabriquerAdulte(a: Adulte | (() => Adulte), cle = ''): Pantin {
+  const fiche = uneFois(typeof a === 'function' ? a : () => a)
+  const { formes } = attendus.get(cle) ?? mouler(fiche)
+  attendus.delete(cle)
+  const { echelle, carrure } = fiche()
+  return new Pantin(formes, { echelle, hanche: HANCHE, buste: 1.18, tete: 1.03, tailleTete: 0.88, epaule: [0.35 * carrure, 0.3], bras: 0.48, yeux: YEUX.y })
 }
 

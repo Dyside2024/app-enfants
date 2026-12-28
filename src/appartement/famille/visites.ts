@@ -1,5 +1,6 @@
 import { Vector3, type Mesh, type Scene } from 'three'
-import { fabriquerProche, type ProcheId } from '../../mondes/personnages/proches'
+import { prevoirObjets } from './pantin'
+import { fabriquerProche, prevoirProches, type ProcheId } from '../../mondes/personnages/proches'
 import { ESSAI, nomLocal } from '../../stockage/essai'
 import { jouerSonnette } from '../../ui/bruitages'
 import { enJournee, periode, type Activite } from './activites'
@@ -128,6 +129,8 @@ export class Visites {
     if (this.etat === 'attend') {
       if (this.t > 0 || !jour || occupe) return
       this.etat = 'sonne'
+      prevoirProches(...GROUPES[this.groupe])
+      prevoirObjets('guitare', 'tasse')
       this.t = entre(ATTENTE)
       this.dernierCoup = 0
     }

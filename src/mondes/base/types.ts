@@ -76,6 +76,8 @@ export interface Coin {
   devant: [x: number, z: number]
   /** Commence une activité, ou demande autre chose à l'app. */
   ouvrir: () => Partie | 'devoirs' | 'sortir' | void
+  /** L'enfant approche : préparer petit à petit ceux que l'activité fera venir. */
+  prevoir?: () => void
   /** Caché pour l'instant. */
   cache?: () => boolean
 }

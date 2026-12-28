@@ -2,7 +2,7 @@ import { anneau, boule, calotte, capsule, deux, perle, serie, type Pieces } from
 import { chapeau } from '../personnages/chapeaux'
 import { en } from '../personnages/soin'
 import { enJournee, pendant, periode, type Activite } from './activites'
-import { fabriquerAdulte } from './adultes'
+import { fabriquerAdulte, prevoirAdulte, type Adulte } from './adultes'
 
 /* Maman : longs cheveux noirs, boucles d'oreilles dorées, haut élégant. */
 
@@ -23,14 +23,16 @@ function coiffure(): Pieces {
 }
 
 /** `ete` : à la plage, en robe jaune et chapeau de soleil. */
-export const fabriquerMaman = (ete = false) =>
-  fabriquerAdulte({
-    echelle: 0.735, peau: PEAU, cheveux: { forme: 'longs', couleur: NOIR }, cils: true, carrure: 0.93,
-    haut: { forme: 'pull', couleur: '#c9552f' }, bas: '#f1e2c8', chaussures: '#7c2f3a',
-    tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])]), ...(ete ? en('paille', chapeau({ forme: 'paille', couleur: '#c9552f' }, 'longs').pieces) : [])],
-    corps: en('or', serie(11, (i) => (i - 5) * 0.26).map((a) => perle(OR, Math.sin(a) * 0.21, 0.27 - Math.cos(a) * 0.07, Math.cos(a) * 0.19 + 0.05, 0.026))),
-    ...(ete && { haut: { forme: 'robe', couleur: '#f2b93c' }, bas: PEAU, chaussures: '#c9552f' }),
-  })
+const fiche = (ete: boolean): Adulte => ({
+  echelle: 0.735, peau: PEAU, cheveux: { forme: 'longs', couleur: NOIR }, cils: true, carrure: 0.93,
+  haut: { forme: 'pull', couleur: '#c9552f' }, bas: '#f1e2c8', chaussures: '#7c2f3a',
+  tete: [...coiffure(), ...en('peau', [boule('#b8344a', 0, -0.322, 0.4, [0.068, 0.027, 0.022])]), ...(ete ? en('paille', chapeau({ forme: 'paille', couleur: '#c9552f' }, 'longs').pieces) : [])],
+  corps: en('or', serie(11, (i) => (i - 5) * 0.26).map((a) => perle(OR, Math.sin(a) * 0.21, 0.27 - Math.cos(a) * 0.07, Math.cos(a) * 0.19 + 0.05, 0.026))),
+  ...(ete && { haut: { forme: 'robe', couleur: '#f2b93c' }, bas: PEAU, chaussures: '#c9552f' }),
+})
+export const fabriquerMaman = (ete = false) => fabriquerAdulte(() => fiche(ete), 'maman' + ete)
+/** Elle arrive bientôt : on la prépare petit à petit. */
+export const prevoirMaman = () => prevoirAdulte('maman' + false, () => fiche(false))
 
 export const ACTIVITES_MAMAN: Activite[] = [
   { id: 'maquillage', lieux: ['coiffeuse'], geste: 'maquiller', objets: ['rouge', 'miroir'], image: 'rouge', aide: { geste: 'maquiller', objets: ['rouge'] }, envie: (h) => (periode(h) === 'jour' && h < 20 ? (h < 10 ? 3 : 1) : 0), duree: [50, 90] },
