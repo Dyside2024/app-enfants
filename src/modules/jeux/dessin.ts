@@ -3,11 +3,13 @@
 /**
  * Lance l'animation d'un canvas : `etape` est appelée à chaque image avec le temps écoulé (en secondes)
  * et la taille du canvas en pixels « CSS ». Le canvas suit la taille de son parent (rotation de l'iPad comprise).
+ * `pret` : tant que le décor en 3D se prépare, le temps ne passe pas dans le jeu.
  * Renvoie la fonction qui arrête tout.
  */
 export function demarrerBoucle(
   canvas: HTMLCanvasElement,
   etape: (dt: number, ctx: CanvasRenderingContext2D, largeur: number, hauteur: number) => void,
+  pret: () => boolean = () => true,
 ): () => void {
   const ctx = canvas.getContext('2d')!
   let largeur = 0
@@ -31,7 +33,7 @@ export function demarrerBoucle(
     // Pas de grand saut dans le temps si l'app était en arrière-plan.
     const dt = Math.min((maintenant - avant) / 1000, 0.05)
     avant = maintenant
-    if (largeur > 0 && hauteur > 0) etape(dt, ctx, largeur, hauteur)
+    if (largeur > 0 && hauteur > 0) etape(pret() ? dt : 0, ctx, largeur, hauteur)
     id = requestAnimationFrame(image)
   }
   id = requestAnimationFrame(image)

@@ -8,6 +8,21 @@ import type { Jeu } from './jeux'
 import { Vitrine } from './course3d/vitrine'
 import { COULEURS_VOITURE, MODELES, type TypeVoiture } from './voitures'
 
+/** Une vignette par image affichée : six voitures d'un coup figeraient le garage un instant. */
+const file: (() => void)[] = []
+let enRoute = false
+function chacuneSonTour(dessiner: () => void) {
+  if (!file.includes(dessiner)) file.push(dessiner)
+  if (enRoute) return
+  enRoute = true
+  const suivante = () => {
+    file.shift()?.()
+    enRoute = file.length > 0
+    if (enRoute) requestAnimationFrame(suivante)
+  }
+  requestAnimationFrame(suivante)
+}
+
 /** Petite image d'une voiture (pour les boutons du garage), vue de trois quarts. */
 function Vignette({ vitrine, type, couleur }: { vitrine: Vitrine; type: TypeVoiture; couleur: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -25,9 +40,13 @@ function Vignette({ vitrine, type, couleur }: { vitrine: Vitrine; type: TypeVoit
       ctx.scale(finesse, finesse)
       vitrine.dessiner(ctx, width, height, type, couleur, -2.3, 0, false)
     }
-    const obs = new ResizeObserver(dessiner) // appelé aussi une première fois tout de suite
+    const obs = new ResizeObserver(() => chacuneSonTour(dessiner)) // appelé aussi une première fois tout de suite
     obs.observe(canvas)
-    return () => obs.disconnect()
+    return () => {
+      obs.disconnect()
+      const i = file.indexOf(dessiner)
+      if (i >= 0) file.splice(i, 1)
+    }
   }, [vitrine, type, couleur])
   return <canvas ref={ref} className="jx-garage-vignette" aria-hidden />
 }
@@ -50,14 +69,18 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
     parler('Bienvenue au garage ! Choisis ta voiture et sa couleur.')
   }, [])
 
+  const premier = useRef([choix.type, choix.couleur] as const)
   const pilote = imagePilote(profil)
   useEffect(() => {
     let v: Vitrine | null = null
     let parti = false
     const ouvrir = () => {
       if (parti) return
-      v = new Vitrine(pilote)
-      setVitrine(v)
+      const neuve = (v = new Vitrine(pilote))
+      const montrer = () => {
+        if (!parti) setVitrine(neuve)
+      }
+      neuve.preparer(...premier.current).then(montrer, montrer)
     }
     // Les petites voitures sont des images fixes : on attend que la tête du pilote soit prête.
     const image = new Image()

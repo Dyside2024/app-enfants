@@ -395,7 +395,7 @@ export function Salade({ profil, jeu, onRetour }: Props) {
         emoji(ctx, '👆', x + 2 * u, y + 8 * u, 17 * u)
         ctx.restore()
       }
-    })
+    }, () => scene.enPlace)
     return () => {
       arreter()
       scene.liberer()

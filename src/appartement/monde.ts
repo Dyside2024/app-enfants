@@ -23,6 +23,7 @@ import { jouerMiaou, jouerPlouf } from '../ui/bruitages'
 import { imageHalo, Monde3D, reglage } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../rendu/eclairage'
+import { S_EFFACE } from '../rendu/preparation'
 import { STYLE, type Style } from '../rendu/finition'
 import { Volume } from '../rendu/volume'
 import { aCadeau } from '../personnage/verrous'
@@ -184,7 +185,7 @@ export class Appartement3D extends Monde3D {
 
     const volume = new Volume(new Vector3(-0.6, 0, -0.6), new Vector3(14.6, 3.2, 22.9), 0.2)
     const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, volume, 6, 6))
-    if (reglage.simple) this.simplifier()
+    if (reglage.simple) this.simplifier(true)
     if (reglage.sobre) this.alleger()
     this.bois = e.matiere('objet', { vertexColors: true, roughness: 0.6 })
     const sol = new Mesh(formeSol(), e.matiere('sol', { map: imageSolAppartement(), roughness: 0.42 }))
@@ -219,6 +220,7 @@ export class Appartement3D extends Monde3D {
     for (const o of pieces) poser(o, this.bois)
     for (const o of hauts) {
       const matiere = e.matiere('objet', { vertexColors: true, roughness: 0.6 })
+      matiere.userData[S_EFFACE] = true
       poser(o, matiere)
       this.hauts.push({ meuble: o.meuble!, matiere })
     }
@@ -348,7 +350,10 @@ export class Appartement3D extends Monde3D {
       rond.position.set(acces.devant[0], 0.045, acces.devant[1])
       this.scene.add(lueur, rond)
       const cache = acces.meuble.cache
-      if (cache) this.hauts.push({ meuble: acces.meuble, matiere })
+      if (cache) {
+        matiere.userData[S_EFFACE] = true
+        this.hauts.push({ meuble: acces.meuble, matiere })
+      }
       this.vedettes.push({ acces, matiere, ecran, halo: lueur, rond, eclat: 0 })
     })
   }
@@ -597,9 +602,9 @@ export class Appartement3D extends Monde3D {
     this.dehors.animer(dt, this.camera, m)
     this.souffle?.image(this.temps, this.piece)
     this.eclairage.image(dt, m.x, m.z, [e.groupe, ...this.famille.habitants.map((q) => q.corps.groupe)])
-    this.eclairage.refleter(this.camera, 0.04, 0.55, 2.4)
+    if (this.enPlace) this.eclairage.refleter(this.camera, 0.04, 0.55, 2.4)
     this.finition?.net.set(m.x, 0.8, m.z, 1.1)
-    this.afficher(dt)
+    this.afficher()
   }
 
   /** Un grand meuble devient transparent quand l'enfant passe derrière. */
@@ -717,8 +722,11 @@ export class Appartement3D extends Monde3D {
     })
   }
 
-  protected override simplifier() {
-    this.eclairage.sansMiroir()
+  protected override simplifier(oui: boolean) {
+    this.eclairage.sansMiroir(oui || reglage.sobre)
+  }
+  protected override prechauffer() {
+    this.eclairage.preparerMiroir(this.camera)
   }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()

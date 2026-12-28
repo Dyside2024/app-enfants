@@ -404,7 +404,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
         ctx.roundRect(W / 2 - l / 2, H * 0.955 - 8, Math.max(16, (l * restePluie) / dureePluie), 16, 8)
         ctx.fill()
       }
-    })
+    }, () => scene.enPlace)
     return () => {
       arreter()
       scene.liberer()

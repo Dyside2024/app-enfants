@@ -87,7 +87,7 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]
       if (!l || !h) return
-      m.image(dt, l, h)
+      m.image(m.enPlace ? dt : 0, l, h)
       const i = m.indice()
       if (main.current) {
         main.current.hidden = !i

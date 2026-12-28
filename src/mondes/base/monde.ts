@@ -9,6 +9,7 @@ import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
 import { imageHalo, Monde3D, reglage } from '../../modules/jeux/scene3d/base'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../../rendu/eclairage'
+import { S_EFFACE } from '../../rendu/preparation'
 import { estFeuilles, matiereFeuilles, semerHerbe } from '../../rendu/feuillage'
 import { STYLE, type Style } from '../../rendu/finition'
 import { souderMatieres } from '../../rendu/matieres'
@@ -183,7 +184,7 @@ export abstract class MondeLibre extends Monde3D {
 
     this.volume = new Volume(new Vector3(-1.2, 0, -1.2), new Vector3(l + 1.2, 5.6, p + 1.2), 0.4)
     const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5, true))
-    if (reglage.simple) this.simplifier()
+    if (reglage.simple) this.simplifier(true)
     if (reglage.sobre) this.alleger()
     this.matiere = e.matiere('objet', { vertexColors: true, roughness: 0.7 })
 
@@ -306,11 +307,13 @@ export abstract class MondeLibre extends Monde3D {
   protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect, vent = false, voile = 0.3) {
     const [pieces, rameaux] = [g.filter((q) => !estFeuilles(q)), g.filter(estFeuilles)]
     const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
+    matiere.userData[S_EFFACE] = true
     if (vent) matiere.defines!.VENT = ''
     this.volume.occuper(boitesDe(pieces), x, y, z)
     this.hauts.push({ objet: this.objet(pieces, x, y, z, true, matiere), matiere, derriere, voile })
     if (!rameaux.length) return
     const feuilles = matiereFeuilles(this.eclairage)
+    feuilles.userData[S_EFFACE] = true
     const o = new Mesh(souder(rameaux), feuilles)
     o.position.set(x, y, z)
     o.castShadow = o.receiveShadow = true
@@ -536,9 +539,9 @@ export abstract class MondeLibre extends Monde3D {
     const r = this.reflet()
     this.eclairage.cirer(r?.zone)
     this.airs.points.visible = !r?.zone && !reglage.sobre // rien ne tombe des arbres dans une pièce
-    this.eclairage.refleter(this.camera, r?.y ?? 0, r?.force ?? 0, r?.flou ?? 0)
+    if (this.enPlace) this.eclairage.refleter(this.camera, r?.y ?? 0, r?.force ?? 0, r?.flou ?? 0)
     this.finition?.net.set(g.position.x, g.position.y + 0.8, g.position.z, 1.2)
-    this.afficher(dt)
+    this.afficher()
   }
 
   /** L'eau ou le sol lisse que l'on voit d'ici, à la hauteur `y` : le décor s'y reflète. `zone` : le sol ciré d'une pièce. */
@@ -694,8 +697,11 @@ export abstract class MondeLibre extends Monde3D {
     return i && { de: this.surEcran(...i.de), vers: i.vers ? this.surEcran(...i.vers) : null }
   }
 
-  protected override simplifier() {
-    this.eclairage.sansMiroir()
+  protected override simplifier(oui: boolean) {
+    this.eclairage.sansMiroir(oui || reglage.sobre)
+  }
+  protected override prechauffer() {
+    this.eclairage.preparerMiroir(this.camera)
   }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()

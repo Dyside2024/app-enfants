@@ -17,18 +17,18 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { TypeVoiture } from '../voitures'
-import { imageVisage, placer, silhouette, souder, type Place } from './outils'
+import { imageVisage, placer, silhouette, souder, type Place, vernir } from './outils'
 
 /*
  * Les 6 voitures du garage en 3D. L'avant regarde vers les z négatifs, les roues touchent y = 0.
  * L'animal de l'enfant dépasse toujours du toit, face à nous : on le voit pendant toute la course.
  */
 
-const chrome = new MeshStandardMaterial({ color: '#e8ecf2', metalness: 0.95, roughness: 0.18 })
+const chrome = vernir(new MeshStandardMaterial({ color: '#e8ecf2', metalness: 0.95, roughness: 0.18 }), 2.6)
 const noir = new MeshStandardMaterial({ color: '#23242b', roughness: 0.55 })
 const pneu = new MeshStandardMaterial({ color: '#1d1d21', roughness: 0.85 })
-const verre = new MeshPhysicalMaterial({ color: '#27496b', roughness: 0.06, metalness: 0.2, clearcoat: 1 })
-const blanc = new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 1 })
+const verre = vernir(new MeshPhysicalMaterial({ color: '#1d3a58', roughness: 0.06, metalness: 0.2, clearcoat: 1 }), 2)
+const blanc = vernir(new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 1 }), 0.8)
 const feuRouge = new MeshBasicMaterial({ color: '#ff3b30' })
 const phare = new MeshBasicMaterial({ color: '#fff3b8' })
 
@@ -278,7 +278,7 @@ export function fabriquerVoiture(type: TypeVoiture, couleur: string, pilote: str
   const groupe = new Group()
   const caisse = new Group()
   groupe.add(caisse)
-  const peinture = new MeshPhysicalMaterial({ color: couleur, roughness: 0.32, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 })
+  const peinture = vernir(new MeshPhysicalMaterial({ color: couleur, roughness: 0.4, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 }))
   const a = new Atelier()
   const plan = PLANS[type](a, peinture)
   a.monter(caisse)

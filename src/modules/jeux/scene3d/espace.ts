@@ -22,9 +22,11 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector3,
+  type Material,
+  type Object3D,
 } from 'three'
 import { auHasard, hasard, imagePeinte } from '../course3d/outils'
-import type { Boss, Monstre } from '../vagues'
+import { BOSS, type Boss, type Monstre } from '../vagues'
 import { pelage, teteAnimal } from './animaux'
 import { Monde3D, Particules, formeFlamme, imageEclat, imageHalo, scintiller } from './base'
 import { formeBonus, formeBoss, formeCoeur, formeMonstre, formeRocher, formeSoucoupe, formesFusee, type SorteBonus } from './monstres'
@@ -95,6 +97,25 @@ const COULEURS_MONSTRE: Record<string, string[]> = {
   '👾': ['#b478ff', '#e3c4ff'], '👽': ['#7be08a', '#d2ffc9'], '👻': ['#ffffff', '#d5c8ff'], '🤖': ['#8fc4ff', '#ffb35c'], '🐙': ['#ff7a59', '#ffd0b0'],
 }
 
+/** Une coque laquée : le ciel coloré de l'espace et l'éclat du soleil glissent dessus quand la fusée penche. */
+function laquer(m: MeshStandardMaterial): MeshStandardMaterial {
+  const [avant, cle] = [m.onBeforeCompile, m.customProgramCacheKey]
+  m.onBeforeCompile = (s, r) => {
+    avant.call(m, s, r)
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{
+      vec3 vers = normalize(vViewPosition);
+      vec3 re = reflect(-vers, normal);
+      float rase = 0.14 + 0.86 * pow(1.0 - saturate(dot(normal, vers)), 3.0);
+      vec3 vu = mix(vec3(0.16, 0.08, 0.4), vec3(0.62, 0.5, 1.0), smoothstep(-0.7, 0.8, re.y));
+      vu += vec3(1.0, 0.95, 0.85) * (smoothstep(0.1, 0.16, re.x + 0.62) * smoothstep(0.34, 0.28, re.x + 0.62)) * smoothstep(-0.2, 0.3, re.y); // la longue fenêtre de lumière d'un studio
+      outgoingLight = mix(outgoingLight, vu, rase * 0.8);
+    }
+    #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'laque' + cle.call(m)
+  return m
+}
+
 interface Eclat {
   mesh: Mesh<BufferGeometry, MeshBasicMaterial>
   age: number
@@ -139,6 +160,9 @@ export class SceneEspace extends Monde3D {
   private boules: InstancedMesh
   private halos: InstancedMesh
   private eclats: Eclat[] = []
+  private eclairsLibres: Eclat['mesh'][] = []
+  private formeEclair = new PlaneGeometry(1, 1)
+  private formeOnde = new RingGeometry(0.455, 0.5, 64)
   private enAttente: { dans: number; faire: () => void }[] = []
   private etincelles = new Particules(170, true, 1)
   private debris = new Particules(110, false, 1)
@@ -147,7 +171,12 @@ export class SceneEspace extends Monde3D {
   private placeCoeur = { x: 0, y: 0 }
   private matiereBulle: ShaderMaterial
   private lampe = new PointLight('#ffffff', 0, 70, 1.2)
-  private contre = new DirectionalLight('#8f9bff', 1.9)
+  /** Le feu du moteur éclaire la coque, les rochers et les monstres tout proches. */
+  private moteur = new PointLight('#ff8a3a', 0, 46, 1.3)
+  /** Le soleil de ce coin de l'espace, tout en haut à gauche : ses rayons passent entre les monstres. */
+  private lieuSoleil = new Vector3()
+  private soleilVu = new Group()
+  private contre = new DirectionalLight('#8f9bff', 4.2)
   private eclat = imageEclat()
   private comete = 5
   private secousse = 0
@@ -169,9 +198,10 @@ export class SceneEspace extends Monde3D {
     super(32, 0.48, true, { haut: '#5a4be0', horizon: '#c9b6ff', sol: '#3a2a86', soleil: '#fff1d6', eclat: 18, direction: new Vector3(-50, 66, 62), fenetres: 0 })
     const { scene } = this
     // Dans l'espace, ce qui brille déborde beaucoup : moteurs, tirs, étoiles.
-    if (this.finition) this.finition.style = { ...STYLE, creux: 0.65, rayonCreux: 3.2, halo: 0.6, flou: 0.45, contraste: 0.16, saturation: 1.06, ombres: [0, -0.002, 0.016], clairs: [0.004, 0.002, 0] }
+    if (this.finition) this.finition.style = { ...STYLE, creux: 0.75, rayonCreux: 3.2, halo: 0.7, rayons: 0.2, couleurRayons: [1, 0.8, 0.58], flou: 0.45, contraste: 0.24, saturation: 1.06, ombres: [0, -0.002, 0.016], clairs: [0.004, 0.002, 0] }
+    if (this.finition) this.finition.astre = this.lieuSoleil
     this.couleur = new Color(couleur)
-    const soleil = new DirectionalLight('#fff3dc', 3.1)
+    const soleil = new DirectionalLight('#ffeccd', 4.1)
     soleil.position.set(-50, 66, 62)
     // Les ailes, les cornes et les ailerons font de l'ombre sur le corps, et les monstres les uns sur les autres.
     soleil.castShadow = true
@@ -182,7 +212,7 @@ export class SceneEspace extends Monde3D {
     soleil.shadow.radius = 2
     const contre = this.contre
     contre.position.set(50, -30, -40)
-    scene.add(soleil, contre, new HemisphereLight('#cfd6ff', '#5a3f9c', 0.6), this.lampe)
+    scene.add(soleil, contre, this.moteur, new HemisphereLight('#c3ccff', '#5a3f9c', 0.42), this.lampe)
 
     // --- Le ciel : des nuages de gaz colorés qui bougent doucement ---
     this.ciel = new ShaderMaterial({
@@ -199,10 +229,15 @@ export class SceneEspace extends Monde3D {
           float n2 = gaz(p * 0.9 + 11.0);
           float g1 = smoothstep(0.42, 0.85, n1);
           float g2 = smoothstep(0.45, 0.88, n2);
-          vec3 c = fond * (0.75 + 0.5 * vP.y) + a * g1 * 0.34 + b * g2 * 0.3;
+          vec3 c = fond * (0.55 + 0.45 * vP.y) + a * g1 * 0.34 + b * g2 * 0.3;
           // Des filaments plus clairs dans le gaz, et des creux de poussière sombre : le ciel a de la profondeur.
           float fil = 1.0 - abs(n1 * 0.7 + n2 * 0.3 - 0.56) * 2.0;
-          c += (a * 0.7 + b * 0.5 + 0.08) * pow(fil, 7.0) * 0.17;
+          c += (a * 0.7 + b * 0.5 + 0.08) * pow(fil, 7.0) * 0.26;
+          // Le gaz est éclairé par le soleil, du même côté que les monstres : on voit ses volutes en relief.
+          float volute = n1 - gaz(p + gaz(p * 0.8 + t * 0.01) + vec2(-0.09, 0.09));
+          c += (a * 0.8 + vec3(0.5, 0.42, 0.36)) * clamp(volute * 3.0, -0.12, 0.5) * g1 * 0.42;
+          float s = length((vP - vec2(0.03, 0.93)) * vec2(forme, 1.0));
+          c += vec3(1.0, 0.72, 0.46) * (0.13 * exp(-s * 2.6) + 0.2 * exp(-s * 8.0));
           c *= 1.0 - 0.45 * smoothstep(0.52, 0.34, n1 * 0.5 + n2 * 0.5);
           // Une fine poussière d'étoiles, plus serrée dans les nuages.
           vec2 q = p * 46.0;
@@ -239,10 +274,17 @@ export class SceneEspace extends Monde3D {
       scene.add(m)
     }
     this.poserAstres()
+    // Le soleil : un disque blanc, sa couronne et ses longues branches.
+    for (const [couleur, t, map] of [['#fff3d6', 26, this.halo], ['#a8602c', 62, this.halo], ['#c9a06a', 84, this.eclat]] as const) {
+      const m = new Mesh(new PlaneGeometry(t, t), new MeshBasicMaterial({ map, color: couleur, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+      m.renderOrder = -18
+      this.soleilVu.add(m)
+    }
+    scene.add(this.soleilVu)
 
     // --- La fusée ---
-    this.coque = matiereGrain('metal', { echelle: 0.5, force: 0.16, relief: 0.14, mat: 0.24, metal: 0.12 })
-    this.coqueCouleur = matiereGrain('metal', { echelle: 0.5, force: 0.2, relief: 0.14, mat: 0.22, metal: 0.2 })
+    this.coque = laquer(matiereGrain('metal', { echelle: 0.5, force: 0.16, relief: 0.14, mat: 0.2, metal: 0.25 }))
+    this.coqueCouleur = laquer(matiereGrain('metal', { echelle: 0.5, force: 0.2, relief: 0.14, mat: 0.18, metal: 0.4 }))
     const f = formesFusee()
     const verre = new Mesh(new SphereGeometry(0.37, 24, 16), new MeshStandardMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false }))
     verre.position.set(0, 0.06, 0.42)
@@ -320,11 +362,13 @@ export class SceneEspace extends Monde3D {
   private poserAstres() {
     // Assombries : elles restent au fond, on ne les prend pas pour des rochers.
     const matiere = (point: (u: number, v: number) => [number, number, number], air: string) => {
-      const m = new MeshStandardMaterial({ map: imageCalculee(512, 256, (u, v) => [...point(u, v), 255]), color: '#8d89b4', roughness: 1 })
+      const m = new MeshStandardMaterial({ map: imageCalculee(512, 256, (u, v) => [...point(u, v), 255]), color: '#a5a1c6', roughness: 0.9 })
       // Une fine couche d'air brille au bord, du côté du soleil.
       m.onBeforeCompile = (s) => {
         s.uniforms.uAir = { value: new Color(air) }
         s.fragmentShader = 'uniform vec3 uAir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+          float jour = smoothstep(-0.25, 0.55, dot(normalize(vNormal), normalize(vec3(-0.6, 0.66, 0.3))));
+          outgoingLight *= 0.2 + 1.15 * jour; // une vraie nuit de l'autre côté
           float bordAir = pow(1.0 - saturate(dot(normalize(vNormal), normalize(vViewPosition))), 2.6);
           outgoingLight += uAir * bordAir * (0.12 + 0.75 * smoothstep(-0.3, 0.7, dot(normalize(vNormal), normalize(vec3(-0.5, 0.66, 0.5)))));
           #include <opaque_fragment>`)
@@ -409,15 +453,50 @@ export class SceneEspace extends Monde3D {
       this.etincelles.lancer({ x: px, y: py, z: 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: hasard(-1, 2) * taille, duree: hasard(0.3, 0.7), taille: taille * hasard(0.05, 0.11), grossit: -taille * 0.05 }, auHasard(['#ffe14d', '#ff9b2f', '#fff6d0', couleurs[0]]))
       if (i % 2) this.debris.lancer({ x: px, y: py, z: 1, vx: Math.cos(a) * v * 0.7, vy: Math.sin(a) * v * 0.7, vz: hasard(0, 1.5) * taille, duree: hasard(0.4, 0.8), taille: taille * hasard(0.06, 0.13), grossit: 0, gravite: taille * 3 }, auHasard(couleurs))
     }
-    for (const [couleur, g, t] of [['#fff3c4', new PlaneGeometry(1, 1), 1.9], [couleurs[0], new RingGeometry(0.455, 0.5, 64), 2.4]] as const) {
-      const m = new Mesh<BufferGeometry, MeshBasicMaterial>(g, new MeshBasicMaterial({ color: couleur, map: g instanceof RingGeometry ? null : this.halo, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+    for (const [couleur, onde, t] of [['#fff3c4', false, 1.9], [couleurs[0], true, 2.4]] as const) {
+      const m = this.eclair(onde)
+      m.material.color.set(couleur)
       m.position.set(px, py, 3)
-      m.renderOrder = 7
       this.scene.add(m)
       this.eclats.push({ mesh: m, age: 0, taille: taille * t })
     }
     this.lampe.position.set(px, py, 14)
     this.lampe.intensity = Math.max(this.lampe.intensity, 120 * taille)
+  }
+
+  /** L'éclair ou l'onde d'une explosion : les mêmes resservent, rien n'est fabriqué en pleine partie. */
+  private eclair(onde: boolean): Mesh<BufferGeometry, MeshBasicMaterial> {
+    const libre = this.eclairsLibres.find((m) => (m.geometry === this.formeOnde) === onde)
+    if (libre) {
+      this.eclairsLibres.splice(this.eclairsLibres.indexOf(libre), 1)
+      return libre
+    }
+    const m = new Mesh<BufferGeometry, MeshBasicMaterial>(onde ? this.formeOnde : this.formeEclair, new MeshBasicMaterial({ map: onde ? null : this.halo, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+    m.renderOrder = 7
+    return m
+  }
+
+  /** Tous les monstres, les boss, les rochers et les bonus, une fois : aucun ne fige l'image en arrivant. */
+  protected override echantillons(): Object3D[] {
+    this.eclairsLibres = Array.from({ length: 16 }, (_, i) => this.eclair(i % 2 > 0))
+    const pieces: [BufferGeometry, Material][] = [
+      ...Object.keys(COULEURS_MONSTRE).map((e): [BufferGeometry, Material] => [formeMonstre(e), e === '🤖' || e === '👾' ? this.matiereMetal : this.matiere]),
+      ...BOSS.map((e): [BufferGeometry, Material] => [formeBoss(e), this.matiereBoss(e)]),
+      ...[0, 1, 2].map((n): [BufferGeometry, Material] => [formeRocher(n), this.matierePierre]),
+      ...(['triple', 'rapide', 'bouclier'] as const).map((e): [BufferGeometry, Material] => [formeBonus(e), this.matiere]),
+    ]
+    return [
+      ...this.eclairsLibres.slice(0, 2),
+      ...pieces.map(([g, matiere]) => {
+        const m = new Mesh(g, matiere)
+        m.castShadow = m.receiveShadow = true
+        return m
+      }),
+    ]
+  }
+
+  private matiereBoss(e: string) {
+    return this.matieresBoss[e === '🐲' || e === '🦖' ? 'ecaille' : 'peau']
   }
 
   monstreTouche(m: Monstre, taille: number) {
@@ -510,6 +589,11 @@ export class SceneEspace extends Monde3D {
       m.material.opacity = 0.8 + 0.2 * Math.sin(e.temps * (1.5 + i) + i)
       m.position.x = -(e.fusee.x - 50) * 0.04 * (i + 1)
     })
+    const loin = 150
+    const large2 = 1 + loin / this.recul
+    this.soleilVu.position.set(-0.47 * large * large2, this.camera.position.y + 0.43 * hautVu * large2, -loin)
+    this.soleilVu.children[2].rotation.z = e.temps * 0.02
+    this.lieuSoleil.copy(this.soleilVu.position)
     for (const g of this.astres) {
       const plus = 1 - g.position.z / this.recul // ce qui est loin doit être plus écarté pour être au bord de l'écran
       const cycle = 3.4 // d'un passage au suivant, en demi-écrans
@@ -542,7 +626,9 @@ export class SceneEspace extends Monde3D {
     this.bulleFusee.position.set(f.position.x, f.position.y - 0.5, 0)
     this.bulleFusee.scale.setScalar(e.hautFusee * 0.52 * (1 + Math.sin(e.temps * 5) * 0.02))
     this.flammes.forEach((m, i) => (m.scale.y = (0.95 - i * 0.24) * force * (1 + 0.22 * Math.sin(e.temps * 40 + i * 2) + 0.1 * Math.sin(e.temps * 67))))
-    this.lueurMoteur.material.opacity = 0.7 * force
+    this.lueurMoteur.material.opacity = 0.9 * force
+    this.moteur.position.set(f.position.x, f.position.y - e.hautFusee * 0.62, 7)
+    this.moteur.intensity = 190 * force * (1 + 0.18 * Math.sin(e.temps * 37) + 0.1 * Math.sin(e.temps * 61))
     // Un petit éclair au bout du nez à chaque tir.
     this.bouche.material.opacity = e.tire ? 1 : Math.max(0, this.bouche.material.opacity - e.dt * 9)
     this.reste += e.dt * (e.perdu >= 0 ? 22 : 26)
@@ -593,7 +679,7 @@ export class SceneEspace extends Monde3D {
     }
     if (!b) return
     if (!this.boss) {
-      const objet = new Mesh(formeBoss(b.e), this.matieresBoss[b.e === '🐲' || b.e === '🦖' ? 'ecaille' : 'peau'])
+      const objet = new Mesh(formeBoss(b.e), this.matiereBoss(b.e))
       objet.castShadow = objet.receiveShadow = true
       const colere = this.lueur('#ff3b30', 3.6)
       colere.position.z = -1.2
@@ -721,8 +807,7 @@ export class SceneEspace extends Monde3D {
       const k = x.age / 0.42
       if (k >= 1) {
         this.scene.remove(x.mesh)
-        x.mesh.geometry.dispose()
-        x.mesh.material.dispose()
+        this.eclairsLibres.push(x.mesh)
         return false
       }
       x.mesh.scale.setScalar(x.taille * (0.35 + 0.65 * Math.sqrt(k)))
@@ -770,11 +855,13 @@ export class SceneEspace extends Monde3D {
     this.majRochers(e)
     this.majBonus(e)
     this.majEffets(e)
-    this.afficher(e.dt)
+    this.afficher()
   }
 
   liberer() {
-    for (const x of this.eclats) x.mesh.material.dispose()
+    for (const m of [...this.eclairsLibres, ...this.eclats.map((x) => x.mesh)]) m.material.dispose()
+    this.formeEclair.dispose()
+    this.formeOnde.dispose()
     this.halo.dispose()
     this.eclat.dispose()
     super.liberer()

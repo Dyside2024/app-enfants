@@ -288,7 +288,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
         ctx.fillStyle = chrono < 0 ? '#e8506a' : '#2fb380'
         ctx.fillText(texte, W / 2, H * (W < H ? 0.52 : 0.42))
       }
-    })
+    }, () => scene.enPlace)
     return () => {
       arreter()
       sceneRef.current = null

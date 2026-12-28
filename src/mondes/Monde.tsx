@@ -111,7 +111,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]
       if (!l || !h) return
-      m.image(dt, l, h)
+      m.image(m.enPlace ? dt : 0, l, h)
 
       // Une bulle ne se montre que si son objet est à l'écran. Celle de l'enfant tout proche reste entière.
       let pres: string | null = null

@@ -7,7 +7,7 @@ import {
   ExtrudeGeometry,
   Matrix4,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   Quaternion,
   SRGBColorSpace,
   Shape,
@@ -67,10 +67,10 @@ export const vent = {
 
 /**
  * De la matière et du volume pour une couleur unie : veines du bois, feuillage et grain de pierre (reconnus à la couleur),
- * pied assombri, dessus éclairci, et un bord de lumière qui détache l'objet du fond.
+ * vrai relief, usure qui accroche la lumière, pied assombri, et un bord de lumière qui détache l'objet du fond.
  * `souple` : l'objet se balance au vent, de plus en plus en montant.
  */
-export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMaterial {
+export function nourrir(m: MeshStandardMaterial, souple = false): MeshStandardMaterial {
   const avant = m.onBeforeCompile
   m.onBeforeCompile = (s, r) => {
     avant.call(m, s, r)
@@ -89,7 +89,7 @@ export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMate
         transformed.x += (sin(uVent * 1.5 + graine) + 0.35 * sin(uVent * 3.7 + graine * 2.0 + position.y)) * leve;
         transformed.z += sin(uVent * 1.2 + graine * 1.7) * 0.6 * leve;` : ''}`)
     s.fragmentShader =
-      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform mediump sampler2DArray uGrain;\n' +
+      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform mediump sampler2DArray uGrain;\nvec3 penteObjet;\nvec3 surface;\n' +
       s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         {
@@ -99,13 +99,36 @@ export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMate
           float feuille = smoothstep(0.02, 0.1, c.g - max(c.r, c.b));
           float bois = (1.0 - feuille) * smoothstep(0.03, 0.12, c.r - c.b) * smoothstep(0.62, 0.35, c.r) * step(c.b * 1.5, c.g);
           float page = feuille > 0.5 ? 3.0 : bois > 0.5 ? 0.0 : 4.0;
-          vec4 t = texture(uGrain, vec3(page < 0.5 ? q.yx * 0.31 : q * 0.23, page));
+          float pas = page < 0.5 ? 0.31 : 0.23;
+          vec4 t = texture(uGrain, vec3((page < 0.5 ? q.yx : q) * pas, page));
+          // La pente du relief, remise dans le repère de l'objet.
+          vec2 p = (page < 0.5 ? t.bg : t.gb) * 2.0 - 1.0;
+          penteObjet = (cn.y > cn.x && cn.y > cn.z ? vec3(p.x, 0.0, p.y) : cn.x > cn.z ? vec3(0.0, p.y, p.x) : vec3(p, 0.0)) * (0.1 + 0.32 * feuille + 0.2 * bois);
+          surface = vec3(mix(mix(0.5, 0.8, feuille), 0.72, bois), t.a - 0.5, max(0.0, max(c.r, max(c.g, c.b)) - 1.0));
           float g = t.r - 0.5;
           diffuseColor.rgb *= 1.0 + g * (0.16 + 0.55 * feuille + 0.5 * bois);
           // Posé au sol : le pied est dans l'ombre de l'objet.
           diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(-0.05, 1.1, vObjet.y));
         }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(surface.x + surface.y * 0.55, 0.16, 1.0);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 bx = dFdx(-vViewPosition), by = dFdy(-vViewPosition);
+          vec3 r1 = cross(by, normal), r2 = cross(normal, bx);
+          float aire = dot(bx, r1) * faceDirection;
+          // De loin, le relief s'efface au lieu de scintiller.
+          float net = 1.0 / (1.0 + dot(vViewPosition, vViewPosition) * 0.0012);
+          float gx = clamp(dot(penteObjet, dFdx(vObjet)), -0.35, 0.35) * net, gy = clamp(dot(penteObjet, dFdy(vObjet)), -0.35, 0.35) * net;
+          if (abs(aire) > 0.0) normal = normalize(abs(aire) * normal - sign(aire) * (gx * r1 + gy * r2));
+        }`)
         .replace('#include <opaque_fragment>', `{
+          // Une fenêtre, une ampoule : elles éclairent vraiment, même la nuit.
+          outgoingLight = max(outgoingLight, diffuseColor.rgb / max(1.0, surface.z + 1.0) * 0.98 * step(0.001, surface.z));
+          #if NUM_DIR_LIGHTS > 0
+            // Le soleil passe un peu au travers des feuilles.
+            outgoingLight += diffuseColor.rgb * directionalLights[0].color * vec3(0.1, 0.1, 0.03) * step(0.6, surface.x) * smoothstep(0.02, 0.1, diffuseColor.g - diffuseColor.b);
+          #endif
           float bord = pow(1.0 - saturate(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
           outgoingLight += (diffuseColor.rgb * 0.5 + 0.08) * bord * (0.45 + 0.55 * saturate(vObjetN.y + 0.4));
         }
@@ -115,16 +138,51 @@ export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMate
   return m
 }
 
+/** Ce qui défile et se reflète sur une carrosserie : la distance parcourue, et les couleurs du paysage. */
+export const defile = {
+  uDefile: { value: 0 },
+  uHaut: { value: new Color('#8fc6f5') },
+  uBasCiel: { value: new Color('#eaf6ff') },
+  uHaies: { value: new Color('#6fae7c') },
+}
+
+/**
+ * Une peinture de carrosserie : sous le vernis, on voit passer le ciel et la file des arbres ou des immeubles du bord
+ * de la route. Rien n'est dessiné en plus : on calcule où le regard, renvoyé par la tôle, toucherait le décor.
+ */
+export function vernir<M extends Material>(m: M, force = 1): M {
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, defile, { uGrain: { value: imageGrain() } })
+    s.fragmentShader = 'uniform float uDefile;\nuniform vec3 uHaut;\nuniform vec3 uBasCiel;\nuniform vec3 uHaies;\nuniform mediump sampler2DArray uGrain;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{
+      vec3 vers = normalize(vViewPosition);
+      vec3 r = (vec4(reflect(-vers, normal), 0.0) * viewMatrix).xyz;
+      float cote = max(abs(r.x), 0.12);
+      float loin = r.z / cote * 9.0; // où le regard touche le bord de la route
+      float haut = r.y / cote * 9.0;
+      float cime = 0.4 + 8.0 * textureLod(uGrain, vec3((loin - uDefile) * 0.008, 0.37 + step(0.0, r.x) * 0.3, 2.0), 3.5).r;
+      vec3 ciel = mix(uBasCiel, uHaut, smoothstep(0.0, 0.8, r.y));
+      vec3 vu = mix(uHaies * 0.55, ciel, smoothstep(-0.9, 0.9, haut - cime));
+      vu = mix(vec3(0.16, 0.165, 0.2), vu, smoothstep(-0.25, 0.05, r.y)); // plus bas : le goudron
+      float rase = 0.07 + 0.93 * pow(1.0 - saturate(dot(normal, vers)), 4.0);
+      float part = min(0.85, rase * ${force.toFixed(2)});
+      outgoingLight = outgoingLight * (1.0 - 0.7 * part) + vu * vu * part; // un vernis garde le contraste de ce qu'il reflète
+    }
+    #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'verni' + force
+  return m
+}
+
 /** Matière de tous les objets du décor : chaque pièce garde sa propre couleur. */
-export const matiereDecor = nourrir(courber(new MeshLambertMaterial({ vertexColors: true })))
+export const matiereDecor = nourrir(courber(new MeshStandardMaterial({ vertexColors: true })))
 /** La même, pour ce qui pousse ou qui flotte : le vent la fait bouger. */
-export const matiereSouple = nourrir(courber(new MeshLambertMaterial({ vertexColors: true })), true)
+export const matiereSouple = nourrir(courber(new MeshStandardMaterial({ vertexColors: true })), true)
 
 /** De vraies petites feuilles découpées, à poser autour des boules d'un arbre (voir rendu/feuillage.ts). */
-let feuilles: MeshLambertMaterial | null = null
-export function matiereRameaux(): MeshLambertMaterial {
+let feuilles: MeshStandardMaterial | null = null
+export function matiereRameaux(): MeshStandardMaterial {
   if (feuilles) return feuilles
-  const m = (feuilles = nourrir(courber(new MeshLambertMaterial({ map: imageRameau(), vertexColors: true, side: DoubleSide, alphaTest: 0.4, alphaToCoverage: true })), true))
+  const m = (feuilles = nourrir(courber(new MeshStandardMaterial({ map: imageRameau(), vertexColors: true, side: DoubleSide, alphaTest: 0.4, alphaToCoverage: true })), true))
   const avant = m.onBeforeCompile
   m.onBeforeCompile = (s, r) => {
     avant.call(m, s, r)

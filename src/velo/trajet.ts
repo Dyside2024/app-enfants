@@ -186,7 +186,7 @@ export class Balade extends Monde3D {
     this.camera.far = 600
     Atelier.nuit = moment !== 'jour'
     this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.hemi, this.volume, 8, 6)
-    if (reglage.simple) this.simplifier()
+    if (reglage.simple) this.simplifier(true)
     if (reglage.sobre) this.alleger()
     this.brancherSols()
     this.matierePigeon = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
@@ -510,7 +510,7 @@ export class Balade extends Monde3D {
     this.velo.updateMatrixWorld(true)
     this.eclairage.image(dt, this.x, ROUTE - 1, [this.velo, ...this.amis.filter((a) => a.corps.groupe.visible).map((a) => a.corps.groupe)])
     this.finition?.net.set(this.x, 1.1, ROUTE, 2.5)
-    this.afficher(dt)
+    this.afficher()
   }
 
   private avancer(dt: number) {
@@ -722,8 +722,8 @@ export class Balade extends Monde3D {
     return null
   }
 
-  protected override simplifier() {
-    this.eclairage.sansMiroir()
+  protected override simplifier(oui: boolean) {
+    this.eclairage.sansMiroir(oui || reglage.sobre)
   }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()

@@ -1,4 +1,5 @@
-import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, PerspectiveCamera, Vector3, WebGLRenderTarget, type Material, type Scene, type Texture, type WebGLRenderer } from 'three'
+import { LinearFilter, LinearMipmapLinearFilter, Matrix4, PerspectiveCamera, SRGBColorSpace, Vector3, WebGLRenderTarget, type Material, type Scene, type Texture, type WebGLRenderer } from 'three'
+import { toutMontrer } from './preparation'
 
 /*
  * Le vrai reflet d'un sol ciré ou de l'eau : la scène est dessinée une seconde fois, en petit, vue de sous le sol.
@@ -7,12 +8,23 @@ import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Perspec
 export const SANS_REFLET = 1
 const LARGE = 448
 
+/** Rend à une couleur d'écran lue dans le reflet sa lumière d'origine. */
+export const DECODER = 'vec3 decoder(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }\n'
+
 export class Miroir {
-  readonly cible = new WebGLRenderTarget(LARGE, LARGE, { type: HalfFloatType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true })
+  readonly cible = new WebGLRenderTarget(LARGE, LARGE, { minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true })
   /** Passe d'un point du monde à sa place dans le reflet. */
   readonly matrice = new Matrix4()
   private camera = new PerspectiveCamera()
   private v = new Vector3()
+
+  constructor() {
+    // Les mêmes couleurs finales que sur l'écran : les matières gardent un seul programme au lieu de deux (voir DECODER).
+    const { texture } = this.cible
+    texture.colorSpace = SRGBColorSpace
+    texture.internalFormat = 'RGBA8'
+    ;(this.cible as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true
+  }
 
   /** Le sol est à la hauteur `y`. */
   dessiner(rendu: WebGLRenderer, scene: Scene, de: PerspectiveCamera, y: number) {
@@ -86,14 +98,14 @@ export class Reflet {
         vec4 refletMonde = modelMatrix * vec4(transformed, 1.0);
         vRefletSol = refletMonde.xz;
         vReflet = uRefletMatrice * refletMonde;`)
-      s.fragmentShader = 'uniform sampler2D uReflet;\nuniform float uRefletForce;\nuniform float uRefletTemps;\nvarying vec4 vReflet;\nvarying vec2 vRefletSol;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+      s.fragmentShader = DECODER + 'uniform sampler2D uReflet;\nuniform float uRefletForce;\nuniform float uRefletTemps;\nvarying vec4 vReflet;\nvarying vec2 vRefletSol;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
         if (uRefletForce > 0.0) {
           vec2 ride = vec2(sin(vRefletSol.x * 2.1 + vRefletSol.y * 4.3 + uRefletTemps * 1.7) + 0.6 * sin(vRefletSol.x * 5.2 - vRefletSol.y * 7.1 - uRefletTemps * 2.3), sin(vRefletSol.y * 5.7 + uRefletTemps * 2.1) + 0.6 * sin(vRefletSol.x * 3.7 + vRefletSol.y * 9.1));
           vec2 uvR = vReflet.xy / vReflet.w + ride * vec2(0.0035, 0.007);
           vec4 r = textureLod(uReflet, uvR, 0.6);
           vec2 b = abs(uvR - 0.5);
           float rase = pow(1.0 - saturate(normalize(vViewPosition).y), 2.0);
-          outgoingLight = mix(outgoingLight, r.rgb / max(r.a, 0.01), r.a * (0.35 + 0.65 * rase) * ${force.toFixed(2)} * (1.0 - smoothstep(0.45, 0.5, max(b.x, b.y))));
+          outgoingLight = mix(outgoingLight, decoder(r.rgb / max(r.a, 0.01)), r.a * (0.35 + 0.65 * rase) * ${force.toFixed(2)} * (1.0 - smoothstep(0.45, 0.5, max(b.x, b.y))));
         }
         #include <opaque_fragment>`)
       avant.call(m, s, r)
@@ -102,8 +114,16 @@ export class Reflet {
     return m
   }
 
-  eteindre() {
-    this.eteint = true
+  /** Dessiné une fois à l'ouverture : la première eau ne fige plus l'image. */
+  preparer(rendu: WebGLRenderer, scene: Scene, cam: PerspectiveCamera) {
+    if (this.eteint) return
+    this.miroir ??= new Miroir()
+    this.uniformes.uReflet.value = null
+    toutMontrer(scene, () => this.miroir!.dessiner(rendu, scene, cam, 0.03))
+  }
+
+  eteindre(oui = true) {
+    this.eteint = oui
   }
 
   liberer() {

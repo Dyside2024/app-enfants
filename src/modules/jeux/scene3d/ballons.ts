@@ -1012,7 +1012,7 @@ export class SceneBallons extends Monde3D {
       f.style.rayons = 0.2 * (1 - this.ciel.uniforms.nuit.value)
       f.style.halo = 0.24 + 0.3 * this.ciel.uniforms.nuit.value
     }
-    this.afficher(e.dt)
+    this.afficher()
   }
 
   override liberer() {

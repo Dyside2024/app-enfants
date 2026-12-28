@@ -16,24 +16,19 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
-  PerspectiveCamera,
   PlaneGeometry,
   Points,
   PointsMaterial,
   RepeatWrapping,
-  Scene,
   ShaderMaterial,
   SphereGeometry,
   Vector3,
-  WebGLRenderer,
+  type Material,
   type Object3D,
-  type WebGLRenderTarget,
 } from 'three'
-import { imageReflets } from '../../../rendu/ambiance'
-import '../../../rendu/douceur'
-import { Finition, STYLE } from '../../../rendu/finition'
+import { STYLE } from '../../../rendu/finition'
 import { melanger } from '../jeux'
+import { Monde3D, imageHalo } from '../scene3d/base'
 import type { TypeVoiture } from '../voitures'
 import {
   DECORS,
@@ -43,6 +38,7 @@ import {
   objetEtoile,
   objetObstacle,
   objetTremplin,
+  SORTES_OBSTACLES,
   poserAuBord,
   type Arche,
   type Decor,
@@ -50,7 +46,8 @@ import {
 } from './decors'
 import { attelageVolant, chateauFort, volcan } from './paysages'
 import { imageGrain } from '../../../rendu/grain'
-import { courbure, courber, courberPoint, hasard, imagePeinte, piece, souder, vent } from './outils'
+import { DECODER, Reflet, SANS_REFLET } from '../../../rendu/miroir'
+import { courbure, courber, defile, courberPoint, hasard, imagePeinte, piece, souder, vent } from './outils'
 import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
 /*
@@ -288,11 +285,7 @@ class Teintes {
   }
 }
 
-export class SceneCourse {
-  readonly toile = document.createElement('canvas')
-  private rendu: WebGLRenderer
-  private scene = new Scene()
-  private camera = new PerspectiveCamera(50, 1, 0.5, 900)
+export class SceneCourse extends Monde3D {
   private voiture: Voiture3D
   private teintes = new Teintes()
   private suite: number[] = [] // l'ordre des paysages de cette partie, tiré au hasard
@@ -306,6 +299,9 @@ export class SceneCourse {
   private frontiere = { value: -9999 }
   private nuit = { value: 0 }
   private avance = { value: 0 }
+  private reflet = new Reflet()
+  private parcouru = { value: 0 }
+  private mouille = { value: 0 }
   private herbe: Mesh<BufferGeometry, MeshLambertMaterial>
   private fond = new Group() // ciel, montagnes, nuages : suit la caméra
   private ciel: ShaderMaterial
@@ -325,6 +321,8 @@ export class SceneCourse {
     lave: { fond: courber(new MeshLambertMaterial({ color: '#ff5a1f', emissive: '#ff4a10', emissiveIntensity: 0.8 })), reflet: courber(new MeshLambertMaterial({ color: '#ffd23f', emissive: '#ffb52e', emissiveIntensity: 0.8 })) },
     chocolat: { fond: courber(new MeshLambertMaterial({ color: '#7a4322' })), reflet: courber(new MeshLambertMaterial({ color: '#b9794a' })) },
   }
+  private matiereMer = courber(new MeshLambertMaterial({ color: '#26a9d8', emissive: '#0b5c86', emissiveIntensity: 0.35 }))
+  private matiereEcume = courber(new MeshLambertMaterial({ color: '#ffffff' }))
   private berge = courber(new MeshLambertMaterial({ color: '#8a6242' }))
   private flammes: Mesh<BufferGeometry, MeshBasicMaterial>[] = []
   private traits: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial>
@@ -341,16 +339,10 @@ export class SceneCourse {
   private pistes = new Map<ObjetPiste, Object3D>()
   private palier: number
   private nomPalier: (k: number) => string
-  private largeur = 0
-  private hauteur = 0
   private recul = 8.4
   private visee = new Vector3()
   private penche = 0
   private fumee = 0
-  private finition: Finition | null
-  private ciel3d: WebGLRenderTarget
-  private lentes = 0 // images trop lentes d'affilée
-  private finesse = Math.min(window.devicePixelRatio || 1, 1.75)
   private matrice = new Matrix4()
   private vec = new Vector3()
 
@@ -362,16 +354,11 @@ export class SceneCourse {
     palier: number,
     nomPalier: (k: number) => string,
   ) {
+    super(50, 0.45, true, { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#a99d86', soleil: '#fff0cf', eclat: 18, direction: new Vector3(-16, 22, -4), fenetres: 0 })
     this.palier = palier
     this.nomPalier = nomPalier
-    this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: !Finition.possible(), powerPreference: 'high-performance' })
-    this.finition = Finition.possible() ? new Finition(this.rendu) : null
-    this.rendu.shadowMap.enabled = true
-    this.rendu.shadowMap.type = PCFShadowMap
     const { scene } = this
     scene.fog = this.brume
-    this.ciel3d = imageReflets(this.rendu, { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#a99d86', soleil: '#fff0cf', eclat: 18, direction: new Vector3(-16, 22, -4), fenetres: 0 })
-    scene.environment = this.ciel3d.texture
     if (this.finition) {
       this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.6, halo: 0.24, contraste: 0.16 }
       this.finition.astre = new Vector3()
@@ -414,11 +401,12 @@ export class SceneCourse {
     matiereSol.customProgramCacheKey = () => 'sol-course'
     this.sol = new Mesh(new PlaneGeometry(364, LONGUEUR_ROUTE, 24, 90).rotateX(-Math.PI / 2), matiereSol)
     this.sol.position.set(0, -0.03, 30 - LONGUEUR_ROUTE / 2)
-    this.route = new Mesh(new PlaneGeometry(11, LONGUEUR_ROUTE, 2, 90).rotateX(-Math.PI / 2), courber(new MeshStandardMaterial({ map: peindreRoute(), roughness: 0.62, metalness: 0, envMapIntensity: 1.1 })))
+    this.route = new Mesh(new PlaneGeometry(11, LONGUEUR_ROUTE, 2, 90).rotateX(-Math.PI / 2), this.goudronner(courber(new MeshStandardMaterial({ map: peindreRoute(), roughness: 0.62, metalness: 0, envMapIntensity: 1.1 }))))
     this.route.position.set(0, 0, 30 - LONGUEUR_ROUTE / 2)
     for (const m of [this.sol, this.route]) {
       m.receiveShadow = true
       m.frustumCulled = false
+      m.layers.set(SANS_REFLET)
       scene.add(m)
     }
 
@@ -442,19 +430,32 @@ export class SceneCourse {
     this.herbe = new Mesh(brinsHerbe(), matiereHerbe)
     this.herbe.receiveShadow = true
     this.herbe.frustumCulled = false
+    this.herbe.layers.set(SANS_REFLET)
     scene.add(this.herbe)
 
     // --- Le fond : ciel, soleil, montagnes, ville, nuages ---
     this.ciel = new ShaderMaterial({
-      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, soleil: { value: this.teintes.soleil }, astre: { value: new Vector3(-190, 78, -560).normalize() }, nuit: this.nuit },
+      uniforms: { haut: { value: this.teintes.cielHaut }, bas: { value: this.teintes.cielBas }, soleil: { value: this.teintes.soleil }, nuages: { value: this.teintes.nuages }, astre: { value: new Vector3(-190, 78, -560).normalize() }, nuit: this.nuit, uVent: vent },
       vertexShader: 'varying vec3 vD;\nvoid main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 haut; uniform vec3 bas; uniform vec3 soleil; uniform vec3 astre; uniform float nuit; varying vec3 vD;
+      fragmentShader: `uniform vec3 haut; uniform vec3 bas; uniform vec3 soleil; uniform vec3 astre; uniform vec3 nuages; uniform float nuit; uniform float uVent; varying vec3 vD;
+        float alea(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+        float bruit(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x), mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float voile(vec2 p) { return bruit(p) * 0.5 + bruit(p * 2.3 + 5.0) * 0.27 + bruit(p * 5.1 + 9.0) * 0.15 + bruit(p * 11.0) * 0.08; }
         void main() {
           vec3 d = normalize(vD);
-          vec3 c = mix(bas, haut, smoothstep(-0.12, 0.38, d.y));
+          vec3 c = mix(bas, haut, smoothstep(-0.03, 0.27, d.y));
           // La lumière du soleil se répand dans le ciel autour de lui.
           float s = max(0.0, dot(d, astre));
-          c += soleil * (pow(s, 14.0) * 0.2 + pow(s, 90.0) * 0.28) * (1.0 - nuit * 0.55);
+          c += soleil * (pow(s, 22.0) * 0.16 + pow(s, 120.0) * 0.34) * (1.0 - nuit * 0.55);
+          // De grands nuages fins, très hauts, éclairés du côté du soleil et qui glissent avec le vent.
+          if (d.y > 0.02) {
+            vec2 p = d.xz / (d.y + 0.16) * vec2(1.5, 2.4) + vec2(uVent * 0.012, uVent * 0.004);
+            float n = voile(p);
+            float epais = smoothstep(0.5, 0.74, n) * smoothstep(0.02, 0.14, d.y);
+            float eclaire = clamp(0.62 + (n - voile(p + vec2(-0.16, 0.1))) * 3.2, 0.0, 1.0);
+            c = mix(c, nuages * mix(vec3(0.72, 0.77, 0.9), vec3(1.08), eclaire) + soleil * pow(s, 20.0) * 0.35, epais * (0.85 - 0.45 * nuit));
+          }
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -494,7 +495,7 @@ export class SceneCourse {
       [440, 0.05, vague(-26, 34, 4)],
     ]
     plans.forEach(([rayon, pas, h], i) => {
-      const m = new Mesh(horizon(rayon, pas, h, false), new MeshBasicMaterial({ fog: false, side: 2, depthWrite: false }))
+      const m = new Mesh(horizon(rayon, pas, h, false), this.modeler(new MeshBasicMaterial({ fog: false, side: 2, depthWrite: false }), rayon))
       m.renderOrder = -7 + i
       this.montagnes.push(m)
       this.fond.add(m)
@@ -533,35 +534,27 @@ export class SceneCourse {
     for (let i = 0; i < NB_FLOCONS; i++) f.set([hasard(-26, 26), hasard(0, 18), hasard(-50, 10)], i * 3)
     const gFlocons = new BufferGeometry()
     gFlocons.setAttribute('position', new BufferAttribute(f, 3).setUsage(DynamicDrawUsage))
-    this.flocons = new Points(gFlocons, new PointsMaterial({ color: '#ffffff', size: 0.22, transparent: true, depthWrite: false }))
+    this.flocons = new Points(gFlocons, new PointsMaterial({ color: '#ffffff', size: 0.3, map: imageHalo(), transparent: true, depthWrite: false }))
     this.flocons.frustumCulled = false
     scene.add(this.flocons)
 
     // --- La voiture et ses effets ---
     this.voiture = fabriquerVoiture(type, couleur, pilote)
     scene.add(this.voiture.groupe)
-    const lueur = imagePeinte(128, 256, (ctx) => {
-      const g = ctx.createRadialGradient(64, 190, 4, 64, 150, 120)
-      g.addColorStop(0, '#fff2b0')
-      g.addColorStop(1, '#000000')
-      ctx.fillStyle = '#000000'
-      ctx.fillRect(0, 0, 128, 256)
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.moveTo(44, 256)
-      ctx.lineTo(0, 0)
-      ctx.lineTo(128, 0)
-      ctx.lineTo(84, 256)
-      ctx.fill()
-      // La lumière s'éteint en douceur au loin.
-      const fondu = ctx.createLinearGradient(0, 0, 0, 200)
-      fondu.addColorStop(0, '#000000ff')
-      fondu.addColorStop(1, '#00000000')
-      ctx.fillStyle = fondu
-      ctx.fillRect(0, 0, 128, 256)
+    // Deux faisceaux aux bords fondus, qui s'élargissent et se mélangent.
+    const lueur = imagePeinte(256, 512, (ctx) => {
+      const image = ctx.createImageData(256, 512)
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 256; x++) {
+        const loin = 1 - y / 512 // 0 contre la voiture, 1 au bout
+        const large = 0.075 + loin * 0.3
+        const l = [-1, 1].reduce((a, c) => a + Math.exp(-(((x / 256 - 0.5 - c * (0.13 + loin * 0.05)) / large) ** 2)), 0)
+        const v = l * Math.min(1, loin * 14) * (1 - loin) ** 1.5 * 0.85
+        image.data.set([Math.min(255, v * 255), Math.min(255, v * 236), Math.min(255, v * 178), 255], (y * 256 + x) * 4)
+      }
+      ctx.putImageData(image, 0, 0)
     })
-    this.phares = new Mesh(new PlaneGeometry(5, 12).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: lueur, transparent: true, blending: AdditiveBlending, depthWrite: false }))
-    this.phares.position.set(0, 0.05, -8)
+    this.phares = new Mesh(new PlaneGeometry(9, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: lueur, transparent: true, blending: AdditiveBlending, depthWrite: false }))
+    this.phares.position.set(0, 0.05, -10.6)
     this.voiture.groupe.add(this.phares)
 
     const flamme = souder([piece(rond, '#ff7a1a', { z: 0.55, t: [0.26, 0.26, 0.75] }), piece(rond, '#ffe14d', { z: 0.3, t: [0.17, 0.2, 0.48], y: 0.04 })])
@@ -613,6 +606,110 @@ export class SceneCourse {
     this.teintes.vers(premier, 1)
   }
 
+  /**
+   * Le goudron : un vrai grain en relief, qui brille au soleil rasant, et des plaques plus lisses (mouillées la nuit,
+   * gelées dans la neige) où se reflètent la voiture, les obstacles et les lumières du bord.
+   */
+  private goudronner(m: MeshStandardMaterial): MeshStandardMaterial {
+    const avant = m.onBeforeCompile
+    m.onBeforeCompile = (s, r) => {
+      avant.call(m, s, r)
+      Object.assign(s.uniforms, this.reflet.uniformes, { uGrain: { value: imageGrain() }, uParcouru: this.parcouru, uMouille: this.mouille })
+      s.vertexShader = 'uniform mat4 uRefletMatrice;\nvarying vec4 vReflet;\nvarying vec2 vSol;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 surLeSol = modelMatrix * vec4(position, 1.0);
+        vSol = surLeSol.xz;
+        vReflet = uRefletMatrice * surLeSol;`)
+      s.fragmentShader = DECODER + 'uniform sampler2D uReflet;\nuniform float uRefletForce;\nuniform float uParcouru;\nuniform float uMouille;\nuniform mediump sampler2DArray uGrain;\nvarying vec4 vReflet;\nvarying vec2 vSol;\nvec4 goudron;\nfloat flaque;\n' + s.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec2 q = vec2(vSol.x, vSol.y - uParcouru);
+          goudron = texture(uGrain, vec3(q * 0.5, 4.0));
+          float grandes = textureLod(uGrain, vec3(q * vec2(0.05, 0.03125) + 0.21, 2.0), 3.6).r + (goudron.r - 0.5) * 0.06;
+          float vibreur = smoothstep(4.45, 4.6, abs(vSol.x));
+          flaque = smoothstep(0.58 - 0.12 * uMouille, 0.66 - 0.11 * uMouille, grandes) * (1.0 - vibreur);
+          diffuseColor.rgb *= 0.9 + (goudron.r - 0.5) * 0.7 * (1.0 - vibreur);
+          diffuseColor.rgb *= 1.0 - flaque * 0.45 * uMouille; // mouillé, le goudron fonce`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(mix(0.6 + (goudron.a - 0.5) * 0.6, 0.34, vibreur) - flaque * 0.4 * uMouille, 0.1, 1.0);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            vec2 pente = (goudron.gb * 2.0 - 1.0) * 0.9 * (1.0 - flaque * uMouille) * (1.0 - vibreur) / (1.0 + dot(vViewPosition, vViewPosition) * 0.004);
+            normal = normalize(normal - (viewMatrix * vec4(pente.x, 0.0, pente.y, 0.0)).xyz);
+          }`)
+        .replace('#include <opaque_fragment>', `
+          if (uRefletForce > 0.0) {
+            vec2 uvR = vReflet.xy / vReflet.w + (goudron.gb - 0.5) * vec2(0.012, 0.03) * (1.0 - 0.8 * flaque);
+            vec4 r = textureLod(uReflet, uvR, mix(2.6, 0.6, flaque));
+            vec2 b = abs(uvR - 0.5);
+            float d = length(vViewPosition);
+            float rase = pow(1.0 - saturate(dot(normalize(vNormal), vViewPosition / d)), 2.0);
+            // La route tourne au loin : là-bas, le reflet ne tomberait plus en face.
+            float ici = (1.0 - smoothstep(20.0, 42.0, d)) * (1.0 - smoothstep(0.44, 0.5, max(b.x, b.y)));
+            outgoingLight = mix(outgoingLight, decoder(r.rgb / max(r.a, 0.01)), r.a * ici * (0.1 + rase) * mix(0.04 + 0.43 * uMouille, 0.06 + 0.8 * uMouille, flaque));
+          }
+          #include <opaque_fragment>`)
+    }
+    m.customProgramCacheKey = () => 'goudron'
+    return m
+  }
+
+  protected override prechauffer() {
+    this.reflet.preparer(this.rendu, this.scene, this.camera)
+  }
+  protected override simplifier(oui: boolean) {
+    this.reflet.eteindre(oui)
+  }
+
+  /** Le reflet sur la route : seulement ce qui est assez près pour s'y voir. */
+  private refleter() {
+    if (!this.enPlace) return
+    const caches: Object3D[] = []
+    for (const { objet: o } of [...this.bord, ...this.arches]) {
+      if (!o.visible || (o.position.z > -48 && !o.userData.longueur)) continue
+      o.visible = false
+      caches.push(o)
+    }
+    this.reflet.dessiner(this.rendu, this.scene, this.camera, 0, true)
+    for (const o of caches) o.visible = true
+  }
+
+  /** Ce qui arrivera sur la route et au bord : tous les obstacles, les rivières, la mer, une arche. */
+  protected override echantillons(): Object3D[] {
+    this.archeEssai = objetArche('0 m', '#3a8ee6')
+    const plat = (m: Material) => {
+      const o = new Mesh(new PlaneGeometry(1, 1), m)
+      o.receiveShadow = true
+      return o
+    }
+    return [
+      this.archeEssai.groupe,
+      ...SORTES_OBSTACLES.map(objetObstacle),
+      objetEclair(),
+      ...[true, false].map((large) => objetTremplin(large, LONGUEUR_TREMPLIN * UNITES, HAUTEUR_TREMPLIN)),
+      ...['arbre', 'buisson', 'sapin', 'lampadaire'].map(objetDecor),
+      ...Object.values(this.liquides).flatMap(({ fond, reflet }) => [plat(fond), plat(reflet)]),
+      plat(this.berge), plat(this.matiereMer), plat(this.matiereEcume),
+    ]
+  }
+  /** Gardée jusqu'à la fin : elle retient le programme des banderoles, que l'on jette quand elles sont passées. */
+  private archeEssai: Arche | null = null
+
+  /** Les collines du fond : des versants au soleil et à l'ombre, des forêts, et la brume qui monte de la vallée. */
+  private modeler(m: MeshBasicMaterial, rayon: number): MeshBasicMaterial {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { uGrain: { value: imageGrain() }, uAir: { value: this.teintes.cielBas }, uSoleil: { value: this.teintes.lumiere } })
+      s.vertexShader = 'varying vec3 vMont;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMont = position;')
+      s.fragmentShader = 'uniform mediump sampler2DArray uGrain;\nuniform vec3 uAir;\nuniform vec3 uSoleil;\nvarying vec3 vMont;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 q = vec2(atan(vMont.x, -vMont.z) * ${(rayon / 100).toFixed(1)}, vMont.y * 0.012);
+        vec4 grand = textureLod(uGrain, vec3(q * vec2(0.32, 0.5), 2.0), 3.0), fin = texture(uGrain, vec3(q * 1.6, 3.0));
+        float versant = clamp(0.5 - (grand.g - 0.5) * 3.4 + (grand.b - 0.5) * 2.0, 0.0, 1.0);
+        outgoingLight *= mix(vec3(0.66, 0.7, 0.84), uSoleil * 1.12, versant) * (0.86 + 0.3 * fin.r);
+        outgoingLight = mix(outgoingLight, uAir, 0.46 * (1.0 - smoothstep(-26.0, 26.0, vMont.y)));
+        #include <opaque_fragment>`)
+    }
+    m.customProgramCacheKey = () => 'collines' + rayon
+    return m
+  }
+
   /** Le paysage après la k-ième arche. On les voit tous une fois, dans le désordre, avant d'en revoir un. */
   private decorDe(k: number): Decor {
     while (this.suite.length <= k) {
@@ -630,19 +727,14 @@ export class SceneCourse {
     this.bord.push({ objet, d })
   }
 
-  private dimensionner(l: number, h: number) {
-    if (l === this.largeur && h === this.hauteur) return
-    this.largeur = l
-    this.hauteur = h
-    this.finesse = Finition.finesse(this.finesse, l, h)
-    this.rendu.setPixelRatio(this.finesse)
-    this.rendu.setSize(l, h, false)
+  protected override dimensionner(l: number, h: number): boolean {
+    if (!super.dimensionner(l, h)) return false
     const c = this.camera
-    c.aspect = l / h
     // Écran debout : on ouvre un peu l'angle et on recule, pour toujours voir les 3 files.
     c.fov = l < h ? 58 : 50
     this.recul = Math.max(8.4, 5.5 / (Math.tan((c.fov * Math.PI) / 360) * c.aspect))
     courbure.uDebut.value = this.recul + 5
+    return true
   }
 
   /** Quelle file est sous le doigt ? (x, y) en pixels dans la zone de jeu. */
@@ -752,8 +844,8 @@ export class SceneCourse {
   private ajouterMer(d: number, longueur: number) {
     const g = new PlaneGeometry(170, longueur, 10, 70).rotateX(-Math.PI / 2)
     g.translate(85 + 14.5, 0.02, -longueur / 2)
-    const mer = new Mesh(g, courber(new MeshLambertMaterial({ color: '#26a9d8', emissive: '#0b5c86', emissiveIntensity: 0.35 })))
-    const ecume = new Mesh(new PlaneGeometry(1.1, longueur, 1, 70).rotateX(-Math.PI / 2).translate(14.3, 0.05, -longueur / 2), courber(new MeshLambertMaterial({ color: '#ffffff' })))
+    const mer = new Mesh(g, this.matiereMer)
+    const ecume = new Mesh(new PlaneGeometry(1.1, longueur, 1, 70).rotateX(-Math.PI / 2).translate(14.3, 0.05, -longueur / 2), this.matiereEcume)
     mer.add(ecume)
     mer.userData.longueur = longueur
     mer.frustumCulled = ecume.frustumCulled = false
@@ -917,11 +1009,13 @@ export class SceneCourse {
     }
 
     const neige = this.teintes.n.neige
-    this.flocons.visible = neige > 0.03
-    if (this.flocons.visible) {
-      this.flocons.material.opacity = neige
-      this.flocons.material.color.copy(this.teintes.flocon)
-      const chute = 1 - 1.6 * this.teintes.n.braises // la neige tombe, les braises montent
+    // Sans neige, il reste du pollen dans le soleil, et des lucioles la nuit : l'air se voit, et la vitesse aussi.
+    const m = this.flocons.material
+    m.opacity = Math.max(neige, 0.55)
+    m.size = 0.13 + 0.25 * neige
+    m.color.copy(this.teintes.soleil).lerp(this.teintes.flocon, Math.min(1, neige * 1.5))
+    {
+      const chute = neige * (1 - 1.6 * this.teintes.n.braises) + 0.05 // la neige tombe, les braises montent, le pollen flotte
       const p = this.flocons.geometry.getAttribute('position')
       for (let i = 0; i < NB_FLOCONS; i++) {
         let y = p.getY(i) - e.dt * (2.4 + (i % 3)) * chute
@@ -939,13 +1033,17 @@ export class SceneCourse {
     const { teintes: t } = this
     this.brume.color.copy(t.cielBas)
     this.soleil.color.copy(t.lumiere)
-    this.soleil.intensity = t.n.force
+    this.soleil.intensity = t.n.force * 1.2
     this.ambiance.color.copy(t.ambiance)
-    this.ambiance.intensity = t.n.forceAmbiance
+    this.ambiance.intensity = t.n.forceAmbiance * 0.82 // des ombres plus franches : le relief ressort
     this.scene.environmentIntensity = 0.45 - 0.2 * t.n.nuit
     this.astre.material.color.copy(t.soleil)
     this.etoilesCiel.material.opacity = t.n.nuit
     this.nuit.value = t.n.nuit
+    this.mouille.value = Math.min(1, t.n.nuit * 0.95 + t.n.neige * (1 - t.n.braises) * 0.4 + 0.12)
+    defile.uHaut.value.copy(t.cielHaut)
+    defile.uBasCiel.value.copy(t.cielBas)
+    defile.uHaies.value.copy(t.collines)
     this.etoilesCiel.visible = t.n.nuit > 0.02
     this.montagnes.forEach((m, i) => {
       m.material.color.copy(t.collines).lerp(t.cielBas, i === 0 ? 0.55 : 0.2)
@@ -1002,18 +1100,9 @@ export class SceneCourse {
     this.fond.position.copy(c.position)
   }
 
-  /** Sur un appareil ancien, on affiche un peu moins fin plutôt que de saccader. */
-  private surveillerVitesse(dt: number) {
-    this.lentes = dt > 1 / 40 ? this.lentes + 1 : Math.max(0, this.lentes - 2)
-    if (this.lentes < 45) return
-    this.lentes = -120 // on laisse le temps de juger le nouveau réglage
-    if (this.finition && !this.finition.leger) this.finition.alleger()
-    else if (this.finesse > 1) {
-      this.finesse = Math.max(1, this.finesse - 0.35)
-      this.rendu.setPixelRatio(this.finesse)
-    } else if (this.soleil.castShadow) {
-      this.soleil.castShadow = false
-    }
+  /** Appareil trop lent : plus d'ombres. */
+  protected override alleger() {
+    this.soleil.castShadow = false
   }
 
   dessiner(e: EtatCourse, largeur: number, hauteur: number) {
@@ -1030,36 +1119,35 @@ export class SceneCourse {
     // Le motif avance avec la distance (le reste suffit, l'image se répète).
     if (this.route.material.map) this.route.material.map.offset.y = (d / MOTIF_ROUTE) % 1
     this.avance.value = d % FOND_HERBE
+    this.parcouru.value = d % 512 // le grain et les flaques se répètent juste à cette longueur
+    defile.uDefile.value = d % 1000
     if (this.sol.material.map) this.sol.material.map.offset.y = (d / 14) % 1
     this.finir(e)
-    this.surveillerVitesse(e.dt)
   }
 
   /** Les finitions communes : le décor file un peu flou, la route et ce qui est dessus restent nets. */
   private finir(e: EtatCourse) {
     const f = this.finition
-    if (!f) return this.rendu.render(this.scene, this.camera)
+    if (!f) return this.afficher()
     this.fond.updateMatrixWorld()
+    this.refleter()
     this.astre.getWorldPosition(f.astre!)
     f.glisse.set(0, 0, e.vitesse * UNITES * e.dt)
     // La route et ses obstacles restent nets jusqu'au bout.
     f.net.set(0, 1, 0, 4.5)
     f.netForme.set(0.75, 0.6, 0.02)
     const { nuit } = this.teintes.n
-    f.style.rayons = 0.2 - 0.12 * nuit
-    f.style.halo = 0.22 + 0.3 * nuit
+    f.style.rayons = 0.22 - 0.1 * nuit
+    f.style.halo = 0.26 + 0.34 * nuit
     f.style.flou = e.turbo > 0 ? 0.6 : 0.42
-    f.afficher(this.scene, this.camera)
+    this.afficher()
   }
 
-  liberer() {
+  override liberer() {
     for (const a of this.arches) a.arche.liberer()
+    this.archeEssai?.liberer()
     this.voiture.liberer()
-    this.ciel3d.dispose()
-    this.finition?.liberer()
-    this.rendu.dispose()
-    // iOS n'autorise que quelques surfaces 3D à la fois : on rend celle-ci tout de suite.
-    this.rendu.forceContextLoss()
-    this.toile.remove()
+    this.reflet.liberer()
+    super.liberer()
   }
 }

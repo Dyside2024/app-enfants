@@ -15,6 +15,7 @@ import {
 import { imageReflets } from '../../../rendu/ambiance'
 import '../../../rendu/douceur'
 import type { TypeVoiture } from '../voitures'
+import { demanderProgrammes } from '../../../rendu/preparation'
 import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
 /**
@@ -52,14 +53,25 @@ export class Vitrine {
     this.scene.add(soleil, new HemisphereLight('#ffffff', '#c8d4e4', 0.95), this.plateau, this.ombre)
   }
 
-  /** Dessine une voiture au centre de `ctx`, tournée de `angle`. */
-  dessiner(ctx: CanvasRenderingContext2D, largeur: number, hauteur: number, type: TypeVoiture, couleur: string, angle: number, temps: number, plateau: boolean) {
+  private voiture(type: TypeVoiture, couleur: string): Voiture3D {
     let v = this.voitures.get(type)
     if (!v) {
       v = fabriquerVoiture(type, couleur, this.pilote)
       this.voitures.set(type, v)
       this.scene.add(v.groupe)
     }
+    return v
+  }
+
+  /** Les matières se préparent pendant que l'app reste vivante. */
+  async preparer(type: TypeVoiture, couleur: string) {
+    this.voiture(type, couleur)
+    await demanderProgrammes(this.rendu, this.scene, this.camera, null)
+  }
+
+  /** Dessine une voiture au centre de `ctx`, tournée de `angle`. */
+  dessiner(ctx: CanvasRenderingContext2D, largeur: number, hauteur: number, type: TypeVoiture, couleur: string, angle: number, temps: number, plateau: boolean) {
+    const v = this.voiture(type, couleur)
     for (const [t, autre] of this.voitures) autre.groupe.visible = t === type
     v.peindre(couleur)
     v.groupe.rotation.y = angle

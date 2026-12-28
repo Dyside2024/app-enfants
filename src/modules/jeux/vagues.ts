@@ -72,7 +72,7 @@ export function reglageDeBase(vague: number): Reglage {
 
 const VAGUES_PAR_BOSS = 5
 const MONSTRES = ['👾', '👽', '👻', '🤖', '🐙']
-const BOSS = ['🐲', '👹', '🦖', '🦑']
+export const BOSS = ['🐲', '👹', '🦖', '🦑']
 const ECART_X = 13
 const ECART_Y = 12
 

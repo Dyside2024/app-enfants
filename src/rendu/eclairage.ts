@@ -19,8 +19,9 @@ import {
 } from 'three'
 import { eclairerParLeCiel, imageReflets } from './ambiance'
 import { imageGrain } from './grain'
-import { Miroir, SANS_REFLET } from './miroir'
+import { DECODER, Miroir, SANS_REFLET } from './miroir'
 import { OmbresMobiles } from './ombres'
+import { toutMontrer } from './preparation'
 import type { Lampe, Volume } from './volume'
 
 /*
@@ -211,14 +212,18 @@ vec3 lumiereDuCiel(vec3 n) {
     + 0.858086 * (uCiel[4] * n.x * n.y + uCiel[5] * n.y * n.z + uCiel[7] * n.x * n.z)
     + uCiel[6] * (0.743125 * n.z * n.z - 0.247708) + uCiel[8] * 0.429043 * (n.x * n.x - n.y * n.y));
 }
-// Le vrai reflet du décor, un peu tordu par la surface ; « avant » reste là où il n'y a rien à refléter.
+${DECODER}// Le vrai reflet du décor, un peu tordu par la surface ; « avant » reste là où il n'y a rien à refléter.
 vec3 refleter(vec3 avant, vec3 n, float tordre, float gain) {
   if (uMiroirForce.x <= 0.0) return avant;
   vec4 q = uMiroirMatrice * vec4(vMonde, 1.0);
   vec2 uv = q.xy / q.w + (n - (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz).xy * tordre;
   vec4 m = textureLod(uMiroir, uv, uMiroirForce.y);
   vec2 b = abs(uv - 0.5);
-  return mix(avant, m.rgb / max(m.a, 0.01) * gain, m.a * uMiroirForce.x * (1.0 - smoothstep(0.46, 0.5, max(b.x, b.y))));
+  vec3 vu = decoder(m.rgb / max(m.a, 0.01));
+  #ifdef TONE_MAPPING
+    vu /= toneMappingExposure; // l'exposition sera appliquée une seule fois, à la fin
+  #endif
+  return mix(avant, vu * gain, m.a * uMiroirForce.x * (1.0 - smoothstep(0.46, 0.5, max(b.x, b.y))));
 }
 vec4 lireVolume(vec3 p) { return texture(uVolume, (p - uVolumeMin) / uVolumeTaille); }
 `
@@ -579,6 +584,13 @@ export class Eclairage {
     u.uMiroir.value = this.miroir.cible.texture
     u.uMiroirMatrice.value.copy(this.miroir.matrice)
   }
+  /** Le reflet dessiné une fois avec toute la scène, à l'ouverture : la première flaque ne fige plus l'image. */
+  preparerMiroir(cam: PerspectiveCamera) {
+    if (this.terne) return
+    this.miroir ??= new Miroir()
+    this.uniformes.uMiroir.value = null
+    toutMontrer(this.scene, () => this.miroir!.dessiner(this.rendu, this.scene, cam, 0))
+  }
   /** Le sol lisse d'une pièce : `x0, z0, x1, z1`. */
   cirer(zone?: readonly [number, number, number, number]) {
     if (zone) this.uniformes.uCire.value.set(...zone)
@@ -590,8 +602,8 @@ export class Eclairage {
   }
 
   /** Première aide à un appareil qui peine : le sol garde un reflet flou, calculé d'avance. */
-  sansMiroir() {
-    this.terne = true
+  sansMiroir(oui = true) {
+    this.terne = oui
   }
   private terne = false
 

@@ -19,6 +19,7 @@ import {
   TorusGeometry,
   Vector2,
   type CanvasTexture,
+  type Material,
   type Object3D,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -26,7 +27,7 @@ import { DECORS, objetDecor, objetEtoile, type Decor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
 import { attelageVolant, chateauFort, volcan } from '../course3d/paysages'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
-import { Monde3D, Particules, bille, boule, imageHalo, ouater, reglage, reserve } from './base'
+import { Monde3D, Particules, bille, boule, imageHalo, ouater, reglageJeux, reserve } from './base'
 import { FABRIQUES_LIEUX, LIEUX } from './lieux'
 import { DEMI_MARE, Hauteurs, type StylePlateforme, formeOmbrelle, type PlateformeVue, type RiviereVue, type TresorVu } from './plateformes'
 import { STYLE } from '../../../rendu/finition'
@@ -599,7 +600,7 @@ export class SceneSaut extends Monde3D {
     const { scene } = this
     scene.fog = this.brume
     if (this.finition) this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.55, flou: 0.5, contraste: 0.16 }
-    if (reglage.simple) this.simplifier()
+    if (reglageJeux.simple) this.simplifier(true)
 
     const s = this.soleil
     s.position.set(-12, 16, 6.5) // assez bas : les ombres s'allongent sur le chemin
@@ -953,7 +954,7 @@ void main() {
     if (p.traineau) for (const k of [0.25, 0.75]) poser('attelage', attelageVolant, k, [0, 14, -30], 0.8)
   }
 
-  private ajouterMer(d: number) {
+  private creerMer(longueur: number) {
     const matiereMer = new MeshLambertMaterial({ color: '#35bdec', map: this.eau, emissive: '#0b5c86', emissiveIntensity: 0.35 })
     matiereMer.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uT: this.temps, uCiel: { value: this.teintes.cielBas } })
@@ -984,10 +985,15 @@ void main() {
     }
     matiereMer.customProgramCacheKey = () => 'mer-saut'
     this.reflet.miroiter(matiereMer, 0.5, this.temps)
-    const mer = new Mesh(new PlaneGeometry(this.palier, 140).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.02, -87), matiereMer)
+    const mer = new Mesh(new PlaneGeometry(longueur, 140).rotateX(-Math.PI / 2).translate(longueur / 2, 0.02, -87), matiereMer)
     const uv = mer.geometry.getAttribute('uv')
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (this.palier / 14), uv.getY(i) * 7)
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (longueur / 14), uv.getY(i) * 7)
     mer.layers.set(SANS_REFLET)
+    return mer
+  }
+
+  private ajouterMer(d: number) {
+    const mer = this.creerMer(this.palier)
     this.scene.add(mer)
     this.poses.push({
       objet: mer,
@@ -995,10 +1001,34 @@ void main() {
       longueur: this.palier,
       jeter: () => {
         mer.geometry.dispose()
-        matiereMer.dispose()
+        mer.material.dispose()
       },
     })
   }
+
+  /** Ce qui arrivera en courant : tous les obstacles, l'eau, les plateformes, les trésors. */
+  protected override echantillons(): Object3D[] {
+    const objets: Object3D[] = this.hauteurs.echantillons()
+    const montrer = (g: BufferGeometry, m: Material, recoit = true) => {
+      const o = new Mesh(g, m)
+      o.castShadow = true
+      o.receiveShadow = recoit
+      objets.push(o)
+    }
+    for (const e of Object.keys(OBSTACLES) as SorteObstacleSaut[]) montrer(forme('o-' + e, OBSTACLES[e]), MATIERE_OBSTACLE[e])
+    FRUITS.forEach((f, i) => montrer(forme('fruit' + i, f), this.matiereFruit, false))
+    montrer(forme('cadre', cadreTrampoline), MATIERE_OBSTACLE.champignon)
+    montrer(forme('toile', toileTrampoline), MATIERE_OBSTACLE.champignon)
+    objets.push(ombreContact(1, 1, 0.5))
+    for (const nom of ['arbre', 'buisson', 'fleurs', 'lampadaire', 'voilier']) objets.push(objet(nom))
+    this.merEssai ??= this.creerMer(1)
+    this.toileEssai ??= new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: imageHalo(), transparent: true }))
+    objets.push(this.merEssai, this.toileEssai)
+    return objets
+  }
+  /** Gardés jusqu'à la fin : ils retiennent les programmes de la mer et des panneaux, que l'on jette quand ils sont passés. */
+  private merEssai: Mesh<PlaneGeometry, MeshLambertMaterial> | null = null
+  private toileEssai: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
 
   private majObstacles(e: EtatSaut) {
     for (const o of e.obstacles) {
@@ -1402,13 +1432,13 @@ void main() {
     if (this.chemin.material.map) this.chemin.material.map.offset.x = (d / MOTIF_CHEMIN) % 1
     this.majCamera(e)
     this.finir(e, d, glisse)
-    this.afficher(e.dt)
+    this.afficher()
   }
 
   /** L'eau qui reflète, le soleil qui rayonne entre les arbres, et le décor un peu flou quand on court vite. */
   private finir(e: EtatSaut, d: number, glisse: number) {
     const mer = [-8, 0, 30].some((x) => this.paysage(Math.max(0, d + x)).mer)
-    this.reflet.dessiner(this.rendu, this.scene, this.camera, 0.03, mer || this.mares.value.some((m) => m.x < 34 && m.y > -20))
+    if (this.enPlace) this.reflet.dessiner(this.rendu, this.scene, this.camera, 0.03, mer || this.mares.value.some((m) => m.x < 34 && m.y > -20))
     const f = this.finition
     if (!f) return
     f.astre = this.astre.position
@@ -1423,16 +1453,24 @@ void main() {
     s.couleurRayons = [this.teintes.soleil.r, this.teintes.soleil.g, this.teintes.soleil.b]
   }
 
-  protected override simplifier() {
-    this.reflet.eteindre()
+  protected override simplifier(oui: boolean) {
+    this.reflet.eteindre(oui)
   }
 
   protected override alleger() {
     this.allege = true
   }
 
+  protected override prechauffer() {
+    this.reflet.preparer(this.rendu, this.scene, this.camera)
+  }
+
   liberer() {
     this.papillons.liberer()
+    for (const m of [this.merEssai, this.toileEssai]) {
+      m?.geometry.dispose()
+      m?.material.dispose()
+    }
     for (const p of this.poses) p.jeter?.()
     this.heros.liberer()
     this.matiereFruit.dispose()

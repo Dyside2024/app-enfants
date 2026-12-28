@@ -299,11 +299,11 @@ export class Finition {
   astre: Vector3 | null = null
 
   private rendu: WebGLRenderer
-  private image: WebGLRenderTarget
+  readonly image: WebGLRenderTarget
   private demi = [0, 1].map(() => new WebGLRenderTarget(1, 1, { depthBuffer: false }))
   private halos = [0, 1, 2].map(() => new WebGLRenderTarget(1, 1, { depthBuffer: false }))
   private quad = new Mesh(carre)
-  private passages: Record<'creux' | 'lisser' | 'halo' | 'dernier', ShaderMaterial>
+  private passages: Record<'creux' | 'brume' | 'contreJour' | 'lisser' | 'halo' | 'dernier' | 'leger', ShaderMaterial>
   private taille = new Vector2()
   /** Il ne reste que les contours, le halo et les couleurs. */
   leger = false
@@ -328,14 +328,20 @@ export class Finition {
     const m = (fragmentShader: string, uniforms: Record<string, IUniform>, defines: Record<string, string> = {}) =>
       new ShaderMaterial({ vertexShader: SOMMETS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false })
     const versMonde = u(new Matrix4())
+    // Chaque réglage a sa matière, prête dès l'ouverture : en changer ne fige jamais l'image.
+    const uCreux = { ...commun, tOmbre: u(null), uOmbre: u(new Matrix4()), uVersMonde: versMonde, uOeil: u(new Vector3()), uCouche: u(this.couche), uPas: u(new Vector2()), uCreux: u(new Vector2()), uAstre: u(new Vector3()) }
+    const uDernier = {
+      ...commun, tImage: u(this.image.texture), tCreux: u(this.demi[1].texture), tHalo: u(this.halos[0].texture), uPas: u(new Vector2()), uForces: u(new Vector4()), uRayons: u(new Vector3()),
+      uCouleurs: u(new Vector4()), uOmbres: u(new Vector3()), uClairs: u(new Vector3()), uAvant: u(this.avant), uVersMonde: versMonde, uNet: u(this.net), uNetForme: u(this.netForme), uVoile: u(this.voile),
+    }
     this.passages = {
-      creux: m(CREUX, { ...commun, tOmbre: u(null), uOmbre: u(new Matrix4()), uVersMonde: versMonde, uOeil: u(new Vector3()), uCouche: u(this.couche), uPas: u(new Vector2()), uCreux: u(new Vector2()), uAstre: u(new Vector3()) }),
+      creux: m(CREUX, uCreux),
+      brume: m(CREUX, uCreux, { OMBRE: '' }),
+      contreJour: m(CREUX, uCreux, { ASTRE: '' }),
       lisser: m(LISSER, { tCreux: u(this.demi[0].texture), uPas: u(new Vector2()) }),
       halo: m(HALO, { tImage: u(null), uPas: u(new Vector2()), uSeuil: u(0) }),
-      dernier: m(DERNIER, {
-        ...commun, tImage: u(this.image.texture), tCreux: u(this.demi[1].texture), tHalo: u(this.halos[0].texture), uPas: u(new Vector2()), uForces: u(new Vector4()), uRayons: u(new Vector3()),
-        uCouleurs: u(new Vector4()), uOmbres: u(new Vector3()), uClairs: u(new Vector3()), uAvant: u(this.avant), uVersMonde: versMonde, uNet: u(this.net), uNetForme: u(this.netForme), uVoile: u(this.voile),
-      }, { COMPLET: '' }),
+      dernier: m(DERNIER, uDernier, { COMPLET: '' }),
+      leger: m(DERNIER, uDernier),
     }
     this.quad.frustumCulled = false
   }
@@ -347,12 +353,35 @@ export class Finition {
 
   /** L'appareil peine : on garde les contours lissés, le halo et les couleurs. */
   alleger() {
-    if (this.leger) return
     this.leger = true
-    const d = this.passages.dernier
-    delete d.defines.COMPLET
-    d.needsUpdate = true
-    for (const r of this.demi) r.setSize(1, 1)
+  }
+
+  /** Tous les effets reviennent. */
+  retablir() {
+    this.leger = this.pret = false
+  }
+
+  /** Chaque passage fait une fois, avec tous ses réglages : plus rien à fabriquer ensuite. À appeler une fois la scène dessinée dans `image`. */
+  preparer(cam: PerspectiveCamera) {
+    const { leger, astre, soleil } = this
+    const { rayons } = this.style
+    this.leger = false
+    if (soleil) {
+      this.style.rayons = rayons || 0.1
+      this.finir(cam)
+      this.soleil = null
+    }
+    if (astre) {
+      this.style.rayons = rayons || 0.1
+      this.finir(cam)
+    }
+    this.style.rayons = 0
+    this.finir(cam)
+    this.leger = true
+    this.finir(cam)
+    Object.assign(this, { leger, soleil })
+    this.style.rayons = rayons
+    this.pret = false
   }
 
   /** Après un saut de caméra (changement de lieu) : pas de flou sur cette image. */
@@ -360,14 +389,14 @@ export class Finition {
     this.pret = false
   }
 
-  private dimensionner() {
+  dimensionner() {
     const t = this.rendu.getDrawingBufferSize(this.vec2)
     if (t.equals(this.taille)) return
     this.taille.copy(t)
     const { x, y } = t
     this.image.setSize(x, y)
     const part = (r: WebGLRenderTarget, k: number) => r.setSize(Math.max(1, Math.ceil(x / k)), Math.max(1, Math.ceil(y / k)))
-    if (!this.leger) for (const r of this.demi) part(r, 2)
+    for (const r of this.demi) part(r, 2)
     this.halos.forEach((r, i) => part(r, 4 << i))
   }
   private vec2 = new Vector2()
@@ -380,10 +409,14 @@ export class Finition {
 
   afficher(scene: Scene, cam: PerspectiveCamera) {
     this.dimensionner()
+    this.rendu.setRenderTarget(this.image)
+    this.rendu.render(scene, cam)
+    this.finir(cam)
+  }
+
+  private finir(cam: PerspectiveCamera) {
     const { rendu, style: s, taille: t } = this
     const p = this.passages
-    rendu.setRenderTarget(this.image)
-    rendu.render(scene, cam)
 
     // Rien de ce qui suit n'a d'ombre à calculer.
     const [attente, auto] = [rendu.shadowMap.needsUpdate, rendu.shadowMap.autoUpdate]
@@ -394,14 +427,9 @@ export class Finition {
     p.creux.uniforms.uVersMonde.value.copy(cam.matrixWorld)
     const f = p.dernier.uniforms
     if (!this.leger) {
-      const c = p.creux
-      const u = c.uniforms
+      const u = p.creux.uniforms
       const ombre = s.rayons > 0 ? (this.soleil?.shadow.map?.depthTexture ?? null) : null
-      const defs: Record<string, string> = ombre ? { OMBRE: '' } : this.astre && s.rayons > 0 ? { ASTRE: '' } : {}
-      if (Object.keys(defs)[0] !== Object.keys(c.defines)[0]) {
-        c.defines = defs
-        c.needsUpdate = true
-      }
+      const c = ombre ? p.brume : this.astre && s.rayons > 0 ? p.contreJour : p.creux
       if (ombre) {
         u.tOmbre.value = ombre
         u.uOmbre.value.copy(this.soleil!.shadow.matrix)
@@ -450,7 +478,7 @@ export class Finition {
     f.uCouleurs.value.set(s.contraste, s.saturation, s.vignette, 0)
     f.uOmbres.value.set(...s.ombres)
     f.uClairs.value.set(...s.clairs)
-    this.passer(p.dernier, null)
+    this.passer(this.leger ? p.leger : p.dernier, null)
     rendu.shadowMap.needsUpdate = attente
     rendu.shadowMap.autoUpdate = auto
   }

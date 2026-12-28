@@ -22,6 +22,7 @@ import {
   SphereGeometry,
   Vector3,
   type Texture,
+  type Object3D,
 } from 'three'
 import { auHasard, hasard, imagePeinte, piece, souder } from '../course3d/outils'
 import { fabriquerAnimal, type Animal3D } from './animaux'
@@ -309,30 +310,28 @@ export class SceneVerger extends Monde3D {
     this.etincelles.mesh.renderOrder = 8
     this.gouttes.mesh.renderOrder = 5
     scene.add(this.gouttes.mesh, this.etincelles.mesh)
-    this.preparer()
   }
 
-  /** Tout ce qui servira est envoyé à la carte graphique dès l'ouverture : aucun à-coup au premier fruit tranché. */
-  private preparer() {
-    const essai = new Group()
+  /** Tout ce qui servira : aucun à-coup au premier fruit tranché. Les matières d'essai gardent les programmes de celles que l'on jette. */
+  protected override echantillons(): Object3D[] {
+    const essai: Object3D[] = []
     const sortes: SorteFruit[] = [...FRUITS, 'etoile', 'glace', 'coeur']
     for (const s of sortes) {
       const chair = chairFruit(s)
-      this.rendu.initTexture(chair.map!)
       const fruit = new Mesh(formeFruit(s), peauFruit(s))
       fruit.castShadow = fruit.receiveShadow = true
       const tranche = new Mesh(this.carre, chair)
       tranche.receiveShadow = true
-      essai.add(fruit, tranche)
+      essai.push(fruit, tranche)
     }
-    for (const s of GEANTS) essai.add(new Mesh(formeGeante(s), peauFruit(s)), new Mesh(formeEntaille(s), this.matiereEntaille))
+    for (const s of GEANTS) essai.push(new Mesh(formeGeante(s), peauFruit(s)), new Mesh(formeEntaille(s), this.matiereEntaille))
     const bombe = new Mesh(formeBombe(), this.matiereBombe)
     bombe.receiveShadow = true
-    essai.add(bombe)
-    for (const t of this.imagesTaches) this.rendu.initTexture(t)
-    this.scene.add(essai)
-    this.rendu.compile(this.scene, this.camera)
-    this.scene.remove(essai)
+    essai.push(bombe)
+    const lueur = { transparent: true, blending: AdditiveBlending, depthWrite: false }
+    for (const map of this.imagesTaches) essai.push(new Mesh(this.carre, new MeshBasicMaterial({ map, transparent: true, depthWrite: false })))
+    for (const m of [{ map: this.halo, ...lueur }, { map: this.halo, depthTest: false, ...lueur }, { depthTest: false, ...lueur }]) essai.push(new Mesh(this.carre, new MeshBasicMaterial(m)))
+    return essai
   }
 
   // --- Les événements du jeu ---
@@ -661,7 +660,7 @@ export class SceneVerger extends Monde3D {
     this.majMoities(e)
     this.majLames(e)
     this.majEffets(e)
-    this.afficher(e.dtReel)
+    this.afficher()
   }
 
   liberer() {

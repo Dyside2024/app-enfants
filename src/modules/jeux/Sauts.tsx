@@ -443,7 +443,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
         const s = 1 + Math.sin(temps * 5) * 0.1
         emoji(ctx, '👆', W / 2, H * 0.45, H * 0.16 * s)
       }
-    })
+    }, () => scene.enPlace)
     return () => {
       arrete = true
       arreter()

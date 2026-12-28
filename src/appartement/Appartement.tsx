@@ -146,7 +146,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]
       if (!l || !h) return
-      m.image(dt, l, h)
+      m.image(m.enPlace ? dt : 0, l, h)
       let pres: BulleId | null = null
       for (const r of m.reperes()) {
         const b = bulles.current.get(r.acces.id)

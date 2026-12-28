@@ -1,4 +1,4 @@
-import { BufferGeometry, CapsuleGeometry, ConeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, type CanvasTexture, type Scene } from 'three'
+import { BufferGeometry, CapsuleGeometry, ConeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, type CanvasTexture, type Object3D, type Scene } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { imagePeinte, piece, souder } from '../course3d/outils'
 import { cylindre } from './animaux'
@@ -353,6 +353,17 @@ export class Hauteurs {
       for (const m of g.children) if (m.userData.jetable) (m as Mesh).geometry.dispose()
       this.objets.delete(cle)
     }
+  }
+
+  /** Une pièce de chaque matière, pour tout préparer à l'ouverture. */
+  echantillons(): Object3D[] {
+    const g = forme('p-essai', () => boule('#ffffff', 0, 0, 0, 0.1))
+    return [this.matiere, this.matiereBois, this.matiereTerre, this.matiereNeon, this.matiereArc, this.matiereTresor, this.matiereBord, this.matiereEau, this.matiereHalo, this.matiereFleche].map((matiere) => {
+      const m = new Mesh(g, matiere)
+      m.castShadow = m.receiveShadow = true
+      if (matiere === this.matiereEau) m.layers.set(SANS_REFLET)
+      return m
+    })
   }
 
   liberer() {

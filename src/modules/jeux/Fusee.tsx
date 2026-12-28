@@ -506,7 +506,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       }
       // Avant le départ : une main qui glisse de gauche à droite, pour montrer le geste.
       if (!enRoute) emoji(ctx, '👆', px(50 + Math.sin(temps * 2.5) * 22), H * 0.55, 16 * u)
-    })
+    }, () => scene.enPlace)
     return () => {
       arreter()
       scene.liberer()

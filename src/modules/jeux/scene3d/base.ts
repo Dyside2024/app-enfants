@@ -19,13 +19,16 @@ import {
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
+  type Object3D,
   type PointsMaterial,
   type WebGLRenderTarget,
 } from 'three'
 import { imageReflets, type Reflets } from '../../../rendu/ambiance'
 import '../../../rendu/douceur'
+import { Cadence } from '../../../rendu/cadence'
 import { Finition } from '../../../rendu/finition'
 import { SANS_REFLET } from '../../../rendu/miroir'
+import { demanderProgrammes, toutDessiner, unSeulPassage } from '../../../rendu/preparation'
 import { imagePeinte, piece, vent } from '../course3d/outils'
 
 /*
@@ -218,8 +221,18 @@ export class Particules {
   }
 }
 
-/** Trouvé pendant la visite, oublié en quittant l'app. `simple` : sans les reflets, les creux ni les rayons ; `sobre` : sans les ombres mobiles non plus. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart de calcul en moins. */
-export const reglage = { finesse: 1.75, sobre: false, simple: false }
+/**
+ * Ce que l'appareil supporte, trouvé pendant la visite et oublié en quittant l'app. `simple` : sans les reflets, les creux
+ * ni les rayons ; `sobre` : sans les ombres mobiles non plus. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart
+ * de calcul en moins. Les jeux, plus légers, ont leur propre réglage : ils ne perdent rien si l'appartement a ralenti.
+ */
+interface ReglageAppareil {
+  finesse: number
+  sobre: boolean
+  simple: boolean
+}
+export const reglage: ReglageAppareil = { finesse: 1.75, sobre: false, simple: false }
+export const reglageJeux: ReglageAppareil = { finesse: 1.75, sobre: false, simple: false }
 
 /** Le ciel que reflètent les objets des jeux, quand la scène n'en donne pas un à elle. */
 export const CIEL_JEUX: Reflets = { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#b5a888', soleil: '#fff0cf', eclat: 16, direction: new Vector3(-0.55, 0.62, 0.5), fenetres: 0 }
@@ -234,10 +247,11 @@ export class Monde3D {
   protected finition: Finition | null
   protected largeur = 0
   protected hauteur = 0
-  private lentes = 0
-  private finesse = Math.min(window.devicePixelRatio || 1, 1.75)
-  /** L'appartement et les mondes : le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre. */
-  private garde: boolean
+  private finesse: number
+  /** Le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre, et d'un jeu à l'autre. */
+  private reglage: ReglageAppareil
+  private etat: 'neuf' | 'attend' | 'chaud' | 'pret' = 'neuf'
+  private cadence = new Cadence({ essayer: () => this.essayer(), retablir: () => this.retablir(), baisser: () => this.baisser() })
   private ciel3d: WebGLRenderTarget | null = null
 
   /** `reflets` : le ciel qui éclaire un jeu ; l'appartement et les mondes règlent le leur eux-mêmes (src/rendu/). */
@@ -250,9 +264,10 @@ export class Monde3D {
     this.rendu.shadowMap.enabled = ombres
     this.rendu.shadowMap.type = PCFShadowMap
     this.toile.className = 'jx-canvas'
-    this.garde = !reflets
-    if (this.garde) this.finesse = Math.min(this.finesse, reglage.finesse)
-    if (reglage.simple) this.finition?.alleger()
+    this.toile.style.opacity = '0'
+    this.reglage = reflets ? reglageJeux : reglage
+    this.finesse = Math.min(window.devicePixelRatio || 1, this.reglage.finesse)
+    if (this.reglage.simple) this.finition?.alleger()
     if (!reflets) return
     this.ciel3d = imageReflets(this.rendu, reflets)
     this.scene.environment = this.ciel3d.texture
@@ -281,39 +296,99 @@ export class Monde3D {
     return true
   }
 
-  protected afficher(dt: number) {
+  /** Faux pendant la courte préparation du début : le jeu attend, rien n'est encore à l'écran. */
+  get enPlace() {
+    return this.etat === 'pret'
+  }
+
+  protected afficher() {
+    if (this.etat !== 'pret' && !this.toutPreparer()) return
     if (this.finition) this.finition.afficher(this.scene, this.camera)
     else this.rendu.render(this.scene, this.camera)
-    // Sur un appareil ancien, on affiche un peu moins fin plutôt que de saccader.
-    this.lentes = dt > 1 / 40 ? this.lentes + 1 : Math.max(0, this.lentes - 2)
-    if (this.lentes < 45) return
-    // D'abord les finitions les plus lourdes : la netteté ne change pas, et l'app retrouve sa vitesse d'avant.
-    if (this.finition && !this.finition.leger) {
-      this.lentes = -60
-      reglage.simple = true
-      this.finition.alleger()
-      this.simplifier()
-      return
+    this.cadence.image()
+  }
+
+  // ---------- La préparation ----------
+  /** Ce qui n'existe pas encore dans la scène mais arrivera en jouant : un exemplaire de chaque matière. */
+  protected echantillons(): Object3D[] {
+    return []
+  }
+  /** Ce qui se dessine à part (les reflets), une fois. */
+  protected prechauffer() {}
+
+  /** Tout est fabriqué à l'ouverture, pour que rien ne se fige ensuite. Vrai quand c'est fini. */
+  private toutPreparer(): boolean {
+    if (this.etat === 'attend') return false
+    const cible = this.finition?.image ?? null
+    const essais = this.etat === 'neuf' ? this.echantillons() : this.exemples
+    if (this.etat === 'neuf') {
+      this.etat = 'attend'
+      this.exemples = essais
+      if (essais.length) this.scene.add(...essais)
+      unSeulPassage(this.scene)
+      this.finition?.dimensionner()
+      const suite = () => {
+        if (this.etat === 'attend') this.etat = 'chaud'
+      }
+      demanderProgrammes(this.rendu, this.scene, this.camera, cible).then(suite, suite)
+      if (essais.length) this.scene.remove(...essais)
+      return false
     }
-    if ((this.finesse <= 1 && (!this.garde || reglage.sobre))) return
-    this.lentes = -120 // on laisse le temps de juger le nouveau réglage
-    if (!this.garde) this.alleger()
-    else if (!reglage.sobre) {
-      reglage.sobre = true
-      this.alleger()
-    }
-    this.finesse = Math.max(1, this.finesse - 0.35)
-    if (this.garde) reglage.finesse = this.finesse
+    if (essais.length) this.scene.add(...essais)
+    toutDessiner(this.rendu, this.scene, this.camera, cible)
+    this.prechauffer()
+    if (essais.length) this.scene.remove(...essais)
+    this.exemples = []
+    this.finition?.preparer(this.camera)
+    this.rendu.shadowMap.needsUpdate = true
+    this.etat = 'pret'
+    this.toile.style.transition = 'opacity 0.35s'
+    this.toile.style.opacity = '1'
+    return true
+  }
+  private exemples: Object3D[] = []
+
+  // ---------- La vitesse ----------
+  /** Un instant avec l'image la plus légère, pour savoir si c'est bien le calcul qui ralentit. */
+  private essayer() {
+    this.finition?.alleger()
+    this.simplifier(true)
+    this.rendu.setPixelRatio(1)
+  }
+
+  private retablir() {
+    const { simple } = this.reglage
+    if (!simple) this.finition?.retablir()
+    this.simplifier(simple)
     this.rendu.setPixelRatio(this.finesse)
   }
 
-  /** L'appareil peine un peu : enlever les reflets du décor. */
-  protected simplifier() {}
+  /** D'abord les finitions les plus lourdes : la netteté ne change pas. Ensuite un peu moins fin, plutôt que de saccader. */
+  private baisser() {
+    const r = this.reglage
+    if (this.finition && !r.simple) {
+      r.simple = true
+      this.finition.alleger()
+      this.simplifier(true)
+      return
+    }
+    if (!r.sobre) {
+      r.sobre = true
+      this.alleger()
+    }
+    if (this.finesse <= 1) return
+    r.finesse = this.finesse = Math.max(1, this.finesse - 0.35)
+    this.rendu.setPixelRatio(this.finesse)
+  }
+
+  /** L'appareil peine un peu : enlever les reflets du décor, ou les remettre. */
+  protected simplifier(_oui: boolean) {}
 
   /** Appareil trop lent : ce qu'on peut enlever sans que cela se voie beaucoup. */
   protected alleger() {}
 
   liberer() {
+    this.etat = 'attend'
     this.ciel3d?.dispose()
     this.finition?.liberer()
     this.rendu.dispose()
