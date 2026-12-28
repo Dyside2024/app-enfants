@@ -1,5 +1,6 @@
 import { BufferAttribute, Color, type BufferGeometry } from 'three'
 import { souder } from '../modules/jeux/course3d/outils'
+import { PAGES } from './grain'
 
 /*
  * De quoi sont faits les objets. Le dessin d'un meuble ne donne que des formes et des couleurs : ici, chaque pièce
@@ -7,19 +8,23 @@ import { souder } from '../modules/jeux/course3d/outils'
  * Tout reste donc un seul objet à afficher. Une couleur inconnue devient un plastique doux, toujours correct.
  */
 
-/** La couche de l'image de grain (voir grain.ts). */
-const COUCHES = { bois: 0, tissu: 1, platre: 2, feuille: 3 }
 
 interface Matiere {
   /** 0 = miroir, 1 = tout à fait mat. */
   mat: number
   metal?: number
-  grain?: keyof typeof COUCHES
+  grain?: keyof typeof PAGES
   /** Contraste du grain, de 0 à 0,9. */
   force?: number
   /** Répétitions du grain par unité. */
   echelle?: number
+  /** La lumière passe au travers : toile, rideau, abat-jour, pétale. */
+  voile?: boolean
+  /** La peau : la lumière y entre un peu et ressort plus chaude. */
+  peau?: boolean
 }
+/** La page du grain et ce que la lumière fait dans la matière, rangés dans un seul nombre (relu dans eclairage.ts). */
+export const codePage = (m: Matiere) => (m.peau ? 6 : PAGES[m.grain ?? 'bois']) * 16 + (m.voile ? 128 : 0)
 
 export const MATIERES = {
   bois: { mat: 0.5, grain: 'bois', force: 0.42, echelle: 0.55 },
@@ -29,8 +34,8 @@ export const MATIERES = {
   tapis: { mat: 1, grain: 'tissu', force: 0.6, echelle: 0.5 },
   paille: { mat: 0.95, grain: 'bois', force: 0.8, echelle: 1.1 },
   mur: { mat: 0.9, grain: 'platre', force: 0.05, echelle: 0.5 },
-  pierre: { mat: 0.82, grain: 'platre', force: 0.12, echelle: 0.5 },
-  brique: { mat: 0.88, grain: 'platre', force: 0.24, echelle: 0.6 },
+  pierre: { mat: 0.82, grain: 'pierre', force: 0.17, echelle: 0.5 },
+  brique: { mat: 0.88, grain: 'pierre', force: 0.28, echelle: 0.6 },
   sable: { mat: 1, grain: 'platre', force: 0.2, echelle: 0.7 },
   feuille: { mat: 0.62, grain: 'feuille', force: 0.62, echelle: 0.42 },
   metal: { mat: 0.27, metal: 0.85 },
@@ -40,10 +45,13 @@ export const MATIERES = {
   laque: { mat: 0.28 },
   plastique: { mat: 0.44 },
   ecran: { mat: 0.14 },
-  peau: { mat: 0.56 },
+  peau: { mat: 0.54, peau: true },
   oeil: { mat: 0.1 },
-  cheveux: { mat: 0.52, grain: 'bois', force: 0.26, echelle: 2.2 },
-  pelage: { mat: 0.7, grain: 'bois', force: 0.07, echelle: 4 },
+  cheveux: { mat: 0.5, grain: 'poil', force: 0.26, echelle: 2.2 },
+  pelage: { mat: 0.7, grain: 'poil', force: 0.14, echelle: 2.4 },
+  /** Une toile tendue ou un rideau : elle s'allume quand le soleil est derrière. */
+  toile: { mat: 0.9, grain: 'tissu', force: 0.3, echelle: 0.9, voile: true },
+  petale: { mat: 0.6, voile: true },
   habit: { mat: 0.88, grain: 'tissu', force: 0.16, echelle: 1.5 },
   cuir: { mat: 0.4, grain: 'platre', force: 0.12, echelle: 1.4 },
 } satisfies Record<string, Matiere>
@@ -126,7 +134,7 @@ export function habiller(g: BufferGeometry, nom?: NomMatiere): BufferGeometry {
       fil[k * 2 + 1] = p[c] * e + dv
       matiere[k * 4] = m.mat * 255
       matiere[k * 4 + 1] = (m.metal ?? 0) * 255
-      matiere[k * 4 + 2] = COUCHES[m.grain ?? 'bois'] * 85
+      matiere[k * 4 + 2] = codePage(m)
       matiere[k * 4 + 3] = m.grain ? (m.force ?? 0.3) * 255 : 0
     }
   }

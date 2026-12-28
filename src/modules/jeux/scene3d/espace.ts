@@ -28,6 +28,7 @@ import type { Boss, Monstre } from '../vagues'
 import { pelage, teteAnimal } from './animaux'
 import { Monde3D, Particules, formeFlamme, imageEclat, imageHalo, scintiller } from './base'
 import { formeBonus, formeBoss, formeCoeur, formeMonstre, formeRocher, formeSoucoupe, formesFusee, type SorteBonus } from './monstres'
+import { STYLE } from '../../../rendu/finition'
 import { imageCalculee, matiereGrain, nuances } from './textures'
 
 /*
@@ -165,8 +166,10 @@ export class SceneEspace extends Monde3D {
   private axe = new Vector3(0, 0, 1)
 
   constructor(avatar: string, couleur: string) {
-    super(32, 0.34, true)
+    super(32, 0.48, true, { haut: '#5a4be0', horizon: '#c9b6ff', sol: '#3a2a86', soleil: '#fff1d6', eclat: 18, direction: new Vector3(-50, 66, 62), fenetres: 0 })
     const { scene } = this
+    // Dans l'espace, ce qui brille déborde beaucoup : moteurs, tirs, étoiles.
+    if (this.finition) this.finition.style = { ...STYLE, creux: 0.65, rayonCreux: 3.2, halo: 0.6, flou: 0.45, contraste: 0.16, saturation: 1.06, ombres: [0, -0.002, 0.016], clairs: [0.004, 0.002, 0] }
     this.couleur = new Color(couleur)
     const soleil = new DirectionalLight('#fff3dc', 3.1)
     soleil.position.set(-50, 66, 62)

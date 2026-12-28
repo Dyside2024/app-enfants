@@ -131,7 +131,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `Monde.tsx` ne refait la 3D que si l'apparence de l'enfant change : un cadeau gagné ne recommence pas le monde.
 
 ## Lumière, matières et finitions (appartement et mondes)
-- Tout est dans `src/rendu/`, calculé par le code, sans aucun fichier image. `eclairage.ts` (`Eclairage`) est commun à l'appartement et aux mondes ; les anciens jeux 3D gardent leur rendu à eux (`scene3d/base.ts`).
+- Tout est dans `src/rendu/`, calculé par le code, sans aucun fichier image. `eclairage.ts` (`Eclairage`) est commun à l'appartement et aux mondes ; les jeux en 3D ont leurs matières (`scene3d/textures.ts`), mais la même image finale.
 - Une matière du décor se crée avec `eclairage.matiere('objet' | 'mur' | 'sol' | 'terrain' | 'eau', {…})`, jamais avec `clone()` (la copie perdrait la lumière). Une matière posée à part est branchée par `adopter`, celle d'un personnage au premier affichage.
 - `matieres.ts` : bois, tissu, métal, pierre… devinés d'après la couleur (`noter`). Une nouvelle couleur de meuble mal devinée s'ajoute là. Souder avec `souderMatieres`, pas `souder`.
 - `volume.ts` : la lumière qui rebondit et l'ombre dans les coins, calculées une fois par moment. Une lampe allumée ou éteinte : changer `eclairage.lampes[i].force`, puis `rallumer()`.
@@ -145,7 +145,12 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - La classe : ce qui bouge (aquarium, globe, fanions, poussière) est dans `mondes/ecole/vie.ts`.
 - Écrans dessinés : volumes, matières et petits mouvements dans `ui/vivant.css`. Seuls `transform` et `opacity` bougent.
 - Vêtements qui pendent (`appartement/famille/etoffes.ts`) : une jupe, une cape ou une queue marquée `souple(…)` suit les jambes. Les cheveux longs passent derrière les épaules, et s'aplatissent sous un chapeau (`Contraintes` dans `cheveux.ts`). Les bras contournent la tête et le buste (`pantin.ts`).
-- Fluidité : finesse 1,75 au départ ; si l'appareil ralentit, les ombres mobiles s'arrêtent, puis la finesse baisse. Le réglage est gardé d'un lieu à l'autre (`reglage`). Toujours comparer le temps d'une image avant et après un changement.
+- `finition.ts` (`Finition`), pour l'appartement, les mondes, le vélo et tous les jeux 3D : contours lissés, ombre dans les creux, rayons du soleil (`soleil` ou `astre`), halo, flou de mouvement, couleurs (`style`, un réglage par moment). `net` et `netForme` : ce qui ne devient jamais flou (l'enfant, le chemin, la route et ses obstacles). `glisse` : quand c'est le décor qui avance et pas la caméra.
+- `miroir.ts` : vrai reflet du décor dans l'eau et les sols lisses. Dans un monde, `reflet()` dit où ; dans un jeu, `Reflet.miroiter(matière)`. Ce qui n'a pas à s'y voir (sol, herbe, bulles) : `Eclairage.cacherDuReflet` ou `layers.set(SANS_REFLET)`.
+- `grain.ts` : six pages (bois, tissu, plâtre, feuille, pierre, poil), chacune avec hauteur, pentes et usure : le relief et la rugosité en viennent. Matières `toile` et `petale` : le soleil passe au travers. `ambiance.ts` : le ciel calculé, qui se reflète et éclaire. `douceur.ts` : les ombres des jeux, nettes au pied et floues plus loin.
+- `mondes/decor/airs.ts` : pollen, feuilles qui tombent, lucioles la nuit ; rien dans une pièce.
+- Une image transparente posée au sol a toujours `depthWrite: false`, sinon son contour carré se dessine dans l'ombre des creux.
+- Fluidité : finesse 1,75 au départ ; si l'appareil ralentit, les reflets, les creux, les rayons et le flou s'arrêtent d'abord (`simplifier`, `reglage.simple`), puis les ombres mobiles, puis la finesse baisse. Le réglage est gardé d'un lieu à l'autre (`reglage`). Toujours comparer le temps d'une image avant et après un changement.
 - Nom au-dessus d'un personnage pendant une rencontre : `src/ui/Etiquette.tsx`. Seulement un plus pour l'œil : rien ne doit en dépendre, Liam ne lit pas.
 
 ## Intérieur des onglets

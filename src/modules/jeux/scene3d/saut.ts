@@ -26,9 +26,11 @@ import { DECORS, objetDecor, objetEtoile, type Decor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
 import { attelageVolant, chateauFort, volcan } from '../course3d/paysages'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
-import { Monde3D, Particules, bille, boule, imageHalo, ouater, reserve } from './base'
+import { Monde3D, Particules, bille, boule, imageHalo, ouater, reglage, reserve } from './base'
 import { FABRIQUES_LIEUX, LIEUX } from './lieux'
 import { DEMI_MARE, Hauteurs, type StylePlateforme, formeOmbrelle, type PlateformeVue, type RiviereVue, type TresorVu } from './plateformes'
+import { STYLE } from '../../../rendu/finition'
+import { Reflet, SANS_REFLET } from '../../../rendu/miroir'
 import { imageCalculee, imageChemin, imageSol, matiereGrain, nuances, ombreContact, preparerSol, type Sol } from './textures'
 import { Papillons } from './vie'
 
@@ -554,6 +556,7 @@ export class SceneSaut extends Monde3D {
   private vent = { value: 0 }
   private brins = { avant: { value: 1 }, apres: { value: 1 }, frontiere: this.sols.frontiere }
   private eau = imageEau()
+  private reflet = new Reflet()
   private ombreHeros = ombreContact(2, 1.5, 0.6)
   private record: { objet: Mesh; d: number } | null = null
   private arc: Mesh<BufferGeometry, MeshBasicMaterial>
@@ -595,6 +598,8 @@ export class SceneSaut extends Monde3D {
     courbure.uBas.value = courbure.uCote.value = 0 // ici le monde est plat (la course remet ses virages elle-même)
     const { scene } = this
     scene.fog = this.brume
+    if (this.finition) this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.55, flou: 0.5, contraste: 0.16 }
+    if (reglage.simple) this.simplifier()
 
     const s = this.soleil
     s.position.set(-12, 16, 6.5) // assez bas : les ombres s'allongent sur le chemin
@@ -657,11 +662,13 @@ export class SceneSaut extends Monde3D {
       const m = new Mesh(gHerbe, matiereHerbe)
       m.receiveShadow = true
       m.frustumCulled = false
+      m.layers.set(SANS_REFLET)
       this.herbe.push(m)
       scene.add(m)
     }
     for (const m of [this.sol, this.chemin]) {
       m.receiveShadow = true
+      m.layers.set(SANS_REFLET)
       scene.add(m)
     }
 
@@ -782,7 +789,7 @@ void main() {
     const toile = new Mesh(formeOmbrelle(), MATIERE_OBSTACLE.champignon)
     toile.castShadow = true
     this.ombrelle.add(toile)
-    this.hauteurs = new Hauteurs(scene, this.eau)
+    this.hauteurs = new Hauteurs(scene, this.eau, (m) => this.reflet.miroiter(m, 0.62, this.temps))
     scene.add(this.ombrelle)
     premierPrecedent = this.ordre[0]
     this.teinter(0, 1)
@@ -976,9 +983,11 @@ void main() {
         #include <opaque_fragment>`)
     }
     matiereMer.customProgramCacheKey = () => 'mer-saut'
+    this.reflet.miroiter(matiereMer, 0.5, this.temps)
     const mer = new Mesh(new PlaneGeometry(this.palier, 140).rotateX(-Math.PI / 2).translate(this.palier / 2, 0.02, -87), matiereMer)
     const uv = mer.geometry.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (this.palier / 14), uv.getY(i) * 7)
+    mer.layers.set(SANS_REFLET)
     this.scene.add(mer)
     this.poses.push({
       objet: mer,
@@ -1392,7 +1401,30 @@ void main() {
     if (this.sol.material.map) this.sol.material.map.offset.x = (d / MOTIF_SOL) % 1
     if (this.chemin.material.map) this.chemin.material.map.offset.x = (d / MOTIF_CHEMIN) % 1
     this.majCamera(e)
+    this.finir(e, d, glisse)
     this.afficher(e.dt)
+  }
+
+  /** L'eau qui reflète, le soleil qui rayonne entre les arbres, et le décor un peu flou quand on court vite. */
+  private finir(e: EtatSaut, d: number, glisse: number) {
+    const mer = [-8, 0, 30].some((x) => this.paysage(Math.max(0, d + x)).mer)
+    this.reflet.dessiner(this.rendu, this.scene, this.camera, 0.03, mer || this.mares.value.some((m) => m.x < 34 && m.y > -20))
+    const f = this.finition
+    if (!f) return
+    f.astre = this.astre.position
+    f.glisse.set(-glisse * e.dt, 0, 0)
+    // Tout ce qui est sur le chemin reste net, les obstacles d'abord : seul le décor file.
+    f.net.set(0, e.hauteur * UNITES + 0.9, 0, 2)
+    f.netForme.set(0.02, 0.3, 1)
+    const { nuit } = this.n
+    const s = f.style
+    s.rayons = 0.24 - 0.12 * nuit
+    s.halo = 0.2 + 0.35 * nuit
+    s.couleurRayons = [this.teintes.soleil.r, this.teintes.soleil.g, this.teintes.soleil.b]
+  }
+
+  protected override simplifier() {
+    this.reflet.eteindre()
   }
 
   protected override alleger() {
@@ -1406,6 +1438,7 @@ void main() {
     this.matiereFruit.dispose()
     this.hauteurs.liberer()
     this.eau.dispose()
+    this.reflet.liberer()
     for (const m of [this.sol, this.chemin]) m.material.map?.dispose()
     this.herbe[0].material.dispose()
     super.liberer()

@@ -1,5 +1,6 @@
 import { AdditiveBlending, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three'
 import type { Moment } from '../app/moment'
+import { STYLE, type Style } from '../rendu/finition'
 import { fabriquerMaman } from '../appartement/famille/maman'
 import type { Personnage } from '../appartement/famille/pantin'
 import { Signes, type Bulle } from '../appartement/famille/signes'
@@ -49,6 +50,13 @@ const LUMIERES: Record<Moment, Lumiere> = {
   jour: { soleil: '#ffdca6', puissance: 4.3, position: [4, 12, 13], ciel: '#a9cdf5', sol: '#c9a982', force: 0.95, ambiance: 0.62, haut: '#5aa4e6', horizon: '#fff0d6', eclat: 16, fenetres: 0, rebond: 0.5, lampe: '#ffc67d', exposition: 1.04, brume: '#f1e6d6', loin: [28, 160] },
   soir: { soleil: '#ffb27a', puissance: 3.1, position: [7, 9, 13], ciel: '#b7a6e6', sol: '#b07f68', force: 1.05, ambiance: 0.6, haut: '#6a62b8', horizon: '#ffb98a', eclat: 12, fenetres: 0, rebond: 0.7, lampe: '#ffb765', exposition: 1.05, visage: 0.25, brume: '#edb79c', loin: [32, 170] },
   nuit: { soleil: '#c6c4ff', puissance: 1.3, position: [9, 14, 9], ciel: '#8f9be8', sol: '#6a5a6f', force: 1.25, ambiance: 0.5, haut: '#1b2460', horizon: '#a0708f', eclat: 4, fenetres: 0, rebond: 1, lampe: '#ffc27c', exposition: 1.25, visage: 0.75, brume: '#5a5088', loin: [44, 200] },
+}
+
+/** Les couleurs de l'image à chaque moment, comme dans les autres mondes. */
+const STYLES: Record<Moment, Partial<Style>> = {
+  jour: { rayons: 0.04, couleurRayons: [1, 0.94, 0.78], halo: 0.28 },
+  soir: { rayons: 0.09, couleurRayons: [1, 0.68, 0.45], halo: 0.4, ombres: [0.004, -0.004, 0.02], clairs: [0.014, 0.004, -0.012] },
+  nuit: { rayons: 0.04, couleurRayons: [0.6, 0.7, 1], halo: 0.5, ombres: [-0.004, 0, 0.02], clairs: [0.012, 0.006, -0.008], contraste: 0.14 },
 }
 
 type Phase = 'depart' | 'route' | 'photo' | 'fini'
@@ -173,11 +181,12 @@ export class Balade extends Monde3D {
 
   /** `profil` est l'enfant qui joue ; le plus petit s'assoit devant. */
   constructor(profil: Profil, autres: Profil[], moment: Moment) {
-    super(36, 0.4, true, false)
+    super(36, 0.4, true, null)
     this.moment = moment
     this.camera.far = 600
     Atelier.nuit = moment !== 'jour'
     this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.hemi, this.volume, 8, 6)
+    if (reglage.simple) this.simplifier()
     if (reglage.sobre) this.alleger()
     this.brancherSols()
     this.matierePigeon = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
@@ -236,6 +245,11 @@ export class Balade extends Monde3D {
   private eclairer() {
     const l = LUMIERES[this.moment]
     this.eclairage.regler(l)
+    if (this.finition) {
+      this.finition.soleil = this.jour
+      this.finition.couche.set(7, 14)
+      this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.55, ...STYLES[this.moment] }
+    }
     this.scene.background = new Color(l.brume)
     this.scene.fog = new Fog(l.brume, ...l.loin)
     const j = this.jour
@@ -495,6 +509,7 @@ export class Balade extends Monde3D {
     this.voute.position.set(this.x, -2, 0)
     this.velo.updateMatrixWorld(true)
     this.eclairage.image(dt, this.x, ROUTE - 1, [this.velo, ...this.amis.filter((a) => a.corps.groupe.visible).map((a) => a.corps.groupe)])
+    this.finition?.net.set(this.x, 1.1, ROUTE, 2.5)
     this.afficher(dt)
   }
 
@@ -707,6 +722,9 @@ export class Balade extends Monde3D {
     return null
   }
 
+  protected override simplifier() {
+    this.eclairage.sansMiroir()
+  }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()
   }

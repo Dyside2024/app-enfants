@@ -58,7 +58,7 @@ export function peindreMarelle(): Mesh {
     ctx.arc(0.62, -5.78, 0.13, 0, 7)
     ctx.fill()
   })
-  const o = new Mesh(new PlaneGeometry(2.4, 7.4).rotateX(-PI / 2), new MeshStandardMaterial({ map: image, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }))
+  const o = new Mesh(new PlaneGeometry(2.4, 7.4).rotateX(-PI / 2), new MeshStandardMaterial({ map: image, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }))
   o.position.set(MARELLE.x, 0.012, MARELLE.bas - 6.55 + 3.7)
   o.receiveShadow = true
   return o

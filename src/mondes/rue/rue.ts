@@ -334,6 +334,12 @@ export class Rue extends MondeLibre {
     this.soleil?.copy(this.jour.position).sub(this.jour.target.position)
   }
 
+  /** Le carrelage du lieu où l'on est entré. */
+  protected override reflet() {
+    const l = this.lieu && lieuDe(this.lieu)
+    return l ? { y: 0.02, force: 1, flou: 2.2, zone: [l.x0, 0, l.x1, MUR] as [number, number, number, number] } : null
+  }
+
   protected vivre(dt: number) {
     const g = this.joueur.groupe.position
     this.changerLieu(this.force !== undefined ? this.force : ou(g.x, g.z, this.lieu))

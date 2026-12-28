@@ -23,6 +23,7 @@ import { jouerMiaou, jouerPlouf } from '../ui/bruitages'
 import { imageHalo, Monde3D, reglage } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../rendu/eclairage'
+import { STYLE, type Style } from '../rendu/finition'
 import { Volume } from '../rendu/volume'
 import { aCadeau } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
@@ -65,14 +66,20 @@ interface Lumiere extends Reglage {
   fond: string
   lampes: number
 }
+/** Les couleurs de l'image finale et la lumière qu'on voit dans l'air, à chaque moment. */
+const STYLES: Record<Moment, Partial<Style>> = {
+  jour: { rayons: 0.07, couleurRayons: [1, 0.9, 0.7], halo: 0.3 },
+  soir: { rayons: 0.08, couleurRayons: [1, 0.62, 0.34], halo: 0.3, ombres: [0.004, -0.004, 0.02], clairs: [0.016, 0.004, -0.014], saturation: 1.1 },
+  nuit: { rayons: 0.06, couleurRayons: [0.55, 0.66, 1], halo: 0.5, ombres: [-0.004, 0, 0.022], clairs: [0.014, 0.006, -0.01], contraste: 0.14 },
+}
 const LUMIERES: Record<Moment, Lumiere> = {
   jour: {
     fond: '#cfe9f5', soleil: '#fff0d6', puissance: 3.3, position: [-7, 15, 6], ciel: '#e6f0ff', sol: '#cbb79c', force: 1.6,
-    ambiance: 0.6, haut: '#a9d2f2', horizon: '#ffffff', eclat: 9, fenetres: 2.6, rebond: 1.1, lampe: '#ffc67d', exposition: 1.06, lampes: 0,
+    ambiance: 0.6, haut: '#a9d2f2', horizon: '#ffffff', eclat: 9, fenetres: 2.6, rebond: 1.1, lampe: '#ffc67d', exposition: 1.0, lampes: 0,
   },
   soir: {
     fond: '#c98f96', soleil: '#ffa25e', puissance: 2.4, position: [-13, 9, 5], ciel: '#c9b4e6', sol: '#a9785e', force: 0.95,
-    ambiance: 0.5, haut: '#7d6fb8', horizon: '#ffb98c', eclat: 9, fenetres: 1.6, rebond: 2.4, lampe: '#ffb765', exposition: 1.05, lampes: 4,
+    ambiance: 0.5, haut: '#7d6fb8', horizon: '#ffb98c', eclat: 9, fenetres: 1.6, rebond: 2.4, lampe: '#ffb765', exposition: 1.12, lampes: 4,
   },
   nuit: {
     fond: '#232a5c', soleil: '#93a6f5', puissance: 0.7, position: [-6, 15, 7], ciel: '#8c98e6', sol: '#4a4470', force: 0.8,
@@ -169,7 +176,7 @@ export class Appartement3D extends Monde3D {
   private forceLampes = 0
 
   constructor(profil: Profil, autres: Profil[], moment: Moment, depart: Place, ecran: Ecran) {
-    super(27, 0.4, true, false)
+    super(27, 0.4, true, null)
     this.marcheur = new Marcheur(depart, depart.angle)
     this.profil = profil
     this.listeCoins = this.coinsOuverts()
@@ -177,6 +184,7 @@ export class Appartement3D extends Monde3D {
 
     const volume = new Volume(new Vector3(-0.6, 0, -0.6), new Vector3(14.6, 3.2, 22.9), 0.2)
     const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, volume, 6, 6))
+    if (reglage.simple) this.simplifier()
     if (reglage.sobre) this.alleger()
     this.bois = e.matiere('objet', { vertexColors: true, roughness: 0.6 })
     const sol = new Mesh(formeSol(), e.matiere('sol', { map: imageSolAppartement(), roughness: 0.42 }))
@@ -263,6 +271,11 @@ export class Appartement3D extends Monde3D {
     this.souffle = new Souffle(this.scene, e)
     if (reglage.sobre) this.souffle.alleger()
     this.eclairage.adopter(this.scene)
+    Eclairage.cacherDuReflet(sol, this.ombre, ...this.vedettes.flatMap((v) => [v.halo, v.rond]))
+    if (this.finition) {
+      this.finition.soleil = this.jour
+      this.finition.couche.set(2.5, 3.4)
+    }
     this.changerMoment(moment)
     animerMurs(this.murs, this.piece, depart.z, 10)
     this.rendu.shadowMap.needsUpdate = true
@@ -349,6 +362,7 @@ export class Appartement3D extends Monde3D {
     this.maison.changerMoment(moment)
     this.compterLampes()
     this.eclairage.regler(l)
+    if (this.finition) this.finition.style = { ...STYLE, ...STYLES[moment] }
     this.forceLampes = l.lampes
     for (const x of this.lampes) {
       x.lumiere.visible = l.lampes > 0
@@ -583,6 +597,8 @@ export class Appartement3D extends Monde3D {
     this.dehors.animer(dt, this.camera, m)
     this.souffle?.image(this.temps, this.piece)
     this.eclairage.image(dt, m.x, m.z, [e.groupe, ...this.famille.habitants.map((q) => q.corps.groupe)])
+    this.eclairage.refleter(this.camera, 0.04, 0.55, 2.4)
+    this.finition?.net.set(m.x, 0.8, m.z, 1.1)
     this.afficher(dt)
   }
 
@@ -598,6 +614,7 @@ export class Appartement3D extends Monde3D {
       const transparent = matiere.opacity < 1
       if (matiere.transparent !== transparent) {
         matiere.transparent = transparent
+        matiere.depthWrite = !transparent // sinon les coins sombres se dessinent sur ce qu'on ne voit presque plus
         matiere.needsUpdate = true
       }
     }
@@ -700,6 +717,9 @@ export class Appartement3D extends Monde3D {
     })
   }
 
+  protected override simplifier() {
+    this.eclairage.sansMiroir()
+  }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()
     this.souffle?.alleger()

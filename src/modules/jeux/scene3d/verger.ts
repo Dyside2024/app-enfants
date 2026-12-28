@@ -27,6 +27,7 @@ import { auHasard, hasard, imagePeinte, piece, souder } from '../course3d/outils
 import { fabriquerAnimal, type Animal3D } from './animaux'
 import { Monde3D, Particules, bille, imageHalo, matiereJouet, scintiller } from './base'
 import { BOUT_MECHE, FRUITS, GEANTS, chairFruit, formeBombe, formeEntaille, formeFruit, formeGeante, formeSouche, infosFruit, peauFruit, trancher, type SorteFruit } from './fruits'
+import { STYLE } from '../../../rendu/finition'
 import { matiereGrain } from './textures'
 import { Papillons } from './vie'
 
@@ -153,7 +154,11 @@ export class SceneVerger extends Monde3D {
   private anneau = new RingGeometry(0.45, 0.5, 56)
 
   constructor(avatar: string, couleur: string) {
-    super(32, 0.42, true)
+    super(32, 0.62, true, { haut: '#3fa79a', horizon: '#d8ffe6', sol: '#2f6a52', soleil: '#fff3d0', eclat: 18, direction: new Vector3(-45, 80, 95), fenetres: 0 })
+    if (this.finition) {
+      this.finition.style = { ...STYLE, creux: 0.65, rayonCreux: 3, halo: 0.42, rayons: 0.16, couleurRayons: [0.75, 1, 0.85], flou: 0.35, contraste: 0.16 }
+      this.finition.astre = new Vector3(-70, 150, -160) // la trouée de lumière, en haut à gauche
+    }
     const { scene } = this
     const soleil = new DirectionalLight('#fff1d8', 3)
     soleil.position.set(-45, 130, 95)

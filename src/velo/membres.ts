@@ -4,7 +4,7 @@ import { fonce } from '../personnage/dessin'
 import { anneau, boule, serie, type Pieces } from '../appartement/personnages/formes'
 import { fuseau } from '../appartement/personnages/fuseau'
 import { en } from '../appartement/personnages/soin'
-import { MATIERES } from '../rendu/matieres'
+import { codePage, MATIERES } from '../rendu/matieres'
 
 /*
  * De vrais bras et de vraies jambes : on donne l'épaule et l'endroit à tenir, le coude ou le genou se place tout seul,
@@ -55,12 +55,13 @@ export class Membre {
     this.nor = new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage)
     this.rangs.forEach((a, i) => {
       c.set(a.c)
-      const m: { mat: number; force?: number; echelle?: number } = MATIERES[a.matiere]
+      const m = MATIERES[a.matiere]
+      const [force, echelle] = 'force' in m ? [m.force, m.echelle] : [0, 1]
       for (let j = 0; j <= COTES; j++) {
         const q = i * (COTES + 1) + j
         c.toArray(col, q * 3)
-        mat.set([m.mat * 255, 0, 85, (m.force ?? 0) * 255], q * 4)
-        fil.set([(j / COTES) * 6.28 * 0.08 * (m.echelle ?? 1), a.k * longueur * (m.echelle ?? 1)], q * 2)
+        mat.set([m.mat * 255, 0, codePage(m), force * 255], q * 4)
+        fil.set([(j / COTES) * 6.28 * 0.08 * echelle, a.k * longueur * echelle], q * 2)
         if (i && j < COTES) { const A = q - COTES - 1; ind.push(A, A + 1, q, A + 1, q + 1, q) }
       }
     })

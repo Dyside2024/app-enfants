@@ -6,13 +6,14 @@ import {
   Mesh,
   MeshStandardMaterial,
   PCFShadowMap,
-  PMREMGenerator,
   PerspectiveCamera,
   Scene,
   ShadowMaterial,
+  Vector3,
   WebGLRenderer,
 } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { imageReflets } from '../../../rendu/ambiance'
+import '../../../rendu/douceur'
 import type { TypeVoiture } from '../voitures'
 import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 
@@ -23,6 +24,8 @@ import { fabriquerVoiture, type Voiture3D } from './voitures3d'
 export class Vitrine {
   private rendu = new WebGLRenderer({ antialias: true, alpha: true })
   private scene = new Scene()
+  /** Un garage clair, avec de grandes fenêtres qui se reflètent sur la carrosserie. */
+  private ciel = imageReflets(this.rendu, { haut: '#bfe0ff', horizon: '#ffffff', sol: '#a9b4c4', soleil: '#fff4e0', eclat: 14, direction: new Vector3(-5, 9, 6), fenetres: 1.4 })
   private camera = new PerspectiveCamera(26, 1, 0.5, 60)
   private voitures = new Map<TypeVoiture, Voiture3D>()
   private plateau = new Mesh(new CylinderGeometry(3, 3.15, 0.3, 64), new MeshStandardMaterial({ color: '#aebdd2', roughness: 0.35 }))
@@ -34,10 +37,8 @@ export class Vitrine {
     this.pilote = pilote
     this.rendu.shadowMap.enabled = true
     this.rendu.shadowMap.type = PCFShadowMap
-    const pmrem = new PMREMGenerator(this.rendu)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    this.scene.environmentIntensity = 0.42
-    pmrem.dispose()
+    this.scene.environment = this.ciel.texture
+    this.scene.environmentIntensity = 0.5
     const soleil = new DirectionalLight('#fff4e0', 1.9)
     soleil.position.set(-5, 9, 6)
     soleil.castShadow = true
@@ -84,7 +85,7 @@ export class Vitrine {
 
   liberer() {
     for (const v of this.voitures.values()) v.liberer()
-    this.scene.environment?.dispose()
+    this.ciel.dispose()
     this.rendu.dispose()
     this.rendu.forceContextLoss()
   }

@@ -2,6 +2,7 @@ import { BoxGeometry, Color, IcosahedronGeometry, type BufferGeometry } from 'th
 import { bille, boite, cone, tube, type Pieces } from '../../appartement/decor/formes'
 import { gonfler, piece, type Place } from '../../modules/jeux/course3d/outils'
 import { cartes, type Boule } from '../../rendu/feuillage'
+import { habiller } from '../../rendu/matieres'
 
 /* Ce que l'on trouve dehors : arbres, buissons, bancs, lampadaires, grilles, barrières. `y` est toujours le dessous. */
 
@@ -61,7 +62,7 @@ export const sapin = (graine: number, t = 1): Arbre => ({
 })
 export const buisson = (graine: number, t = 1, fleurs?: string): Pieces => [
   ...feuillage(serie(5, (i) => ({ couleur: ['#5a9a4c', '#6cab56', '#4d8a45'][(i + graine) % 3], x: Math.sin(i * 1.9 + graine) * 0.32 * t, y: (0.24 + alea(i + graine) * 0.14) * t, z: Math.cos(i * 1.9 + graine) * 0.22 * t, r: 0.34 * t })), 0.36 * t, graine, 16),
-  ...(fleurs ? serie(9, (i) => bille(fleurs, Math.sin(i * 2.4 + graine) * 0.42 * t, (0.4 + alea(i + graine * 2) * 0.26) * t, Math.cos(i * 2.4 + graine) * 0.3 * t + 0.1 * t, 0.055 * t)) : []),
+  ...(fleurs ? serie(9, (i) => habiller(bille(fleurs, Math.sin(i * 2.4 + graine) * 0.42 * t, (0.4 + alea(i + graine * 2) * 0.26) * t, Math.cos(i * 2.4 + graine) * 0.3 * t + 0.1 * t, 0.055 * t), 'petale')) : []),
 ]
 /** Un massif de fleurs, rond ou allongé. */
 export const massif = (l: number, p: number, couleurs: string[], graine = 0): Pieces => [
@@ -70,7 +71,7 @@ export const massif = (l: number, p: number, couleurs: string[], graine = 0): Pi
     const [a, r] = [i * 2.39996, Math.sqrt((i + 0.5) / Math.round(l * p * 13)) * 0.46]
     const [x, z] = [Math.sin(a) * r * l, Math.cos(a) * r * p]
     const h = 0.17 + alea(i + graine) * 0.12
-    return [touffe('#5f9e4a', x, 0.1, z, [0.09, h * 0.6, 0.09]), touffe(couleurs[i % couleurs.length], x, h + 0.06, z, 0.075)]
+    return [touffe('#5f9e4a', x, 0.1, z, [0.09, h * 0.6, 0.09]), habiller(touffe(couleurs[i % couleurs.length], x, h + 0.06, z, 0.075), 'petale')]
   }).flat(),
 ]
 

@@ -4,6 +4,7 @@ import { imagePeinte, piece, souder } from '../course3d/outils'
 import { cylindre } from './animaux'
 import { boule, imageHalo, reserve } from './base'
 import { formeCoeur } from './monstres'
+import { SANS_REFLET } from '../../../rendu/miroir'
 import { matiereGrain } from './textures'
 
 /*
@@ -239,11 +240,13 @@ export class Hauteurs {
   })
   private scene: Scene
 
-  constructor(scene: Scene, eau: CanvasTexture) {
+  /** `mouiller` : donne à l'eau le reflet du décor. */
+  constructor(scene: Scene, eau: CanvasTexture, mouiller: (m: MeshStandardMaterial) => void) {
     this.scene = scene
     this.eau = eau.clone()
     this.eau.repeat.set(0.22, 0.22)
     this.matiereEau = new MeshStandardMaterial({ color: '#38b6ee', map: this.eau, roughness: 0.12, emissive: '#0b5c86', emissiveIntensity: 0.3 })
+    mouiller(this.matiereEau)
   }
 
   private fabriquer(p: PlateformeVue, theme: StylePlateforme): Group {
@@ -308,6 +311,7 @@ export class Hauteurs {
           m.position.set(l / 2, y, 0)
           m.receiveShadow = true
           m.userData.jetable = true
+          m.layers.set(SANS_REFLET)
           groupe.add(m)
         }
         plat(0.14, 0.03, this.matiereBord)

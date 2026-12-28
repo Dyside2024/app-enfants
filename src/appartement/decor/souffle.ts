@@ -107,7 +107,7 @@ export class Souffle {
           const [x, bas] = [p.getX(i), 0.5 - p.getY(i) / 1.74]
           p.setXYZ(i, x * (0.86 + bas * 0.22), p.getY(i), Math.sin(x * 62) * (0.03 + bas * 0.022))
         }
-        const habit = habiller(piece(g, couleur), 'tissu')
+        const habit = habiller(piece(g, couleur), 'toile')
         habit.computeVertexNormals()
         lisser(habit)
         const objet = new Mesh(habit, tissu)

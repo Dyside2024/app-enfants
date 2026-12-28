@@ -89,7 +89,7 @@ export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMate
         transformed.x += (sin(uVent * 1.5 + graine) + 0.35 * sin(uVent * 3.7 + graine * 2.0 + position.y)) * leve;
         transformed.z += sin(uVent * 1.2 + graine * 1.7) * 0.6 * leve;` : ''}`)
     s.fragmentShader =
-      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform sampler2D uGrain;\n' +
+      'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform mediump sampler2DArray uGrain;\n' +
       s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         {
@@ -98,9 +98,9 @@ export function nourrir(m: MeshLambertMaterial, souple = false): MeshLambertMate
           vec3 c = diffuseColor.rgb;
           float feuille = smoothstep(0.02, 0.1, c.g - max(c.r, c.b));
           float bois = (1.0 - feuille) * smoothstep(0.03, 0.12, c.r - c.b) * smoothstep(0.62, 0.35, c.r) * step(c.b * 1.5, c.g);
-          vec4 t = texture2D(uGrain, q * 0.23);
-          vec4 fin = texture2D(uGrain, q.yx * 0.31);
-          float g = mix(mix(t.b, fin.r, bois), t.a, feuille) - 0.5;
+          float page = feuille > 0.5 ? 3.0 : bois > 0.5 ? 0.0 : 4.0;
+          vec4 t = texture(uGrain, vec3(page < 0.5 ? q.yx * 0.31 : q * 0.23, page));
+          float g = t.r - 0.5;
           diffuseColor.rgb *= 1.0 + g * (0.16 + 0.55 * feuille + 0.5 * bois);
           // Posé au sol : le pied est dans l'ombre de l'objet.
           diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(-0.05, 1.1, vObjet.y));

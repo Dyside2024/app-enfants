@@ -1,5 +1,8 @@
 import {
   CanvasTexture,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -12,7 +15,8 @@ import { imagePeinte, vent } from '../course3d/outils'
 
 /*
  * Les textures du grand saut et de la fusée. Aucun fichier image : tout est calculé une seule fois, au premier besoin.
- * Un « grain » est une petite image grise qui se répète ; il fonce ou éclaircit la couleur des objets et leur donne du relief.
+ * Un « grain » est une petite image qui se répète : sa hauteur (rouge) fonce ou éclaircit la couleur, sa pente (vert et bleu)
+ * donne un vrai relief qui accroche la lumière, et son usure (opacité) rend la surface plus mate ou plus brillante par endroits.
  */
 
 export type Grain = 'poil' | 'pierre' | 'bois' | 'feuille' | 'crepi' | 'ecaille' | 'peau' | 'metal'
@@ -76,15 +80,30 @@ const GRAINS: Record<Grain, (u: number, v: number) => number> = {
   },
 }
 
-const grains = new Map<Grain, CanvasTexture>()
-function imageGrain(nom: Grain): CanvasTexture {
+const grains = new Map<Grain, DataTexture>()
+/** Combien une pente est agrandie pour tenir dans l'image : relue dans le calcul de la matière. */
+const PENTE = 3
+function imageGrain(nom: Grain): DataTexture {
   let t = grains.get(nom)
   if (!t) {
-    t = imageCalculee(cote, cote, (u, v) => {
-      const g = Math.max(0, Math.min(1, GRAINS[nom](u, v))) * 255
-      return [g, g, g, 255]
-    })
-    t.colorSpace = ''
+    const n = cote
+    const h = new Float32Array(n * n)
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, Math.min(1, GRAINS[nom](x / n, y / n)))
+    const d = new Uint8Array(n * n * 4)
+    const lu = (x: number, y: number) => h[((y + n) % n) * n + ((x + n) % n)]
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const c = lu(x, y)
+      // Un creux entouré de bosses garde la poussière : il est plus mat.
+      const autour = (lu(x - 3, y) + lu(x + 3, y) + lu(x, y - 3) + lu(x, y + 3)) / 4
+      d.set([c * 255, 128 + (lu(x + 1, y) - lu(x - 1, y)) * 127 * PENTE, 128 + (lu(x, y + 1) - lu(x, y - 1)) * 127 * PENTE, Math.max(0, Math.min(255, 128 + (autour - c) * 500 + (0.5 - c) * 110))], (y * n + x) * 4)
+    }
+    t = new DataTexture(d, n, n)
+    t.wrapS = t.wrapT = RepeatWrapping
+    t.magFilter = LinearFilter
+    t.minFilter = LinearMipmapLinearFilter
+    t.generateMipmaps = true
+    t.anisotropy = 4
+    t.needsUpdate = true
     grains.set(nom, t)
   }
   return t
@@ -115,14 +134,27 @@ interface Options {
   souple?: number
   /** Le bord de lumière qui détache l'objet du fond (0 = aucun). */
   bord?: number
+  /** La lumière qui passe au travers (0 = aucune) : feuilles, bonbons, ballons. */
+  translucide?: number
 }
+
+/** Le soleil derrière une feuille, un ballon ou un bonbon : un peu de lumière passe au travers, plus colorée. */
+export const TRAVERSER = `
+          #if NUM_DIR_LIGHTS > 0
+          {
+            vec3 vers = directionalLights[0].direction;
+            float dos = saturate(-dot(normalize(vNormal) * faceDirection, vers) * 0.7 + 0.3);
+            float face = pow(saturate(-dot(normalize(vViewPosition), vers)), 3.0);
+            outgoingLight += diffuseColor.rgb * diffuseColor.rgb * directionalLights[0].color * uTraverse * dos * (0.35 + face);
+          }
+          #endif`
 
 /**
  * Matière peinte avec un grain et du relief. Le grain est projeté par les trois côtés de l'objet,
  * donc il marche sur n'importe quelle forme, sans réglage.
  */
 export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMaterial {
-  const { echelle = 1, force = 0.3, relief = 0.03, mat = 0.6, metal = 0, pied = 0, souple = 0, bord = 0.5 } = o
+  const { echelle = 1, force = 0.3, relief = 0.03, mat = 0.6, metal = 0, pied = 0, souple = 0, bord = 0.5, translucide = grain === 'feuille' ? 0.16 : 0 } = o
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: mat, metalness: metal })
   // Pas de veines de bois sur un toit enneigé, ni de feuillage sur l'étoile d'un sapin.
   const tri = {
@@ -130,7 +162,7 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
     bois: 'g = mix(g, 0.5, 0.85 * smoothstep(0.35, 0.6, diffuseColor.b))',
   }[grain as string] ?? ''
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { grain: { value: imageGrain(grain) }, reglage: { value: [echelle, force, relief, pied] }, uBord: { value: bord }, uVent: vent })
+    Object.assign(s.uniforms, { grain: { value: imageGrain(grain) }, reglage: { value: [echelle, force, relief, pied] }, uBord: { value: bord }, uTraverse: { value: translucide }, uVent: vent })
     s.vertexShader =
       'varying vec3 vObjet;\nvarying vec3 vObjetN;\nuniform float uVent;\n' +
       s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -145,7 +177,7 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
         transformed.x += (sin(uVent * 1.5 + graine) + 0.35 * sin(uVent * 3.7 + graine * 2.0 + position.y)) * leve;
         transformed.z += sin(uVent * 1.2 + graine * 1.7) * 0.6 * leve;` : ''}`)
     s.fragmentShader =
-      'uniform sampler2D grain;\nuniform vec4 reglage;\nuniform float uBord;\nvarying vec3 vObjet;\nvarying vec3 vObjetN;\n' +
+      'uniform sampler2D grain;\nuniform vec4 reglage;\nuniform float uBord;\nuniform float uTraverse;\nvarying vec3 vObjet;\nvarying vec3 vObjetN;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -153,11 +185,19 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
           vec3 cotes = pow(abs(normalize(vObjetN)), vec3(4.0));
           cotes /= cotes.x + cotes.y + cotes.z;
           vec3 pg = vObjet * reglage.x;
-          float g = texture2D(grain, pg.zy).r * cotes.x + texture2D(grain, pg.xz).r * cotes.y + texture2D(grain, pg.xy).r * cotes.z;
+          vec4 gx4 = texture2D(grain, pg.zy) * cotes.x, gy4 = texture2D(grain, pg.xz) * cotes.y, gz4 = texture2D(grain, pg.xy) * cotes.z;
+          float g = gx4.r + gy4.r + gz4.r;
+          float usure = gx4.a + gy4.a + gz4.a - 0.5;
+          // La pente du relief, dans le repère de l'objet.
+          vec2 px = gx4.gb - 0.502 * cotes.x, py = gy4.gb - 0.502 * cotes.y, pz = gz4.gb - 0.502 * cotes.z;
+          vec3 penteObjet = vec3(py.x + pz.x, px.y + pz.y, px.x + py.y) * (reglage.x * ${(cote / PENTE).toFixed(1)});
+          float brut = g;
           ${tri};
           diffuseColor.rgb *= 1.0 + (g - 0.5) * reglage.y * 2.0;
           if (reglage.w > 0.0) diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.1, 1.0, vObjet.y / reglage.w));`,
         )
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor * (1.0 + usure * (0.35 + reglage.y)), 0.06, 1.0);`)
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
@@ -166,18 +206,22 @@ export function matiereGrain(grain: Grain, o: Options = {}): MeshStandardMateria
           vec3 r1 = cross(by, normal);
           vec3 r2 = cross(normal, bx);
           float aire = dot(bx, r1) * faceDirection;
-          float gx = clamp(dFdx(g), -0.2, 0.2) * reglage.z;
-          float gy = clamp(dFdy(g), -0.2, 0.2) * reglage.z;
+          // De loin, le relief s'efface au lieu de scintiller.
+          float net = reglage.z * 1.2 * (1.0 - smoothstep(0.5, 1.8, length(fwidth(pg)) * 32.0));
+          if (abs(brut - 0.5) > 0.001) net *= clamp((g - 0.5) / (brut - 0.5), 0.0, 1.0);
+          float gx = clamp(dot(penteObjet, dFdx(vObjet)), -0.35, 0.35) * net;
+          float gy = clamp(dot(penteObjet, dFdy(vObjet)), -0.35, 0.35) * net;
           normal = normalize(abs(aire) * normal - sign(aire) * (gx * r1 + gy * r2));`,
         )
         .replace(
           '#include <opaque_fragment>',
           `float lisiere = pow(1.0 - saturate(dot(normalize(vNormal) * faceDirection, normalize(vViewPosition))), 3.0);
           outgoingLight += (diffuseColor.rgb * 0.6 + 0.07) * lisiere * uBord * (0.4 + 0.6 * saturate(vObjetN.y + 0.4));
+          ${translucide ? TRAVERSER : ''}
           #include <opaque_fragment>`,
         )
   }
-  m.customProgramCacheKey = () => 'grain' + (tri ? grain : '') + souple
+  m.customProgramCacheKey = () => 'grain' + (tri ? grain : '') + souple + !!translucide
   return m
 }
 

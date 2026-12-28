@@ -56,7 +56,7 @@ function texture(n: number, haut = 192) {
 export function plaque(id: ImageId, taille: number, x: number, y: number, z: number, fond = '#fffdf6', bord = '#d9b25a'): Mesh {
   const t = texture(1)
   peindre(t, [id], { fond, bord, rond: 26 })
-  const o = new Mesh(new PlaneGeometry(taille, taille), new MeshBasicMaterial({ map: t, transparent: true }))
+  const o = new Mesh(new PlaneGeometry(taille, taille), new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }))
   o.position.set(x, y, z)
   return o
 }

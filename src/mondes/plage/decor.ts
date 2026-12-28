@@ -38,10 +38,10 @@ export const rocher = (graine: number, t = 1): Pieces => en('pierre', serie(4, (
 export function parasol(c: string): Pieces {
   return [
     tube(0.035, 0.035, 2.15, '#fdfaf4', 0, 0, 0, { rz: 0.05 }, 8),
-    ...en('tissu', serie(12, (i) => piece(new ConeGeometry(1.25, 0.5, 2, 1, true, (i / 12) * PI * 2, PI / 6), i % 2 ? '#fffdf6' : c, { x: -0.05, y: 2.15 }))),
-    ...en('tissu', serie(12, (i) => { const a = ((i + 0.5) / 12) * PI * 2; return pave(0.62, 0.13, 0.02, i % 2 ? '#fffdf6' : c, -0.05 + Math.sin(a) * 1.2, 1.79, Math.cos(a) * 1.2, { ry: a }) })), bille(c, -0.05, 2.43, 0, 0.06),
+    ...en('toile', serie(12, (i) => piece(new ConeGeometry(1.25, 0.5, 2, 1, true, (i / 12) * PI * 2, PI / 6), i % 2 ? '#fffdf6' : c, { x: -0.05, y: 2.15 }))),
+    ...en('toile', serie(12, (i) => { const a = ((i + 0.5) / 12) * PI * 2; return pave(0.62, 0.13, 0.02, i % 2 ? '#fffdf6' : c, -0.05 + Math.sin(a) * 1.2, 1.79, Math.cos(a) * 1.2, { ry: a }) })), bille(c, -0.05, 2.43, 0, 0.06),
     // Le dessous, qui porte l'ombre
-    ...en('tissu', [cone(1.22, 0.46, '#fff3dc', -0.05, 1.9, 0)]),
+    ...en('toile', [cone(1.22, 0.46, '#fff3dc', -0.05, 1.9, 0)]),
   ]
 }
 export const serviette = (c: string, d = '#fffdf6'): Pieces => en('tissu', [...serie(7, (i) => pave(0.95, 0.025, 0.27, i % 2 ? d : c, 0, 0.012, -0.81 + i * 0.27)), ...[-1, 1].map((s) => serie(8, (i) => pave(0.03, 0.018, 0.08, d, -0.42 + i * 0.12, 0.01, s * 0.98))).flat()])
@@ -58,7 +58,7 @@ export const chaiseSauveteur = (): Pieces => [
   ...serie(4, (i) => boite(0.8, 0.06, 0.09, '#fffdf6', 0, 0.3 + i * 0.32, 0.42 - i * 0.03, {}, 0.02)), anneau(0.24, 0.075, '#fffdf6', { x: 0.52, y: 1.05, ry: PI / 2 }), ...serie(4, (i) => anneau(0.24, 0.079, '#e8483f', { x: 0.52, y: 1.05, ry: PI / 2, rz: (i * PI) / 2 }, 0.6)),
   tube(0.03, 0.035, 3.3, '#e4e8ed', -0.62, 0, -0.4, {}, 8),
 ]
-export const fanion = (): Pieces => en('tissu', serie(6, (i) => pave(0.13, 0.5 - i * 0.035, 0.02, '#2fb35c', 0.07 + i * 0.125, i * 0.017, Math.sin(i * 0.9) * 0.05)))
+export const fanion = (): Pieces => en('toile', serie(6, (i) => pave(0.13, 0.5 - i * 0.035, 0.02, '#2fb35c', 0.07 + i * 0.125, i * 0.017, Math.sin(i * 0.9) * 0.05)))
 
 // ---------- Les arbres du Midi ----------
 export function palmier(graine: number, t = 1): Arbre {
@@ -130,7 +130,7 @@ export function voilierDuLarge(coque: string, voile: string, bande: string): Pie
   const triangle = (c: string, ...pts: [number, number][]) => piece(new ExtrudeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x, y))), { depth: 0.02, bevelEnabled: false }), c, { x: 0.01, ry: -PI / 2 })
   return [
     bille(coque, 0, 0.06, 0, [0.17, 0.14, 0.6]), bille(bande, 0, 0.13, 0, [0.165, 0.035, 0.585]), boite(0.2, 0.09, 0.32, '#fffdf8', 0, 0.16, -0.05, {}, 0.03), tube(0.012, 0.016, 1.55, '#e4e8ed', 0, 0.14, 0.06, {}, 6),
-    ...en('tissu', [// La grand-voile est coupée en trois morceaux bout à bout : posée dessus, la bande clignoterait de loin.
+    ...en('toile', [// La grand-voile est coupée en trois morceaux bout à bout : posée dessus, la bande clignoterait de loin.
       triangle(voile, [0.02, 0.3], [0.02, 0.62], [bord(0.62), 0.62], [bord(0.3), 0.3]), triangle(bande, [0.02, 0.62], [0.02, 0.84], [bord(0.84), 0.84], [bord(0.62), 0.62]), triangle(voile, [0.02, 0.84], [0.02, 1.62], [bord(0.84), 0.84]), triangle(voile, [0.1, 0.28], [0.1, 1.4], [0.55, 0.24])]),
   ]
 }

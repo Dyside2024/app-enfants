@@ -17,7 +17,6 @@ import {
   MeshLambertMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
-  PMREMGenerator,
   PerspectiveCamera,
   PlaneGeometry,
   Points,
@@ -29,8 +28,11 @@ import {
   Vector3,
   WebGLRenderer,
   type Object3D,
+  type WebGLRenderTarget,
 } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { imageReflets } from '../../../rendu/ambiance'
+import '../../../rendu/douceur'
+import { Finition, STYLE } from '../../../rendu/finition'
 import { melanger } from '../jeux'
 import type { TypeVoiture } from '../voitures'
 import {
@@ -345,8 +347,10 @@ export class SceneCourse {
   private visee = new Vector3()
   private penche = 0
   private fumee = 0
+  private finition: Finition | null
+  private ciel3d: WebGLRenderTarget
   private lentes = 0 // images trop lentes d'affilée
-  private finesse = Math.min(window.devicePixelRatio || 1, 2)
+  private finesse = Math.min(window.devicePixelRatio || 1, 1.75)
   private matrice = new Matrix4()
   private vec = new Vector3()
 
@@ -360,15 +364,18 @@ export class SceneCourse {
   ) {
     this.palier = palier
     this.nomPalier = nomPalier
-    this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: true, powerPreference: 'high-performance' })
+    this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: !Finition.possible(), powerPreference: 'high-performance' })
+    this.finition = Finition.possible() ? new Finition(this.rendu) : null
     this.rendu.shadowMap.enabled = true
     this.rendu.shadowMap.type = PCFShadowMap
     const { scene } = this
     scene.fog = this.brume
-    const pmrem = new PMREMGenerator(this.rendu)
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    scene.environmentIntensity = 0.34
-    pmrem.dispose()
+    this.ciel3d = imageReflets(this.rendu, { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#a99d86', soleil: '#fff0cf', eclat: 18, direction: new Vector3(-16, 22, -4), fenetres: 0 })
+    scene.environment = this.ciel3d.texture
+    if (this.finition) {
+      this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.6, halo: 0.24, contraste: 0.16 }
+      this.finition.astre = new Vector3()
+    }
 
     // --- Lumières ---
     const s = this.soleil
@@ -393,16 +400,16 @@ export class SceneCourse {
       sh.vertexShader = 'varying float vProfondeur;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vProfondeur = (modelMatrix * vec4(transformed, 1.0)).z;\n#include <project_vertex>')
       sh.fragmentShader =
         'varying float vProfondeur;\nuniform vec3 solAvant;\nuniform vec3 solApres;\nuniform float frontiere;\n' +
-        'uniform sampler2D uGrain;\n' +
+        'uniform mediump sampler2DArray uGrain;\n' +
         sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           vec3 teinte = vProfondeur > frontiere ? solAvant : solApres;
           // L'herbe, la terre, le sable ou la neige : reconnus à leur couleur. Deux tailles du même grain, pour casser la répétition.
           float vert = smoothstep(0.03, 0.14, teinte.g - max(teinte.r * 0.94, teinte.b));
           vec2 q = vMapUv * 4.0; // un nombre entier : l'image défile sans à-coup
-          vec4 t1 = texture2D(uGrain, q);
-          vec4 t2 = texture2D(uGrain, vMapUv.yx + 0.3);
-          float g = mix(t1.b, t1.a, vert) - 0.5;
-          diffuseColor.rgb *= teinte * (1.0 + g * mix(0.3, 0.75, vert) + (t2.b - 0.5) * 0.55);`)
+          vec4 t1 = texture(uGrain, vec3(q, vert > 0.5 ? 3.0 : 2.0));
+          vec4 t2 = texture(uGrain, vec3(vMapUv.yx + 0.3, 2.0));
+          float g = t1.r - 0.5;
+          diffuseColor.rgb *= teinte * (1.0 + g * mix(0.3, 0.75, vert) + (t2.r - 0.5) * 0.55);`)
     }
     matiereSol.customProgramCacheKey = () => 'sol-course'
     this.sol = new Mesh(new PlaneGeometry(364, LONGUEUR_ROUTE, 24, 90).rotateX(-Math.PI / 2), matiereSol)
@@ -627,6 +634,7 @@ export class SceneCourse {
     if (l === this.largeur && h === this.hauteur) return
     this.largeur = l
     this.hauteur = h
+    this.finesse = Finition.finesse(this.finesse, l, h)
     this.rendu.setPixelRatio(this.finesse)
     this.rendu.setSize(l, h, false)
     const c = this.camera
@@ -934,7 +942,7 @@ export class SceneCourse {
     this.soleil.intensity = t.n.force
     this.ambiance.color.copy(t.ambiance)
     this.ambiance.intensity = t.n.forceAmbiance
-    this.scene.environmentIntensity = 0.34
+    this.scene.environmentIntensity = 0.45 - 0.2 * t.n.nuit
     this.astre.material.color.copy(t.soleil)
     this.etoilesCiel.material.opacity = t.n.nuit
     this.nuit.value = t.n.nuit
@@ -999,7 +1007,8 @@ export class SceneCourse {
     this.lentes = dt > 1 / 40 ? this.lentes + 1 : Math.max(0, this.lentes - 2)
     if (this.lentes < 45) return
     this.lentes = -120 // on laisse le temps de juger le nouveau réglage
-    if (this.finesse > 1) {
+    if (this.finition && !this.finition.leger) this.finition.alleger()
+    else if (this.finesse > 1) {
       this.finesse = Math.max(1, this.finesse - 0.35)
       this.rendu.setPixelRatio(this.finesse)
     } else if (this.soleil.castShadow) {
@@ -1022,14 +1031,32 @@ export class SceneCourse {
     if (this.route.material.map) this.route.material.map.offset.y = (d / MOTIF_ROUTE) % 1
     this.avance.value = d % FOND_HERBE
     if (this.sol.material.map) this.sol.material.map.offset.y = (d / 14) % 1
-    this.rendu.render(this.scene, this.camera)
+    this.finir(e)
     this.surveillerVitesse(e.dt)
+  }
+
+  /** Les finitions communes : le décor file un peu flou, la route et ce qui est dessus restent nets. */
+  private finir(e: EtatCourse) {
+    const f = this.finition
+    if (!f) return this.rendu.render(this.scene, this.camera)
+    this.fond.updateMatrixWorld()
+    this.astre.getWorldPosition(f.astre!)
+    f.glisse.set(0, 0, e.vitesse * UNITES * e.dt)
+    // La route et ses obstacles restent nets jusqu'au bout.
+    f.net.set(0, 1, 0, 4.5)
+    f.netForme.set(0.75, 0.6, 0.02)
+    const { nuit } = this.teintes.n
+    f.style.rayons = 0.2 - 0.12 * nuit
+    f.style.halo = 0.22 + 0.3 * nuit
+    f.style.flou = e.turbo > 0 ? 0.6 : 0.42
+    f.afficher(this.scene, this.camera)
   }
 
   liberer() {
     for (const a of this.arches) a.arche.liberer()
     this.voiture.liberer()
-    this.scene.environment?.dispose()
+    this.ciel3d.dispose()
+    this.finition?.liberer()
     this.rendu.dispose()
     // iOS n'autorise que quelques surfaces 3D à la fois : on rend celle-ci tout de suite.
     this.rendu.forceContextLoss()

@@ -11,17 +11,21 @@ import {
   MeshStandardMaterial,
   type MeshLambertMaterial,
   PCFShadowMap,
-  PMREMGenerator,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
   SphereGeometry,
   Texture,
+  Vector3,
   WebGLRenderer,
   type BufferGeometry,
   type PointsMaterial,
+  type WebGLRenderTarget,
 } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { imageReflets, type Reflets } from '../../../rendu/ambiance'
+import '../../../rendu/douceur'
+import { Finition } from '../../../rendu/finition'
+import { SANS_REFLET } from '../../../rendu/miroir'
 import { imagePeinte, piece, vent } from '../course3d/outils'
 
 /*
@@ -214,8 +218,11 @@ export class Particules {
   }
 }
 
-/** Trouvé pendant la visite, oublié en quittant l'app. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart de calcul en moins. */
-export const reglage = { finesse: 1.75, sobre: false }
+/** Trouvé pendant la visite, oublié en quittant l'app. `simple` : sans les reflets, les creux ni les rayons ; `sobre` : sans les ombres mobiles non plus. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart de calcul en moins. */
+export const reglage = { finesse: 1.75, sobre: false, simple: false }
+
+/** Le ciel que reflètent les objets des jeux, quand la scène n'en donne pas un à elle. */
+export const CIEL_JEUX: Reflets = { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#b5a888', soleil: '#fff0cf', eclat: 16, direction: new Vector3(-0.55, 0.62, 0.5), fenetres: 0 }
 
 /** Une surface 3D prête à l'emploi. Toujours appeler liberer() : iOS n'en autorise que quelques-unes à la fois. */
 export class Monde3D {
@@ -223,27 +230,33 @@ export class Monde3D {
   readonly scene = new Scene()
   readonly camera: PerspectiveCamera
   protected rendu: WebGLRenderer
+  /** Contours, creux, rayons, halo, flou de mouvement et couleurs : absent sur un appareil qui ne sait pas le faire. */
+  protected finition: Finition | null
   protected largeur = 0
   protected hauteur = 0
   private lentes = 0
   private finesse = Math.min(window.devicePixelRatio || 1, 1.75)
   /** L'appartement et les mondes : le réglage trouvé pour cet appareil est gardé d'un lieu à l'autre. */
   private garde: boolean
+  private ciel3d: WebGLRenderTarget | null = null
 
-  /** `reflets` : l'ambiance toute faite des jeux ; l'appartement et les mondes ont la leur (src/rendu/). */
-  constructor(angle: number, ambiance: number, ombres: boolean, reflets = true) {
+  /** `reflets` : le ciel qui éclaire un jeu ; l'appartement et les mondes règlent le leur eux-mêmes (src/rendu/). */
+  constructor(angle: number, ambiance: number, ombres: boolean, reflets: Reflets | null = CIEL_JEUX) {
     this.camera = new PerspectiveCamera(angle, 1, 0.5, 900)
-    this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: true, powerPreference: 'high-performance' })
+    this.camera.layers.enable(SANS_REFLET)
+    const fini = Finition.possible()
+    this.rendu = new WebGLRenderer({ canvas: this.toile, antialias: !fini, powerPreference: 'high-performance' })
+    this.finition = fini ? new Finition(this.rendu) : null
     this.rendu.shadowMap.enabled = ombres
     this.rendu.shadowMap.type = PCFShadowMap
     this.toile.className = 'jx-canvas'
     this.garde = !reflets
     if (this.garde) this.finesse = Math.min(this.finesse, reglage.finesse)
+    if (reglage.simple) this.finition?.alleger()
     if (!reflets) return
-    const pmrem = new PMREMGenerator(this.rendu)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    this.ciel3d = imageReflets(this.rendu, reflets)
+    this.scene.environment = this.ciel3d.texture
     this.scene.environmentIntensity = ambiance
-    pmrem.dispose()
   }
 
   /** `d` : la distance de la caméra à ce qu'elle regarde. Plus rien ne se dessine tout contre l'objectif,
@@ -260,6 +273,7 @@ export class Monde3D {
     if (l === this.largeur && h === this.hauteur) return false
     this.largeur = l
     this.hauteur = h
+    this.finesse = Finition.finesse(this.finesse, l, h)
     this.rendu.setPixelRatio(this.finesse)
     this.rendu.setSize(l, h, false)
     this.camera.aspect = l / h
@@ -268,10 +282,20 @@ export class Monde3D {
   }
 
   protected afficher(dt: number) {
-    this.rendu.render(this.scene, this.camera)
+    if (this.finition) this.finition.afficher(this.scene, this.camera)
+    else this.rendu.render(this.scene, this.camera)
     // Sur un appareil ancien, on affiche un peu moins fin plutôt que de saccader.
     this.lentes = dt > 1 / 40 ? this.lentes + 1 : Math.max(0, this.lentes - 2)
-    if (this.lentes < 45 || (this.finesse <= 1 && (!this.garde || reglage.sobre))) return
+    if (this.lentes < 45) return
+    // D'abord les finitions les plus lourdes : la netteté ne change pas, et l'app retrouve sa vitesse d'avant.
+    if (this.finition && !this.finition.leger) {
+      this.lentes = -60
+      reglage.simple = true
+      this.finition.alleger()
+      this.simplifier()
+      return
+    }
+    if ((this.finesse <= 1 && (!this.garde || reglage.sobre))) return
     this.lentes = -120 // on laisse le temps de juger le nouveau réglage
     if (!this.garde) this.alleger()
     else if (!reglage.sobre) {
@@ -283,11 +307,15 @@ export class Monde3D {
     this.rendu.setPixelRatio(this.finesse)
   }
 
+  /** L'appareil peine un peu : enlever les reflets du décor. */
+  protected simplifier() {}
+
   /** Appareil trop lent : ce qu'on peut enlever sans que cela se voie beaucoup. */
   protected alleger() {}
 
   liberer() {
-    this.scene.environment?.dispose()
+    this.ciel3d?.dispose()
+    this.finition?.liberer()
     this.rendu.dispose()
     this.rendu.forceContextLoss()
     this.toile.remove()

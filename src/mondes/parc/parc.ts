@@ -197,6 +197,13 @@ export class Parc extends MondeLibre {
   }
   private saut = (i: number) => Math.sin(this.temps * 2.6 + i * 2.1) * 0.13 + 0.13
 
+  /** Le bassin, quand il est dans l'image. */
+  protected override reflet() {
+    const p = this.surEcran(BASSIN.x, 0.2, BASSIN.z)
+    const large = (this.surEcran(BASSIN.x + BASSIN.r * 1.3, 0.2, BASSIN.z).x - p.x)
+    return p.x > -large && p.x < this.largeur + large && p.y > -large && p.y < this.hauteur + large ? { y: 0.2, force: 0.85, flou: 0.6 } : null
+  }
+
   protected vivre(dt: number) {
     this.angleManege += dt * 0.62
     this.tournant.rotation.y = this.angleManege

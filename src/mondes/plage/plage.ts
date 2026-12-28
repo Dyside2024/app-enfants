@@ -322,6 +322,10 @@ export class Plage extends MondeLibre {
   }
 
   // ---------- À chaque image ----------
+  protected override reflet() {
+    return { y: EAU, force: 0.75, flou: 1.2 }
+  }
+
   protected vivre(dt: number) {
     if (this.arrivee > 0) this.arrivee -= dt
     this.mer.animer(dt)

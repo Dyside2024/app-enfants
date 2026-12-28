@@ -4,18 +4,22 @@ import {
   MeshStandardMaterial,
   NeutralToneMapping,
   ShaderChunk,
+  SphericalHarmonics3,
+  Vector2,
   Vector3,
   Vector4,
   type DirectionalLight,
   type HemisphereLight,
   type MeshStandardMaterialParameters,
   type Object3D,
+  type PerspectiveCamera,
   type Scene,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three'
-import { imageReflets } from './ambiance'
+import { eclairerParLeCiel, imageReflets } from './ambiance'
 import { imageGrain } from './grain'
+import { Miroir, SANS_REFLET } from './miroir'
 import { OmbresMobiles } from './ombres'
 import type { Lampe, Volume } from './volume'
 
@@ -52,10 +56,41 @@ export interface Reglage {
 /** Un personnage est doux et un peu lumineux au bord ; le sol reflète ; un mur garde l'éclairage de sa vraie hauteur quand il s'abaisse. */
 export type Sorte = 'objet' | 'mur' | 'sol' | 'terrain' | 'perso' | 'eau' | 'feuilles' | 'herbe'
 
+/** La part de la lumière ambiante qui vient du ciel calculé, dans sa vraie direction. */
+const PART_CIEL = 0.6
 const OUVRE = ShaderChunk.lights_fragment_begin.replace(
-  'vDirectionalShadowCoord[ i ] ) : 1.0;',
-  'vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\tdirectLight.color *= ombreVivante;',
+  /getShadow\( directionalShadowMap\[ i \]([\s\S]*?)vDirectionalShadowCoord\[ i \] \) : 1\.0;/,
+  'ombreDouce( directionalShadowMap[ i ]$1vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\tdirectLight.color *= ombreVivante;',
 )
+/** L'ombre du décor : nette au pied d'un objet, de plus en plus floue quand ce qui la fait est haut. */
+const OMBRE_DOUCE = `
+#include <shadowmap_pars_fragment>
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform float uPortee; // une unité du monde, dans la profondeur de l'image d'ombre
+float ombreDouce(sampler2DShadow carte, vec2 taille, float force, float biais, float rayon, vec4 ou) {
+  vec3 p = ou.xyz / ou.w;
+  p.z += biais;
+  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+  float a = hasard(gl_FragCoord.xy) * 6.2832;
+  vec2 e = vec2(cos(a), sin(a)) / taille;
+  mat2 tour = mat2(-0.7374, 0.6755, -0.6755, -0.7374); // l'angle d'or : les points ne s'alignent jamais
+  // Y a-t-il, tout autour, quelque chose de nettement plus haut ?
+  vec2 d = e * rayon * 3.2;
+  float haut = texture(carte, vec3(p.xy + d, p.z - uPortee * 1.1));
+  d = tour * d; haut += texture(carte, vec3(p.xy + d * 0.8, p.z - uPortee * 1.1));
+  d = tour * d; haut += texture(carte, vec3(p.xy + d * 0.5, p.z - uPortee * 1.1));
+  float r = rayon * mix(2.5, 0.75, haut * 0.3333);
+  float o = 0.0;
+  for (int i = 0; i < 6; i++) {
+    o += texture(carte, vec3(p.xy + e * r * sqrt((float(i) + 0.5) / 6.0), p.z));
+    e = tour * e;
+    // En plein soleil, trois lectures suffisent : c'est presque toute l'image.
+    if (i == 2 && o > 2.99 && haut > 2.99) return 1.0;
+  }
+  return mix(1.0, o / 6.0, force);
+}
+#endif
+`
 
 const ENTETE_SOMMETS = `
 attribute vec4 matiere;
@@ -115,7 +150,7 @@ vLieu = mondeV.xyz;
 const ENTETE = `
 precision highp sampler3D;
 precision highp sampler2DShadow;
-uniform sampler2D uGrain;
+uniform mediump sampler2DArray uGrain;
 uniform sampler3D uVolume;
 uniform vec3 uVolumeMin;
 uniform vec3 uVolumeTaille;
@@ -128,7 +163,14 @@ varying vec4 vMatiere;
 varying vec2 vFil;
 varying vec3 vMonde;
 varying vec3 vLieu;
-float grainLu;
+vec4 grainLu; // hauteur, pente (2), usure
+vec3 penteMonde; // la pente du sol, dans le monde
+float page;
+uniform sampler2D uMiroir; // ce que le sol ou l'eau reflète vraiment
+uniform mat4 uMiroirMatrice;
+uniform vec2 uMiroirForce; // force, et netteté
+uniform vec3 uCiel[9]; // la lumière du ciel, de tous les côtés (ambiance.ts)
+uniform vec4 uCire; // le sol ciré d'une pièce, dans un monde en plein air
 float hasard(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 #if defined(EAU)
 // x et y : la pente ; z : la hauteur.
@@ -164,6 +206,20 @@ float nuages(vec2 p, float t) {
   return 1.0 - uNuages * smoothstep(0.35, 1.5, n);
 }
 #endif
+vec3 lumiereDuCiel(vec3 n) {
+  return max(vec3(0.0), uCiel[0] * 0.886227 + 1.023328 * (uCiel[1] * n.y + uCiel[2] * n.z + uCiel[3] * n.x)
+    + 0.858086 * (uCiel[4] * n.x * n.y + uCiel[5] * n.y * n.z + uCiel[7] * n.x * n.z)
+    + uCiel[6] * (0.743125 * n.z * n.z - 0.247708) + uCiel[8] * 0.429043 * (n.x * n.x - n.y * n.y));
+}
+// Le vrai reflet du décor, un peu tordu par la surface ; « avant » reste là où il n'y a rien à refléter.
+vec3 refleter(vec3 avant, vec3 n, float tordre, float gain) {
+  if (uMiroirForce.x <= 0.0) return avant;
+  vec4 q = uMiroirMatrice * vec4(vMonde, 1.0);
+  vec2 uv = q.xy / q.w + (n - (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz).xy * tordre;
+  vec4 m = textureLod(uMiroir, uv, uMiroirForce.y);
+  vec2 b = abs(uv - 0.5);
+  return mix(avant, m.rgb / max(m.a, 0.01) * gain, m.a * uMiroirForce.x * (1.0 - smoothstep(0.46, 0.5, max(b.x, b.y))));
+}
 vec4 lireVolume(vec3 p) { return texture(uVolume, (p - uVolumeMin) / uVolumeTaille); }
 `
 const COULEUR = `
@@ -181,35 +237,42 @@ const COULEUR = `
   diffuseColor.rgb += vec3(0.75, 1.0, 0.95) * filet(vMonde.xz, uLumiere.w) * 0.34 * pres * pres;
 }
 #endif
-grainLu = 0.5;
+grainLu = vec4(0.5, 0.5, 0.5, 0.5);
+penteMonde = vec3(0.0);
 float pasDeMatiere = step(0.98, vMatiere.w);
+float code = floor(vMatiere.z * 255.0 + 0.5);
+float voile = step(127.5, code) * (1.0 - pasDeMatiere);
+page = floor(mod(code, 128.0) / 16.0 + 0.5);
 #if defined(TERRAIN)
   // L'herbe et le sable se reconnaissent à leur couleur : chacun a son grain, plus une grande nuance qui casse la répétition.
   float vert = smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
-  vec4 t1 = texture2D(uGrain, vMonde.xz * vec2(0.62, 0.4));
-  vec4 t2 = texture2D(uGrain, vMonde.zx * 0.045 + 0.3);
-  grainLu = mix(t1.b, t1.a, vert);
-  diffuseColor.rgb *= 1.0 + (grainLu - mix(0.5, 0.46, vert)) * mix(0.13, 0.75, vert) + (t2.b - 0.5) * mix(0.16, 0.4, vert);
+  grainLu = texture(uGrain, vec3(vMonde.xz * vec2(0.62, 0.4), vert > 0.5 ? 3.0 : 2.0));
+  vec4 t2 = texture(uGrain, vec3(vMonde.zx * 0.045 + 0.3, 2.0));
+  vec2 loinDuGrain = 2.0 * grainLu.yz - 1.0;
+  diffuseColor.rgb *= 1.0 + (grainLu.x - mix(0.5, 0.46, vert)) * mix(0.16, 0.75, vert) + (t2.r - 0.5) * mix(0.16, 0.4, vert);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.86, 0.86, 0.8), vert);
-  grainLu *= mix(0.3, 1.0, vert);
+  penteMonde = vec3(loinDuGrain.x, 0.0, loinDuGrain.y) * mix(0.7, 1.1, vert);
 #elif defined(SOL)
-  grainLu = texture2D(uGrain, vMonde.zx * vec2(0.42, 0.62)).r;
-  diffuseColor.rgb *= 1.0 + (grainLu - 0.5) * 0.3;
+  grainLu = texture(uGrain, vec3(vMonde.zx * vec2(0.42, 0.62), 0.0));
+  diffuseColor.rgb *= 1.0 + (grainLu.x - 0.5) * 0.32;
+  penteMonde = vec3(2.0 * grainLu.z - 1.0, 0.0, 2.0 * grainLu.y - 1.0) * 0.16;
 #elif defined(GRAIN)
   if (vMatiere.w > 0.02) {
-    vec4 t1 = texture2D(uGrain, vFil);
-    grainLu = vMatiere.z < 0.17 ? t1.r : vMatiere.z < 0.5 ? t1.g : vMatiere.z < 0.83 ? t1.b : t1.a;
-    diffuseColor.rgb *= 1.0 + (grainLu - 0.5) * 2.0 * vMatiere.w * (1.0 - pasDeMatiere);
+    grainLu = texture(uGrain, vec3(vFil, page));
+    diffuseColor.rgb *= 1.0 + (grainLu.x - 0.5) * 2.0 * vMatiere.w * (1.0 - pasDeMatiere);
+  } else if (page < 5.5) {
+    // Une surface lisse n'est jamais parfaite : quelques traces, que seule la lumière montre.
+    grainLu.a = texture(uGrain, vec3(vFil * 0.31, 2.0)).a;
   }
 #endif
 `
 const RUGOSITE = `
 #include <metalnessmap_fragment>
 #if defined(GRAIN) && !defined(TERRAIN) && !defined(SOL)
-  roughnessFactor = mix(clamp(vMatiere.x + (0.5 - grainLu) * 0.3, 0.05, 1.0), roughnessFactor, pasDeMatiere);
+  roughnessFactor = mix(clamp(vMatiere.x + (grainLu.a - 0.5) * (0.26 + 0.3 * vMatiere.w) * (0.35 + vMatiere.x), 0.05, 1.0), roughnessFactor, pasDeMatiere);
   metalnessFactor = mix(vMatiere.y, metalnessFactor, pasDeMatiere);
 #elif defined(SOL)
-  roughnessFactor = clamp(roughnessFactor + (0.5 - grainLu) * 0.45, 0.08, 1.0);
+  roughnessFactor = clamp(roughnessFactor + (grainLu.a - 0.5) * 0.5, 0.08, 1.0);
 #endif
 `
 const RELIEF = `
@@ -222,19 +285,19 @@ const RELIEF = `
   normal = normalize((viewMatrix * vec4(-vagues.x * loin, 1.0, -vagues.y * loin, 0.0)).xyz);
 }
 #endif
-#if defined(RELIEF)
-{
-  float creux = grainLu * RELIEF;
-  #if !defined(TERRAIN) && !defined(SOL)
-    creux *= vMatiere.w * (1.0 - pasDeMatiere) * 1.6;
-  #endif
-  vec3 bx = dFdx(-vViewPosition);
-  vec3 by = dFdy(-vViewPosition);
-  vec3 r1 = cross(by, normal);
-  vec3 r2 = cross(normal, bx);
-  float aire = dot(bx, r1) * faceDirection;
-  vec3 pente = sign(aire) * (dFdx(creux) * r1 + dFdy(creux) * r2);
-  normal = normalize(abs(aire) * normal - pente);
+#if defined(TERRAIN) || defined(SOL)
+  // Au loin, les creux se fondent : rien ne scintille.
+  normal = normalize(normal - (viewMatrix * vec4(penteMonde, 0.0)).xyz / (1.0 + dot(vViewPosition, vViewPosition) * 0.0016));
+#elif defined(RELIEF)
+if (vMatiere.w > 0.02) {
+  // La carte de relief, posée dans le sens du grain.
+  vec2 pente = (2.0 * grainLu.yz - 1.0) * RELIEF * vMatiere.w * (1.0 - pasDeMatiere);
+  vec3 bx = dFdx(-vViewPosition), by = dFdy(-vViewPosition);
+  vec2 fx = dFdx(vFil), fy = dFdy(vFil);
+  vec3 r1 = cross(by, normal), r2 = cross(normal, bx);
+  vec3 t = r1 * fx.x + r2 * fy.x, b = r1 * fx.y + r2 * fy.y;
+  float taille = max(dot(t, t), dot(b, b));
+  if (taille > 0.0) normal = normalize(normal - (t * pente.x + b * pente.y) * faceDirection * inversesqrt(taille));
 }
 #endif
 `
@@ -261,6 +324,18 @@ if (uLumiere.z > 0.0) {
 }
 #endif
 ${OUVRE}
+irradiance = irradiance * ${(1 - PART_CIEL).toFixed(2)} + lumiereDuCiel(normaleMonde);
+#if defined(GRAIN) && NUM_DIR_LIGHTS > 0
+{
+  float face = dot(geometryNormal, directionalLights[0].direction);
+  // Une toile éclairée par-derrière s'allume.
+  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * ombreVivante * voile * 0.17 * saturate(0.25 - face);
+  #if defined(PERSO)
+    // La lumière entre un peu sous la peau et ressort plus rouge : le passage de la lumière à l'ombre est doux et chaud.
+    if (page > 5.5) reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * ombreVivante * vec3(0.3, 0.085, 0.045) * max(0.0, saturate((face + 0.45) / 1.45) - saturate(face));
+  #endif
+}
+#endif
 #if (defined(FEUILLES) || defined(HERBE)) && NUM_DIR_LIGHTS > 0
   // Le soleil passe à travers les feuilles : elles s'allument quand on les regarde à contre-jour.
   reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * ombreVivante * (0.045 + 0.1 * saturate(-dot(geometryNormal, directionalLights[0].direction) + 0.35));
@@ -291,9 +366,18 @@ const FIN = `
     vec3 rebondi = reflect(normalize(vMonde - cameraPosition), normaleMonde);
     vec4 reflet = lireVolume(vMonde + rebondi * 0.55);
     radiance = mix(reflet.rgb * reflet.rgb * 2.6 * uLumiere.y, radiance, reflet.a) * 1.7;
+    radiance = refleter(radiance, normal, 0.05, 2.6);
   #else
     radiance *= mix(place, 1.0, 0.25);
     radiance += renvoi * 0.25;
+  #endif
+  #if defined(TERRAIN)
+    // Le sol d'une classe ou d'une boutique est lisse, lui.
+    if (vMonde.x > uCire.x && vMonde.z > uCire.y && vMonde.x < uCire.z && vMonde.z < uCire.w)
+      reflectedLight.indirectSpecular += refleter(vec3(0.0), normal, 0.05, 1.0) * (0.09 + 0.6 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0));
+  #endif
+  #if defined(EAU)
+    radiance = refleter(radiance, normal, 0.16, 1.0);
   #endif
   #if defined(PERSO)
     // La lumière glisse autour des joues et des cheveux : un bord clair détache le personnage du décor.
@@ -318,6 +402,12 @@ export class Eclairage {
     uPied: { value: new Vector4(-99, -99, 0, 0) },
     uOmbre: { value: null as unknown },
     uOmbreMatrice: { value: new Matrix4() },
+    uPortee: { value: 0.02 },
+    uMiroir: { value: null as unknown },
+    uMiroirMatrice: { value: new Matrix4() },
+    uMiroirForce: { value: new Vector2(0, 2) },
+    uCire: { value: new Vector4() },
+    uCiel: { value: [] as Vector3[] },
   }
   private rendu: WebGLRenderer
   private scene: Scene
@@ -325,6 +415,10 @@ export class Eclairage {
   private ciel: HemisphereLight
   private ombres: OmbresMobiles | null
   private reflets: WebGLRenderTarget | null = null
+  /** Ce que le ciel envoie de chaque côté. */
+  private voute = new SphericalHarmonics3()
+  private miroir: Miroir | null = null
+  private tour = false
   private volume: Volume
   private direction = new Vector3().copy(RIEN)
   private reglage: Reglage | null = null
@@ -344,6 +438,7 @@ export class Eclairage {
     this.porteeLampe = porteeLampe
     this.ombres = new OmbresMobiles(demiOmbre)
     rendu.toneMapping = NeutralToneMapping
+    this.uniformes.uCiel.value = this.voute.coefficients
     const u = this.uniformes
     u.uVolume.value = volume.image
     u.uVolumeMin.value.copy(volume.min)
@@ -359,15 +454,15 @@ export class Eclairage {
 
   brancher(m: MeshStandardMaterial, sorte: Sorte = 'objet'): MeshStandardMaterial {
     const defs: Record<string, string> = {
-      objet: { GRAIN: '', RELIEF: '0.012', OMBRE_VIVANTE: '' },
+      objet: { GRAIN: '', RELIEF: '1.15', OMBRE_VIVANTE: '' },
       mur: { GRAIN: '', MUR: '', SANS_REFLET: '', OMBRE_VIVANTE: '' },
-      sol: { SOL: '', SANS_REFLET: '', RELIEF: '0.004', OMBRE_VIVANTE: '' },
-      terrain: { TERRAIN: '', SANS_REFLET: '', RELIEF: '0.03', OMBRE_VIVANTE: '' },
+      sol: { SOL: '', SANS_REFLET: '', OMBRE_VIVANTE: '' },
+      terrain: { TERRAIN: '', SANS_REFLET: '', OMBRE_VIVANTE: '' },
       eau: { EAU: '', OMBRE_VIVANTE: '' },
       // Pas d'ombre mobile dans les feuilles : personne ne la verrait.
       feuilles: { FEUILLES: '', VENT: '', SANS_REFLET: '' },
       herbe: { HERBE: '', VENT: '', SANS_REFLET: '', OMBRE_VIVANTE: '' },
-      perso: { GRAIN: '', RELIEF: '0.006', PERSO: '' },
+      perso: { GRAIN: '', RELIEF: '1.3', PERSO: '' },
     }[sorte] as Record<string, string>
     if (this.dehors && sorte !== 'perso') defs.DEHORS = ''
     m.defines = { ...m.defines, ...defs }
@@ -380,6 +475,7 @@ export class Eclairage {
       s.fragmentShader =
         ENTETE +
         s.fragmentShader
+          .replace('#include <shadowmap_pars_fragment>', OMBRE_DOUCE)
           .replace('#include <color_fragment>', COULEUR)
           .replace('#include <metalnessmap_fragment>', RUGOSITE)
           .replace('#include <normal_fragment_maps>', RELIEF)
@@ -423,7 +519,9 @@ export class Eclairage {
     ciel.intensity = r.force
     this.rendu.toneMappingExposure = r.exposition
     this.reflets?.dispose()
-    this.reflets = imageReflets(this.rendu, { haut: r.haut, horizon: r.horizon, sol: r.sol, soleil: r.soleil, eclat: r.eclat, direction: this.direction, fenetres: r.fenetres })
+    const autour = { haut: r.haut, horizon: r.horizon, sol: r.sol, soleil: r.soleil, eclat: r.eclat, direction: this.direction, fenetres: r.fenetres }
+    this.reflets = imageReflets(this.rendu, autour)
+    eclairerParLeCiel(this.voute, autour, ciel.color, ciel.groundColor, r.force * PART_CIEL)
     scene.environment = this.reflets.texture
     scene.environmentIntensity = r.ambiance
     this.uniformes.uLumiere.value.y = r.rebond
@@ -447,6 +545,8 @@ export class Eclairage {
   image(dt: number, x: number, z: number, qui: Object3D[]) {
     const u = this.uniformes
     u.uLumiere.value.w += dt
+    const c = this.jour.shadow.camera
+    u.uPortee.value = 1 / (c.far - c.near)
     u.uPied.value.set(x, z, 0, 0)
     for (const q of qui) if (!q.userData.eclaire) {
       q.userData.eclaire = true
@@ -459,16 +559,53 @@ export class Eclairage {
     u.uOmbreMatrice.value.copy(this.ombres.matrice)
   }
 
+  /**
+   * Le reflet du décor dans un sol lisse ou dans l'eau, à la hauteur `y`. À appeler à chaque image, juste avant d'afficher ;
+   * `force` 0 : rien à refléter ici. `flou` : de 0 (eau calme) à 5 (parquet).
+   */
+  refleter(cam: PerspectiveCamera, y: number, force: number, flou: number) {
+    const u = this.uniformes
+    u.uMiroirForce.value.set(this.terne ? 0 : force, flou)
+    if (this.terne || force <= 0) return
+    // Une image sur deux : flou et tordu par la surface, le reflet n'a pas besoin de plus.
+    this.tour = !this.tour
+    if (this.tour && this.miroir) return
+    this.miroir ??= new Miroir()
+    u.uMiroir.value = null // une image ne peut pas se refléter dans elle-même
+    const garde = u.uMiroirForce.value.x
+    u.uMiroirForce.value.x = 0
+    this.miroir.dessiner(this.rendu, this.scene, cam, y)
+    u.uMiroirForce.value.x = garde
+    u.uMiroir.value = this.miroir.cible.texture
+    u.uMiroirMatrice.value.copy(this.miroir.matrice)
+  }
+  /** Le sol lisse d'une pièce : `x0, z0, x1, z1`. */
+  cirer(zone?: readonly [number, number, number, number]) {
+    if (zone) this.uniformes.uCire.value.set(...zone)
+    else this.uniformes.uCire.value.set(0, 0, 0, 0)
+  }
+  /** Ce qui ne se voit pas dans les reflets (le sol, l'herbe, les bulles) : cela évite de le dessiner deux fois. */
+  static cacherDuReflet(...objets: (Object3D | null | undefined)[]) {
+    for (const o of objets) o?.traverse((e) => e.layers.set(SANS_REFLET))
+  }
+
+  /** Première aide à un appareil qui peine : le sol garde un reflet flou, calculé d'avance. */
+  sansMiroir() {
+    this.terne = true
+  }
+  private terne = false
+
   /** Appareil trop lent : on garde seulement la tache douce sous les pieds. */
   sansOmbresMobiles() {
     this.uniformes.uLumiere.value.z = 0
-    this.sobre = true
+    this.sobre = this.terne = true
   }
   private sobre = false
   private remplie = false
 
   liberer() {
     this.reflets?.dispose()
+    this.miroir?.liberer()
     this.ombres?.liberer()
     this.ombres = null
     this.volume.liberer()

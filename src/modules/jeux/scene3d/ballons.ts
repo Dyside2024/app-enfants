@@ -38,6 +38,7 @@ import { objetDecor } from '../course3d/decors'
 import { auHasard, courbure, hasard, imagePeinte, matiereDecor, piece, souder } from '../course3d/outils'
 import { cylindre, fabriquerAnimal, type Animal3D } from './animaux'
 import { Monde3D, Particules, bille, boule, formeFlamme, imageEclat, imageHalo, ouater, reserve, scintiller } from './base'
+import { STYLE } from '../../../rendu/finition'
 import { imageCalculee, imageSol, matiereGrain, nuances, ombreContact } from './textures'
 import { Papillons } from './vie'
 
@@ -434,6 +435,7 @@ export class SceneBallons extends Monde3D {
   private vues = new Map<BallonVu, VueBallon>()
   private matieres = new Map<string, MeshStandardMaterial>()
   private vent = { value: 0 }
+  private ouSoleil = new Vector3()
   private matiereFicelle: MeshBasicMaterial
   private lambeaux = new Envols(new SphereGeometry(1, 5, 4, 0, 0.9, 1.1, 0.8).translate(-0.4, 0, -0.85), 150, 22, 1.6)
   private confettis = new Envols(new PlaneGeometry(1, 1.5), 260, 5.5, 2.6)
@@ -448,7 +450,8 @@ export class SceneBallons extends Monde3D {
   private etoileFilante = 4
 
   constructor(avatar: string, couleur: string) {
-    super(ANGLE, 0.5, true)
+    super(ANGLE, 0.55, true)
+    if (this.finition) this.finition.style = { ...STYLE, creux: 0.55, rayonCreux: 1.1, halo: 0.24, rayons: 0.3, flou: 0.5, contraste: 0.14 }
     // Ces deux réglages servent aux virages de la course de voitures : ici le monde est droit.
     courbure.uBas.value = 0
     courbure.uCote.value = 0
@@ -1001,6 +1004,14 @@ export class SceneBallons extends Monde3D {
     this.secousse = Math.max(0, this.secousse - e.dt)
     const choc = this.secousse * 0.9
     this.camera.position.set(Math.sin(e.temps * 71) * choc, this.y + Math.cos(e.temps * 83) * choc, RECUL + Math.min(1, e.montee) * 0.6)
+    const f = this.finition
+    if (f) {
+      // Le ciel file quand on monte ; les ballons à lire, eux, restent nets.
+      f.net.set(0, this.y, 0, 17)
+      f.astre = this.astre.getWorldPosition(this.ouSoleil)
+      f.style.rayons = 0.2 * (1 - this.ciel.uniforms.nuit.value)
+      f.style.halo = 0.24 + 0.3 * this.ciel.uniforms.nuit.value
+    }
     this.afficher(e.dt)
   }
 

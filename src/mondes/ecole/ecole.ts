@@ -195,6 +195,12 @@ export class Ecole extends MondeLibre {
     this.vie?.alleger()
   }
 
+  /** Le parquet de la classe. */
+  protected override reflet() {
+    const { x } = this.marcheur
+    return x > CLASSE.x0 - 4 && x < CLASSE.x1 + 4 ? { y: 0.02, force: 1, flou: 2.4, zone: [CLASSE.x0, 0, CLASSE.x1, CLASSE.z1] as [number, number, number, number] } : null
+  }
+
   protected vivre(dt: number) {
     this.vie.image(this.temps, this.joueur.groupe.position.x, this.joueur.groupe.position.z)
     // La corde tourne toute seule quand les copains sont à leur place.
