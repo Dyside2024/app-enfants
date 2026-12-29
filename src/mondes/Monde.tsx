@@ -15,6 +15,7 @@ import { Plage } from './plage/plage'
 import { Rue } from './rue/rue'
 import { Image } from './Image'
 import { surveiller } from '../rendu/reprise'
+import { Rythme } from '../rendu/rythme'
 import './mondes.css'
 
 type Place = Point & { angle: number }
@@ -106,8 +107,10 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     let dernierNom: string | null = null
     let nombre = -1
     const dessus = new Dessus()
+    const rythme = new Rythme()
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
+      if (!rythme.passe(t, m.rythme())) return
       const dt = Math.min(0.05, (t - avant) / 1000)
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]

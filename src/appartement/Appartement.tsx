@@ -6,6 +6,7 @@ import { aMontrer, ajouterNeuf, neufs, servi } from '../personnage/neufs'
 import { souhait, souhaiter } from '../personnage/souhait'
 import { avecCadeau, garderPortes, prochainCadeau, vetementDe, type Moyen } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
+import { Rythme } from '../rendu/rythme'
 import { jouerPop } from '../ui/bruitages'
 import { Dessus } from '../ui/dessus'
 import { toucherServi } from '../ui/toucherSur'
@@ -145,8 +146,10 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     let dernierAvec: string | null = null
     let sonnait = false
     const dessus = new Dessus()
+    const rythme = new Rythme()
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
+      if (!rythme.passe(t, m.rythme())) return
       const dt = Math.min(0.05, (t - avant) / 1000)
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]

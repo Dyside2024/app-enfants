@@ -108,7 +108,7 @@ export function Garage({ profil, jeu, choix, onChoix, onPartir, onRetour }: Prop
     return demarrerBoucle(canvas, (dt, ctx, W, H) => {
       temps += dt
       vitrine.dessiner(ctx, W, H, choix.type, choix.couleur, -2.5 + temps * 0.6, temps, true)
-    })
+    }, undefined, true)
   }, [vitrine, choix.type, choix.couleur])
 
   return (

@@ -699,6 +699,13 @@ export class Appartement3D extends Monde3D {
     return this.famille.signes.echantillons()
   }
 
+  protected override get enMarche() {
+    return !this.marcheur.arrive || this.marcheur.elan > 0.05
+  }
+  protected override get enJeu() {
+    return !!this.coins.installe || !!this.famille.partie
+  }
+
   image(dt: number, l: number, h: number) {
     this.temps += dt
     avancerReserve()

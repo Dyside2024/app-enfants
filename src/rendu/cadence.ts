@@ -27,6 +27,16 @@ export class Cadence {
     this.actions = actions
   }
 
+  /** Un essai est en cours : l'image doit aller aussi vite que possible, et l'essai se finir. */
+  get enEssai() {
+    return !!this.essai
+  }
+
+  /** Cette image a été espacée exprès (rythme.ts) : son temps ne dit rien de l'appareil. */
+  passer() {
+    this.derniere = -Infinity
+  }
+
   /** À appeler à chaque image affichée. */
   image() {
     const t = performance.now()

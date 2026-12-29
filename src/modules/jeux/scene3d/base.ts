@@ -13,6 +13,7 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  Quaternion,
   Scene,
   SphereGeometry,
   Texture,
@@ -27,6 +28,7 @@ import { imageReflets, type Reflets } from '../../../rendu/ambiance'
 import '../../../rendu/douceur'
 import { Cadence } from '../../../rendu/cadence'
 import { Finition } from '../../../rendu/finition'
+import { Rythme } from '../../../rendu/rythme'
 import { SANS_REFLET } from '../../../rendu/miroir'
 import { demanderProgrammes, toutDessiner, unSeulPassage } from '../../../rendu/preparation'
 import { aMarche, JEU_PERDU, quandVisible } from '../../../rendu/reprise'
@@ -225,7 +227,7 @@ export class Particules {
 
 /**
  * Ce que l'appareil supporte, trouvé pendant la visite et oublié en quittant l'app. `simple` : sans les reflets, les creux
- * ni les rayons ; `sobre` : sans les ombres mobiles non plus. 1,75 au départ : à l'œil, la même netteté que 2 pour un quart
+ * ni les rayons ; `sobre` : sans les ombres mobiles non plus. 1,6 au départ : à l'œil, la même netteté que 2 pour un tiers
  * de calcul en moins. Les jeux, plus légers, ont leur propre réglage : ils ne perdent rien si l'appartement a ralenti.
  */
 interface ReglageAppareil {
@@ -233,8 +235,8 @@ interface ReglageAppareil {
   sobre: boolean
   simple: boolean
 }
-export const reglage: ReglageAppareil = { finesse: 1.75, sobre: false, simple: false }
-export const reglageJeux: ReglageAppareil = { finesse: 1.75, sobre: false, simple: false }
+export const reglage: ReglageAppareil = { finesse: 1.6, sobre: false, simple: false }
+export const reglageJeux: ReglageAppareil = { finesse: 1.6, sobre: false, simple: false }
 
 /** Le ciel que reflètent les objets des jeux, quand la scène n'en donne pas un à elle. */
 export const CIEL_JEUX: Reflets = { haut: '#7fbcf5', horizon: '#fff6e6', sol: '#b5a888', soleil: '#fff0cf', eclat: 16, direction: new Vector3(-0.55, 0.62, 0.5), fenetres: 0 }
@@ -329,7 +331,32 @@ export class Monde3D {
     if (this.etat !== 'pret' && !this.toutPreparer()) return
     if (this.finition) this.finition.afficher(this.scene, this.camera)
     else this.rendu.render(this.scene, this.camera)
-    this.cadence.image()
+    if (this.images < 60) this.cadence.passer()
+    else this.cadence.image()
+    this.vueBouge = this.camera.position.distanceTo(this.vueAvant) > 0.004 || this.camera.quaternion.angleTo(this.sensAvant) > 0.0004
+    this.vueAvant.copy(this.camera.position)
+    this.sensAvant.copy(this.camera.quaternion)
+  }
+
+  // ---------- Le rythme (rendu/rythme.ts) ----------
+  private vueBouge = false
+  private vueAvant = new Vector3()
+  private sensAvant = new Quaternion()
+  private images = 60
+
+  /** L'enfant marche : au bord d'une pièce, la caméra ne le suit pas. */
+  protected get enMarche(): boolean {
+    return false
+  }
+  /** Une activité est en cours : l'image reste vive plus longtemps après un toucher. */
+  protected get enJeu(): boolean {
+    return false
+  }
+
+  /** Combien d'images par seconde il faut en ce moment. À demander à chaque passage, avant `image()`. */
+  rythme(): number {
+    this.images = this.etat !== 'pret' || this.cadence.enEssai ? 60 : Rythme.voulu(this.vueBouge || this.enMarche, this.enJeu)
+    return this.images
   }
 
   // ---------- La préparation ----------

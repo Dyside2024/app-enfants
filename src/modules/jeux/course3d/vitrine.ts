@@ -33,6 +33,7 @@ export class Vitrine {
   private ombre = new Mesh(new CircleGeometry(4, 32), new ShadowMaterial({ opacity: 0.25 }))
 
   private pilote: string
+  private taille = ''
 
   get toile() {
     return this.rendu.domElement
@@ -85,8 +86,13 @@ export class Vitrine {
     this.ombre.visible = !plateau
 
     const finesse = Math.min(window.devicePixelRatio || 1, 2)
-    this.rendu.setPixelRatio(finesse)
-    this.rendu.setSize(largeur, hauteur, false)
+    // Donner une taille à la surface la refait entièrement, même si elle n'a pas changé.
+    const taille = `${largeur} ${hauteur} ${finesse}`
+    if (taille !== this.taille) {
+      this.taille = taille
+      this.rendu.setPixelRatio(finesse)
+      this.rendu.setSize(largeur, hauteur, false)
+    }
     const c = this.camera
     c.aspect = largeur / hauteur
     // On recule jusqu'à voir toute la voiture, en largeur comme en hauteur.

@@ -689,7 +689,11 @@ export class Balade extends Monde3D {
     const { x } = this
     const large = this.camera.aspect < 0.8 ? 6 : 7.4
     if (this.phase === 'depart') return { x: x - 3, y: 4.4, z: 7.2, haut: 12.4, large: this.camera.aspect < 0.8 ? 7.4 : 13, pente: 0.02, tour: 0.98 }
-    if (this.phase === 'photo' || (this.but === 'tour' && this.arret - x < 14)) return { x: x - 0.8, y: 2.8, z: 7.4, haut: 7.2, large, pente: 0, tour: this.camera.aspect < 0.8 ? 0.36 : 0.48 }
+    if (this.phase === 'photo' || (this.but === 'tour' && this.arret - x < 14)) {
+      // Le cadre de la photo couvre le bas de l'écran : on remonte un peu la scène, sauf debout où il y a la place.
+      const debout = this.camera.aspect < 0.8
+      return { x: x - 0.8, y: debout ? 2.8 : 2.55, z: 7.4, haut: debout ? 7.2 : 8.4, large, pente: 0, tour: debout ? 0.36 : 0.48 }
+    }
     // Sur la route, le regard tourne tout doucement : on voit tantôt la façade, tantôt la rue qui s'éloigne.
     const tour = 0.62 + Math.sin(this.temps * 0.13) * 0.13
     return { x: x + (this.camera.aspect < 0.8 ? 0.05 : -0.1), y: 2.3, z: 7.9, haut: 6.9 + this.elan, large: large * (1 + this.elan * 0.12), pente: 0.09, tour }

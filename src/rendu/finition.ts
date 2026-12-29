@@ -57,7 +57,7 @@ export const STYLE: Style = {
 }
 
 /** Au-delà, l'image est un peu moins fine : sur les plus grands iPad, on ne voit pas la différence. */
-const POINTS_MAX = 3.4e6
+const POINTS_MAX = 2.6e6
 
 const SOMMETS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
 const LIRE = `

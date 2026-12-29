@@ -518,6 +518,13 @@ export abstract class MondeLibre extends Monde3D {
   }
   private compteImages = 0
 
+  protected override get enMarche() {
+    return !this.marcheur.arrive || this.marcheur.elan > 0.05
+  }
+  protected override get enJeu() {
+    return !!this.partie
+  }
+
   image(dt: number, l: number, h: number) {
     this.temps += dt
     if (this.enPlace) this.prevoir()

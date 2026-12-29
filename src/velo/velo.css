@@ -54,12 +54,19 @@
 
 /* La photo souvenir : un éclair, puis le cadre blanc d'une photo. */
 .ve-photo {
-  position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
-  border: clamp(12px, 2.6vmin, 26px) solid #fffdf8; border-bottom-width: clamp(74px, 13vmin, 124px); box-shadow: inset 0 0 0 3px #0001, inset 0 0 40px #0002;
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border: clamp(12px, 2.6vmin, 26px) solid #fffdf8; border-bottom-width: calc(clamp(44px, 11vmin, 110px) + env(safe-area-inset-bottom)); box-shadow: inset 0 0 0 3px #0001, inset 0 0 40px #0002;
   animation: ve-cadre 0.5s 0.12s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
 }
-.ve-photo::before { content: ''; position: fixed; inset: 0; background: white; animation: ve-eclair 0.7s ease-out forwards; }
-.ve-maison { --couleur: #ffb52e; position: absolute; bottom: calc(clamp(74px, 13vmin, 124px) * -0.92); pointer-events: auto; width: clamp(66px, 11.5vmin, 108px); height: clamp(66px, 11.5vmin, 108px); animation: mo-surgit 0.4s 1s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.ve-photo::before { content: ''; position: absolute; inset: -200px; background: white; animation: ve-eclair 0.7s ease-out forwards; }
+/* Le bouton est hors du cadre, qui bouge et ne se touche pas, et loin du bord bas : l'iPhone y garde les appuis pour lui.
+   Fond coloré : les murs clairs de la maison disparaissaient sur du blanc. */
+.ve-maison {
+  --couleur: #ffb52e; position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom) + 10px); z-index: 6; translate: -50% 0;
+  width: clamp(92px, 17vmin, 140px); height: clamp(92px, 17vmin, 140px); padding: clamp(12px, 2.4vmin, 20px); background: #ffd57a; border-color: white;
+  animation: mo-surgit 0.4s 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.ve-maison::after { content: ''; position: absolute; inset: -18px; border-radius: 50%; }
 .velo:has(.ve-photo) .mo-barre { z-index: 6; }
 @keyframes ve-cadre { from { transform: scale(1.18); } }
 @keyframes ve-eclair { to { opacity: 0; visibility: hidden; } }
@@ -70,6 +77,8 @@
   .ve-trajet { left: 80px; right: 80px; translate: none; width: auto; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
+  /* Couché, l'écran est bas : le bouton passe à droite pour ne pas cacher le vélo. */
+  .ve-maison { left: auto; right: max(24px, env(safe-area-inset-right)); translate: none; }
   .ve-lieux button { --rond: clamp(68px, (100vw - 290px) / 6, 92px); }
   .ve-lieux { padding: 0 90px; }
 }

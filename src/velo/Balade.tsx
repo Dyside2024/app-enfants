@@ -9,6 +9,7 @@ import { DESSINS } from './images'
 import type { But } from './sections'
 import '../mondes/mondes.css'
 import { surveiller } from '../rendu/reprise'
+import { Rythme } from '../rendu/rythme'
 import './velo.css'
 
 const LIEUX: { id: But; nom: string; couleur: string }[] = [
@@ -77,8 +78,10 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
     let image = 0
     let avant = performance.now()
     let dernierNom: string | null = null
+    const rythme = new Rythme()
     const boucle = (t: number) => {
       image = requestAnimationFrame(boucle)
+      if (!rythme.passe(t, m.rythme())) return
       const dt = Math.min(0.05, (t - avant) / 1000)
       avant = t
       const [l, h] = [boite.clientWidth, boite.clientHeight]
@@ -179,9 +182,10 @@ export default function Balade({ profil, autres, onAller, onRentrer, onSecours }
       <div ref={main} className="mo-main" aria-hidden hidden><span>👆</span></div>
       <div ref={voile} className="ve-voile" aria-hidden />
       {photo && (
-        <div className="ve-photo">
+        <>
+          <div className="ve-photo" aria-hidden />
           <button className="ve-maison" aria-label="Rentrer à la maison" onClick={onRentrer}><Image id="maison" /></button>
-        </div>
+        </>
       )}
       <header className="barre mo-barre">
         <button className="bouton-retour" aria-label="Retour à la maison" onClick={onRentrer}>⬅️</button>

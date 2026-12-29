@@ -1,3 +1,5 @@
+2026-12-29 (1) : l'app chauffe moins et use moins la batterie, surtout quand l'enfant ne bouge pas
+2026-12-28 (10) : le bouton « maison » de la photo devant la tour Eiffel est plus gros, bien visible et loin du bord
 2026-12-28 (9) : la 3D revient toute seule après une coupure, les mises à jour n'interrompent plus une partie, devoirs et petites histoires entiers en paysage
 2026-12-28 (8) : les boutons répondent du premier coup partout (retour, listes, bulles, « Qui joue ? », cartes, blocs)
 2026-12-28 (7) : les cadeaux gagnés montrent où les trouver, la quête de la lampe marche, toucher un objet n'ouvre plus la bulle d'à côté
