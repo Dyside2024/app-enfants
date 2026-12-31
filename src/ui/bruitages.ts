@@ -584,3 +584,37 @@ export function jouerDauphin() {
   note('sine', 1500, 2900, 0.28, 0.16, 0.3)
   note('sine', 2900, 1900, 0.2, 0.12, 0.6)
 }
+
+/** La corne de brume d'un bateau : un long « pouêt » grave. */
+export function jouerCorne() {
+  if (!pasTropSouvent('corne', 700)) return
+  for (const [f, v] of [[147, 0.2], [196, 0.14], [294, 0.05]]) note('triangle', f, f * 0.985, 0.95, v)
+  note('sawtooth', 147, 144, 0.9, 0.035)
+}
+
+// ---------- La neige ----------
+/** Un pas dans la neige : un petit crissement. */
+export function jouerPas() {
+  if (!pasTropSouvent('pas', 330)) return
+  souffle({ duree: 0.12, volume: 0.09, type: 'bandpass', de: 1500, a: 2300, q: 1.1, forme: 'bosse' })
+}
+/** Une boule de neige s'écrase. */
+export function jouerNeige() {
+  if (!pasTropSouvent('neige', 60)) return
+  note('sine', 190, 80, 0.12, 0.3)
+  souffle({ duree: 0.26, volume: 0.55, type: 'lowpass', de: 2600, a: 500 })
+}
+/** Le souffle de la glisse ; à redire sans cesse pendant la descente. */
+export function jouerGlisse(force = 1) {
+  if (!pasTropSouvent('glisse', 330)) return
+  souffle({ duree: 0.7, volume: 0.13 * force, type: 'bandpass', de: 900, a: 1500, q: 0.5, forme: 'bosse' })
+}
+/** Les patins sur la glace. */
+export function jouerPatin() {
+  if (!pasTropSouvent('patin', 420)) return
+  souffle({ duree: 0.3, volume: 0.1, type: 'bandpass', de: 3600, a: 5200, q: 2.2, forme: 'bosse' })
+}
+/** On boit quelque chose de chaud. */
+export function jouerGorgee() {
+  for (let i = 0; i < 2; i++) note('sine', 240 + i * 60, 420, 0.11, 0.2, i * 0.17)
+}

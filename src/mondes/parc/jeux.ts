@@ -51,6 +51,7 @@ export class Manege implements Partie {
     jouerSerie((this.pris - 1) % 10)
     const p = this.m.anneau.position
     this.m.feter(p, 7, p.y)
+    if (this.pris >= 2) this.m.reussir('manege')
     if (this.pris % 5 === 0) jouerBravo()
   }
   image(dt: number) {
@@ -121,6 +122,7 @@ export class Bateau implements Partie {
       jouerPlouf()
       m.feter(o.position, 6, 0.6)
       if (this.pris % 6 === 0) jouerBravo()
+      if (this.pris >= 3) m.reussir('bateau')
       // L'étoile réapparaît ailleurs sur l'eau.
       let [x, z] = [0, 0]
       do {
@@ -147,6 +149,7 @@ export class Canards implements Partie {
   private m: Parc
   private grains: { o: Mesh; t: number; de: Vector3; a: Vector3 }[] = []
   private jetes = 0
+  private nourris = 0
   private geste = 0
   constructor(m: Parc) {
     this.m = m
@@ -190,6 +193,7 @@ export class Canards implements Partie {
       m.signes.lancer('coeur', new Vector3(c.x, 0.9, c.z), 0.32)
       g.o.removeFromParent()
       this.grains = this.grains.filter((h) => h !== g)
+      if (++this.nourris >= 3) m.reussir('canards')
     }
   }
   indice(): Indice | null {
@@ -269,6 +273,7 @@ export class Toboggan implements Partie {
         m.feter(g.position, 7)
         this.passer('bas', 'encourager')
         if (this.descentes % 5 === 0) jouerBravo()
+        m.reussir('toboggan')
       }
     } else {
       m.glisser(fin + 0.45, 0, z + 0.2, 0.3, dt)
@@ -325,11 +330,12 @@ export class Balancoire implements Partie {
       if (Math.abs(this.a) > 0.8) {
         jouerRire(1.45)
         m.feter({ x: g.position.x, z: g.position.z }, 3, g.position.y + 1.2)
+        m.reussir('balancoire')
       }
     }
   }
   indice(): Indice | null {
-    return this.pousses < 4 && this.v > 0.2 ? { de: [BALANCOIRE.x - 0.85, 1, BALANCOIRE.z] } : null
+    return this.pousses < 4 && this.v > 0.08 ? { de: [BALANCOIRE.x - 0.85, 1, BALANCOIRE.z] } : null
   }
   finir() {
     this.m.nacelles[0].rotation.x = 0
@@ -343,7 +349,7 @@ const S = ['#e9c67c', '#f0d394', '#dfb866']
 export interface Moule { id: string; nom: string; image: Bouton['image']; forme: () => Pieces; pose: number }
 /** Le carré de sable : son milieu, sa taille, la hauteur du sable. */
 export interface Sable { x: number; z: number; l: number; p: number; y: number }
-type MondeAuSable = MondeLibre & { chateau: Parc['chateau'] }
+type MondeAuSable = MondeLibre & { chateau: Parc['chateau']; reussir?: (jeu: string) => void }
 export const MOULES: Moule[] = [
   { id: 'tour', nom: 'Une tour', image: 'chateau', pose: 0.62, forme: () => [tube(0.23, 0.29, 0.5, S[0], 0, 0, 0, {}, 18), tube(0.26, 0.26, 0.08, S[1], 0, 0.48, 0, {}, 18), ...serie(6, (i) => boite(0.1, 0.12, 0.09, S[1], Math.sin(i * 1.047) * 0.21, 0.55, Math.cos(i * 1.047) * 0.21, { ry: i * 1.047 }, 0.015)), boite(0.1, 0.17, 0.04, '#b98f4c', 0, 0.02, 0.26, {}, 0.03)] },
   { id: 'mur', nom: 'Un mur', image: 'mur', pose: 0.42, forme: () => [boite(0.72, 0.32, 0.24, S[2], 0, 0, 0, {}, 0.04), ...serie(4, (i) => boite(0.12, 0.11, 0.24, S[1], -0.27 + i * 0.18, 0.3, 0, {}, 0.02))] },
@@ -400,6 +406,7 @@ export class Chateau implements Partie {
     this.poses++
     m.joueur.faire('mailloche')
     jouerTape()
+    if (this.poses === 6) m.reussir?.('chateau')
     if (this.poses % 10 === 0) {
       jouerBravo()
       m.feter({ x, z }, 9)
@@ -451,6 +458,7 @@ export class Guignol implements Partie {
     jouerRire([1.2, 0.6, 0.75, 1.5, 0.9][p.i])
     jouerSerie((this.vus - 1) % 10)
     m.feter({ x: p.x, z: GUIGNOL.z + 0.6 }, 5, 2)
+    if (this.vus >= 4) m.reussir('guignol')
     if (this.vus % 8 === 0) {
       jouerApplaudir()
       jouerBravo()
@@ -495,7 +503,7 @@ export class Guignol implements Partie {
 
 // ---------- Les glaces ----------
 export class Glace implements Partie {
-  private m: MondeLibre
+  private m: MondeLibre & { reussir?: (jeu: string) => void }
   private ou: { x: number; z: number }
   private boules: string[] = []
   private cornet: Mesh | null = null
@@ -568,6 +576,7 @@ export class Glace implements Partie {
         this.faites++
         jouerBravo()
         m.feter({ x: this.ou.x, z: this.ou.z + 1.4 }, 10)
+        m.reussir?.('glace')
         m.joueur.faire('danser')
       }
     }
@@ -615,6 +624,7 @@ export class Trampoline implements Partie {
         jouerSerie((this.sauts - 1) % 10)
         m.feter({ x, z }, 3, 0.8)
         if (this.sauts % 10 === 0) jouerBravo()
+        if (this.sauts >= 3) m.reussir('trampoline')
       }
       m.joueur.faire(bien ? 'sauterHaut' : 'sauter')
       jouerSaut()
@@ -653,7 +663,6 @@ export class Concert implements Partie {
   cadre = (): Cadre => ({ x: KIOSQUE.x, y: 1.45, z: KIOSQUE.z + 0.8, haut: 4, large: 4.2, pente: 0.16 })
   choisir(id: string) {
     this.quoi = id
-    this.temps = 0
     this.m.actif = id
     const [geste, objets] = ({ guitare: ['guitareDebout', ['guitareSeche']], chanter: ['chanter', ['micro']], danser: ['danser', []], taper: ['tapeMain', []] } as Record<string, [string, string[]]>)[id]
     this.m.joueur.faire(geste, objets)
@@ -674,6 +683,7 @@ export class Concert implements Partie {
       jouerApplaudir()
       jouerPaire()
       m.feter({ x: KIOSQUE.x, z: KIOSQUE.z + 1 }, 12, 1.6)
+      m.reussir('concert')
     }
   }
   finir() {

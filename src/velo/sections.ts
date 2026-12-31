@@ -29,7 +29,7 @@ export interface Section {
   animer?: (temps: number) => void
 }
 
-export const BUTS = ['ecole', 'parc', 'poneys', 'rue', 'plage', 'tour'] as const
+export const BUTS = ['ecole', 'parc', 'poneys', 'rue', 'plage', 'ski', 'dieppe', 'tour'] as const
 export type But = (typeof BUTS)[number]
 /** Une travée fait 2,1 de large, et chaque immeuble a deux demi-pilastres. */
 const largeur = (travees: number) => travees * 2.1 + 0.53
@@ -260,8 +260,16 @@ function dessin(id: ImageId, fond: string): CanvasTexture {
   i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 64 64">${image(id)}</svg>`)
   return t
 }
-const COULEURS: Record<Exclude<But, 'tour'>, string> = { ecole: '#e8685a', parc: '#2fb380', poneys: '#c98d52', rue: '#e0a030', plage: '#2f9fd0' }
+const COULEURS: Record<Exclude<But, 'tour'>, string> = { ecole: '#e8685a', parc: '#2fb380', poneys: '#c98d52', rue: '#e0a030', plage: '#2f9fd0', ski: '#4f8fe0', dieppe: '#3f6f9f' }
+/** Trop loin pour le vélo : Papa s'arrête à la gare, puis on prend le train. */
+export const EN_TRAIN: readonly But[] = ['plage', 'ski', 'dieppe']
 
+/** La grande horloge d'une gare, son milieu à la hauteur `y`. */
+function horloge(at: Atelier, y: number, z: number) {
+  at.tube('or', 1.55, 1.55, 0.12, '#d9b25a', 0, y, z, { rx: Math.PI / 2 }, 36); at.tube('uni', 1.4, 1.4, 0.14, '#fffdf4', 0, y - 0.01, z + 0.04, { rx: Math.PI / 2 }, 36)
+  serie(12, (i) => at.boite('uni', 0.08, 0.24, 0.03, '#23262b', Math.sin(i * 0.5236) * 1.15, y - 0.06 + Math.cos(i * 0.5236) * 1.15, z + 0.13, { rz: -i * 0.5236 }))
+  at.boite('uni', 0.12, 1, 0.04, '#23262b', 0, y, z + 0.14); at.boite('uni', 0.72, 0.13, 0.04, '#23262b', 0.33, y, z + 0.14)
+}
 /** Une petite place plantée d'arbres, devant l'école, le parc, le poney-club, la rue des boutiques ou la gare. Le lieu continue ensuite dans son monde. */
 export function place(id: Exclude<But, 'tour'>): Section {
   const long = 62
@@ -317,8 +325,9 @@ export function place(id: Exclude<But, 'tour'>): Section {
         at.boite('ardoise', 19, 0.24, 6, '#a3543a', 0, 4.4, -2, { rx: 0.45 })
       })
     }
-    if (id === 'plage') {
-      // La gare de Lyon : de grandes arches vitrées, et sa tour à l'horloge. De là part le train pour Antibes.
+    if (EN_TRAIN.includes(id)) {
+      // La gare de Lyon : de grandes arches vitrées, et sa tour à l'horloge. De là partent les trains pour Antibes et pour le ski.
+      // Pour Dieppe, c'est la gare Saint-Lazare : pas de tour, l'horloge est sur la façade.
       at.dans(x - 2, 0.1, -3, 0, () => {
         const arches = [-11.2, -6.7, -2.2, 2.3, 6.8]
         at.boite('pierre', 23, 6.6, 7, '#eadcc0', -2.2, 0, -4.2)
@@ -334,14 +343,16 @@ export function place(id: Exclude<But, 'tour'>): Section {
         // La marquise de verre, au-dessus des portes
         at.boite('fer', 23, 0.1, 2.2, '#2f5a48', -2.2, 3.05, 1.5); serie(12, (i) => at.boite('fer', 0.07, 0.2, 2.3, '#24483a', -13.4 + i * 2.04, 3.1, 1.5))
         // La tour : son horloge est plus basse que la vraie, pour bien la voir depuis la rue
-        at.dans(2.3, 0, 0.7, 0, () => {
+        if (id === 'dieppe') at.dans(-2.2, 2.2, 0.55, 0, () => {
+          at.boite('pierre', 3.6, 3.4, 0.6, '#f0e3c8', 0, 4.4, -0.3); at.boite('moulure', 4, 0.3, 0.9, '#fff6e2', 0, 7.7, -0.3)
+          horloge(at, 6.1, 0.02)
+        })
+        else at.dans(2.3, 0, 0.7, 0, () => {
           at.boite('pierre', 4.4, 6.5, 4.4, '#eadcc0', 0, 0, -2); at.boite('moulure', 4.8, 0.3, 4.8, '#fff6e2', 0, 6.4, -2)
           at.boite('pierre', 4, 5, 4, '#f0e3c8', 0, 6, -2); at.boite('moulure', 4.6, 0.35, 4.6, '#fff6e2', 0, 10.9, -2)
           for (const c of [-1, 1]) at.boite('pierre', 0.5, 10.8, 0.4, '#fbf0d8', c * 1.9, 0, 0.1)
           at.boite('bois', 1.7, 2.8, 0.1, '#7a4a2c', 0, 0, 0.24)
-          at.tube('or', 1.55, 1.55, 0.12, '#d9b25a', 0, 4.8, 0.06, { rx: Math.PI / 2 }, 36); at.tube('uni', 1.4, 1.4, 0.14, '#fffdf4', 0, 4.79, 0.1, { rx: Math.PI / 2 }, 36)
-          serie(12, (i) => at.boite('uni', 0.08, 0.24, 0.03, '#23262b', Math.sin(i * 0.5236) * 1.15, 4.74 + Math.cos(i * 0.5236) * 1.15, 0.19, { rz: -i * 0.5236 }))
-          at.boite('uni', 0.12, 1, 0.04, '#23262b', 0, 4.8, 0.2); at.boite('uni', 0.72, 0.13, 0.04, '#23262b', 0.33, 4.8, 0.2)
+          horloge(at, 4.8, 0.06)
           at.tour('ardoise', [[2.3, 0], [2.1, 0.9], [1.4, 1.7], [0.5, 2.3], [0.3, 3.2], [0, 3.9]], '#6b7480', 0, 11.2, -2)
         })
       })

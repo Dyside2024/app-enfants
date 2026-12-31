@@ -1,0 +1,24 @@
+import { alea, arbre, collines, immeuble, suite } from './dessinsTrain'
+
+/* Le voyage de Paris à la montagne : les toits de Paris, les champs, les premiers flocons, puis les sapins, les chalets et les grands sommets. */
+
+/** Un sommet, avec son ombre et sa neige. */
+const pic = (x: number, y: number, l: number, h: number, c: string, o: string) => `<path d="M${x - l / 2} ${y}L${x} ${y - h}L${x + l / 2} ${y}z" fill="${c}"/><path d="M${x} ${y - h}L${x + l / 2} ${y}H${x + l * 0.08}l${-l * 0.05} ${-h * 0.34}l${l * 0.07} ${-h * 0.3}z" fill="${o}"/><path d="M${x} ${y - h}l${l * 0.16} ${h * 0.32}l${-l * 0.05} ${-h * 0.03}l${-l * 0.05} ${h * 0.08}l${-l * 0.06} ${-h * 0.07}l${-l * 0.07} ${h * 0.09}l${-l * 0.04} ${-h * 0.09}l${-l * 0.05} ${h * 0.02}z" fill="#ffffff"/>`
+const sapin = (x: number, y: number, h: number, neige = true) => `<path d="M${x - h * 0.045} ${y}v${-h * 0.2}h${h * 0.09}v${h * 0.2}z" fill="#6b4a32"/>${suite(3, (i) => { const [b, l] = [y - h * (0.13 + i * 0.26), h * (0.31 - i * 0.07)]; return `<path d="M${x - l} ${b}L${x} ${b - h * 0.42}L${x + l} ${b}z" fill="${['#2f6b4a', '#37774f', '#3f8558'][i]}"/>${neige ? `<path d="M${x} ${b - h * 0.42}l${l * 0.62} ${h * 0.26}q${-l * 0.3} ${h * 0.05} ${-l * 0.55} 0q${-l * 0.35} ${h * 0.05} ${-l * 0.69} 0z" fill="#f4f8fd"/>` : ''}` })}`
+const chalet = (x: number, y: number, l: number, volet: string) => `<path d="M${x} ${y}v${-l * 0.42}h${l}v${l * 0.42}z" fill="#b98352"/><path d="M${x} ${y - l * 0.42}L${x + l / 2} ${y - l * 0.8}L${x + l} ${y - l * 0.42}z" fill="#a8764a"/><g stroke="#8a5a36" stroke-width="3">${suite(5, (i) => `<path d="M${x} ${y - l * 0.08 * (i + 0.6)}h${l}"/>`)}</g><path d="M${x - l * 0.16} ${y - l * 0.36}L${x + l / 2} ${y - l * 0.93}L${x + l * 1.16} ${y - l * 0.36}l${-l * 0.05} ${l * 0.07}L${x + l / 2} ${y - l * 0.8}L${x - l * 0.11} ${y - l * 0.29}z" fill="#f4f8fd"/><path d="M${x + l * 0.43} ${y}v${-l * 0.26}h${l * 0.16}v${l * 0.26}z" fill="${volet}"/>${[0.14, 0.7].map((k) => `<path d="M${x + l * k} ${y - l * 0.31}h${l * 0.16}v${l * 0.15}h${-l * 0.16}z" fill="#ffe08a"/><path d="M${x + l * (k - 0.06)} ${y - l * 0.31}h${l * 0.05}v${l * 0.15}h${-l * 0.05}zM${x + l * (k + 0.17)} ${y - l * 0.31}h${l * 0.05}v${l * 0.15}h${-l * 0.05}z" fill="${volet}"/>`).join('')}`
+const bonhomme = (x: number, y: number, k: number) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-22 -40l-18 -16M22 -40l18 -16" stroke="#6b4a32" stroke-width="4"/><circle cy="-20" r="22" fill="#fff"/><circle cy="-54" r="15" fill="#fff"/><path d="M-15 -44q15 8 30 0l1 7q-16 8 -32 0z" fill="#e8483f"/><path d="M-14 -66h28v4h-28zM-10 -86h20v21h-20z" fill="#33405c"/><circle cx="-5" cy="-57" r="2.400" fill="#23262b"/><circle cx="5" cy="-57" r="2.400" fill="#23262b"/><path d="M0 -53l15 3l-15 3z" fill="#f0803c"/></g>`
+
+export const LOIN_SKI = `${suite(24, (i) => { const [x, h] = [i * 44 - 20, 90 + alea(i) * 90]; return `<path d="M${x} 600v${-150 - h}h48v600z" fill="${i % 2 ? '#c3cddd' : '#d0d8e4'}"/><path d="M${x} ${450 - h}l8 -16h32l8 16z" fill="#aab8cc"/>` })}
+<g fill="#a68a78"><path d="M516 470q72 -150 84 -396h12q12 246 84 396h-46q-8 -62 -44 -62t-44 62z"/><path d="M556 384h100v14H556zM578 290h56v11h-56zM604 40h4v40h-4z"/></g>
+${collines(1000, 2300, 420, 40, 260, '#b5d6b0')}${collines(960, 2200, 470, 40, 210, '#a4cf98', 7)}
+${pic(2050, 480, 520, 190, '#b9cbe2', '#a3b9d6')}${pic(2380, 490, 620, 270, '#aec3de', '#97b0d0')}${pic(2760, 500, 700, 360, '#a6bddb', '#8ea9cc')}${pic(3160, 500, 640, 300, '#aec3de', '#97b0d0')}${pic(3500, 510, 760, 400, '#a0b8d8', '#86a3c9')}${pic(3900, 510, 640, 310, '#aec3de', '#97b0d0')}
+<path d="M1900 600Q2300 430 2900 470T4000 440V600z" fill="#dfeaf6"/>${suite(58, (i) => sapin(2320 + i * 29 + alea(i) * 16, 500 - alea(i + 50) * 26, 44 + alea(i + 9) * 26))}`
+
+export const MILIEU_SKI = `${suite(10, (i) => immeuble(i * 172 - 30, 560, 166, 190 + (i % 3) * 46, i))}
+${collines(1650, 3700, 524, 30, 260, '#86c268')}
+${[1800, 1930, 2050, 2330, 2480, 2700].map((x, i) => arbre(x, 530, 52 - (i % 3) * 6)).join('')}${suite(8, (i) => sapin(2850 + i * 92, 540, 92 + alea(i) * 40, i > 3))}
+<path d="M3180 600q240 -70 620 -62T7000 530V600z" fill="#f4f8fd"/>${suite(26, (i) => `<ellipse cx="${(3500 + i * 134 + alea(i) * 60).toFixed(0)}" cy="${(566 + alea(i + 40) * 22).toFixed(0)}" rx="${(40 + alea(i + 7) * 40).toFixed(0)}" ry="5" fill="#dce8f5"/>`)}
+${suite(34, (i) => sapin(3620 + i * 100 + alea(i) * 44, 548 + (i % 3) * 7, 120 + alea(i + 20) * 90))}
+${chalet(3930, 556, 190, '#c8483f')}${chalet(4560, 560, 160, '#3a6fb0')}${chalet(5150, 556, 210, '#3f8a5f')}${chalet(5660, 562, 170, '#e0a030')}${chalet(6240, 558, 220, '#c8483f')}
+${bonhomme(4250, 572, 0.9)}${bonhomme(5480, 574, 1)}${bonhomme(6560, 574, 1.1)}
+${suite(150, (i) => `<circle cx="${(2900 + alea(i) * 4100).toFixed(0)}" cy="${(60 + alea(i + 300) * 450).toFixed(0)}" r="${(3 + alea(i + 70) * 4).toFixed(1)}" fill="#fff" opacity="${i % 2 ? 0.95 : 0.7}"/>`)}`

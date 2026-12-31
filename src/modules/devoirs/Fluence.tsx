@@ -37,7 +37,8 @@ export function Fluence({ profil, vus, onRetour }: { profil: Profil; vus: Set<st
   const [reste, setReste] = useState(DUREE)
   const [fini, setFini] = useState(false)
   const [records, setRecords] = useState<Record<string, number>>({})
-  const debut = useRef(0)
+  /** Le temps passé à lire (ms) : il s'arrête quand l'app est en arrière-plan. */
+  const passe = useRef(0)
 
   const pools = useMemo(() => ({ syllabes: liste('syllabes', vus), mots: liste('mots', vus) }), [vus])
 
@@ -56,8 +57,12 @@ export function Fluence({ profil, vus, onRetour }: { profil: Profil; vus: Set<st
   // Le chrono tourne pendant la lecture.
   useEffect(() => {
     if (!mode || fini) return
+    let avant = Date.now()
     const t = setInterval(() => {
-      const r = Math.max(0, DUREE - Math.floor((Date.now() - debut.current) / 1000))
+      const maintenant = Date.now()
+      if (document.visibilityState === 'visible') passe.current += Math.min(1500, maintenant - avant)
+      avant = maintenant
+      const r = Math.max(0, DUREE - Math.floor(passe.current / 1000))
       setReste(r)
       if (r === 0) setFini(true)
     }, 250)
@@ -83,7 +88,7 @@ export function Fluence({ profil, vus, onRetour }: { profil: Profil; vus: Set<st
     setRates(0)
     setReste(DUREE)
     setFini(false)
-    debut.current = Date.now()
+    passe.current = 0
     setMode(m)
   }
 
@@ -91,7 +96,8 @@ export function Fluence({ profil, vus, onRetour }: { profil: Profil; vus: Set<st
     if (fini) return
     if (bien) setLus(lus + 1)
     else setRates(rates + 1)
-    setIndex(index + 1)
+    // Au bout de la liste, on reprend au début.
+    setIndex((index + 1) % suite.length)
   }
 
   const nom = (m: Mode) => (m === 'mots' ? 'mots' : 'syllabes')

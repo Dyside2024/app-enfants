@@ -42,6 +42,16 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
   const aGlisse = useRef(false)
   const annulerRef = useRef<() => void>(() => {})
   const page = pages.get(pageId)!
+  /** La page est en train de s'envoler : rien d'autre ne se passe jusqu'à la suivante. */
+  const envol = useRef<number | undefined>(undefined)
+  /** La page que l'enfant regarde ; vide quand il a quitté l'histoire. */
+  const ici = useRef('')
+  useEffect(() => {
+    ici.current = pageId
+    return () => {
+      ici.current = ''
+    }
+  }, [pageId])
 
   const peutAvancer = !page.choix && !page.toucher && !fini
   const peutReculer = historique.length > 0 && !fini
@@ -64,7 +74,11 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
   )
 
   // On coupe la voix en quittant le lecteur.
-  useEffect(() => () => annulerRef.current(), [])
+  useEffect(() => () => {
+    annulerRef.current()
+    clearTimeout(envol.current)
+    envol.current = undefined
+  }, [])
 
   // Prépare les dessins des pages suivantes pour qu'ils s'affichent tout de suite.
   useEffect(() => {
@@ -99,7 +113,7 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
   }
 
   const choisir = (c: Choix, i: number) => {
-    if (aGlisse.current) return
+    if (aGlisse.current || envol.current) return
     stopper()
     if (c.aller) {
       jouerPage()
@@ -114,13 +128,14 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
   }
 
   const ecouter = () => {
-    if (aGlisse.current || ronronne || !page.toucher) return
+    if (aGlisse.current || envol.current || ronronne || !page.toucher) return
     stopper()
     setRonronne(true)
     const suite = page.suite
     void jouerRonron(3).then(() => {
       setRonronne(false)
-      if (suite) {
+      // Entre-temps, l'enfant a pu changer de page ou fermer le livre.
+      if (suite && ici.current === pageId && !envol.current) {
         jouerPage()
         aller(suite)
       }
@@ -189,7 +204,9 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
       aGlisse.current = false
       return
     }
-    if (dx <= -SEUIL_GLISSE && peutAvancer) {
+    if (envol.current) {
+      // La page d'avant s'envole encore : un glissement à la fois.
+    } else if (dx <= -SEUIL_GLISSE && peutAvancer) {
       setADejaGlisse(true)
       tourner('gauche', suivante)
     } else if (dx >= SEUIL_GLISSE && peutReculer) {
@@ -203,7 +220,8 @@ export function Lecteur({ histoire, onFermer, onFinie, avecHautParleur }: Props)
   const tourner = (cote: 'gauche' | 'droite', ensuite: () => void) => {
     setSortie(cote)
     jouerPage()
-    setTimeout(() => {
+    envol.current = window.setTimeout(() => {
+      envol.current = undefined
       setSortie(null)
       ensuite()
     }, DUREE_SORTIE)

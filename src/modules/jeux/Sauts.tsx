@@ -3,6 +3,7 @@ import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { useQuitter } from './quitter'
 import { demarrerBoucle, emoji } from './dessin'
 import { GRAVITE, IMPULSION, IMPULSION_TRAMPOLINE, MILIEU_HEROS, Parcours, VITESSE, dessus, vitesseA, type Plateforme } from './parcoursSaut'
 import { TENUE_FRAGILE } from './scene3d/plateformes'
@@ -102,7 +103,8 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Le toucher de l'écran est lu par la boucle d'animation.
   const demandeSaut = useRef(false)
-  const doigtPose = useRef(false)
+  /** Les doigts posés (et le clavier) : l'ombrelle se ferme quand le dernier se lève. */
+  const poses = useRef(new Set<number | string>())
 
   useEffect(() => {
     parler("Touche l'écran pour sauter par-dessus les obstacles ! Ça va de plus en plus vite !")
@@ -236,7 +238,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
       if (!auSol) {
         vy -= GRAVITE * dt
         // Le doigt reste posé : l'ombrelle s'ouvre.
-        plane = enJeu && doigtPose.current && vy < -DESCENTE_OMBRELLE && hauteurSaut > 0.05
+        plane = enJeu && poses.current.size > 0 && vy < -DESCENTE_OMBRELLE && hauteurSaut > 0.05
         if (plane) vy = -DESCENTE_OMBRELLE
         hauteurSaut += vy * dt
         if (vy <= 0) {
@@ -464,14 +466,41 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     demandeSaut.current = true
-    doigtPose.current = true
+    poses.current.add(e.pointerId)
   }
-  const lacher = () => {
-    doigtPose.current = false
+  const lacher = (e: React.PointerEvent) => {
+    poses.current.delete(e.pointerId)
   }
 
+  // Clavier (sur l'ordinateur) : espace ou flèche du haut.
+  useEffect(() => {
+    const tenus = poses.current
+    const touche = (e: KeyboardEvent) => {
+      if (![' ', 'ArrowUp'].includes(e.key) || !canvasRef.current) return
+      e.preventDefault()
+      if (e.type === 'keyup') tenus.delete('clavier')
+      else if (!e.repeat) {
+        demandeSaut.current = true
+        tenus.add('clavier')
+      }
+    }
+    const oublier = () => tenus.clear()
+    window.addEventListener('keydown', touche)
+    window.addEventListener('keyup', touche)
+    window.addEventListener('blur', oublier)
+    return () => {
+      window.removeEventListener('keydown', touche)
+      window.removeEventListener('keyup', touche)
+      window.removeEventListener('blur', oublier)
+    }
+  }, [])
+
+  const quitter = useQuitter(profil, jeu, null, score, fini, onRetour)
+
   const recommencer = () => {
-    doigtPose.current = false
+    // Un toucher de la partie d'avant ne fait pas démarrer celle-ci.
+    demandeSaut.current = false
+    poses.current.clear()
     setPalierFete(0)
     setScore(0)
     setCoeurs(COEURS)
@@ -481,7 +510,7 @@ export function Sauts({ profil, jeu, onRetour }: Props) {
 
   return (
     <main className="ecran jeux jx-plein jx-ciel" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>
+      <BarreJeu jeu={jeu} onRetour={quitter}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span>{' '}
         <span className={palierFete ? 'jx-palier' : undefined}>{palierFete ? `🎉 ${palierFete} m` : `📏 ${score} m`}</span>
       </BarreJeu>

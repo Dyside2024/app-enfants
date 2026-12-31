@@ -41,7 +41,10 @@ export function App() {
   const [choixAvatar, setChoixAvatar] = useState(false)
   const [parent, setParent] = useState<EcranParent>('aucun')
   /** Le cadeau gagné avec une histoire ou un devoir. */
-  const [cadeau, setCadeau] = useState<string | null>(null)
+  const [gagne, setGagne] = useState<{ profilId: string; cadeau: string } | null>(null)
+  /** Il ne s'ouvre que chez celui qui l'a gagné : si l'on change d'enfant avant, il attend. */
+  const cadeau = gagne?.profilId === profilId ? gagne.cadeau : null
+  const fermerCadeau = () => setGagne(null)
 
   const recharger = useCallback(async () => {
     setProfils(await chargerProfils())
@@ -68,12 +71,12 @@ export function App() {
   useEffect(() =>
     suivreEfforts(({ profilId: id, moyen }) => {
       const p = profils.find((x) => x.id === id)
-      const gagne = p && (moyen === 'quete' ? cadeauDeQuete(p) : cadeauDuTravail(p, moyen))
-      if (!gagne) return
-      const riche = avecCadeau(p, gagne)
+      const nouveau = p && (moyen === 'quete' ? cadeauDeQuete(p) : cadeauDuTravail(p, moyen))
+      if (!nouveau) return
+      const riche = avecCadeau(p, nouveau)
       modifierProfil(riche)
-      ajouterNeuf(riche, gagne)
-      setCadeau(gagne)
+      ajouterNeuf(riche, nouveau)
+      setGagne({ profilId: id, cadeau: nouveau })
     }),
   )
 
@@ -116,7 +119,7 @@ export function App() {
     )
   }
 
-  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu })
+  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu, ouvrirEspace: (id: string) => setEspace(ESPACES.find((e) => e.id === id) ?? null) })
 
   const profil = profils.find((p) => p.id === profilId)
   if (!profil) {
@@ -205,17 +208,17 @@ export function App() {
           profil={profil}
           cadeau={cadeau}
           tard
-          onFermer={() => setCadeau(null)}
+          onFermer={fermerCadeau}
           onAller={() => {
             // Chez lui, l'enfant ira tout droit vers son cadeau.
             aMontrer.set(profil.id, cadeau)
-            setCadeau(null)
+            fermerCadeau()
             setEspace(null)
             setLieu('maison')
           }}
           onPorter={(tenue) => {
             servi(profil, cadeau)
-            setCadeau(null)
+            fermerCadeau()
             modifierProfil({ ...garderPortes(profil), tenue })
           }}
         />

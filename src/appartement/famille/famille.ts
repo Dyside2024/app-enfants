@@ -11,7 +11,6 @@ import { activitesEnfant } from './fratrie'
 import { Habitant } from './habitant'
 import type { ImageId } from './images'
 import { CacheCache } from '../minijeux/cacheCache'
-import { Guitare } from '../minijeux/guitare'
 import { Lumiere } from '../minijeux/lumiere'
 import type { Partie, Vue } from '../minijeux/partie'
 import { Sport } from '../minijeux/sport'
@@ -56,7 +55,7 @@ export interface Rencontre {
   /** Parmi eux, ceux qui sont encore verrouillés. */
   verrous?: string[]
 }
-const MINIS: Record<MiniId, new (t: ConstructorParameters<typeof Guitare>[0]) => Partie> = { guitare: Guitare, sport: Sport, lumiere: Lumiere, cache: CacheCache }
+const MINIS: Record<MiniId, new (t: ConstructorParameters<typeof Sport>[0]) => Partie> = { sport: Sport, lumiere: Lumiere, cache: CacheCache }
 
 interface EnCours {
   h: Habitant
@@ -120,6 +119,8 @@ export class Famille {
   surVue: (v: Vue | null) => void = () => {}
   /** Les quêtes : un jeu à jouer dès qu'on est arrivé devant quelqu'un, et ce qui vient d'être fini avec lui. */
   surArrivee: (h: Habitant) => Jeu | null = () => null
+  /** L'enfant veut jouer de la guitare avec Papa. */
+  surConcert: () => void = () => {}
   surFini: (h: Habitant, jeu: Jeu) => void = () => {}
   /** Une quête parle déjà d'Alma : elle ne montre pas d'autre envie. */
   almaDemande = false
@@ -436,6 +437,11 @@ export class Famille {
     const r = this.rencontre
     if (!r || r.etape !== 'menu') return
     this.prevenir(null)
+    if (jeu.concert) {
+      this.quitter()
+      this.surConcert()
+      return
+    }
     r.jeu = jeu
     r.t = 0
     r.dernierSon = -9
@@ -662,7 +668,7 @@ export class Famille {
       }
     }
     const guitare = this.membre('papa')
-    baisserMusique(this.rencontre?.jeu?.mini === 'guitare' || this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser', 'merci'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
+    baisserMusique(this.rencontre?.etape === 'jeu' && ['parler', 'aider', 'danser', 'merci'].includes(this.rencontre.jeu!.id) || (guitare.activite?.id === 'guitare' && guitare.etat === 'fait' && pieceEn(guitare.x, guitare.z) === pieceEn(this.joueur.x, this.joueur.z)))
     this.envies(dt, temps)
     this.signes.animer(dt)
   }

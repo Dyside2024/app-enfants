@@ -59,6 +59,7 @@ export class Ballon implements Partie {
     if (this.etape === 'retour') {
       this.passes++
       jouerSerie((this.passes - 1) % 10)
+      if (this.passes >= 3) m.reussir('ballon')
       if (this.passes % 5 === 0) {
         jouerBravo()
         m.feter({ x: BALLON.x, z: BALLON.z }, 10, 2)
@@ -164,6 +165,7 @@ export class Crabes implements Partie {
     jouerPop()
     jouerSerie((this.vus - 1) % 10)
     m.feter({ x: CRABES.x + x, z: CRABES.z + z }, 5, 0.6)
+    if (this.vus >= 4) m.reussir('crabes')
     if (this.vus % 8 === 0) {
       jouerBravo()
       jouerRire(1.45)

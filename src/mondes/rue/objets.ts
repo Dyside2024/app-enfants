@@ -2,6 +2,7 @@ import { boite as pave, bille, cone, tube } from '../../appartement/decor/formes
 import { ACCESSOIRES, type Accessoire } from '../../appartement/famille/accessoires'
 import { GESTES, type Geste, type Pose } from '../../appartement/famille/gestes'
 import { anneau, boule, capsule, rouleau, serie, type Pieces } from '../../appartement/personnages/formes'
+import { FORMES } from '../../appartement/quetes/formes'
 import type { ImageId } from '../images'
 import '../gestes'
 
@@ -59,6 +60,8 @@ const devant = (forme: () => Pieces, y = -0.32, z = 0.5): Accessoire => ({ ou: '
 const enMain = (forme: () => Pieces, dy = 0): Accessoire => ({ ou: 'droite', forme: () => forme().map((q) => q.translate(0, -0.04 + dy, 0).rotateX(DEBOUT).translate(0, -0.1, 0)) })
 const PORTES: Partial<Record<ImageId, () => Pieces>> = {
   baguette: () => baguette(0.8), croissant: () => [...croissant(1.2).map((q) => q.translate(-0.14, 0, 0)), ...croissant(1.2).map((q) => q.translate(0.16, 0, 0.04))], tarte: () => tarte(1.25), gateau: () => grosGateau(1.15), marteau: () => marteau().map((q) => q.rotateZ(1.2).translate(0.2, 0.05, 0)), ampoule: () => ampoule(1.2), potPeinture: () => pot('#e8483f'), pansement: trousse, colis: () => colis(1), bouquet, lettre: () => lettre().map((q) => q.scale(1.3, 1.3, 1.3)), cles: () => cles().map((q) => q.scale(1.3, 1.3, 1.3)), courses: panierPlein, nichoir: () => nichoir('#ffc531', '#e8483f'), nounours: () => nounours(0.62),
+  lait: () => lait().map((q) => q.scale(1.4, 1.4, 1.4).translate(0, 0.08, 0)), oeufs: () => oeufs().map((q) => q.scale(1.3, 1.3, 1.3).translate(0, 0.16, 0)), pomme: () => pomme().map((q) => q.scale(1.6, 1.6, 1.6).translate(0, 0.06, 0)),
+  livre: () => FORMES.livre().map((q) => q.scale(1.25, 1.25, 1.25).translate(0, 0.27, 0)),
 }
 export const formePortee = (id: ImageId): (() => Pieces) => PORTES[id] ?? (() => colis(1))
 /** Un nounours assis. `propre` : sans ses taches. */
@@ -93,3 +96,9 @@ const gestes: Record<string, Geste> = {
   souffler: (t, p) => mettre(p, { dx: -0.5, dz: 0.2, gx: -0.5, gz: 0.2, bx: 0.1 + abs(sin(t * 4)) * 0.08, tx: 0, ty: 0 }),
 }
 Object.assign(GESTES, gestes)
+
+/** Un autre monde ajoute un objet à porter. */
+export function ajouterPorte(id: ImageId, forme: () => Pieces) {
+  PORTES[id] = forme
+  ACCESSOIRES['porte-' + id] = devant(forme)
+}

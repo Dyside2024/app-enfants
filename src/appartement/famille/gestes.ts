@@ -168,6 +168,7 @@ export const GESTES: Record<string, Geste> = {
     const k = abs(sin(t * 3.2))
     mettre(p, { y: k * 0.45, dz: 1.2 + k * 1.2, gz: 1.2 + k * 1.2, jd: -k * 0.7, jg: -k * 0.7, by: sin(t * 1.1) * 0.6 })
   },
+  photo: (t, p) => mettre(p, { dx: -1.85, dz: -0.25, gx: -1.85, gz: -0.25, tx: -0.1, ty: 0, bx: sin(t) * 0.04 }),
   // ---------- Dans les coins de l'appartement ----------
   sauterLit: (t, p) => {
     const k = abs(sin(t * 4.2))

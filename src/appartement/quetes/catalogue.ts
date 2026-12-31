@@ -69,11 +69,18 @@ export const QUETES: Quete[] = [
   { id: 'cles', image: 'cles', qui: 'papa', objet: 'cles', merci: { ...COEUR, eux: 'brasHaut', enfant: 'brasHaut', signe: 'etoile' } },
   { id: 'souris', image: 'souris', qui: 'alma', objet: 'souris', merci: { eux: 'attraper', enfant: 'rire', signe: 'etoile', son: 'miaou', rythme: 1.7 } },
   { id: 'crayon', image: 'crayon', qui: 'enfant', objet: 'crayon', merci: { eux: 'tapeMain', enfant: 'tapeMain', signe: 'etoile', son: 'tape', rythme: 1.1 } },
+  { id: 'parapluie', image: 'parapluie', qui: 'maman', objet: 'parapluie', merci: { ...COEUR, eux: 'danser', enfant: 'danser' } },
+  { id: 'appareil', image: 'appareil', qui: 'papa', objet: 'appareil', merci: { eux: 'photo', objetsEux: ['appareil'], enfant: 'grimace', signe: 'etoile', son: 'pop', rythme: 1.2 } },
+  { id: 'voiture', image: 'voiture', qui: 'enfant', objet: 'voiture', merci: { ...COEUR, eux: 'danser', enfant: 'danser', son: 'rire' } },
+  { id: 'sardine', image: 'sardine', qui: 'alma', objet: 'sardine', merci: { eux: 'manger', enfant: 'rire', signe: 'coeur', son: 'ronron', rythme: 1.6 } },
   // Porter quelque chose de l'un à l'autre
   { id: 'bouquet', image: 'bouquet', de: 'papa', qui: 'maman', objet: 'bouquet', merci: { ...COEUR, eux: 'calinBaisse', enfant: 'calin' } },
   { id: 'biscuit', image: 'biscuit', de: 'maman', qui: 'enfant', objet: 'biscuit', merci: { ...COEUR, eux: 'croquer', enfant: 'croquer' } },
   { id: 'dessin', image: 'dessin', de: 'enfant', qui: 'papa', objet: 'dessin', merci: { ...COEUR, eux: 'brasHaut', enfant: 'danser' } },
   { id: 'lettre', image: 'lettre', de: 'maman', qui: 'papa', objet: 'lettre', merci: { ...COEUR, eux: 'danser', enfant: 'danser' } },
+  { id: 'gouter', image: 'pomme', de: 'papa', qui: 'enfant', objet: 'pomme', merci: { ...COEUR, eux: 'croquer', enfant: 'rire' } },
+  { id: 'bracelet', image: 'bracelet', de: 'enfant', qui: 'maman', objet: 'bracelet', merci: { ...COEUR, eux: 'calinBaisse', enfant: 'calin' } },
+  { id: 'gateau', image: 'gateau', de: 'maman', qui: 'papa', objet: 'gateau', merci: { ...COEUR, eux: 'croquer', enfant: 'rire' } },
   // Jouer avec quelqu'un
   { id: 'nourrir', image: 'gamelle', qui: 'alma', jeu: 'nourrir' },
   { id: 'brosser', image: 'brosse', qui: 'alma', jeu: 'brosser' },
@@ -96,6 +103,8 @@ export const QUETES: Quete[] = [
   { id: 'fruits', image: 'pomme', tas: { formes: ['pomme', 'banane', 'orange', 'poire'], places: [[7.7, 4.6], [7.7, 1.4], [3.5, 2.1], [3.3, 4.4]], image: 'fruits', vers: { x: TABLE.x, y: 0.95, z: TABLE.z } } },
   { id: 'echappees', image: 'balleBlanche', tas: { formes: ['balleBlanche', 'balleBeige', 'balleBlanche', 'balleBeige', 'balleBlanche'], places: [[8.4, 8.6], [10.5, 5.9], [11.6, 6.2], [11.2, 3.6], [11.7, 1.9]], image: 'balles', vers: { x: BASSIN.x, y: 0.6, z: BASSIN.z } } },
   { id: 'etoiles', image: 'etoile', tas: { formes: ['etoile', 'etoile', 'etoile', 'etoile', 'etoile'], places: [[3.3, 4.4], [7.7, 4.6], [4.7, 10.2], [8.4, 8.6], [11.2, 5.9]], image: 'lune' } },
+  { id: 'albums', image: 'livre', tas: { formes: ['livreRouge', 'livreBleu', 'livreVert', 'livreRose', 'livre'], places: [[11.5, 1.7], [11.2, 3.6], [12.3, 5.7], [10.5, 5.9], [8.4, 8.6]], image: 'etagere', vers: { x: 13, y: 0.6, z: 4.8 } } },
+  { id: 'provisions', image: 'provisions', tas: { formes: ['lait', 'fromage', 'carotte', 'oeuf'], places: [[7.7, 1.4], [7.7, 4.6], [3.5, 2.1], [8.4, 8.6]], image: 'frigo', vers: { x: 8.42, y: 1, z: 5.92 } } },
   // Se servir de la maison
   { id: 'cubes', image: 'cubes', chose: 'cubes', fois: 5 },
   { id: 'ballon', image: 'ballon', chose: 'ballon', fois: 3 },
@@ -104,6 +113,8 @@ export const QUETES: Quete[] = [
   { id: 'lampe', image: 'lampe', chose: 'lampe' },
   { id: 'tele', image: 'tele', chose: 'tele' },
   { id: 'frigo', image: 'frigo', chose: 'frigo' },
+  { id: 'verre', image: 'verre', chose: 'evier' },
+  { id: 'train', image: 'train', chose: 'train', si: 'jouet:train' },
   // Faire quelque chose soi-même
   { id: 'sauter', coin: 'sauter' },
   { id: 'dents', coin: 'dents', duree: 10 },

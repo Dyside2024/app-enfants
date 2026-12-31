@@ -3,10 +3,11 @@
  * Repères : programme de l'école maternelle 2025 (conscience phonologique,
  * lettres, nombres jusqu'à 10, formes, suites).
  */
-import { useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { auHasard, ecrit, melanger, MOTS, rime, sonsEntendus, type MotImage } from './contenu'
+import { EnQuete } from './epreuves'
 import { Seance, useConsigne, Verdict } from './Seance'
 import tambourJson from '../../../content/devoirs/tambour.json'
 
@@ -207,9 +208,11 @@ function choixNombres(bon: number): number[] {
 }
 
 function Combien({ profil, onRetour }: Props) {
+  // Dans une quête, c'est plus difficile : de 5 à 10.
+  const min = useContext(EnQuete) ? 5 : 1
   return (
     <Seance profil={profil} exercice="gs-compter" titre="Combien ?" icone="🔢" onRetour={onRetour}
-      creerQuestions={() => Array.from({ length: N }, () => ({ objet: auHasard(OBJETS), a: 1 + Math.floor(Math.random() * 10), b: 0 }))}
+      creerQuestions={() => Array.from({ length: N }, () => ({ objet: auHasard(OBJETS), a: min + Math.floor(Math.random() * (11 - min)), b: 0 }))}
       rendre={(q, terminer) => <QuestionNombre q={q} terminer={terminer} />}
     />
   )
@@ -327,14 +330,13 @@ function Formes({ profil, onRetour }: Props) {
 
 function QuestionForme({ q, terminer }: { q: { cible: Forme; choix: { forme: Forme; couleur: string }[] }; terminer: (ok: boolean) => void }) {
   const { rates, verdict, repondre } = useReponse(terminer)
-  const article = (_f: Forme) => 'le'
   return (
     <div className="dv-son-cache">
-      <Consigne texte={`Touche ${article(q.cible)} ${q.cible}.`} suite={`${article(q.cible)} ${q.cible}`} />
+      <Consigne texte={`Touche le ${q.cible}.`} suite={`le ${q.cible}`} />
       <div className="dv-images">
         {q.choix.map((c, i) => (
           <button key={c.forme} className="dv-image-choix gs-forme" disabled={rates.includes(i)}
-            onClick={() => repondre(i, c.forme === q.cible, `Oui, c'est ${article(c.forme)} ${c.forme} !`, `Ça, c'est ${article(c.forme)} ${c.forme}.`)}>
+            onClick={() => repondre(i, c.forme === q.cible, `Oui, c'est le ${c.forme} !`, `Ça, c'est le ${c.forme}.`)}>
             <DessinForme forme={c.forme} couleur={c.couleur} />
           </button>
         ))}

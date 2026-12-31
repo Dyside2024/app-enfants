@@ -7,8 +7,8 @@
   display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2vmin, 20px); padding: 0 92px;
 }
 .ve-lieux button {
-  /* Jusqu'à six lieux : sur une ligne quand l'écran est couché, sur deux ou trois quand il est debout. */
-  --rond: clamp(84px, min(20vmin, (100vw - 300px) / 6), 164px);
+  /* Jusqu'à huit lieux : sur une ligne quand l'écran est couché, sur deux ou trois quand il est debout. */
+  --rond: clamp(84px, min(20vmin, (100vw - 300px) / 8), 164px);
   width: var(--rond); height: var(--rond); padding: calc(var(--rond) * 0.16); pointer-events: auto;
   background: white; border: 6px solid var(--couleur); border-radius: 50%;
   box-shadow: 0 6px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29), 0 10px 20px #0003;
@@ -71,15 +71,18 @@
 @keyframes ve-cadre { from { transform: scale(1.18); } }
 @keyframes ve-eclair { to { opacity: 0; visibility: hidden; } }
 
+@media (min-width: 621px) and (orientation: portrait) {
+  .ve-lieux button { --rond: clamp(100px, 16vw, 150px); }
+}
 @media (max-width: 620px) {
   .ve-lieux { padding: 76px 16px 0; max-width: 380px; margin: 0 auto; }
-  .ve-lieux button { --rond: 104px; }
+  .ve-lieux button { --rond: min(104px, 14vh); }
   .ve-trajet { left: 80px; right: 80px; translate: none; width: auto; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   /* Couché, l'écran est bas : le bouton passe à droite pour ne pas cacher le vélo. */
   .ve-maison { left: auto; right: max(24px, env(safe-area-inset-right)); translate: none; }
-  .ve-lieux button { --rond: clamp(68px, (100vw - 290px) / 6, 92px); }
+  .ve-lieux button { --rond: clamp(68px, (100vw - 290px) / 8, 92px); }
   .ve-lieux { padding: 0 90px; }
 }
 @media (prefers-reduced-motion: reduce) { .ve-lieux button, .ve-vite, .ve-photo, .ve-maison { animation: none; } }

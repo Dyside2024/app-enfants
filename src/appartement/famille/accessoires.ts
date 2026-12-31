@@ -84,6 +84,7 @@ export const ACCESSOIRES: Record<string, Accessoire> = {
   // La brosse est dans la bouche ; la main bouge au bout du manche.
   brosseADents: { ou: 'tete', forme: () => [rouleau('#3a8ee6', 0.022, 0.026, 0.42, { x: -0.2, y: -0.3, z: 0.53, rz: DEBOUT - 0.25 }), boite(0.13, 0.05, 0.05, '#ffffff', 0, -0.27, 0.49, {}, 0.015), ...serie(9, (i) => perle('#ffffff', (i - 4) * 0.035, -0.29 - (i % 3) * 0.022, 0.485, 0.034 + (i % 2) * 0.01))] },
   mousseTete: { ou: 'tete', forme: () => serie(11, (i) => boule(i % 4 ? '#ffffff' : '#e6f5fb', Math.sin(i * 2.4) * 0.2, 0.62 + (i % 3) * 0.05 + (i > 8 ? 0.1 : 0), 0.05 + Math.cos(i * 2.4) * 0.18, 0.12)) },
+  appareil: { ou: 'tete', forme: () => [boite(0.34, 0.2, 0.12, '#2b2c35', 0, -0.12, 0.62, {}, 0.03), rouleau('#8d95a8', 0.085, 0.085, 0.1, { y: -0.02, z: 0.72, rx: DEBOUT }), rouleau('#7cc7ee', 0.06, 0.06, 0.11, { y: -0.02, z: 0.725, rx: DEBOUT })] },
   paupieres,
   couetteRouge: couette('#c96f55', 1.2, 0.78),
   couetteRose: couette('#ef8fb4', 0.9, 0.5),

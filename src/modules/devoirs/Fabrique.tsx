@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { dire } from './sonsSyllabes'
 import { auHasard, syllabesPossibles, type Son } from './contenu'
@@ -23,6 +23,9 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
   const [v, setV] = useState<Son | null>(null)
   const [verdict, setVerdict] = useState<boolean | null>(null)
   const premierEssai = useRef(true)
+  // Sorti juste après une erreur : rien ne doit se passer après.
+  const encore = useRef(0)
+  useEffect(() => () => clearTimeout(encore.current), [])
   const cible = q.consonne.id + q.voyelle.id
 
   useConsigne(() => dire(['Fabrique la syllabe :', { syllabe: cible }]), () => dire([{ syllabe: cible }]))
@@ -47,7 +50,7 @@ function UneQuestion({ q, vus, terminer }: { q: Question; vus: Set<string>; term
       premierEssai.current = false
       setVerdict(false)
       dire(['Tu as fabriqué', { syllabe: faite }, 'Écoute encore :', { syllabe: cible }])
-      setTimeout(() => {
+      encore.current = window.setTimeout(() => {
         setC(null)
         setV(null)
         setVerdict(null)

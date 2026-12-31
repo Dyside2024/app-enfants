@@ -9,7 +9,7 @@ import type { Pantin } from '../../appartement/famille/pantin'
 import type { Profil } from '../../stockage/db'
 import { jouerCroquettes, jouerHennir, jouerRire } from '../../ui/bruitages'
 import { Passant, vers, type Echange, type Poste } from '../base/gens'
-import { MondeLibre, type Ecran } from '../base/monde'
+import type { Ecran } from '../base/monde'
 import { inviter } from '../base/proches'
 import type { Coin } from '../base/types'
 import { arbre, banc, barriere, buisson, massif, paille, sapin, serie } from '../decor/nature'
@@ -20,6 +20,7 @@ import { Balade, Cours } from './balade'
 import { abreuvoir, arche, barre, box, brouette, ecurie, nid, panierOeufs, plot, poulailler, poule } from './decor'
 import { ARBRES, ATTACHE, BARRES, BARRIERES, BOX, CONES, ECURIE, LAMPES, LARGE, MURS, PLAN_PONEYS, PORTES, POULAILLER, PRE, PROFOND, RONDS } from './plan'
 import { Beaute, Carottes, Menage, Pansage, Poules } from './soins'
+import { MondeAQuetes } from '../quetes'
 
 /* Le poney-club de Maylis. Rosyla, l'amie de Chloé, est à la retraite dans le grand pré. */
 
@@ -36,7 +37,8 @@ const CARESSE: Echange = { id: 'caresse', image: 'main', nom: 'Caresser', duree:
 const CALIN: Echange = { id: 'calin', image: 'calin', nom: 'Faire un câlin', duree: 4.5, distance: 1.75, eux: 'content', enfant: 'calin', signe: 'coeur', son: () => jouerHennir(), rythme: 9 }
 const CAROTTE: Echange = { id: 'carotte', image: 'carotte', nom: 'Donner une carotte', duree: 4, distance: 1.8, eux: 'manger', enfant: 'donner', objetsEnfant: ['carotte'], signe: 'coeur', son: () => jouerCroquettes(), rythme: 0.8 }
 
-export class Centre extends MondeLibre {
+export class Centre extends MondeAQuetes {
+  protected readonly monde = 'poneys'
   readonly terrainPoney = new Terrain(PLAN_PONEYS.zones, MURS, RONDS, 0.3, 0.5)
   /** Les poneys attachés dans la cour. */
   attaches: Passant[] = []

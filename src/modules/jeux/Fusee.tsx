@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { useQuitter } from './quitter'
 import { demarrerBoucle, emoji } from './dessin'
 import { attaqueBoss, creerBoss, creerVague, estBoss, reglageDeBase, reglagesVague, type Boss, type Monstre } from './vagues'
 import { SceneEspace, type BonusVu } from './scene3d/espace'
@@ -91,6 +92,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     let vitesseDescente = 0 // en moyenne ; le groupe descend d'un coup à chaque demi-tour
     let depuisDemiTour = 0
     let descente = 0 // ce qu'il reste à descendre (unités)
+    let limiteAvant = 0 // pour voir que l'écran a tourné
     let entree = true // le groupe est en train d'arriver par le haut
     let missiles: Missile[] = []
     let boss: Boss | null = null
@@ -169,6 +171,20 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
         prete = true
         monstres = nouvelleVague(haut, u)
       }
+      if (limiteAvant && Math.abs(limite - limiteAvant) > 1) {
+        // L'écran a tourné : le groupe garde sa part de chemin déjà faite, et ce qui tombait s'en va.
+        const part = (limite - Y_GROUPE) / (limiteAvant - Y_GROUPE)
+        vitesseDescente *= part
+        descente *= part
+        if (!entree && monstres.length > 0) {
+          const bas = Math.max(...monstres.map((m) => m.y))
+          const dy = limite - (limiteAvant - bas) * part - bas
+          for (const m of monstres) m.y += dy
+        }
+        boules = []
+        rochers = []
+      }
+      limiteAvant = limite
       // Sur un écran couché, il y a moins de chemin à faire : ce qui tombe va moins vite, pour laisser le temps d'éviter.
       const chute = Math.max(0.65, Math.min(1.2, haut / 120))
       const enJeu = enRoute && perduA < 0
@@ -207,9 +223,11 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
       if (enJeu && monstres.length > 0) {
         if (entree) {
           // Le groupe descend du haut de l'écran jusqu'à sa place.
-          const dy = Math.min(40 * dt, Y_GROUPE - monstres[0].y)
+          // (Si la première rangée est déjà touchée, la suivante est peut-être plus bas : on ne remonte jamais.)
+          const premiere = Math.min(...monstres.map((m) => m.y))
+          const dy = Math.max(0, Math.min(40 * dt, Y_GROUPE - premiere))
           for (const m of monstres) m.y += dy
-          if (monstres[0].y >= Y_GROUPE - 0.01) {
+          if (premiere + dy >= Y_GROUPE - 0.01) {
             entree = false
             depuisDemiTour = 0
             // Même durée sur iPad et iPhone, debout ou couché ; un peu moins de temps à chaque vague.
@@ -230,9 +248,9 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
           descente -= dy
           for (const m of monstres) m.y += dy
         }
-        // Arrivés en bas : un cœur en moins, et le groupe remonte.
+        // Arrivés en bas : un cœur en moins (sauf si la fusée clignote encore), et le groupe remonte.
         if (monstres.some((m) => m.y > limite)) {
-          perdreCoeur()
+          if (clignote <= 0) perdreCoeur()
           const remonte = Math.min(...monstres.map((m) => m.y)) - Y_GROUPE
           for (const m of monstres) m.y -= remonte
           descente = 0
@@ -549,6 +567,8 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
     if (doigt.current?.id === e.pointerId) doigt.current = null
   }
 
+  const quitter = useQuitter(profil, jeu, null, score, fini, onRetour)
+
   const recommencer = () => {
     doigt.current = null
     touches.current.clear()
@@ -560,7 +580,7 @@ export function Fusee({ profil, jeu, onRetour }: Props) {
 
   return (
     <main className={'ecran jeux' + (fini ? '' : ' jx-espace')} style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>
+      <BarreJeu jeu={jeu} onRetour={quitter}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> 👾 {score}
       </BarreJeu>
       {fini ? (

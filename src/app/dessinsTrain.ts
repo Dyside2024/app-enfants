@@ -5,22 +5,22 @@ import type { Moment } from './moment'
  * et le TGV. Tout est dessiné en SVG, comme les écrans d'attente.
  */
 
-const suite = (n: number, faire: (i: number) => string) => Array.from({ length: n }, (_, i) => faire(i)).join('')
-const alea = (i: number) => {
+export const suite = (n: number, faire: (i: number) => string) => Array.from({ length: n }, (_, i) => faire(i)).join('')
+export const alea = (i: number) => {
   const v = Math.sin(i * 127.1 + 11.7) * 43758.5453
   return v - Math.floor(v)
 }
 /** Une ligne de collines, de `x0` à `x1`. */
-function collines(x0: number, x1: number, y: number, haut: number, pas: number, c: string, g = 0) {
+export function collines(x0: number, x1: number, y: number, haut: number, pas: number, c: string, g = 0) {
   let d = `M${x0} 600V${y}`
   for (let x = x0, i = g; x < x1; x += pas, i++) d += `Q${x + pas / 2} ${(y - haut * (0.5 + alea(i))).toFixed(0)} ${Math.min(x1, x + pas)} ${(y - alea(i + 40) * haut * 0.3).toFixed(0)}`
   return `<path d="${d}V600z" fill="${c}"/>`
 }
 const cypres = (x: number, y: number, h: number) => `<path d="M${x} ${y - h}q${h * 0.17} ${h * 0.55} ${h * 0.05} ${h}h${-h * 0.1}q${-h * 0.12} ${-h * 0.45} ${h * 0.05} ${-h}z" fill="#3f7a4a"/><path d="M${x} ${y - h}q${h * 0.17} ${h * 0.55} ${h * 0.05} ${h}h${-h * 0.05}z" fill="#2f6340"/>`
-const arbre = (x: number, y: number, r: number, c = '#6aa84f') => `<path d="M${x - r * 0.12} ${y}h${r * 0.24}v${-r * 1.1}h${-r * 0.24}z" fill="#8a6246"/><circle cx="${x}" cy="${y - r * 1.6}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.65}" cy="${y - r * 1.2}" r="${r * 0.62}" fill="${c}"/><circle cx="${x + r * 0.65}" cy="${y - r * 1.25}" r="${r * 0.66}" fill="${c}"/><circle cx="${x - r * 0.25}" cy="${y - r * 1.9}" r="${r * 0.5}" fill="#ffffff" opacity=".16"/>`
+export const arbre = (x: number, y: number, r: number, c = '#6aa84f') => `<path d="M${x - r * 0.12} ${y}h${r * 0.24}v${-r * 1.1}h${-r * 0.24}z" fill="#8a6246"/><circle cx="${x}" cy="${y - r * 1.6}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.65}" cy="${y - r * 1.2}" r="${r * 0.62}" fill="${c}"/><circle cx="${x + r * 0.65}" cy="${y - r * 1.25}" r="${r * 0.66}" fill="${c}"/><circle cx="${x - r * 0.25}" cy="${y - r * 1.9}" r="${r * 0.5}" fill="#ffffff" opacity=".16"/>`
 const pinParasol = (x: number, y: number, h: number) => `<path d="M${x - 5} ${y}q8 ${-h * 0.5} 0 ${-h * 0.8}M${x + 1} ${y - h * 0.55}l${h * 0.2} ${-h * 0.25}M${x} ${y - h * 0.6}l${-h * 0.2} ${-h * 0.2}" stroke="#8a5a3c" stroke-width="${h * 0.06}" fill="none"/><ellipse cx="${x}" cy="${y - h * 0.86}" rx="${h * 0.46}" ry="${h * 0.15}" fill="#4c8a48"/><ellipse cx="${x - h * 0.1}" cy="${y - h * 0.93}" rx="${h * 0.3}" ry="${h * 0.1}" fill="#63a457"/>`
 /** Un immeuble haussmannien. */
-function immeuble(x: number, y: number, l: number, h: number, i: number) {
+export function immeuble(x: number, y: number, l: number, h: number, i: number) {
   const [n, r] = [Math.round(l / 34), Math.round(h / 46)]
   const mur = ['#f1e2c4', '#ead7b4', '#f6ead0'][i % 3]
   return `<path d="M${x} ${y}v${-h}h${l}v${h}z" fill="${mur}"/><path d="M${x - 4} ${y - h}h${l + 8}l-14 -40h${-l + 20}z" fill="#7f8ea3"/><path d="M${x - 5} ${y - h - 4}h${l + 10}v8h${-l - 10}z" fill="#fff6e2"/>
@@ -28,9 +28,9 @@ ${suite(n, (k) => { const q = x + (l / n) * (k + 0.5); return `<rect x="${q - 7}
 <path d="M${x + l * 0.2} ${y - h - 38}h12v-16h-12zM${x + l * 0.7} ${y - h - 38}h12v-16h-12z" fill="#d98a62"/>`
 }
 const maison = (x: number, y: number, l: number, h: number, c: string) => `<path d="M${x} ${y}v${-h}h${l}v${h}z" fill="${c}"/><path d="M${x - 7} ${y - h + 3}L${x + l / 2} ${y - h - l * 0.32}L${x + l + 7} ${y - h + 3}z" fill="#d0704c"/><rect x="${x + l * 0.16}" y="${y - h * 0.72}" width="${l * 0.18}" height="${h * 0.3}" fill="#5f8fb0"/><rect x="${x + l * 0.62}" y="${y - h * 0.72}" width="${l * 0.18}" height="${h * 0.3}" fill="#5f8fb0"/><rect x="${x + l * 0.4}" y="${y - h * 0.5}" width="${l * 0.2}" height="${h * 0.5}" rx="3" fill="#8a5a36"/>`
-const vague = (x0: number, x1: number, y: number, c: string, o = 1) => `<path d="M${x0} ${y}${suite(Math.ceil((x1 - x0) / 40), () => 'q10 -8 20 0t20 0')}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" opacity="${o}"/>`
-const voilier = (x: number, y: number, k: number, c: string) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-2 -8V-70L-34 -10zM3 -10V-60L30 -12z" fill="#fff"/><path d="M-36 -5h72l-10 16h-52z" fill="${c}"/></g>`
-const mouette = (x: number, y: number, k: number) => `<path d="M${x - 18 * k} ${y}q${9 * k} ${-12 * k} ${18 * k} 0q${9 * k} ${-12 * k} ${18 * k} 0" stroke="#fff" stroke-width="${4 * k}" fill="none" stroke-linecap="round"/>`
+export const vague = (x0: number, x1: number, y: number, c: string, o = 1) => `<path d="M${x0} ${y}${suite(Math.ceil((x1 - x0) / 40), () => 'q10 -8 20 0t20 0')}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" opacity="${o}"/>`
+export const voilier = (x: number, y: number, k: number, c: string) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-2 -8V-70L-34 -10zM3 -10V-60L30 -12z" fill="#fff"/><path d="M-36 -5h72l-10 16h-52z" fill="${c}"/></g>`
+export const mouette = (x: number, y: number, k: number) => `<path d="M${x - 18 * k} ${y}q${9 * k} ${-12 * k} ${18 * k} 0q${9 * k} ${-12 * k} ${18 * k} 0" stroke="#fff" stroke-width="${4 * k}" fill="none" stroke-linecap="round"/>`
 
 /** Très loin : les toits de Paris et la tour Eiffel, les montagnes, puis la mer. */
 export const LOIN = `<defs><linearGradient id="tr-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb8dc"/><stop offset="1" stop-color="#2fa3c8"/></linearGradient></defs>

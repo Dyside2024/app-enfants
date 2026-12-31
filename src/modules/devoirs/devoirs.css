@@ -302,3 +302,12 @@
   .dv-points { margin: 0 auto; }
   .gs-paniers { flex-direction: column; gap: 6px; }
 }
+
+/* Un exercice au milieu d'une quête, par-dessus le monde. */
+.dv-epreuve { position: fixed; inset: 0; z-index: 30; overflow: auto; animation: dv-epreuve 0.25s; }
+.dv-epreuve > .ecran { min-height: 100%; }
+.dv-demandeur { flex: none; width: 60px; height: 60px; padding: 5px; background: #fffdf6; border: 4px solid #ffb52e; border-radius: 50%; margin-left: auto; }
+.dv-demandeur svg { display: block; width: 100%; height: 100%; }
+.dv-epreuve .dv-point { width: 24px; height: 24px; }
+@keyframes dv-epreuve { from { opacity: 0; } }
+@media (max-width: 500px) { .dv-demandeur { width: 48px; height: 48px; } .dv-epreuve .dv-titre-exercice { font-size: 1.05rem; } }

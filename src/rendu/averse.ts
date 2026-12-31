@@ -75,7 +75,7 @@ export class Averse {
             p += graine.x * vec3(0.05, 0.4, 0.0); // le trait de la goutte
             vVie *= 1.0 - graine.x * 0.8;
           #endif
-          vec4 v = viewMatrix * vec4(p, 1.0);
+          vec4 v = modelViewMatrix * vec4(p, 1.0); // l'objet monte avec l'enfant sur une piste de ski
           gl_Position = projectionMatrix * v;
           gl_PointSize = taille * (0.07 + 0.07 * graine.y) / -v.z;
         }`,

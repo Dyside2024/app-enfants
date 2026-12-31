@@ -35,6 +35,8 @@ interface Props {
   autres: Profil[]
   onOuvrir: (espace: Espace) => void
   onHabiller: () => void
+  /** Jouer sur la guitare de Papa. */
+  onConcert: () => void
   /** Un cadeau gagné, ou un vêtement gagné mis tout de suite. */
   onModifier: (profil: Profil) => void
   /** L'enfant ouvre la porte d'entrée pour sortir. */
@@ -46,7 +48,7 @@ interface Props {
 
 type BulleId = AccesId | CoinId
 const NOMS: Record<BulleId, string> = {
-  table: 'Me mettre à table', sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre',
+  table: 'Me mettre à table', sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre', guitare: 'Jouer de la guitare',
   histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
 }
 const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }
@@ -64,7 +66,7 @@ const PLUIE = 5
  * Chez nous : l'enfant se promène dans l'appartement et ouvre ses espaces en allant vers les vrais objets.
  * Doigt gardé appuyé : il marche vers le doigt. Tout se comprend sans lire.
  */
-export default function Appartement({ profil, autres, onOuvrir, onHabiller, onModifier, onSortir, onChangerProfil, onSecours }: Props) {
+export default function Appartement({ profil, autres, onOuvrir, onHabiller, onConcert, onModifier, onSortir, onChangerProfil, onSecours }: Props) {
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<Appartement3D | null>(null)
@@ -93,6 +95,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
   const parler = useRef<HTMLButtonElement>(null)
   const etiquette = useRef<HTMLDivElement>(null)
   const secours = useRef(onSecours)
+  const concert = useRef(onConcert)
   const famille = useRef(autres)
   const premierMoment = useRef(moment)
   const moi = useRef(profil)
@@ -101,6 +104,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
   const apparence = JSON.stringify({ ...profil, cadeaux: undefined })
   useEffect(() => {
     secours.current = onSecours
+    concert.current = onConcert
     famille.current = autres
     premierMoment.current = moment
     moi.current = profil
@@ -126,7 +130,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
     }
     let m: Appartement3D
     try {
-      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), { rencontre: setRencontre, coin: setCoin, tenu: setTenu, mini: setMini, panneau: setPanneau, quete: setQuete, gagne })
+      m = new Appartement3D(profil, famille.current, premierMoment.current, placeDe(profil.id), { rencontre: setRencontre, coin: setCoin, tenu: setTenu, mini: setMini, panneau: setPanneau, concert: () => concert.current(), quete: setQuete, gagne })
     } catch (panne) {
       console.warn('Appartement en 3D impossible, retour au menu', panne)
       secours.current()
@@ -227,7 +231,13 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onMo
   }
 
   const ouvrir = (a: Acces | Coin) => {
-    if ('piece' in a) return monde.current?.faireCoin(a)
+    if ('piece' in a) {
+      if (a.id !== 'guitare') return monde.current?.faireCoin(a)
+      return monde.current?.allerOuvrir(a, () => {
+        monde.current?.placerDevant(a)
+        onConcert()
+      })
+    }
     if (monde.current && !monde.current.estPres(a)) return monde.current.allerOuvrir(a, () => ouvrirIci(a))
     ouvrirIci(a)
   }

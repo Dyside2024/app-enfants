@@ -3,7 +3,6 @@ import type { Vue } from './partie'
 
 /* L'écran des petits jeux : de gros boutons en bas, des ronds pour les réussites, et une croix pour arrêter. */
 
-const NOMS_COULEURS = ['Rouge', 'Jaune', 'Vert', 'Bleu', 'Violet']
 const NOMS_SPORT = ['Les bras en haut', "S'accroupir", "Sauter en étoile", 'Sur un pied']
 
 export function Fermer({ onFermer }: { onFermer: () => void }) {
@@ -31,12 +30,12 @@ export function MiniJeu({ vue, onToucher, onFermer }: { vue: Vue; onToucher: (i:
               <button
                 key={i}
                 data-muet
-                className={(b.image ? 'image' : '') + (vue.allume === i ? ' allume' : '') + (vue.aide === i ? ' aide' : '')}
+                className={'image' + (vue.allume === i ? ' allume' : '') + (vue.aide === i ? ' aide' : '')}
                 style={{ '--couleur': b.couleur } as React.CSSProperties}
-                aria-label={b.image ? NOMS_SPORT[i] : NOMS_COULEURS[i]}
+                aria-label={NOMS_SPORT[i]}
                 onPointerDown={() => onToucher(i)}
               >
-                {b.image && <Dessin id={b.image} />}
+                <Dessin id={b.image} />
               </button>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMoment, type Moment } from '../app/moment'
 import type { Point } from '../appartement/deplacement'
 import type { Profil } from '../stockage/db'
@@ -7,12 +7,15 @@ import { Dessus } from '../ui/dessus'
 import { toucherServi } from '../ui/toucherSur'
 import { Etiquette, poserRencontre } from '../ui/Etiquette'
 import type { Ecran, MondeLibre } from './base/monde'
-import type { Coin, MondeId } from './base/types'
+import type { Coin, MondeId, VueQuete } from './base/types'
+import { Epreuve } from '../modules/devoirs/Epreuve'
+import { Dieppe } from './dieppe/dieppe'
 import { Ecole } from './ecole/ecole'
 import { Parc } from './parc/parc'
 import { Centre } from './poneys/centre'
 import { Plage } from './plage/plage'
 import { Rue } from './rue/rue'
+import { Station } from './ski/ski'
 import { Image } from './Image'
 import { surveiller } from '../rendu/reprise'
 import { Rythme } from '../rendu/rythme'
@@ -20,7 +23,16 @@ import './mondes.css'
 
 type Place = Point & { angle: number }
 type Fabrique = new (profil: Profil, autres: Profil[], moment: Moment, depart: Place | null, prevenir: (e: Ecran) => void) => MondeLibre
-const MONDES: Record<MondeId, Fabrique> = { ecole: Ecole, parc: Parc, poneys: Centre, plage: Plage, rue: Rue }
+/** Un monde pas encore prêt n'est ni ici, ni dans les listes de `Balade.tsx` et `Destinations.tsx`. */
+const MONDES: Partial<Record<MondeId, Fabrique>> = {
+  ecole: Ecole,
+  parc: Parc,
+  poneys: Centre,
+  plage: Plage,
+  rue: Rue,
+  dieppe: Dieppe,
+  ski: Station,
+}
 
 interface Props {
   id: MondeId
@@ -64,6 +76,10 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const [voisin, setVoisin] = useState<string | null>(null)
   /** Le nom de celui avec qui l'enfant est. */
   const [nom, setNom] = useState<string | null>(null)
+  /** L'exercice d'une quête, par-dessus le monde qui attend. */
+  const [epreuve, setEpreuve] = useState<VueQuete | null>(null)
+  const attend = useRef(false)
+  useEffect(() => void (attend.current = !!epreuve), [epreuve])
   /** Augmente quand iOS nous a repris la surface 3D : on la refait. */
   const [essai, setEssai] = useState(0)
   const dernieres = useRef({ profil, autres, moment, onDevoirs, onRentrer, onSecours })
@@ -79,7 +95,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
     const cle = `${id} ${profil.id}`
     let m: MondeLibre
     try {
-      m = new MONDES[id](profil, dernieres.current.autres, dernieres.current.moment, retour?.cle === cle ? retour.place : place.current, setEcran)
+      m = new MONDES[id]!(profil, dernieres.current.autres, dernieres.current.moment, retour?.cle === cle ? retour.place : place.current, setEcran)
     } catch (panne) {
       console.warn('Monde en 3D impossible, retour à la maison', panne)
       dernieres.current.onSecours()
@@ -92,6 +108,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       retour = { cle, place: { x, z, angle } }
       dernieres.current.onDevoirs()
     }
+    m.onExercice = setEpreuve
     monde.current = m
     // Les coins viennent du monde en 3D, créé ici (système externe à React).
     // oxlint-disable-next-line react/set-state-in-effect
@@ -113,6 +130,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       if (!rythme.passe(t, m.rythme())) return
       const dt = Math.min(0.05, (t - avant) / 1000)
       avant = t
+      if (attend.current) return
       const [l, h] = [boite.clientWidth, boite.clientHeight]
       if (!l || !h) return
       m.image(m.enPlace ? dt : 0, l, h)
@@ -188,6 +206,12 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   }, [id, apparence, essai])
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
+
+  const demandeur = useMemo(() => epreuve && <Image id={epreuve.pour} />, [epreuve])
+  const reussie = useCallback(() => {
+    setEpreuve(null)
+    monde.current?.exerciceReussi()
+  }, [])
 
   const ou = (e: React.PointerEvent): [number, number, DOMRect] => {
     const r = cadre.current!.getBoundingClientRect()
@@ -269,7 +293,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
             if (p) monde.current!.aborder(p)
           }}
         >
-          <span><Image id="parler" /></span>
+          <span className={quete?.qui === voisin ? 'exercice' : ''}><Image id={quete?.qui === voisin ? quete.objet : 'parler'} /></span>
         </button>
       )}
       {nom && <Etiquette ref={etiquette} nom={nom} />}
@@ -300,7 +324,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       )}
       {quete && !partie && (
         <button key={quete.id} className={'mo-quete' + (quete.porte ? ' porte' : '')} data-muet aria-label="Montrer le chemin de la quête" onAnimationEnd={(e) => void (e.target === e.currentTarget && (e.currentTarget.dataset.pose = 'true'))} onClick={() => monde.current?.guider()}>
-          <span className="lieu"><Image id={quete.lieu} /></span>
+          {quete.lieu && <span className="lieu"><Image id={quete.lieu} /></span>}
           <span className="objet"><Image id={quete.objet} /></span>
           <svg className="fleche" viewBox="0 0 32 32" aria-hidden><path d="M5 16h20M17 7l9 9-9 9" stroke="#f0803c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
           <span className="pour"><Image id={quete.pour} /></span>
@@ -315,6 +339,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
           else if (!m?.reculer()) onRentrer()
         }}>⬅️</button>
       </header>
+      {epreuve?.exercice && <Epreuve profil={profil} id={epreuve.exercice} image={demandeur} onReussi={reussie} onRetour={() => setEpreuve(null)} />}
     </main>
   )
 }

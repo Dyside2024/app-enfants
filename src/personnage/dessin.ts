@@ -72,6 +72,12 @@ const coeur = (x: number, y: number, s: number, c: string) =>
 const fleur = (x: number, y: number, r: number, c: string) =>
   [0, 1, 2, 3, 4].map((i) => rond(x + r * Math.sin(i * 1.257), y - r * Math.cos(i * 1.257), r * 0.72, c)).join('') + rond(x, y, r * 0.6, OR)
 
+const flocon = (x: number, y: number, r: number, c: string, l = 3) =>
+  [0, 1, 2].map((i) => {
+    const [a, b] = [r * Math.sin(i * 1.047), r * Math.cos(i * 1.047)]
+    return trait(`M${n(x - a)} ${n(y - b)}L${n(x + a)} ${n(y + b)}`, c, l) + rond(x - a, y - b, l * 0.75, c) + rond(x + a, y + b, l * 0.75, c)
+  }).join('')
+
 let compteur = 0
 /** Découpe `dedans` avec la forme `d`. */
 function decoupe(d: string, dedans: string): string {
@@ -404,6 +410,98 @@ function deguiser({ forme: f, couleur: c }: Choix, assis: boolean): (Partial<Hab
         couvre: true,
       }
     }
+    case 'panda': {
+      const blanc = '#fbfaf6'
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, c),
+        capuche: blanc, buste: ventre(blanc),
+        derriere: [-1, 1].map((s) => rond(CX + s * 50, TOP - 12, 20, c) + rond(CX + s * 50, TOP - 11, 10, clair(c, 0.25))).join(''),
+        chapeau: [-1, 1].map((s) => `<g transform="rotate(${s * 24} ${CX + s * 27} ${TOP + 3})">${ovale(CX + s * 27, TOP + 3, 10, 13, c)}</g>` + rond(CX + s * 26, TOP + 1, 4, blanc)).join('') + ovale(CX, TOP + 10, 6, 4.5, c),
+      }
+    }
+    case 'renard': {
+      const oreille = (s: number) => forme(`M${CX + s * 22} ${TOP - 6}L${CX + s * 52} ${TOP - 50}L${CX + s * 66} ${TOP + 16}Z`, c, ` stroke="${c}" stroke-width="8" stroke-linejoin="round"`) + forme(`M${CX + s * 38} ${TOP - 6}L${CX + s * 51} ${TOP - 32}L${CX + s * 58} ${TOP + 8}Z`, CREME) + trait(`M${CX + s * 47} ${TOP - 44}L${CX + s * 52} ${TOP - 50}L${CX + s * 55} ${TOP - 40}`, NUIT, 8)
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, NUIT),
+        capuche: c, buste: ventre(CREME),
+        derriere: oreille(-1) + oreille(1) + forme(`M${CX + 20} ${HANCHE - 4}C${CX + 60} ${HANCHE + 34} ${CX + 118} ${HANCHE + 14} ${CX + 108} ${HANCHE - 62}C${CX + 88} ${HANCHE - 40} ${CX + 66} ${HANCHE - 40} ${CX + 24} ${HANCHE - 30}Z`, c) + forme(`M${CX + 108} ${HANCHE - 62}C${CX + 116} ${HANCHE - 32} ${CX + 110} ${HANCHE - 10} ${CX + 98} ${HANCHE - 2}Q${CX + 92} ${HANCHE - 22} ${CX + 78} ${HANCHE - 41}Q${CX + 94} ${HANCHE - 46} ${CX + 108} ${HANCHE - 62}Z`, CREME),
+        chapeau: [-1, 1].map((s) => rond(CX + s * 21, TOP + 1, 5, NUIT) + rond(CX + s * 21 + 1.5, TOP - 0.5, 1.6, CREME)).join('') + ovale(CX, TOP + 9, 7, 5, NUIT),
+      }
+    }
+    case 'requin': {
+      const dents = [-3, -2, -1, 0, 1, 2, 3].map((i) => forme(`M${CX + i * 13 - 7} ${n(TOP + 13 + i * i * 3.1)}L${CX + i * 12} ${n(TOP + 29 + i * i * 2.4)}L${CX + i * 13 + 7} ${n(TOP + 13 + i * i * 3.1)}Z`, '#ffffff', ' stroke="#ffffff" stroke-width="2" stroke-linejoin="round"')).join('')
+      return {
+        ...h('pull', 'pantalon', 'bottes'),
+        capuche: c, buste: ventre('#f4f7fa') + trait(`M${CX - 38} ${NY + 42}q7 8 0 16M${CX - 31} ${NY + 40}q7 9 0 20M${CX + 38} ${NY + 42}q-7 8 0 16M${CX + 31} ${NY + 40}q-7 9 0 20`, fonce(c, 0.25), 3),
+        derriere: forme(`M${CX - 22} ${TOP - 6}C${CX - 14} ${TOP - 34} ${CX + 4} ${TOP - 54} ${CX + 24} ${TOP - 56}C${CX + 14} ${TOP - 36} ${CX + 18} ${TOP - 18} ${CX + 28} ${TOP - 4}Z`, fonce(c, 0.12)) + forme(`M${CX + 22} ${HANCHE - 22}C${CX + 54} ${HANCHE - 12} ${CX + 74} ${HANCHE - 18} ${CX + 92} ${HANCHE - 58}Q${CX + 106} ${HANCHE - 22} ${CX + 92} ${HANCHE - 6}Q${CX + 110} ${HANCHE + 6} ${CX + 104} ${HANCHE + 34}C${CX + 78} ${HANCHE + 14} ${CX + 52} ${HANCHE + 24} ${CX + 20} ${HANCHE + 16}Z`, fonce(c, 0.12)),
+        chapeau: dents + [-1, 1].map((s) => rond(CX + s * 33, TOP, 8, '#ffffff') + rond(CX + s * 32, TOP + 1, 4.4, NUIT)).join(''),
+      }
+    }
+    case 'cuisinier': {
+      const blanc = '#fdfdfb'
+      const gris = '#dfe4ec'
+      return {
+        ...h('pull', 'pantalon', 'chaussons', blanc, '#6d7b93', NUIT),
+        buste: trait(`M${CX + 18} ${NY + 16}Q${CX + 22} ${NY + 60} ${CX + 18} ${NY + T}`, gris, 3) + [44, 62, 80].flatMap((y) => [-9, 9].map((x) => rond(CX + x, NY + y, 3.8, c))).join(''),
+        cou: trait(`M${CX - 27} ${NY + 5}Q${CX} ${NY + 27} ${CX + 27} ${NY + 5}`, c, 13) + forme(`M${CX} ${NY + 18}L${CX - 14} ${NY + 40}L${CX - 1} ${NY + 34}L${CX + 11} ${NY + 41}Z`, fonce(c, 0.12), ` stroke="${fonce(c, 0.12)}" stroke-width="4" stroke-linejoin="round"`) + rond(CX, NY + 18, 7, c),
+        chapeau: [[-42, -14, 25], [42, -14, 25], [-19, -28, 27], [20, -28, 27], [0, -14, 34]].map(([x, y, r]) => rond(CX + x, TOP + y, r, blanc)).join('') + trait(`M${CX - 24} ${TOP - 4}q-3 -15 -11 -21M${CX + 24} ${TOP - 4}q3 -15 11 -21M${CX} ${TOP - 6}v-20`, gris, 4) +
+          forme(`M${CX - 57} ${TOP - 4}Q${CX} ${TOP - 18} ${CX + 57} ${TOP - 4}L${CX + 60} ${FRONT}Q${CX} ${FRONT - 17} ${CX - 60} ${FRONT}Z`, blanc, ` stroke="${gris}" stroke-width="3" stroke-linejoin="round"`),
+        couvre: true,
+      }
+    }
+    case 'pecheur':
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, fonce(c, 0.5)),
+        buste: decoupe(BUSTE, `<rect x="90" y="${NY + T - 9}" width="120" height="14" fill="${fonce(c, 0.14)}"/>`) + trait(`M${CX} ${NY + 16}V${NY + T}`, fonce(c, 0.22), 4) + [40, 60, 80].map((y) => trait(`M${CX - 9} ${NY + y}h18`, '#5a4030', 5) + rond(CX - 9, NY + y, 4, CREME)).join('') + trait(`M${CX - 36} ${NY + 82}h16M${CX + 20} ${NY + 82}h16`, fonce(c, 0.25), 5),
+        cou: forme(`M${CX - 31} ${NY - 1}Q${CX} ${NY + 27} ${CX + 31} ${NY - 1}L${CX + 34} ${NY + 13}L${CX + 9} ${NY + 34}L${CX} ${NY + 21}L${CX - 9} ${NY + 34}L${CX - 34} ${NY + 13}Z`, fonce(c, 0.14), ` stroke="${fonce(c, 0.14)}" stroke-width="4" stroke-linejoin="round"`),
+        chapeau: calotte(62, TOP - 30, c, FRONT - 6) + trait(`M${CX} ${TOP - 30}V${FRONT - 22}M${CX - 30} ${TOP - 17}Q${CX - 38} ${TOP + 4} ${CX - 40} ${FRONT - 14}M${CX + 30} ${TOP - 17}Q${CX + 38} ${TOP + 4} ${CX + 40} ${FRONT - 14}`, fonce(c, 0.16), 3) + forme(`M${CX - 60} ${FRONT - 16}Q${CX} ${FRONT - 34} ${CX + 60} ${FRONT - 16}Q${CX + 84} ${FRONT + 4} ${CX + 82} ${FRONT + 16}Q${CX + 60} ${FRONT + 4} ${CX} ${FRONT - 4}Q${CX - 60} ${FRONT + 4} ${CX - 82} ${FRONT + 16}Q${CX - 84} ${FRONT + 4} ${CX - 60} ${FRONT - 16}Z`, fonce(c, 0.08)),
+        couvre: true,
+      }
+    case 'sirene': {
+      const ecaille = clair(c, 0.35)
+      const bas = assis ? HANCHE + 38 : NY + T + L * 0.88
+      const queue = formeJupe(bas, assis ? 38 : 34)
+      let g = ''
+      for (let y = NY + T - 8, j = 0; y < bas - 12; y += 15, j++) for (let i = -6; i < 7; i++) g += trait(`M${CX + i * 20 + (j % 2) * 10 - 9} ${n(y)}q9 12 18 0`, ecaille, 3.4)
+      const lilas = '#a78be8'
+      return {
+        ...h('robelongue', 'pantalon', 'chaussons', c, c, ecaille),
+        buste: decoupe(BUSTE, `<rect x="90" y="${NY - 10}" width="120" height="${T - 22}" fill="${lilas}"/>`) + decoupe(queue, g) + trait(`M${CX - 40} ${NY + 71}Q${CX} ${NY + 79} ${CX + 40} ${NY + 71}`, OR, 7) +
+          [-24, -12, 0, 12, 24].map((x) => rond(CX + x, NY + 22 - (x * x) / 60, 3.6, CREME)).join('') + forme(`M${CX} ${NY + 62}C${CX - 26} ${NY + 52} ${CX - 17} ${NY + 32} ${CX} ${NY + 33}C${CX + 17} ${NY + 32} ${CX + 26} ${NY + 52} ${CX} ${NY + 62}Z`, '#f6b3cd') + trait(`M${CX} ${NY + 59}V${NY + 38}M${CX} ${NY + 59}L${CX - 10} ${NY + 41}M${CX} ${NY + 59}L${CX + 10} ${NY + 41}`, '#e889b0', 2.2),
+        chapeau: trait(`M${CX - 44} ${TOP + 14}Q${CX} ${TOP - 12} ${CX + 44} ${TOP + 14}`, OR, 7) + [-38, -20, 20, 38].map((x) => rond(CX + x, TOP + 3 + Math.abs(x) * 0.16, 6, x % 19 ? '#fbf6ec' : '#f6b3cd')).join('') + etoile(CX, TOP - 4, 17, '#f0803c', 0.1) + rond(CX, TOP - 4, 4, '#ffd9b0'),
+      }
+    }
+    case 'glaces': {
+      const argent = '#dbe9f5'
+      const pointes = [-2, -1, 0, 1, 2].map((i) => forme(`M${CX + i * 18 - 10} ${TOP + 4 + i * i}L${CX + i * 22} ${TOP - 42 + Math.abs(i) * 13}L${CX + i * 18 + 10} ${TOP + 4 + i * i}Z`, i % 2 ? argent : '#ffffff', ` stroke="${melange(c, '#ffffff', 0.35)}" stroke-width="3" stroke-linejoin="round"`)).join('')
+      return {
+        ...h('robelongue', 'pantalon', 'ballerines', c, CREME, argent),
+        derriere: cape(clair(c, 0.75), assis), cou: trait(`M${CX - 32} ${NY + 5}Q${CX} ${NY + 29} ${CX + 32} ${NY + 5}`, '#ffffff', 17),
+        buste: ceinture(argent, '#ffffff', NY + 62) + flocon(CX, NY + 45, 11, '#ffffff') + (assis ? '' : flocon(CX - 24, NY + 126, 11, '#ffffff') + flocon(CX + 22, NY + 146, 13, '#ffffff') + flocon(CX - 14, NY + 166, 8, '#ffffff', 2.4)),
+        chapeau: pointes + trait(`M${CX - 46} ${TOP + 8}Q${CX} ${TOP - 6} ${CX + 46} ${TOP + 8}`, argent, 8) + rond(CX, TOP - 1, 6, c),
+      }
+    }
+    case 'ninja': {
+      const vif = luminosite(c) > 0.5 ? NUIT : '#d8402f'
+      return {
+        ...h('pull', 'pantalon', 'chaussons', c, c, NUIT),
+        capuche: c,
+        derriere: trait(`M${CX + 58} ${TOP + 22}Q${CX + 84} ${TOP + 12} ${CX + 104} ${TOP + 26}M${CX + 58} ${TOP + 24}Q${CX + 80} ${TOP + 34} ${CX + 92} ${TOP + 54}`, vif, 12),
+        buste: trait(`M${CX - 24} ${NY + 10}L${CX + 14} ${NY + 74}M${CX + 24} ${NY + 10}L${CX - 6} ${NY + 60}`, fonce(c, 0.35), 6) + ceinture(vif, fonce(vif, 0.2)) + trait(`M${CX - 4} ${NY + T - 6}l-7 22M${CX + 4} ${NY + T - 6}l9 20`, vif, 8),
+        chapeau: forme(`M${CX - 66} ${FRONT - 2}Q${CX} ${FRONT - 34} ${CX + 66} ${FRONT - 2}L${CX + 65} ${FRONT - 19}Q${CX} ${FRONT - 53} ${CX - 65} ${FRONT - 19}Z`, vif) + `<rect x="${CX - 21}" y="${n(FRONT - 38)}" width="42" height="19" rx="5" fill="#c6ccda"/>` + etoile(CX, FRONT - 28.5, 7, NUIT),
+      }
+    }
+    case 'aviateur': {
+      const foulard = luminosite(c) > 0.75 ? '#d8402f' : CREME
+      const verre = (x: number) => ovale(x, TOP + 1, 18, 14.5, '#8fd0f0', ` stroke="${OR}" stroke-width="6"`) + trait(`M${x - 9} ${TOP - 2}q4 -6 10 -6`, '#ffffff', 3)
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, '#c9b48c', fonce(c, 0.45)),
+        buste: trait(`M${CX} ${NY + 16}V${NY + T}`, fonce(c, 0.4), 4) + trait(`M${CX - 34} ${NY + 74}h15M${CX + 19} ${NY + 74}h15`, fonce(c, 0.35), 5) + `<g transform="translate(${CX + 22} ${NY + 50})"><path d="M0-4Q14-12 20-4 12 4 0 3-12 4-20-4-14-12 0-4Z" fill="${OR}"/><circle r="5" fill="${OR}"/></g>`,
+        cou: trait(`M${CX - 30} ${NY + 4}Q${CX} ${NY + 28} ${CX + 30} ${NY + 4}`, foulard, 17) + forme(`M${CX - 20} ${NY + 16}L${CX - 34} ${NY + 60}L${CX - 15} ${NY + 62}L${CX - 6} ${NY + 22}Z`, melange(foulard, '#8d95a8', 0.18)),
+        chapeau: [-1, 1].map((s) => forme(`M${CX + s * 63} ${FRONT - 8}Q${CX + s * 70} ${CY + 26} ${CX + s * 52} ${CY + 38}Q${CX + s * 43} ${CY + 30} ${CX + s * 49} ${FRONT}Z`, fonce(c, 0.18))).join('') + calotte(66, TOP - 22, fonce(c, 0.08)) + trait(`M${CX - 63} ${FRONT - 11}Q${CX} ${TOP - 12} ${CX + 63} ${FRONT - 11}`, NUIT, 9) + verre(CX - 21) + verre(CX + 21),
+        couvre: true,
+      }
+    }
   }
   return null
 }
@@ -438,6 +536,16 @@ function chaussure({ forme: f, couleur: c }: Choix, x: number, s: number): strin
       return `<rect x="${n(x - 16.5)}" y="${y - 46}" width="33" height="50" rx="8" fill="${c}"/>` + ovale(px, y, 21.5, 12, c) + `<rect x="${n(x - 17)}" y="${y - 48}" width="34" height="11" rx="5.5" fill="${clair(c, 0.35)}"/>`
     case 'ballerines':
       return ovale(px, y + 1, 21, 9.5, c) + trait(`M${n(x - 14)} ${y - 7}Q${n(x)} ${y - 1} ${n(x + 14)} ${y - 7}`, c, 4) + rond(px, y - 3, 4, clair(c, 0.6))
+    case 'lumineuses':
+      return ovale(px, y + 8, 31, 9, '#ffe14d', ' opacity=".4"') + `<rect x="${n(px - 21)}" y="${y - 26}" width="36" height="24" rx="10" fill="${c}"/>` + ovale(px, y - 2, 23, 13, c) + `<rect x="${n(px - 24)}" y="${y + 1}" width="48" height="11" rx="5.5" fill="#fff3a0"/>` + ['#e85d9e', '#3a8ee6', '#2fb380'].map((q, i) => rond(px - 13 + i * 13, y + 6.5, 3.4, q)).join('') + trait(`M${n(px + 3)} ${y - 15}l-7 7h9l-7 7`, '#ffe14d', 3.6)
+    case 'rollers':
+      return `<rect x="${n(x - 16)}" y="${y - 46}" width="32" height="40" rx="9" fill="${c}"/>` + ovale(px, y - 11, 21, 11, c) + trait(`M${n(x - 9)} ${y - 36}h18M${n(x - 9)} ${y - 27}h18`, contraste(c), 4) + `<rect x="${n(px - 22)}" y="${y - 4}" width="44" height="6" rx="3" fill="#8d95a8"/>` + [-15, -5, 5, 15].map((d) => rond(px + d, y + 6, 5.2, d % 10 ? NUIT : contraste(c)) + rond(px + d, y + 6, 1.8, '#c6ccda')).join('')
+    case 'neige':
+      return `<rect x="${n(x - 16)}" y="${y - 40}" width="32" height="44" rx="10" fill="${c}"/>` + ovale(px, y, 21, 12, c) + `<rect x="${n(px - 22)}" y="${y + 4}" width="44" height="8" rx="4" fill="${fonce(c, 0.45)}"/>` + trait(`M${n(x - 10)} ${y - 24}h20M${n(x - 10)} ${y - 13}h20`, contraste(c), 4) + [-11, -4, 4, 11].map((d) => rond(x + d, y - 40, 6.5, '#fdfaf4')).join('')
+    case 'chatons':
+      return [-1, 1].map((k) => forme(`M${n(px + k * 5)} ${y - 9}L${n(px + k * 17)} ${y - 24}L${n(px + k * 21)} ${y - 4}Z`, c, ` stroke="${c}" stroke-width="4" stroke-linejoin="round"`) + forme(`M${n(px + k * 10)} ${y - 10}L${n(px + k * 16)} ${y - 18}L${n(px + k * 18)} ${y - 8}Z`, '#f6b3cd')).join('') + ovale(px, y, 23, 13, c) + rond(px - 7, y - 3, 2.6, NUIT) + rond(px + 7, y - 3, 2.6, NUIT) + ovale(px, y + 2, 3.2, 2.4, '#e8687f') + trait(`M${n(px - 11)} ${y + 3}l-8 -1M${n(px - 11)} ${y + 6}l-8 2M${n(px + 11)} ${y + 3}l8 -1M${n(px + 11)} ${y + 6}l8 2`, fonce(c, 0.45), 1.6)
+    case 'dinos':
+      return [-1, 0, 1].map((k) => forme(`M${n(px + k * 11 - 6)} ${y - 10}L${n(px + k * 12)} ${y - 25 + Math.abs(k) * 4}L${n(px + k * 11 + 6)} ${y - 10}Z`, OR, ` stroke="${OR}" stroke-width="3" stroke-linejoin="round"`)).join('') + ovale(px, y, 23, 13, c) + [-1, 1].map((k) => rond(px + k * 9, y - 5, 4.4, CREME) + rond(px + k * 9, y - 4.5, 2.2, NUIT)).join('') + [-12, 0, 12].map((d) => forme(`M${n(px + d - 4.5)} ${y + 6}h9l-4.500 7Z`, CREME)).join('')
     case 'lapins':
       return [-1, 1].map((k) => `<g transform="rotate(${k * 16} ${n(px + k * 9)} ${y - 8})">${ovale(px + k * 9, y - 18, 6, 14, c)}${ovale(px + k * 9, y - 17, 3, 9, '#f6b3cd')}</g>`).join('') + ovale(px, y, 23, 13, c) + rond(px - 7, y - 3, 2.6, NUIT) + rond(px + 7, y - 3, 2.6, NUIT) + ovale(px, y + 2, 3.4, 2.6, '#e8687f')
   }
@@ -446,7 +554,7 @@ function chaussure({ forme: f, couleur: c }: Choix, x: number, s: number): strin
 
 function jambes(h: Habits, t: Teinte, pose: Pose): string {
   const { forme: f, couleur: c } = h.bas
-  const nues = f === 'short' || f === 'jupe'
+  const nues = f === 'short' || f === 'jupe' || f === 'tutu'
   const fond = nues ? t.peau : c
   const cote = (s: number): string => {
     if (pose === 'lire') {
@@ -461,6 +569,7 @@ function jambes(h: Habits, t: Teinte, pose: Pose): string {
       const y = HANCHE + ext + 12
       const p = h.pieds
       return forme(quad(1), fond) + (f === 'short' ? forme(quad(0.4), c) : '') + (f === 'collant' ? decoupe(quad(1), rayures(contraste(c), 40, 260, HANCHE - 20, HANCHE + 60, 16, 7)) : '') +
+        (f === 'etoiles' ? decoupe(quad(1), [0.35, 0.8].map((k) => etoile(x + (xe - x) * k, HANCHE + ext * k - 6, 8, OR, k)).join('')) : '') +
         (p.forme === 'lapins' ? ovale(xe - 7, y - 24, 6, 13, p.couleur) + ovale(xe + 7, y - 24, 6, 13, p.couleur) : '') +
         ovale(xe, y, LW * 0.58, LW * 0.72, p.forme === 'baskets' ? contraste(p.couleur) : p.couleur) + (p.forme === 'baskets' ? ovale(xe, y - 3, 13, 16, p.couleur) : '') + (p.forme === 'lapins' ? rond(xe - 6, y - 4, 2.6, NUIT) + rond(xe + 6, y - 4, 2.6, NUIT) + ovale(xe, y + 2, 3.4, 2.6, '#e8687f') : '')
     }
@@ -471,6 +580,9 @@ function jambes(h: Habits, t: Teinte, pose: Pose): string {
     if (f === 'jogging') g += `<rect x="${n(x + s * 8 - 3)}" y="${HANCHE + 12}" width="6" height="${L - 22}" fill="${contraste(c)}"/>`
     if (f === 'salopette') g += `<rect x="${n(x - LW / 2 - 2)}" y="${NY + T + L - 26}" width="${LW + 4}" height="13" rx="5" fill="${clair(c, 0.35)}"/>`
     if (f === 'collant') g += rayures(contraste(c), x - LW / 2, x + LW / 2, NY + T + 4, NY + T + L - 6, 17, 8)
+    if (f === 'jean') g += trait(`M${n(x + s * 11)} ${HANCHE + 14}V${NY + T + L - 24}`, clair(c, 0.35), 2.4, ' stroke-dasharray="5 6"') + `<rect x="${n(x - LW / 2 - 2.5)}" y="${NY + T + L - 27}" width="${LW + 5}" height="15" rx="5" fill="${clair(c, 0.55)}"/>`
+    if (f === 'etoiles') g += [22, 46, 70].map((y, i) => etoile(x + (i % 2 ? 5 : -5) * s, HANCHE + y, 7, luminosite(c) > 0.7 ? '#e85d9e' : OR, i)).join('')
+    if (f === 'cargo') g += `<rect x="${n(x + s * 5 - 10)}" y="${HANCHE + 34}" width="20" height="24" rx="4" fill="${fonce(c, 0.14)}"/><rect x="${n(x + s * 5 - 11)}" y="${HANCHE + 32}" width="22" height="9" rx="3.5" fill="${fonce(c, 0.3)}"/>` + rond(x + s * 5, HANCHE + 37, 2.2, OR)
     return g + chaussure(h.pieds, x, s)
   }
   return cote(-1) + cote(1)
@@ -495,6 +607,15 @@ function buste(h: Habits, pose: Pose): string {
   if (f === 'dinosaure')
     g += `<g transform="translate(${CX - 2} ${NY + 60}) scale(.27)"><path d="M-120 40C-140 10-100-20-60-10-30-40 40-40 60-10 80-60 90-110 110-120 140-130 150-100 130-95 110-90 105-40 95 10 100 50 80 70 60 70V100H35V75H-30V100H-55V70C-80 70-100 60-120 40Z" fill="${luminosite(c) > 0.5 ? '#2f6f4a' : '#a8e07a'}"/><path d="M-60-10l10-26 12 24 10-26 12 24 10-26 12 24" fill="${OR}"/><circle cx="118" cy="-110" r="7" fill="${CREME}"/></g>`
   if (f === 'foot') g += decoupe(BUSTE, `<rect x="90" y="${NY + 28}" width="120" height="9" fill="${sur}"/>`) + trait(`M${CX - 14} ${NY + 50}H${CX + 12}L${CX - 5} ${NY + 86}`, sur, 9)
+  if (f === 'mariniere') g += forme(BUSTE, CREME) + decoupe(BUSTE, rayures(c, 90, 210, NY + 26, NY + T, 13, 5.5))
+  if (f === 'arcenciel') g += decoupe(BUSTE, ['#e8483f', '#f0803c', '#ffd23f', '#5fae6f', '#3a8ee6', '#8e6cef'].map((q, i) => `<rect x="90" y="${NY + 30 + i * 10}" width="120" height="10.500" fill="${q}"/>`).join(''))
+  if (f === 'planetes')
+    g += decoupe(BUSTE, [[-32, 28], [30, 26], [-8, 40], [-34, 84], [34, 88], [6, 90]].map(([x, y]) => etoile(CX + x, NY + y, 3.6, '#fff3b0')).join('') + rond(CX - 21, NY + 58, 10, '#f0803c') + rond(CX - 24, NY + 55, 3, '#f9b384') + rond(CX + 13, NY + 60, 15, OR) + `<g transform="rotate(-18 ${CX + 13} ${NY + 60})">${ovale(CX + 13, NY + 60, 24, 5, 'none', ` stroke="#f6b3cd" stroke-width="4"`)}</g>` + rond(CX - 2, NY + 82, 5, '#7cc7ee'))
+  if (f === 'flocons') g += decoupe(BUSTE, `<rect x="90" y="${NY + 34}" width="120" height="3" fill="${sur}"/><rect x="90" y="${NY + 78}" width="120" height="3" fill="${sur}"/>` + [-30, 0, 30].map((x) => flocon(CX + x, NY + 57, x ? 10 : 14, sur)).join('') + [-40, -20, 0, 20, 40].map((x) => rond(CX + x, NY + 27, 2.6, sur) + rond(CX + x, NY + 89, 2.6, sur)).join(''))
+  if (f === 'doudoune') {
+    g += decoupe(BUSTE, [30, 48, 66, 84].map((y) => trait(`M${CX - 50} ${NY + y}Q${CX} ${NY + y + 9} ${CX + 50} ${NY + y}`, fonce(c, 0.22), 4) + trait(`M${CX - 34} ${NY + y - 7}q8 3 18 3M${CX + 12} ${NY + y - 4}q10 0 18 -3`, clair(c, 0.4), 4, ' opacity=".7"')).join('')) + trait(`M${CX} ${NY + 16}V${NY + T + 2}`, sur, 4)
+    col = trait(`M${CX - 29} ${NY + 3}Q${CX} ${NY + 25} ${CX + 29} ${NY + 3}`, fonce(c, 0.12), 18) + rond(CX, NY + 24, 4, sur)
+  }
   if (f === 'capuche') {
     const q = fonce(c, 0.18)
     g += forme(`M${CX - 30} ${NY + T - 12}L${CX - 22} ${NY + T - 40}H${CX + 22}L${CX + 30} ${NY + T - 12}Z`, q, ` stroke="${q}" stroke-width="6" stroke-linejoin="round"`)
@@ -511,6 +632,15 @@ function buste(h: Habits, pose: Pose): string {
   if (b === 'jupe' && !enRobe) {
     const d = formeJupe(assis ? HANCHE + 24 : genou - 6, assis ? 30 : 17, NY + T - 14)
     g += forme(d, cb) + decoupe(d, trait(`M${CX - 18} ${NY + T}L${CX - 27} ${genou + 20}M${CX} ${NY + T}V${genou + 20}M${CX + 18} ${NY + T}L${CX + 27} ${genou + 20}`, fonce(cb, 0.16), 4) + `<rect x="80" y="${NY + T - 16}" width="140" height="10" fill="${fonce(cb, 0.16)}"/>`)
+  }
+  if (b === 'tutu' && !enRobe) {
+    const etage = (y: number, ampleur: number, q: string) => {
+      const [t0, l, m] = [NY + T - 14, SW + ampleur, 7]
+      const pas = (2 * l) / m
+      return forme(`M${CX - SW + 5} ${t0}H${CX + SW - 5}L${CX + l} ${n(y)}` + Array.from({ length: m }, () => `q${n(-pas / 2)} 14 ${n(-pas)} 0`).join('') + 'Z', q)
+    }
+    const y = assis ? HANCHE + 10 : HANCHE + 34
+    g += etage(y, 36, clair(cb, 0.45)) + etage(y - 9, 31, clair(cb, 0.22)) + etage(y - 18, 24, cb) + `<rect x="${CX - SW + 5}" y="${NY + T - 18}" width="${2 * SW - 10}" height="11" rx="5" fill="${fonce(cb, 0.18)}"/>`
   }
   if (b === 'salopette' && !enRobe) {
     g += decoupe(BUSTE, `<rect x="90" y="${NY + 78}" width="120" height="40" fill="${cb}"/>`) + `<rect x="${CX - 27}" y="${NY + 42}" width="54" height="52" rx="8" fill="${cb}"/>` + trait(`M${CX - 23} ${NY + 48}L${CX - 29} ${NY + 6}M${CX + 23} ${NY + 48}L${CX + 29} ${NY + 6}`, cb, 10) +
@@ -530,7 +660,8 @@ interface Bras { devant: string; derriere: string }
 
 function brasDe(h: Habits, t: Teinte, pose: Pose, tenu: string): Bras {
   const courte = MANCHES_COURTES.includes(h.haut.forme)
-  const c = h.haut.couleur
+  // Les manches d'une marinière sont blanches, comme elle.
+  const c = h.haut.forme === 'mariniere' ? CREME : h.haut.couleur
   const un = (x0: number, x1: number, y1: number, plie = 0) => {
     const y0 = EPAULE
     const [mx, my] = [(x0 + x1) / 2 + plie, (y0 + y1) / 2 + Math.abs(plie) * 0.3]
@@ -587,6 +718,29 @@ function cheveuxDerriere(t: Tenue, h: Habits): { corps: string; tete: string } {
       const bas = couronneDeBoucles(W + 14, H - 14, CY + 18, 6, 16, 10, 170, 2)
       return { corps: '', tete: ovale(CX, CY - 8, W + 12, H + 7.2, c) + [...haut, ...bas].map(([x, y, r]) => rond(x, y, r, c)).join('') }
     }
+    case 'afro': {
+      const [rx, ry] = h.chapeau && !h.couvre ? [W + 17, H + 11] : [W + 27, H + 23]
+      const tour = couronneDeBoucles(rx, ry, CY - 14, 26, 13, -210, 30, 1.5).filter(([, y]) => !h.couvre || y > CY - 40)
+      const fond = h.couvre ? ovale(CX, CY + 2, W + 18, H * 0.66, c) : ovale(CX, CY - 14, rx, ry, c)
+      return { corps: '', tete: fond + ovale(CX, CY + 14, W + 15, H * 0.6, c) + tour.map(([x, y, r]) => rond(x, y, r, c)).join('') + tour.filter((_, i) => i % 3 === 1).map(([x, y]) => trait(`M${n(x - 5)} ${n(y - 2)}q5 -6 10 0`, reflet, 2.6, ' opacity=".6"')).join('') }
+    }
+    case 'macarons': {
+      const [x, y] = h.couvre ? [W + 12, CY + 30] : [38, TOP - 12]
+      const un = (s: number) => rond(CX + s * x, y, 21, c) + trait(`M${n(CX + s * x - 11)} ${n(y + 2)}a11 11 0 1 1 11 11a6 6 0 1 1 3 -11`, reflet, 3.4) + ovale(CX + s * (h.couvre ? x - 6 : x - 5), h.couvre ? y - 17 : y + 17, 11, 5, '#e85d9e')
+      return { corps: '', tete: un(-1) + un(1) + calot }
+    }
+    case 'queue': {
+      const haut = h.couvre ? CY + 20 : TOP - 6
+      return { corps: forme(`M${CX + 20} ${haut}C${CX + 60} ${haut - 34} ${CX + 104} ${haut + 6} ${CX + 92} ${haut + 70}C${CX + 88} ${haut + 104} ${CX + 96} ${haut + 118} ${CX + 106} ${haut + 130}C${CX + 76} ${haut + 132} ${CX + 58} ${haut + 108} ${CX + 58} ${haut + 74}Q${CX + 58} ${haut + 34} ${CX + 26} ${haut + 24}Z`, c) + trait(`M${CX + 66} ${haut + 6}Q${CX + 82} ${haut + 34} ${CX + 74} ${haut + 84}`, reflet, 4.5, ' opacity=".7"'), tete: calot + (h.couvre ? '' : ovale(CX + 27, TOP + 2, 9, 14, '#e85d9e', ` transform="rotate(-38 ${CX + 27} ${TOP + 2})"`)) }
+    }
+    case 'perles': {
+      const couleurs = ['#e85d9e', '#ffd23f', '#3a8ee6', '#5fae6f']
+      const une = (s: number, k: number) => {
+        const [x, bas] = [CX + s * (W + 1 + k * 9), CY + 78 - k * 9]
+        return trait(`M${CX + s * (W - 6 + k * 3)} ${CY - 24}Q${n(x + s * 4)} ${CY + 10} ${n(x)} ${bas}`, k % 2 ? reflet : c, 9) + [0, 1, 2].map((i) => rond(x, bas + i * 9, 5.4, couleurs[(i + k) % 4])).join('')
+      }
+      return { corps: '', tete: calot + [2, 1, 0].map((k) => une(-1, k) + une(1, k)).join('') }
+    }
     case 'longs':
       return { corps: forme(`M${CX - W - 14} ${CY - 6}C${CX - W - 20} ${TOP - 30} ${CX + W + 20} ${TOP - 30} ${CX + W + 14} ${CY - 6}L${CX + W + 20} ${CY + H + 50}Q${CX} ${CY + H + 66} ${CX - W - 20} ${CY + H + 50}Z`, c), tete: '' }
     case 'carre':
@@ -614,6 +768,10 @@ function cheveuxDevant(t: Tenue, h: Habits): string {
     const frange = couronneDeBoucles(W * 0.85, H * 0.3, CY - H * 0.72, 7, 17, 195, 345, 2)
     return frange.map(([x, y, r]) => rond(x, y, r, c)).join('') + ovale(CX, TOP + 8, W * 0.9, 18, c) + frange.slice(1, 6).map(([x, y]) => trait(`M${n(x - 8)} ${n(y - 5)}q8 -7 16 0`, reflet, 3, ' opacity=".7"')).join('')
   }
+  if (f === 'afro') {
+    const frange = couronneDeBoucles(W * 0.88, H * 0.3, CY - H * 0.7, 9, 12, 190, 350, 1.5)
+    return ovale(CX, TOP + 6, W * 0.92, 18, c) + frange.map(([x, y, r]) => rond(x, y, r, c)).join('') + frange.slice(1, 8).map(([x, y]) => trait(`M${n(x - 5)} ${n(y - 4)}q5 -6 10 0`, reflet, 2.6, ' opacity=".6"')).join('')
+  }
   if (f === 'longs' || f === 'carre')
     return forme(`M${CX - W - 8} ${CY + 16}C${CX - W - 10} ${TOP - 34} ${CX + W + 10} ${TOP - 34} ${CX + W + 8} ${CY + 10}C${CX + W - 5} ${n(CY - H * 0.5)} ${CX + 12} ${n(CY - H * 0.62)} ${CX - 12} ${n(CY - H * 0.55)}C${CX - 34} ${n(CY - H * 0.5)} ${CX - W + 4} ${n(CY - H * 0.2)} ${CX - W - 8} ${CY + 16}Z`, c) + trait(`M${CX - 28} ${TOP + 3}q28 -11 54 3`, reflet, 5, ' opacity=".7"')
   if (f === 'crete' && !h.couvre)
@@ -621,7 +779,7 @@ function cheveuxDevant(t: Tenue, h: Habits): string {
   const ras = `M${CX - W} ${CY - 14}C${CX - W} ${n(CY - H * 1.42)} ${CX + W} ${n(CY - H * 1.42)} ${CX + W} ${CY - 14}L${CX + W - 6} ${n(CY - H * 0.45)}Q${CX + W / 2} ${n(CY - H * 0.62)} ${CX} ${n(CY - H * 0.62)}Q${CX - W / 2} ${n(CY - H * 0.62)} ${CX - W + 6} ${n(CY - H * 0.45)}Z`
   // Les coupes de garçon : les côtés presque ras, et le dessus à chacun. Sous un chapeau, il ne reste que les côtés.
   const cotes = forme(ras, melange(c, t.peau, 0.3))
-  if (f === 'rase' || (h.couvre && ['bouclettes', 'brosse', 'raie', 'epis'].includes(f))) return cotes
+  if (f === 'rase' || (h.couvre && ['bouclettes', 'brosse', 'raie', 'epis', 'houppe', 'locks', 'eclair', 'miniafro'].includes(f))) return cotes
   const front = CY - H * 0.62
   switch (f) {
     case 'bouclettes': {
@@ -639,6 +797,19 @@ function cheveuxDevant(t: Tenue, h: Habits): string {
       return cotes + [-3, -2, -1, 0, 1, 2, 3].map((i) => forme(`M${CX + i * 14 - 13} ${n(TOP + 14 + i * i * 1.2)}L${CX + i * 18 + 7} ${n(TOP - 28 + i * i * 3)}L${CX + i * 14 + 13} ${n(TOP + 14 + i * i * 1.2)}Z`, c, ` stroke="${c}" stroke-width="7" stroke-linejoin="round"`)).join('') +
         [-2, -1, 0, 1, 2].map((i) => forme(`M${CX + i * 17 - 10} ${TOP + 8}L${CX + i * 17 + 4} ${n(front + 7)}L${CX + i * 17 + 11} ${TOP + 8}Z`, c, ` stroke="${c}" stroke-width="4" stroke-linejoin="round"`)).join('') +
         [-2, 0, 2].map((i) => trait(`M${CX + i * 15} ${TOP + 6}L${CX + i * 18 + 4} ${n(TOP - 14 + i * i * 3)}`, reflet, 3, ' opacity=".7"')).join('')
+    case 'houppe':
+      return cotes + forme(`M${CX - W + 6} ${n(front + 4)}C${CX - W - 6} ${TOP - 18} ${CX - 30} ${TOP - 40} ${CX + 8} ${TOP - 42}C${CX + 40} ${TOP - 44} ${CX + 56} ${TOP - 20} ${CX + W - 8} ${n(front + 4)}Q${CX + 26} ${n(front - 6)} ${CX} ${n(front - 5)}Q${CX - 26} ${n(front - 6)} ${CX - W + 6} ${n(front + 4)}Z`, c) +
+        trait(`M${CX - 34} ${TOP + 10}C${CX - 36} ${TOP - 14} ${CX - 14} ${TOP - 28} ${CX + 12} ${TOP - 29}M${CX - 14} ${TOP + 8}C${CX - 14} ${TOP - 8} ${CX + 2} ${TOP - 16} ${CX + 24} ${TOP - 15}M${CX + 10} ${TOP + 8}Q${CX + 14} ${TOP - 2} ${CX + 32} ${TOP - 2}`, reflet, 4, ' opacity=".7"')
+    case 'locks':
+      return cotes + ovale(CX, TOP + 6, W * 0.84, 18, c) + [-3, -2, -1, 0, 1, 2, 3].map((i) => trait(`M${CX + i * 13} ${n(TOP + 2 + i * i * 1.4)}Q${CX + i * 19} ${n(TOP - 24 + i * i * 2)} ${CX + i * 21 + (i < 0 ? -6 : 6)} ${n(TOP - 14 + i * i * 4)}`, i % 2 ? reflet : c, 12)).join('') +
+        [-2, -1, 0, 1, 2].map((i) => trait(`M${CX + i * 16} ${TOP + 2}Q${CX + i * 19 + 4} ${TOP + 12} ${CX + i * 18} ${n(front + 2 + Math.abs(i) * 3)}`, i % 2 ? c : reflet, 10)).join('')
+    case 'eclair':
+      return cotes + forme(`M${CX - W + 3} ${n(front + 3)}C${CX - W} ${TOP - 16} ${CX + W} ${TOP - 16} ${CX + W - 3} ${n(front + 3)}Q${CX} ${n(front - 9)} ${CX - W + 3} ${n(front + 3)}Z`, c) +
+        trait(`M${CX + 38} ${TOP - 3}L${CX + 27} ${TOP + 11}L${CX + 40} ${TOP + 12}L${CX + 29} ${TOP + 27}`, luminosite(c) > 0.5 ? NUIT : '#ffd23f', 5) + Array.from({ length: 16 }, (_, i) => rond(CX - 38 + ((i * 29) % 58), TOP + 2 + ((i * 17) % 15), 1.6, reflet)).join('')
+    case 'miniafro': {
+      const rangs = [...[-3, -2, -1, 0, 1, 2, 3].map((i) => [CX + i * 17, TOP - 12 + i * i * 4.2, 15]), ...[-3, -2, -1, 0, 1, 2, 3].map((i) => [CX + i * 14, TOP + 9 + i * i * 1.8, 11])]
+      return cotes + ovale(CX, TOP + 6, W * 0.98, 25, c) + rangs.map(([x, y, r]) => rond(n(x), n(y), r, c)).join('') + rangs.map(([x, y], i) => trait(`M${n(x - 4)} ${n(y - 3)}q4 -5 8 0`, reflet, 2.4, i % 2 ? '' : ' opacity=".6"')).join('')
+    }
   }
   // Cheveux courts, ou tirés en arrière (tresses, couettes, chignon).
   const g = forme(ras, c)
@@ -731,11 +902,11 @@ export function dessinerEnfant(t: Tenue, pose: Pose, { rit = false, cils = false
 export function dessinerTete(t: Tenue, { rit = false, cils = false }: Allure = {}): string {
   const h = habitsDe(t, 'debout')
   // Derrière la tête, on ne garde que ce qui touche au visage : oreilles, pics, casque.
-  const autour = ['dino', 'licorne', 'astronaute', 'chevalier'].includes(t.deguisement.forme) ? decoupe(`M0 0H300V${CY + H + 20}H0Z`, h.derriere) : ''
+  const autour = ['dino', 'licorne', 'astronaute', 'chevalier', 'panda', 'renard', 'requin', 'ninja'].includes(t.deguisement.forme) ? decoupe(`M0 0H300V${CY + H + 20}H0Z`, h.derriere) : ''
   const criniere = t.deguisement.forme === 'lion' ? h.buste : ''
   return autour + criniere + cheveuxDerriere(t, h).corps + tete(t, h, teinte(t.peau), rit, cils, false)
 }
 
 /** L'enfant a-t-il quelque chose de haut ou de large sur la tête ? (pour cadrer son portrait) */
 export const teteHaute = (t: Tenue) =>
-  t.deguisement.forme !== 'rien' || !['rien', 'barrette'].includes(t.tete.forme) || ['chignon', 'crete', 'couettes', 'brosse', 'epis', 'bouclettes', 'raie'].includes(t.cheveux.forme)
+  t.deguisement.forme !== 'rien' || !['rien', 'barrette'].includes(t.tete.forme) || ['chignon', 'crete', 'couettes', 'brosse', 'epis', 'bouclettes', 'raie', 'afro', 'macarons', 'queue', 'houppe', 'locks', 'miniafro'].includes(t.cheveux.forme)

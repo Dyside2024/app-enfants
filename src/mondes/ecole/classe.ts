@@ -184,6 +184,8 @@ export class Xylo implements Partie {
     jouerNote(NOTES[i])
     if (i === AIR[this.rang]) {
       this.rang++
+      // « Frère Jacques, frère Jacques » suffit pour la quête.
+      if (this.rang === 8) this.m.reussir('xylo')
       if (this.rang === AIR.length) {
         this.rang = 0
         jouerApplaudir()

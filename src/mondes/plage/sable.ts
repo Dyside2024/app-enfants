@@ -335,6 +335,7 @@ export class Tresor implements Partie {
       jouerAnneau()
       jouerBravo()
       m.feter(c.g.position, 16, 1.1)
+      m.reussir('tresor')
     }
     if (passe(3)) m.joueur.faire('danser')
     c.g.position.y = -1.2 + 1.2 * Math.min(1, Math.max(0, c.t) / 0.6)
@@ -442,6 +443,7 @@ export class Enfouir implements Partie {
       if (this.debout > 1.6 && this.debout - dt <= 1.6) {
         m.papa.corps.faire('rire')
         jouerBravo()
+        m.reussir('enfouir')
       }
       if (this.debout < 3.4) return
       // Et on recommence, si l'on veut.

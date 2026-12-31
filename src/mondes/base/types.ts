@@ -1,10 +1,11 @@
 import type { Vector2 } from 'three'
 import type { Point } from '../../appartement/deplacement'
 import type { ImageId } from '../images'
+import type { ExerciceDeQuete } from '../../modules/devoirs/epreuves'
 
 /* Le vocabulaire commun à l'école, au parc et au poney-club. */
 
-export type MondeId = 'ecole' | 'parc' | 'poneys' | 'plage' | 'rue'
+export type MondeId = 'ecole' | 'parc' | 'poneys' | 'plage' | 'rue' | 'ski' | 'dieppe'
 
 /** Ce que la caméra doit montrer : le point visé, la hauteur et la largeur minimales visibles. */
 export interface Cadre {
@@ -60,6 +61,8 @@ export interface Partie {
   marche?: boolean
   /** Aucun arbre pendant ce jeu : on a besoin de voir loin. */
   degage?: boolean
+  /** Un doigt posé sans bouger continue de guider : la caméra avance, et le point sous le doigt aussi. */
+  suivi?: boolean
   /** Remet tout en ordre quand on part. */
   finir(): void
 }
@@ -87,10 +90,13 @@ export interface Coin {
 /** Une quête montrée seulement par des images : où aller, quoi y prendre ou y faire, et pour qui. */
 export interface VueQuete {
   id: string
-  /** Où se trouve l'objet, ou l'activité à faire. */
-  lieu: ImageId
+  /** Où se trouve l'objet, ou l'activité à faire ; rien pour un exercice : c'est chez celui qui demande. */
+  lieu: ImageId | null
   objet: ImageId
   pour: ImageId
   /** L'enfant a l'objet en main : il reste à le donner. */
   porte: boolean
+  /** L'exercice à réussir, et le nom dans le monde de celui qui le propose. */
+  exercice?: ExerciceDeQuete
+  qui?: string
 }

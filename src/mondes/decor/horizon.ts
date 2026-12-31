@@ -63,12 +63,12 @@ function cote(moment: Moment) {
 /** Pour tous les moments sauf le jour, le décor lointain n'est pas éclairé : sa couleur suffit. */
 export class Horizon {
   readonly groupe = new Group()
-  private sorte: 'paris' | 'campagne' | 'mer'
+  private sorte: 'paris' | 'campagne' | 'mer' | 'large'
   private images: Texture[] = []
   private nuages: Mesh | null = null
 
   private meteo: Meteo
-  constructor(sorte: 'paris' | 'campagne' | 'mer', x: number, z: number, meteo: Meteo = 'soleil') {
+  constructor(sorte: 'paris' | 'campagne' | 'mer' | 'large', x: number, z: number, meteo: Meteo = 'soleil') {
     this.meteo = meteo
     this.sorte = sorte
     this.groupe.position.set(x, 0, z)
@@ -111,6 +111,8 @@ export class Horizon {
     this.nuages.renderOrder = -4
     this.groupe.add(this.nuages)
 
+    // La pleine mer : rien que le ciel. Les falaises de Dieppe sont dans son décor.
+    if (this.sorte === 'large') return
     if (this.sorte === 'mer') {
       const alpes = new Mesh(new CylinderGeometry(140, 140, 20, 72, 1, true), new MeshBasicMaterial({ map: this.garder(cote(moment)), side: BackSide, transparent: true, depthWrite: false, fog: false }))
       alpes.position.y = 9.6

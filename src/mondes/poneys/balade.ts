@@ -63,6 +63,7 @@ export class Balade implements Partie {
         jouerSabot()
         jouerSerie(3)
         m.feter(w, 6, 1.4)
+        m.reussir('balade')
       }
     }
     const y = this.saut > 0 ? 4 * this.saut * (1 - this.saut) * 0.95 : 0
@@ -157,6 +158,7 @@ export class Cours extends Balade {
     jouerBravo()
     jouerApplaudir()
     m.feter(m.marcheur, 18, 2)
+    m.reussir('cours')
   }
   indice(): Indice | null {
     const { x, z } = this.m.marcheur

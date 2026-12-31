@@ -42,7 +42,7 @@ function grille(nx: number, nz: number): BufferGeometry {
 }
 
 /** De la dentelle d'écume, qui se répète en largeur. Le haut de l'image est du côté du sable. */
-const imageEcume = () => {
+export const imageEcume = () => {
   const t = imagePeinte(1024, 128, (ctx) => {
     for (let i = 0; i < 420; i++) {
       const y = 14 + alea(i + 40) ** 1.7 * 104

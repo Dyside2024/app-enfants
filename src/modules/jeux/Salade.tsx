@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { useQuitter } from './quitter'
 import { demarrerBoucle, emoji } from './dessin'
 import { PREMIER_COEUR_PERDU, coupsGeant, creerLancer, estGeant, fruitAuHasard, lancePluie, type Lance } from './lancers'
 import { GEANTS, infosFruit, type SorteFruit } from './scene3d/fruits'
@@ -145,6 +146,7 @@ export function Salade({ profil, jeu, onRetour }: Props) {
       const [sx, sy] = long > 0.01 ? [dx / long, dy / long] : [0.94, 0.34]
       const presents = fruits.slice() // une copie : le fruit géant en fait jaillir d'autres pendant la boucle
       for (const f of presents) {
+        if (!fruits.includes(f)) continue // l'étoile coupée par ce même geste vient de faire partir cette bombe
         const k = long > 0.01 ? Math.max(0, Math.min(1, ((f.x - a.x) * dx + (f.y - a.y) * dy) / (long * long))) : 0
         const loin = Math.hypot(a.x + dx * k - f.x, a.y + dy * k - f.y)
         if (loin > f.rayon + (f.sorte === 'bombe' ? MARGE_BOMBE : MARGE)) continue
@@ -425,6 +427,8 @@ export function Salade({ profil, jeu, onRetour }: Props) {
     if (d) d.leve = true
   }
 
+  const quitter = useQuitter(profil, jeu, null, score, fini, onRetour)
+
   const recommencer = () => {
     doigts.current.clear()
     setScore(0)
@@ -435,7 +439,7 @@ export function Salade({ profil, jeu, onRetour }: Props) {
 
   return (
     <main className={'ecran jeux jx-plein' + (fini ? '' : ' jx-verger')} style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>
+      <BarreJeu jeu={jeu} onRetour={quitter}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> 🍉 {score}
       </BarreJeu>
       {fini ? (

@@ -7,7 +7,7 @@ import type { Pieces } from '../personnages/formes'
  * à part du corps, et `Etoffe.poser` replace ses points quand les jambes ont bougé (quelques centaines, donc rien à ralentir).
  */
 
-const SORTES = { jupe: 1, cape: 2, queue: 3 }
+const SORTES = { jupe: 1, cape: 2, queue: 3, tutu: 4 }
 export type Sorte = keyof typeof SORTES
 
 /** Marque des pièces qui doivent suivre les jambes. */
@@ -91,18 +91,21 @@ export class Etoffe {
         continue
       }
       const [x, y, z] = [repos[i * 3], repos[i * 3 + 1], repos[i * 3 + 2]]
-      if (sortes[i] === SORTES.jupe) {
+      if (sortes[i] === SORTES.jupe || sortes[i] === SORTES.tutu) {
+        const tutu = sortes[i] === SORTES.tutu
         const a = MathUtils.lerp(jd, jg, doux(x, -0.17, 0.17))
         const leve = doux(-a, 0.65, 1.25)
+        // Un tutu, large et raide, bouge à peine quand il marche ; assis, il s'étale à plat sur les genoux.
         // Devant, le tissu suit la jambe qui avance ; derrière, celle qui recule ; assis, il suit partout.
         const cote = a < 0 ? max(leve, doux(z, -0.16, 0.1)) : 1 - doux(z, -0.1, 0.16)
-        const t = a * cote * (1 - doux(y, hanche - 0.02, hanche + 0.16))
+        const t = a * cote * (1 - doux(y, hanche - 0.02, hanche + 0.16)) * (tutu ? 0.2 * (1 - leve) : 1)
         const [h, c, s] = [y - hanche, cos(t), sin(t)]
         let haut = h * c - z * s
         const avant = h * s + z * c
         const pend = max(0, -h)
-        if (leve > 0 && h < 0.02) haut = MathUtils.lerp(haut, min(0.19, max(-0.14, haut)), leve)
-        pos.setXYZ(i, x * (1 - 0.16 * leve) + sign(x) * doux(abs(x), 0, 0.15) * sin(ecart) * pend * 0.9, hanche + haut, avant)
+        if (tutu) haut = MathUtils.lerp(haut, 0.12 + h * 0.15, assis)
+        else if (leve > 0 && h < 0.02) haut = MathUtils.lerp(haut, min(0.19, max(-0.14, haut)), leve)
+        pos.setXYZ(i, x * (1 - (tutu ? 0 : 0.16) * leve) + sign(x) * doux(abs(x), 0, 0.15) * sin(ecart) * pend * 0.9, hanche + haut, avant)
         const [ny, nz] = [normales[i * 3 + 1], normales[i * 3 + 2]]
         nor.setXYZ(i, normales[i * 3], ny * c - nz * s, ny * s + nz * c)
       } else if (sortes[i] === SORTES.cape) {

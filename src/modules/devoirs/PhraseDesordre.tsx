@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import { TexteSyllabes } from '../histoires/TexteSyllabes'
@@ -27,6 +27,9 @@ function UneQuestion({ phrase, terminer }: { phrase: string; terminer: (ok: bool
   const [reponse, setReponse] = useState<Mot[]>([])
   const [verdict, setVerdict] = useState<boolean | null>(null)
   const premierEssai = useRef(true)
+  // Sorti juste après une erreur : rien ne doit se passer après.
+  const encore = useRef(0)
+  useEffect(() => () => clearTimeout(encore.current), [])
   const texte = ecrit(phrase)
 
   useConsigne(() => parler('Remets les mots dans l’ordre pour faire une phrase.'))
@@ -47,7 +50,7 @@ function UneQuestion({ phrase, terminer }: { phrase: string; terminer: (ok: bool
     } else {
       premierEssai.current = false
       parler('Presque ! Essaie encore.')
-      setTimeout(() => {
+      encore.current = window.setTimeout(() => {
         setReserve(melangerMots(nouvelleReponse))
         setReponse([])
         setVerdict(null)

@@ -46,7 +46,6 @@ const nouveaux: Record<string, Geste> = {
   /** Un grand entoure l'enfant sans baisser la tête dans la sienne. */
   calinDebout: (t, p) => mettre(p, { dx: -0.95, dz: -0.12, gx: -0.95, gz: -0.12, bx: 0.1, bz: sin(t * 2) * 0.06, ty: 0.2, tx: 0.1 }),
   commander: (t, p) => mettre(p, { dx: -1.3 + sin(t * 2.6) * 0.08, dz: -0.12, gx: -1.3 - sin(t * 2.6) * 0.08, gz: -0.12, tx: -0.15, ty: 0 }),
-  photo: (t, p) => mettre(p, { dx: -1.85, dz: -0.25, gx: -1.85, gz: -0.25, tx: -0.1, ty: 0, bx: sin(t) * 0.04 }),
   brasCroises: (t, p) => mettre(p, { dx: -1.05, dz: -0.45, gx: -1.05, gz: -0.45, ty: sin(t * 0.5) * 0.4 }),
   // ---------- La plage ----------
   /** Debout dans sa bouée, l'eau à la taille : les bras rament devant, les jambes battent. */
@@ -85,7 +84,6 @@ const objets: Record<string, Accessoire> = {
   graines: { ou: 'gauche', forme: () => [rouleau('#d9a866', 0.12, 0.09, 0.2, { x: -0.06, y: -0.1, z: 0.04, rx: DEBOUT }), ...serie(7, (i) => perle('#ffd97a', -0.06 + sin(i * 2) * 0.06, -0.1 + cos(i * 2) * 0.06, 0.15, 0.028))] },
   carotte: droite(() => [cone('#f0803c', 0.055, 0.34, { y: -0.16, z: 0, rx: Math.PI }), ...serie(3, (i) => capsule('#4f9d5b', 0.012, 0.11, { x: (i - 1) * 0.035, y: 0.06, rz: -(i - 1) * 0.4 }))]),
   fourche: droite(() => [rouleau('#8a5a36', 0.022, 0.022, 0.85, { y: -0.46, z: 0.04, rx: 0.5 }), rouleau('#8d95a8', 0.018, 0.018, 0.28, { y: -0.83, z: -0.16, rz: DEBOUT }), ...serie(4, (i) => rouleau('#8d95a8', 0.013, 0.008, 0.3, { x: -0.12 + i * 0.08, y: -0.95, z: -0.22, rx: 0.5 }))]),
-  appareil: { ou: 'tete', forme: () => [boite(0.34, 0.2, 0.12, '#2b2c35', 0, -0.12, 0.62, {}, 0.03), rouleau('#8d95a8', 0.085, 0.085, 0.1, { y: -0.02, z: 0.72, rx: DEBOUT }), rouleau('#7cc7ee', 0.06, 0.06, 0.11, { y: -0.02, z: 0.725, rx: DEBOUT })] },
   biscuit: droite(() => [rouleau('#d9a05a', 0.085, 0.085, 0.03, { y: -0.12, z: 0.03 }), ...serie(4, (i) => perle('#5a3320', sin(i * 1.6) * 0.045, -0.1, 0.03 + cos(i * 1.6) * 0.045, 0.014))]),
   batonBois: droite(() => [rouleau('#8a5a36', 0.022, 0.018, 0.75, { y: -0.3, z: -0.1, rx: 0.5 })]),
   pelleMain: droite(() => [rouleau('#ffc531', 0.02, 0.02, 0.36, { y: -0.2, z: -0.02, rx: 0.25 }), boule('#3a8ee6', 0, -0.45, -0.1, [0.09, 0.14, 0.03], { rx: 0.25 })]),

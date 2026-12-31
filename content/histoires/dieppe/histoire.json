@@ -1,0 +1,120 @@
+{
+  "titre": "Chez Papi Guitare et Fanny",
+  "couverture": "page-4.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Papi Guitare et Fanny habitent à Dieppe, au bord de la mer. Chloé et Liam arrivent !",
+      "syllabes": "Pa|pi Gui|ta|re et Fan|ny ha|bi|te{nt} à Diep|pe, au bor{d} de la mer. Chlo|é et Li|am ar|ri|ve{nt} !",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Papi Guitare prend sa guitare. Fanny chante une chanson pour leur dire bonjour.",
+      "syllabes": "Pa|pi Gui|ta|re pren{d} sa gui|ta|re. Fan|ny chan|te u|ne chan|son pour leur di|re bon|jour.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "Le matin, on va au port. Les mouettes crient très fort.",
+      "syllabes": "Le ma|tin, on va au por{t}. Les mouet|te{s} crie{nt} trè{s} for{t}.",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Un bateau de pêche rentre. Il est rouge et bleu. Le pêcheur fait coucou.",
+      "syllabes": "Un ba|teau de pê|che ren|tre. Il est rou|ge et bleu. Le pê|cheur fai{t} cou|cou.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Dans le filet, il y a des poissons et un crabe. – Il me regarde ! dit Liam.",
+      "syllabes": "Dan{s} le fi|le{t}, il y a des pois|son{s} et un cra|be. – Il me re|gar|de ! di{t} Li|am.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Où aller ?",
+      "syllabes": "Où al|ler ?",
+      "voix": "Où aller ? À la plage, ou sur le bateau ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "À la plage !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Sur le bateau !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Sur la plage, il y a plein de galets. Plouf ! Liam en lance un dans l’eau.",
+      "syllabes": "Sur la pla|ge, il y a plein de ga|le{ts}. Plouf ! Li|am en lan|ce un dan{s} l’eau.",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Sur le bateau, ça bouge ! Chloé tient la barre avec le pêcheur.",
+      "syllabes": "Sur le ba|teau, ça bou|ge ! Chlo|é tien{t} la bar|re a|vec le pê|cheur.",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Oh ! La brume arrive sur la mer. On ne voit plus les bateaux.",
+      "syllabes": "Oh ! La bru|me ar|ri|ve sur la mer. On ne voi{t} plu{s} les ba|teau{x}.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "Au bout du quai, le phare s’allume. Sa lumière tourne, tourne, tourne.",
+      "syllabes": "Au bou{t} du quai, le pha|re s’al|lu|me. Sa lu|miè|re tour|ne, tour|ne, tour|ne.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "– Le phare montre le chemin aux bateaux, dit Papi Guitare.",
+      "syllabes": "– Le pha|re mon|tre le che|min aux ba|teau{x}, di{t} Pa|pi Gui|ta|re.",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Tut, tut ! Un petit bateau sort de la brume. Bravo, le phare !",
+      "syllabes": "Tut, tut ! Un pe|ti{t} ba|teau sor{t} de la bru|me. Bra|vo, le pha|re !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "À la maison, Papi Guitare joue la chanson du phare. Tout le monde danse. Fin.",
+      "syllabes": "À la mai|son, Pa|pi Gui|ta|re jou{e} la chan|son du pha|re. Tou{t} le mon|de dan|se. Fin.",
+      "fin": true
+    }
+  ]
+}

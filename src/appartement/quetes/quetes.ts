@@ -9,6 +9,7 @@ import type { Pantin } from '../famille/pantin'
 import type { Bulle } from '../famille/signes'
 import type { Chose } from '../jouets/jouets'
 import { LAMPES_VISIBLES } from '../maison'
+import { vientDeJouer } from '../concert/partie'
 import { pieceEn, type Coin, type CoinId, type PieceId } from '../plan'
 import { choisir, noter, reposDe } from './carnet'
 import { melanger } from '../../modules/jeux/jeux'
@@ -146,6 +147,7 @@ export class Quetes {
     this.rond = rond()
     this.jouets = Array.from({ length: TAS }, () => jouet('canard'))
     this.ronds = this.jouets.map(rond)
+    this.aJoue = vientDeJouer(profilId)
     famille.surArrivee = (h) => this.merciDe(h)
     famille.surFini = (h, jeu) => this.jeuFini(h, jeu)
     // La personne de la quête n'est plus là (un profil retiré) : on oublie.
@@ -153,6 +155,9 @@ export class Quetes {
     if ([e?.qui, e?.de].some((id) => id && !famille.habitants.some((h) => h.id === id))) m.enCours = null
     this.installer()
   }
+
+  /** Il vient de jouer un morceau en entier. */
+  private aJoue: boolean
 
   get enCours() {
     return this.m.enCours?.quete ?? null
@@ -401,6 +406,11 @@ export class Quetes {
 
   image(dt: number, piece: PieceId | null, libre: boolean, mains: boolean, coin: CoinId | null) {
     this.temps += dt
+    // Il revient du concert : c'est ce que Papa attendait.
+    if (this.aJoue && this.temps > 1) {
+      this.aJoue = false
+      if (this.enCours?.jeu === 'musique') this.reussir()
+    }
     const { signes } = this.famille
     const e = this.m.enCours
     const j = this.joueur

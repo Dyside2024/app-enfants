@@ -11,7 +11,7 @@ const COUCHE = Math.PI / 2
 const chaussette = (c: string, r: string) => (): Pieces => [capsule(c, 0.075, 0.16, { x: -0.05, y: 0.06 }), capsule(c, 0.075, 0.12, { x: 0.03, y: -0.09, rz: COUCHE - 0.25 }), boule(r, 0.11, -0.075, 0, [0.055, 0.076, 0.077]), rouleau(r, 0.082, 0.082, 0.045, { x: -0.05, y: 0.15 }), rouleau(r, 0.079, 0.079, 0.025, { x: -0.05, y: 0.06 })]
 const balle = (c: string) => (): Pieces => [boule(c, 0, 0, 0, 0.12)]
 
-const FORMES: Record<string, () => Pieces> = {
+export const FORMES: Record<string, () => Pieces> = {
   // Le médiator de Papa : une petite goutte rouge, avec une note dessus.
   mediator: () => [boule('#e8483f', 0, 0.05, 0, [0.17, 0.14, 0.035]), cone('#e8483f', 0.15, 0.24, { y: -0.1, rx: Math.PI, t: [1, 1, 0.23] }), capsule('#ffffff', 0.012, 0.13, { x: 0.035, y: 0.05, z: 0.036 }), boule('#ffffff', 0.0, -0.02, 0.036, [0.04, 0.03, 0.01])],
   gourde: () => [
@@ -57,6 +57,27 @@ const FORMES: Record<string, () => Pieces> = {
   poire: () => [boule('#a8cf45', 0, -0.05, 0, [0.12, 0.115, 0.12]), boule('#a8cf45', 0, 0.08, 0, [0.07, 0.09, 0.07]), capsule('#7a4a2a', 0.01, 0.05, { y: 0.18 })],
   balleBlanche: balle('#ffffff'), balleBeige: balle('#d9b48a'),
   etoile: () => [etoile('#ffc531', 0.17, { z: -0.01 })],
+  parapluie: () => [
+    ...serie(8, (i) => cone(i % 2 ? '#ffd23f' : '#e8483f', 0.1, 0.2, { x: Math.sin(i * 0.785) * 0.115, y: 0.1, z: Math.cos(i * 0.785) * 0.115, t: [1.05, 1, 1.05] })), cone('#e8483f', 0.2, 0.16, { y: 0.16 }), perle('#8a5a36', 0, 0.26, 0, 0.022),
+    rouleau('#8a5a36', 0.016, 0.016, 0.4, { y: -0.08 }), anneau('#8a5a36', 0.05, 0.016, { x: 0.05, y: -0.28, rz: Math.PI }, Math.PI),
+  ],
+  appareil: () => [
+    boite(0.36, 0.23, 0.12, '#5d6475', 0, -0.115, 0, {}, 0.025), boite(0.365, 0.1, 0.125, '#e8685a', 0, -0.06, 0, {}, 0.01), boite(0.13, 0.06, 0.09, '#4a4f63', 0, 0.105, 0, {}, 0.015), rouleau('#d5dae1', 0.03, 0.03, 0.03, { x: 0.12, y: 0.125 }),
+    rouleau('#ffffff', 0.1, 0.1, 0.05, { z: 0.08, rx: COUCHE }), rouleau('#2b2c35', 0.075, 0.075, 0.05, { z: 0.095, rx: COUCHE }), boule('#5aa9e6', 0, 0, 0.118, [0.05, 0.05, 0.012]), perle('#ffffff', -0.02, 0.022, 0.128, 0.011), boule('#ffe08a', -0.12, 0.08, 0.06, [0.035, 0.022, 0.012]),
+  ],
+  bracelet: () => serie(12, (i) => boule(['#e85d9e', '#3a8ee6', '#ffc531', '#2fb380', '#8e6cef', '#f0803c'][i % 6], Math.sin(i * 0.5236) * 0.14, Math.cos(i * 0.5236) * 0.14, 0, 0.038)),
+  voiture: () => [boite(0.36, 0.11, 0.19, '#e8483f', 0, -0.07, 0, {}, 0.04), boite(0.2, 0.1, 0.16, '#bfe6f5', -0.02, 0.03, 0, {}, 0.03), boite(0.17, 0.02, 0.15, '#e8483f', -0.02, 0.125, 0, {}, 0.008), ...deux((s) => [...[-0.11, 0.11].map((x) => rouleau('#2b2c35', 0.05, 0.05, 0.045, { x, y: -0.07, z: s * 0.085, rx: COUCHE })), perle('#ffe08a', 0.178, -0.01, s * 0.055, 0.02)])],
+  sardine: () => [boule('#6fa8d6', -0.02, 0, 0, [0.17, 0.075, 0.05]), boule('#dbeaf5', -0.03, -0.022, 0, [0.14, 0.055, 0.051]), cone('#5b93c4', 0.075, 0.11, { x: 0.18, rz: COUCHE, t: [1, 1, 0.35] }), cone('#5b93c4', 0.04, 0.06, { y: 0.085, t: [1, 1, 0.3] }), ...deux((s) => [perle('#1d1b22', -0.12, 0.018, s * 0.035, 0.015)])],
+  gateau: () => [rouleau('#6b3f28', 0.18, 0.18, 0.13, { y: -0.05 }), rouleau('#fff3dc', 0.185, 0.185, 0.045, { y: 0.035 }), ...serie(7, (i) => boule('#fff8ec', Math.sin(i * 0.898) * 0.13, 0.075, Math.cos(i * 0.898) * 0.13, 0.034)), boule('#e8343f', 0, 0.09, 0, 0.05), capsule('#6cbf4f', 0.007, 0.05, { y: 0.15, rz: 0.3 })],
+  livreRouge: () => album('#e8483f', '#ffd23f'), livreBleu: () => album('#3a8ee6', '#ffffff'), livreVert: () => album('#2fb380', '#fff3b0'), livreRose: () => album('#e85d9e', '#ffffff'),
+  lait: () => [boite(0.17, 0.25, 0.17, '#ffffff', 0, -0.17, 0, {}, 0.015), boite(0.175, 0.1, 0.175, '#3a8ee6', 0, -0.1, 0, {}, 0.01), boite(0.17, 0.08, 0.05, '#ffffff', 0, 0.075, 0, {}, 0.01)],
+  fromage: () => [rouleau('#ffc531', 0.18, 0.18, 0.13, {}), ...serie(5, (i) => boule('#e0a020', Math.sin(i * 1.257) * 0.1, 0.066, Math.cos(i * 1.257) * 0.1, [0.03, 0.006, 0.03])), ...serie(6, (i) => boule('#e0a020', Math.sin(i * 1.047) * 0.178, (i % 2) * 0.04 - 0.02, Math.cos(i * 1.047) * 0.178, 0.02))],
+  carotte: () => [cone('#f0803c', 0.065, 0.3, { y: -0.04, rx: Math.PI }), ...[-0.4, 0, 0.4].map((a) => capsule('#4f9d5b', 0.014, 0.1, { x: a * 0.08, y: 0.16, rz: -a }))],
+  oeuf: () => [boule('#fff3dc', 0, 0, 0, [0.095, 0.125, 0.095])],
+}
+/** Un album pour enfants, avec une étoile sur la couverture. */
+function album(c: string, e: string): Pieces {
+  return [boite(0.26, 0.32, 0.075, c, 0, -0.16, 0, {}, 0.013), boite(0.235, 0.29, 0.055, '#fffdf6', 0.02, -0.145, 0, {}, 0.004), etoile(e, 0.065, { y: 0.015, z: 0.038 })]
 }
 
 const faites = new Map<string, BufferGeometry>()

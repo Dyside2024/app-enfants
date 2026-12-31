@@ -11,7 +11,7 @@ export type Genre = 'papa' | 'maman' | 'chat' | 'enfant'
 export type Son = 'ronron' | 'miaou' | 'rire' | 'guitare' | 'croquettes' | 'tape' | 'mots' | 'pop' | 'elan' | 'brosse'
 
 /** Un petit jeu où l'on ne peut pas perdre : il a son propre écran (minijeux/). */
-export type MiniId = 'guitare' | 'sport' | 'lumiere' | 'cache'
+export type MiniId = 'sport' | 'lumiere' | 'cache'
 
 export interface Jeu {
   id: string
@@ -34,6 +34,8 @@ export interface Jeu {
   /** L'autre retourne à sa place et l'enfant l'aide à côté. */
   aide?: boolean
   mini?: MiniId
+  /** Le jeu de guitare, sur son propre écran (concert/). */
+  concert?: boolean
 }
 
 const PARLER: Jeu = { id: 'parler', image: 'parler', nom: 'Parler', duree: 4.5, distance: 0.95, eux: 'parler', enfant: 'ecouter', son: 'mots', rythme: 1.3 }
@@ -57,7 +59,7 @@ const aider = (a: Activite | null): Jeu =>
 export function jeuxAvec(genre: Genre, a: Activite | null): Jeu[] {
   if (genre === 'chat') return JEUX_ALMA
   if (genre === 'papa')
-    return [PARLER, { id: 'avion', image: 'avion', nom: "Faire l'avion", duree: 6, distance: 0.3, eux: 'porter', enfant: 'avion', porte: 1.62, signe: 'etoile', son: 'elan', rythme: 1.2 }, CALIN, a?.id === 'guitare' ? DANSER : aider(a), { id: 'musique', image: 'guitare', nom: 'Jouer de la musique avec Papa', duree: 0, distance: 1, eux: 'guitareDebout', objetsEux: ['guitare'], enfant: 'ecouter', son: 'guitare', mini: 'guitare' }]
+    return [PARLER, { id: 'avion', image: 'avion', nom: "Faire l'avion", duree: 6, distance: 0.3, eux: 'porter', enfant: 'avion', porte: 1.62, signe: 'etoile', son: 'elan', rythme: 1.2 }, CALIN, a?.id === 'guitare' ? DANSER : aider(a), { id: 'musique', image: 'guitare', nom: 'Jouer de la musique avec Papa', duree: 0, distance: 1, eux: 'guitareDebout', objetsEux: ['guitare'], enfant: 'ecouter', son: 'guitare', concert: true }]
   if (genre === 'maman') {
     const sport: Jeu = { id: 'sport', image: 'haltere', nom: 'Faire du sport', duree: 0, distance: 1.05, eux: '', enfant: '', son: 'pop', mini: 'sport' }
     const aide = aider(a)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Profil } from '../../stockage/db'
 import { melanger, type Jeu, type Niveau } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { useQuitter } from './quitter'
 import { demarrerBoucle, emoji } from './dessin'
 import {
   arrivee, creerGrille, creerPiece, deplacer, enleverLignes, lignesPleines, poser, tient, tourner,
@@ -37,6 +38,7 @@ const ACCELERATION = 0.97 // le temps par case est multiplié par ce nombre à c
 const DUREE_ECLAT = 0.4 // les lignes pleines brillent avant de disparaître (s)
 const DUREE_VIDAGE = 0.9 // la grille se vide quand on perd un cœur (s)
 const POSE_MIN = 0.4 // temps minimum pour ajuster une pièce déjà posée (s)
+const DUREE_TRAINEE = 0.28 // la traînée d'une pièce lâchée, et la petite secousse de la grille (s)
 const PAUSE_LACHER = 0.3 // après une nouvelle pièce, on ignore « lâcher » un instant (double toucher)
 
 interface Actions {
@@ -112,6 +114,7 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
     let eclat: number[] = [] // lignes en train de disparaître
     let resteEclat = 0
     let resteVidage = 0
+    let trainee: { de: number; pose: Piece; reste: number } | null = null
 
     const nouvellePiece = () => {
       piece = suivante
@@ -159,12 +162,16 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
       },
       lacher: () => {
         enRoute = true
-        if (piece && age > PAUSE_LACHER) seposer(arrivee(grille, piece))
+        if (!piece || age <= PAUSE_LACHER) return
+        const pose = arrivee(grille, piece)
+        if (pose.y > piece.y) trainee = { de: piece.y, pose, reste: DUREE_TRAINEE }
+        seposer(pose)
       },
     }
 
     const arreter = demarrerBoucle(canvas, (dt, ctx, W, H) => {
       temps += dt
+      if (trainee && (trainee.reste -= dt) <= 0) trainee = null
 
       // --- La partie avance ---
       if (resteEclat > 0) {
@@ -205,7 +212,8 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
       const c = Math.floor(Math.max(cCote, cHaut))
       tailleCase.current = c
       const x0 = (W - c * r.colonnes) / 2
-      const y0 = aCote ? (H - c * r.lignes) / 2 : (H - c * (r.lignes + 1.9)) / 2 + c * 1.9
+      const y0 = (aCote ? (H - c * r.lignes) / 2 : (H - c * (r.lignes + 1.9)) / 2 + c * 1.9)
+        + (trainee ? Math.sin((trainee.reste / DUREE_TRAINEE) * Math.PI) * c * 0.12 : 0)
       ctx.clearRect(0, 0, W, H)
       ctx.fillStyle = '#fffdf8'
       ctx.strokeStyle = jeu.couleur
@@ -228,6 +236,18 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
           ctx.globalAlpha = 1
         }),
       )
+      if (trainee) {
+        // Une pièce vient d'être lâchée : une traînée de sa couleur montre d'où elle tombe.
+        const { de, pose, reste } = trainee
+        ctx.fillStyle = pose.couleur
+        ctx.globalAlpha = 0.45 * (reste / DUREE_TRAINEE)
+        for (const cx of new Set(pose.cases.map(([x]) => x))) {
+          const haut = Math.min(...pose.cases.filter(([x]) => x === cx).map(([, y]) => y))
+          const y = Math.max(0, de + haut)
+          ctx.fillRect(x0 + (pose.x + cx) * c + c * 0.12, y0 + y * c, c * 0.76, Math.max(0, pose.y + haut - y) * c)
+        }
+        ctx.globalAlpha = 1
+      }
       if (eclat.length > 0) {
         const k = 1 - resteEclat / DUREE_ECLAT
         for (const y of eclat) {
@@ -377,6 +397,8 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
     geste.current = null
   }, [fini])
 
+  const quitter = useQuitter(profil, jeu, niveau, score, fini, onRetour)
+
   const recommencer = () => {
     setScore(0)
     setCoeurs(COEURS)
@@ -386,7 +408,7 @@ export function Blocs({ profil, jeu, niveau, onRetour }: Props) {
 
   return (
     <main className="ecran jeux" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>
+      <BarreJeu jeu={jeu} onRetour={quitter}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span> ✨ {score}
       </BarreJeu>
       {fini ? (

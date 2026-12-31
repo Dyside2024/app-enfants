@@ -21,7 +21,6 @@ export class Sport implements Partie {
   private suite: number[] = []
   private etape: 'montre' | 'ensemble' | 'bravo' = 'montre'
   private temps = 0
-  private rate = 0
 
   constructor(t: Table) {
     this.t = t
@@ -46,7 +45,6 @@ export class Sport implements Partie {
   private suivant() {
     this.etape = 'montre'
     this.temps = 0
-    this.rate = 0
     this.t.pantin.faire('ecouter')
     this.t.h.corps.faire(MOUVEMENTS[this.bon].geste)
     this.montrer({ aMoi: true, allume: null, aide: null })
@@ -59,7 +57,6 @@ export class Sport implements Partie {
     if (i !== this.bon) {
       // Un autre mouvement : c'est drôle aussi, et la bonne image se montre.
       jouerRire(1.45)
-      this.rate++
       this.temps = 0
       this.montrer({ aide: this.bon })
       return

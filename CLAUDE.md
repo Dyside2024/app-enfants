@@ -63,6 +63,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 
 ## Jeux sans niveaux
 - Course, fusée, grand saut et salade de fruits n'ont pas de choix de difficulté (`sansNiveau` dans `jeux.ts`) : départ facile pour tout le monde, puis de plus en plus dur. Leur record est le meilleur de tous les anciens niveaux (`meilleurDe`), affiché sur la tuile du jeu.
+- La flèche pendant une partie passe par `useQuitter` (`quitter.ts`) : le score déjà fait est gardé, un record n'est jamais perdu. Un choc n'enlève qu'un cœur à la fois. Tourner l'écran ne coûte jamais de cœur.
 
 ## Accueil et menu
 - `Paysage.tsx` (décor commun) et `accueil.css` : les couleurs suivent l'heure de l'appareil (`data-moment` : jour, soir, nuit).
@@ -103,8 +104,8 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Alma montre parfois une envie : jamais de tristesse ni de punition si l'enfant n'y répond pas. On ne réveille pas quelqu'un qui dort.
 - Les meubles sont soudés par pièce et la 3D est libérée avant d'ouvrir un espace (limite d'iOS).
 - Écran d'attente : `AvecChargement` (`src/ui/Chargement.tsx`) entoure l'appartement et chaque jeu en 3D. Il s'affiche avant le calcul ; n'y animer que `transform` et `opacity`.
-- **Quêtes et cadeaux** (demandes des parents des 26 et 27/12/2026) : `src/appartement/quetes/`. Une seule quête à la fois, en une ou deux actions, montrée uniquement par des images : Liam ne lit pas. `catalogue.ts` contient les 50 quêtes et leurs six sortes (rapporter un objet, porter de l'un à l'autre, jouer avec quelqu'un, ramasser, se servir de la maison, faire soi-même dans un coin). `carnet.ts` choisit la suivante (jamais deux de la même sorte de suite, d'abord les moins faites) et règle le repos et le rythme des cadeaux. `quetes.ts` les fait vivre ; une quête devenue impossible (tout le monde dort) est remplacée sans rien dire.
-- **Ce qui est verrouillé** : 38 cadeaux dans `src/personnage/verrous.ts`, identiques pour tous les enfants. Chacun a son moyen (`moyenDe`) : une quête, une histoire lue jusqu'au bout, ou un devoir fini. Il reste visible : gris avec un cadenas dans l'appartement (`verrouilles.ts`), dans les images d'une rencontre et dans la garde-robe. Touché, `Verrou` (`personnage/Cadeau.tsx`) montre quoi faire et y emmène. Seuls les deux colliers d'Alma n'apparaissent pas : ce sont des surprises.
+- **Quêtes et cadeaux** (demandes des parents des 26 et 27/12/2026) : `src/appartement/quetes/`. Une seule quête à la fois, en une ou deux actions, montrée uniquement par des images : Liam ne lit pas. `catalogue.ts` contient les 61 quêtes et leurs six sortes (rapporter un objet, porter de l'un à l'autre, jouer avec quelqu'un, ramasser, se servir de la maison, faire soi-même dans un coin). `carnet.ts` choisit la suivante (jamais deux de la même sorte de suite, d'abord les moins faites) et règle le repos et le rythme des cadeaux. `quetes.ts` les fait vivre ; une quête devenue impossible (tout le monde dort) est remplacée sans rien dire.
+- **Ce qui est verrouillé** : 61 cadeaux dans `src/personnage/verrous.ts`, identiques pour tous les enfants. Chacun a son moyen (`moyenDe`) : une quête, une histoire lue jusqu'au bout, ou un devoir fini. Les 23 nouveautés du 31/12/2026 se gagnent seulement par des quêtes (demande de Quentin). Il reste visible : gris avec un cadenas dans l'appartement (`verrouilles.ts`), dans les images d'une rencontre et dans la garde-robe. Touché, `Verrou` (`personnage/Cadeau.tsx`) montre quoi faire et y emmène. Seuls les deux colliers d'Alma n'apparaissent pas : ce sont des surprises.
 - Le dernier cadeau verrouillé touché devient le souhait de l'enfant (`souhait.ts`) : il s'ouvre à coup sûr au prochain effort de sa sorte. Sans souhait : les quatre premières quêtes du jour donnent un cadeau, puis une sur deux ; les deux premières histoires et les deux premiers devoirs du jour aussi. Une quête sans cadeau donne une pluie de balles. Un devoir raté compte comme les autres.
 - **Un cadeau se comprend et se retrouve** (demande des parents du 28/12/2026) : la carte (`Cadeau.tsx`) montre l'image, une flèche et l'endroit (`FICHES` de `personnage/neufs.ts`, à remplir pour chaque nouveau cadeau). Le bouton vert y emmène l'enfant et lance le jeu (`monde.montrerCadeau`), même si le cadeau vient d'une histoire, d'un devoir ou de la rue (`aMontrer`). Tant qu'il n'a pas servi, il est « neuf » : bulle dorée sur place (`appartement/neufs.ts`), doigt sur le jeu dans les choix, étoile dans la garde-robe.
 - Se servir d'une chose dans une quête : elle doit bien se voir (`LAMPES_VISIBLES`), une bulle la montre, et la bulle, le rond doré ou y marcher suffisent. La lampe est choisie une fois pour toute la quête et il fait noir autour ; il faut l'allumer.
@@ -113,11 +114,22 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Pour tester : Espace parent > un enfant > « Tout débloquer » ou « Recommencer ».
 - Test par un robot : construire avec `VITE_ROBOT=1`, la scène est alors dans `window.appartement`. Jamais dans l'app livrée.
 
-## Mondes en 3D (école, parc, poney-club, rue de Paris, plage d'Antibes)
+## Jeu de guitare (`src/appartement/concert/`)
+
+- Demande de Quentin du 31/12/2026, planches et musiques validées le même jour. La guitare noire du mur (coin `guitare` de `plan.ts`, ouvert à tous) ou « Jouer de la musique avec Papa » ouvre `Concert.tsx` : `Maison.tsx` le met à la place de l'appartement, une seule surface 3D à la fois. Ne pas écrire dans l'app le nom du jeu vidéo célèbre du même genre.
+- `partie.ts` : les règles, sans image ni son (temps de descente, tolérance, étoiles). On ne perd jamais, au moins une étoile. Liam a trois cordes, Chloé quatre ; une couleur ET une forme par corde. Pas de choix de difficulté : de une à quatre flammes sur les pochettes, tout est ouvert.
+- `son.ts` : deux pistes lancées ensemble, l'accompagnement et la guitare de l'enfant, qui se tait un instant après une note ratée. C'est l'horloge du jeu : les notes suivent ce qu'on entend, même avec un casque sans fil ; sans son, le jeu continue. En arrière-plan, pause, puis reprise deux secondes avant.
+- `scene.ts` : le salon sans ses meubles, la famille sur l'estrade. Tout ce qui apparaît en jouant existe dès le début (notes en réserve par corde). Sous les pochettes, rien n'est dessiné. Le doigt ne montre que les premières notes de la première partie, puis après quatre notes ratées de suite.
+- Musiques : `scripts/musique/guitare/` (airs du domaine public ou inventés, sons FluidR3 GM, licence MIT). `morceaux.py` fabrique les MP3 de `content/guitare/`, puis `partitions.py` écrit `partitions.json`, les notes de chaque enfant. Les pochettes sont les SVG du même dossier.
+- Un morceau joué en entier valide la quête « musique » de Papa au retour (`vientDeJouer`). Le meilleur résultat est gardé dans `jeux` (`guitare:<morceau>`), sans être affiché.
+
+## Mondes en 3D (école, parc, poney-club, rue de Paris, plage d'Antibes, Dieppe, vacances au ski)
 
 - On y va par la porte d'entrée de l'appartement (accès `sortir` de `plan.ts`), qui lance la balade à vélo (section suivante) ; `src/mondes/Destinations.tsx` ne sert plus que de secours. `App.tsx` garde le lieu ; `Monde.tsx` dessine bulles, boutons et compteur au-dessus de la 3D.
 - `base/monde.ts` (`MondeLibre`) : marche, caméra, décor soudé, lumières du moment, coins, rencontres. Chaque monde a son `plan.ts` (mesures, obstacles), son `decor.ts` et ses jeux, qui suivent l'interface `Partie` de `base/types.ts`.
-- Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder (sauf les quêtes de la rue), et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
+- Un jeu ne se perd jamais, n'a ni niveau ni récompense à garder (sauf les quêtes), et se montre par la main animée (`indice`), sans consigne parlée. Le compteur recommence à zéro.
+- **Quêtes de l'école, du parc, des poneys et de la plage** (demande des parents du 31/12/2026) : `mondes/quetes.ts`. Une ligne par quête, `porter` (un objet posé par terre, à donner à quelqu'un) ou `faire` (un jeu du monde) ; `MondeAQuetes` les branche, `base/quetes.ts` les fait vivre. Chaque jeu annonce `m.reussir(coin)` dès un petit succès, facile pour Liam. L'objet se pose sur un point libre, à plus de 3 m des postes des copains et à plus de 1 m du rond d'un jeu. Une quête pour un proche absent ce jour-là est sautée. Celles de la rue restent dans `rue/quetes.ts`.
+- **Quêtes à exercice** (demande de Quentin du 31/12/2026) : `aider(monde, pour, exercice CP, exercice GS)` dans `mondes/quetes.ts`. On touche la personne, puis l'image ; `devoirs/Epreuve.tsx` montre l'exercice par-dessus le monde arrêté. Quatre réponses justes du premier coup ; une question ratée revient, on ne perd jamais. Elles donnent toujours un cadeau de quête, jamais un cadeau de devoir. Seulement des exercices visibles dans le menu des devoirs.
 - Pas de voix : petits sons de `ui/bruitages.ts` seulement.
 - Les proches des histoires sont dans `personnages/proches.ts` ; `base/proches.ts` en invite deux ou trois groupes au hasard au parc et au poney-club, jamais à l'école.
 - Pendant un jeu qui a un `cadre`, les arbres et les gens placés devant la caméra disparaissent ; `degage` enlève tous les arbres.
@@ -125,6 +137,8 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Un seul monde 3D à la fois : `liberer()` en sortant.
 - Visites surprises à la maison : `appartement/famille/visites.ts`. Rare exprès (réglages en haut du fichier) : la première fois à coup sûr, puis environ un retour à la maison sur six, avec trois heures de repos et seulement en journée. Si personne n'ouvre, rien n'est perdu. Les invités entrent l'un après l'autre, chacun a sa place (`accueil1`, `accueil2`), puis ils s'occupent : ils ne suivent jamais l'enfant. Deux adultes debout s'écartent toujours (`sEcarter`).
 - **Rien ne traverse la tête.** `Pantin` écarte tout seul les bras levés selon le volume de la coiffure et du chapeau, sauf pour les gestes de `AU_VISAGE` (boire, dents…). Un objet lancé part de la main, devant l'enfant (z devant, y 0,75), jamais du centre du corps. À poney, la bombe remplace le chapeau (`sousCasque`). `glisser` place l'enfant d'un coup à la première image d'une activité. Distances des échanges : au moins 1 m entre deux têtes, 1,75 m avec un poney.
+- `suivi = true` sur une `Partie` : le doigt tenu sans bouger est renvoyé à chaque image. À mettre dès que la caméra bouge et que l'enfant va vers le doigt (sinon il dérive).
+- Les objets faits avec `objet()` rendent leur mémoire tout seuls une fois retirés de la scène (`balayer`) : un `removeFromParent()` suffit.
 
 ## Le temps qu'il fait (soleil, pluie, neige)
 - `src/app/meteo.ts` choisit le temps de chaque lieu d'après la date, sans rien garder : le même sur tous les appareils, différent d'un lieu à l'autre, nouveau chaque jour. La neige ne vient qu'en décembre, janvier et février. `NEIGE` : les jours où TOUT est enneigé (demande de Quentin du 31/12/2026) ; pour prolonger, changer la date de fin. La plage a toujours du soleil. Les fenêtres de l'appartement et la balade à vélo ont le même temps (`paris`).
@@ -141,6 +155,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `longtail.ts` (le vélo), `equipage.ts` (Papa et les passagers), `membres.ts` : bras et jambes sont REFAITS à chaque image entre l'épaule et l'endroit tenu, le coude se plie tout seul. Les mains se ferment sur le guidon et la rambarde : rien ne doit traverser le vélo ni les têtes (retour de Quentin). Le plus petit (`maternelle`) est devant, le `cp` derrière ; une place reste vide s'il n'y a qu'un enfant.
 - L'ombre de la ville n'est redessinée que tous les 5 mètres ; celles des gens passent par `rendu/ombres.ts`. Garder moins de 600 000 triangles par image, comme le parc.
 - Le visage de Papa (`appartement/famille/visagePapa.ts`, d'après son portrait) sert ici et dans l'appartement.
+- Dans `trajet.ts`, `this.dans(f, ms)` et jamais `setTimeout` : ce qui est prévu s'oublie quand l'enfant s'en va.
 
 ## Plage d'Antibes (`src/mondes/plage/`)
 - Départ : Papa emmène les enfants à vélo jusqu'à la gare de Lyon (`place('plage')` de `velo/sections.ts`), Maman y attend, puis `app/Train.tsx` montre dix secondes de TGV (dessin SVG de `dessinsTrain.ts`). Toucher le train = klaxon ; toucher la barre = arriver tout de suite. `app/Sortie.tsx` enchaîne les deux.
@@ -148,6 +163,20 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Jeux : `eau.ts` (baignade avec quatre bouées, plongeon avec quatre figures), `sable.ts` (châteaux, dessin dans le sable mouillé, trésor, Papa sous le sable), `jeux.ts` (ballon avec Maman, crabes). Le glacier et les moules du château viennent de `parc/jeux.ts`.
 - La mer est transparente : tout ce qui vole au-dessus (gouttes, étoiles) a un `renderOrder` plus grand que celui de l'eau, sinon il disparaît.
 - Tenue d'été pour les adultes et les proches (paramètre `ete`), pieds nus pour l'enfant. Il y fait toujours beau, même la semaine de neige.
+
+## Dieppe (`src/mondes/dieppe/`)
+- La maison de Papi Guitare et Fanny (inventée, aucune photo), le port de pêche, le phare au bout de la jetée, la plage de galets. On y va à vélo puis en train, comme à Antibes (dessins de `app/dessinsTrainDieppe.ts`). Il y fait toujours beau, même la semaine de neige.
+- `plan.ts` : mesures, obstacles, places. `decor.ts` : bateaux, phare, étal, falaises, mer. `maison.ts` : la façade, qui se soulève quand on entre, et la grande pièce. `gens.ts` : le pêcheur, la poissonnière, la gardienne. `objets.ts` : ce que l'on porte et les gestes. `dieppe.ts` : le monde. Papi et Fanny attendent devant la porte, et passent dedans avec l'enfant (`recevoir`).
+- Neuf jeux dans `jeux.ts` : concert (Frère Jacques), crêpes, pêche, chalutier, tri de la pêche, phare, ricochets, tour de galets, cerf-volant. Personne ne perd.
+- Outils communs aux mondes, nés ici : `base/quetes.ts` (les quêtes en images ; vingt dans `dieppe/quetes.ts`), `base/etapes.ts` (les jeux pas à pas), et dans le plan `terre` et `fond` (sol en morceaux quand il y a de l'eau) et l'horizon `large` (rien que le ciel).
+- `nappe` : une surface est vue du côté où u puis v tournent dans le sens inverse des aiguilles d'une montre. À l'envers, elle est invisible, sans aucune erreur.
+
+## Vacances au ski (`src/mondes/ski/`)
+- On y va à vélo puis en train, comme à Antibes (dessins de `app/dessinsTrainSki.ts`). Il y neige toujours : le dernier paramètre de `MondeLibre` impose `neige`. Tout le monde a moufles et bonnet (`couvrirDeLaine`), et l'enfant une tenue chaude dans ses couleurs (`enTenueDeNeige`).
+- `plan.ts` : mesures, et la forme de la montagne (`hauteur`, `pente`, `pisteSki`, `pisteLuge`). `montagne.ts` : terrain, sapins rangés par tranches, sommets au loin. `decor.ts` : chalets, télésiège, tremplins, engins de glisse. `gestes.ts` : gestes et vêtements chauds. `gens.ts` : le moniteur et la dame du chalet. `ski.ts` : le monde (`Station`).
+- Jeux : `descente.ts` (ski ou surf, luge avec Papa, bouée ou bob), `jeux.ts` (bonhomme de neige, bataille de boules, patinoire, chocolat chaud, ange). On ne tombe pas et on ne perd rien. Seize quêtes dans `quetes.ts`, avec `base/quetes.ts`.
+- Le terrain monte : `solSous` donne la hauteur du sol pour l'ombre, `sauterCamera` et `regarder` déplacent la caméra d'un coup entre le village et le sommet.
+- `images.ts` est commun à tous les mondes : `bonnetSki` et `boueeSki` ne sont pas le bonnet marin ni la bouée de Dieppe.
 
 ## Rue de Paris (`src/mondes/rue/`)
 - Sept lieux côte à côte, tous ouverts : la maison (hall de l'immeuble, son ascenseur s'ouvre et ramène à l'appartement : `MonterChezNous`), le magasin, la boulangerie, l'immeuble haussmannien, le bricolage, la pharmacie, la caserne. Quand l'enfant passe la porte, la façade se soulève comme celle d'une maison de poupée ; `lieu` dit où il est, `force` l'impose pendant une activité.

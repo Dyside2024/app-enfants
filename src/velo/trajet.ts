@@ -27,7 +27,7 @@ import { Passager, Pilote } from './equipage'
 import { M, pedale, pedalier, PEDALIER, roue, ROUES, velo } from './longtail'
 import { matieres, oublierMatieres, souffler as faireVent, villeSous } from './matieres'
 import { Pigeons } from './pigeons'
-import { auBout, butte, champ, copie, oublierFormes, place, quai, rue, RUE, type But, type Section } from './sections'
+import { auBout, butte, champ, copie, EN_TRAIN, oublierFormes, place, quai, rue, RUE, type But, type Section } from './sections'
 
 /*
  * La balade à vélo : Papa pédale tout seul, les enfants sont passagers. On touche les gens pour leur faire coucou, les
@@ -349,12 +349,12 @@ export class Balade extends Monde3D {
       const copain = copains.pop() ?? 0
       const proche: ProcheId | null = but === 'ecole' ? 'maitresse' : but === 'poneys' || but === 'tour' ? 'maylis' : null
       if (proche) prevoirProches(proche)
-      const seul = but === 'ecole' || (!proche && but !== 'plage')
+      const seul = but === 'ecole' || (!proche && !EN_TRAIN.includes(but))
       if (seul) prevoirCopains(copain)
       type Attend = [corps: () => Personnage, nom: string, voix: number, geste: string]
       const attendent: Attend[] = []
       if (proche) attendent.push([() => fabriquerProche(proche), NOMS[proche], VOIX[proche], but === 'tour' ? 'photo' : 'saluer'])
-      if (but === 'plage') attendent.push([() => fabriquerMaman(true), 'Maman', 1.1, 'saluer'])
+      if (EN_TRAIN.includes(but)) attendent.push([() => fabriquerMaman(but === 'plage'), 'Maman', 1.1, 'saluer'])
       if (seul) attendent.push([() => fabriquerCopain(copain), '', 1.5, 'sauterHaut'])
       attendent.forEach(([corps, nom, voix, geste], i) => plusTard(() => this.inviter(corps(), nom, voix, debut + s.gens[i + 1 < s.gens.length ? i + 1 : i][0], s.gens[1][1], geste)))
       if (but === 'poneys') plusTard(() => this.inviter(fabriquerPoney('caramel'), 'Caramel', 1, debut + 27.6, -1.6, 'content', true))
@@ -390,8 +390,9 @@ export class Balade extends Monde3D {
   /** La barre du trajet : on arrive tout de suite. */
   arriver() {
     if (this.phase !== 'route' || this.but === null) return
-    if (this.but === 'tour') this.fin = 0.001 // un voile passe, le temps d'aller devant la tour
-    else this.finir()
+    if (this.but !== 'tour') return this.finir()
+    // Un voile passe, le temps d'aller devant la tour. Toucher encore la barre ne le relance pas.
+    if (!this.fin && this.arret - this.x > 3) this.fin = 0.001
   }
   /** L'éclair : plus on appuie, plus Papa pédale vite. */
   accelerer() {
@@ -401,7 +402,7 @@ export class Balade extends Monde3D {
     jouerSerie(Math.round(this.elan * 5) - 1)
     if (avant < 0.75 && this.elan >= 0.75) {
       for (const p of this.passagers) p.faire('haut', 1.8)
-      setTimeout(() => jouerRire(1.4), 150)
+      this.dans(() => jouerRire(1.4), 150)
     }
   }
   /** L'élan, de 0 à 1, pour la jauge autour du bouton. */
@@ -412,9 +413,9 @@ export class Balade extends Monde3D {
     jouerTimbre()
     const n = this.pigeons.reduce((t, p) => t + p.effrayer(this.x + 1, 7.5), 0)
     if (n) {
-      setTimeout(() => jouerTape(), 120)
+      this.dans(() => jouerTape(), 120)
       this.passagers.forEach((p) => p.faire('haut', 1.5))
-      setTimeout(() => jouerRire(1.35), 250)
+      this.dans(() => jouerRire(1.35), 250)
     }
     // Les passants se retournent.
     for (const a of this.amis) if (Math.abs(a.x - this.x - 1) < 9) a.reste = Math.max(a.reste, 1.4)
@@ -425,8 +426,8 @@ export class Balade extends Monde3D {
     this.zigzag = 2.6
     for (const p of this.passagers) p.faire('chatouille', 2.2)
     jouerRire(0.62)
-    setTimeout(() => jouerRire(1.4), 420)
-    setTimeout(() => jouerRire(0.66), 900)
+    this.dans(() => jouerRire(1.4), 420)
+    this.dans(() => jouerRire(0.66), 900)
   }
   private saluer(a: Ami) {
     a.reste = 3
@@ -437,10 +438,10 @@ export class Balade extends Monde3D {
     this.nom = { ami: a, reste: 2.2 }
     const tete = new Vector3(a.x, a.corps.hauteur + 0.2, a.z)
     this.signes.lancer('coeur', tete, 0.42)
-    setTimeout(() => this.signes.lancer('coeur', tete, 0.32), 260)
+    this.dans(() => this.signes.lancer('coeur', tete, 0.32), 260)
     if (a.poney) jouerSabot()
     else jouerMots(a.voix)
-    setTimeout(() => jouerRire(1.45), 380)
+    this.dans(() => jouerRire(1.45), 380)
   }
   private eclater(s: Savon) {
     appris.savon = true
@@ -497,6 +498,15 @@ export class Balade extends Monde3D {
     this.phase = p
     this.onPhase(p)
   }
+  /** Un petit rendez-vous dans `ms` millisecondes, oublié si l'enfant s'en va avant. */
+  private dans(f: () => void, ms: number) {
+    const id = window.setTimeout(() => {
+      this.rendezVous.delete(id)
+      f()
+    }, ms)
+    this.rendezVous.add(id)
+  }
+  private rendezVous = new Set<number>()
   private finir() {
     if (this.phase === 'fini' || !this.but) return
     this.changer('fini')
@@ -576,7 +586,7 @@ export class Balade extends Monde3D {
         this.arrivee = true
         jouerArrivee()
         for (const p of this.passagers) p.faire('haut', 3)
-        setTimeout(() => this.finir(), 1700)
+        this.dans(() => this.finir(), 1700)
       }
     }
     if (this.phase === 'photo' && this.photoDans < Infinity) {
@@ -765,6 +775,7 @@ export class Balade extends Monde3D {
   }
 
   liberer() {
+    this.rendezVous.forEach((id) => clearTimeout(id))
     oublierAttendus()
     this.signes.liberer()
     this.taches = []

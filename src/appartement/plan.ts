@@ -258,7 +258,7 @@ export const ACCES: Acces[] = [
   },
 ]
 
-export type CoinId = 'table' | 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre'
+export type CoinId = 'table' | 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre' | 'guitare'
 
 /** Un coin où l'enfant fait quelque chose sur place (voir coins.ts). Sa bulle ne se montre que dans la même pièce. */
 export interface Coin {
@@ -276,6 +276,8 @@ export const COINS: Coin[] = [
   // Seulement pendant les repas, quand la famille est assise.
   { id: 'table', piece: 'sejour', bulle: 'dessus', couleur: '#e8604a', objet: [autourDeLaTable(105, 1)[0], 0.95, autourDeLaTable(105, 1)[1]], devant: autourDeLaTable(145, 1.5) },
   { id: 'fenetre', piece: 'sejour', bulle: 'dessus', couleur: '#3a8ee6', objet: [2.85, 1.35, 0.15], devant: [2.95, 0.6] },
+  // La guitare noire de Papa, au mur : elle ouvre le concert (concert/).
+  { id: 'guitare', piece: 'sejour', bulle: 'dessus', couleur: '#e8483f', objet: [0.2, 1.75, 6.2], devant: [1.05, 5.75] },
   { id: 'sauter', piece: 'parents', bulle: 'dessus', couleur: '#f0803c', objet: [11.6, 0.75, 18.35], devant: [12.95, 18.35] },
   { id: 'dents', piece: 'bain', bulle: 'dessus', couleur: '#2fb380', objet: [12.55, 1, 11.5], devant: [12.5, 12.25] },
   { id: 'bain', piece: 'bain', bulle: 'dessus', couleur: '#3a8ee6', objet: [12.6, 0.7, 14.4], devant: [12.6, 13.5] },

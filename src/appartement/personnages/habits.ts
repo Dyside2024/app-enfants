@@ -35,6 +35,9 @@ export interface Habits {
   sansCol: boolean
 }
 
+/** Un petit flocon à six branches, posé sur le tissu. */
+const flocon = (c: string, x: number, y: number, z: number, r: number, plus: { ry?: number; rx?: number } = {}): Pieces => serie(3, (i) => capsule(c, r * 0.13, r * 1.7, { x, y, z, rz: i * 1.047, ...plus }))
+
 /** Un anneau qui fait le tour du corps à la hauteur `y`. */
 const tour = (c: string, y: number, e: number, plus = 0): Pieces => {
   const r = BUSTE[0] * Math.sqrt(Math.max(0.05, 1 - (y / BUSTE[1]) ** 2)) + plus
@@ -104,6 +107,8 @@ function accessoire({ forme, couleur: c }: Choix): Pieces {
 }
 
 /** Une capuche tout autour de la tête, ouverte sur le visage. */
+/** Un point du devant d'un capuchon, au-dessus du visage. */
+const surCapuchon = (x: number, y: number) => surface([0.64, 0.66, 0.62], x, y - 0.02) - 0.03
 const capuchon = (c: string): Pieces => [calotte(c, [0.64, 0.66, 0.62], 2.1, 0.98, 0.02, -0.03), anneau(c, 0.5, 0.075, { y: 0.02, z: 0.24, t: [1.08, 1.1, 1] })]
 
 function costume({ forme, couleur: c }: Choix, coiffure: string): (Partial<Habits> & Pick<Habits, 'haut' | 'bas' | 'pieds'>) | null {
@@ -197,6 +202,87 @@ function costume({ forme, couleur: c }: Choix, coiffure: string): (Partial<Habit
         tete: [calotte(c, [0.62, 0.7, 0.6], 1.32, 0.24, 0.03), cone(c, 0.4, 0.5, { x: 0.12, y: 0.72, z: -0.18, rz: -0.5, rx: -0.2 }), boule(c, 0.36, 0.76, -0.22, [0.2, 0.12, 0.13], { rz: -0.7 }), boule(blanc, 0.55, 0.58, -0.2, 0.13), anneau(blanc, 0.6, 0.095, { y: 0.21, z: -0.045, rx: Math.PI / 2 - 0.24 })],
       }
     }
+    case 'panda': {
+      const blanc = '#fbfaf6'
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, c), capuche: true, corps: [boule(blanc, 0, -0.07, 0.05, [0.32, 0.37, 0.29]), boule(blanc, 0, -0.24, -0.33, 0.1)],
+        tete: [...capuchon(blanc), ...oreillesRondes(c, clair(c, 0.25)), ...deux((s) => [boule(c, s * 0.19, 0.49, surCapuchon(0.19, 0.49), [0.075, 0.1, 0.045], { rz: -s * 0.4, rx: -0.7 }), perle('#ffffff', s * 0.18, 0.515, surCapuchon(0.18, 0.515) + 0.045, 0.026)]), boule(c, 0, 0.43, surCapuchon(0, 0.43) + 0.01, [0.055, 0.04, 0.04])],
+      }
+    }
+    case 'renard':
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, NUIT), capuche: true,
+        corps: [...ventre(CREME), ...souple('queue', [...serie(6, (i) => boule(c, 0, -0.24 + (i / 5) ** 2 * 0.2, -0.3 - i * 0.085, 0.085 + Math.sin((i / 5) * 2.4) * 0.09)), boule(CREME, 0, 0.05, -0.82, [0.11, 0.13, 0.15], { rx: -0.6 })])],
+        tete: [...capuchon(c), ...deux((s) => [cone(c, 0.2, 0.42, { x: s * 0.38, y: 0.64, z: 0, rz: -s * 0.3, t: [1, 1, 0.6] }), cone(CREME, 0.125, 0.27, { x: s * 0.375, y: 0.62, z: 0.075, rz: -s * 0.3, t: [1, 1, 0.6] }), cone(NUIT, 0.085, 0.16, { x: s * 0.418, y: 0.785, z: 0, rz: -s * 0.3, t: [1, 1, 0.66] }), perle(NUIT, s * 0.17, 0.5, surCapuchon(0.17, 0.5) + 0.01, 0.045)]), boule(CREME, 0, 0.42, surCapuchon(0, 0.42) - 0.01, [0.13, 0.06, 0.05], { rx: -0.6 }), boule(NUIT, 0, 0.44, surCapuchon(0, 0.44) + 0.035, [0.055, 0.042, 0.04])],
+      }
+    case 'requin':
+      return {
+        ...h('pull', 'pantalon', 'bottes'), capuche: true,
+        corps: [...ventre('#f4f7fa'), ...deux((s) => serie(3, (i) => capsule(fonce(c, 0.3), 0.011, 0.1, { x: s * (0.25 + i * 0.035), y: 0.1, z: devant(0.25 + i * 0.035, 0.1) + 0.008, rz: s * 0.15 }))), boule(fonce(c, 0.1), 0, 0.12, -0.36, [0.04, 0.17, 0.16], { rx: -0.5 }), ...souple('queue', [...serie(5, (i) => boule(c, 0, -0.24, -0.28 - i * 0.1, 0.17 - i * 0.026)), boule(fonce(c, 0.12), 0, -0.08, -0.79, [0.04, 0.2, 0.1], { rx: -0.45 }), boule(fonce(c, 0.12), 0, -0.36, -0.77, [0.04, 0.15, 0.09], { rx: 0.5 })])],
+        tete: [
+          ...capuchon(c), boule(fonce(c, 0.12), 0, 0.72, -0.14, [0.06, 0.27, 0.2], { rx: -0.45 }), ...deux((s) => [boule('#ffffff', s * 0.31, 0.56, 0.25, 0.085), perle(NUIT, s * 0.315, 0.575, 0.325, 0.048)]),
+          ...serie(7, (i) => (i - 3) * 0.12).map((x) => { const y = 0.345 - x * x * 1.2; return cone('#ffffff', 0.05, 0.12, { x, y, z: surCapuchon(x, y) + 0.015, rz: Math.PI, rx: -0.35, t: [1, 1, 0.5] }) }),
+        ],
+      }
+    case 'cuisinier': {
+      const blanc = '#fdfdfb'
+      return {
+        ...h('pull', 'pantalon', 'chaussons', blanc, '#6d7b93', NUIT), couvre: true,
+        corps: [...[0.14, 0.02, -0.1].flatMap((y) => deux((s) => [perle(c, s * 0.075, y, devant(0.075, y) + 0.008, 0.027)])), ...collier(c, 0.055), boule(c, 0, 0.27, 0.26, 0.05), ...deux((s) => [boule(fonce(c, 0.12), s * 0.05, 0.18, 0.285, [0.045, 0.09, 0.025], { rz: s * 0.4 })])],
+        tete: [calotte(blanc, [0.6, 0.62, 0.58], 1.25, 0.2, 0.03), rouleau(blanc, 0.6, 0.585, 0.24, { y: 0.4, z: -0.08, rx: -0.2 }), anneau('#dfe4ec', 0.592, 0.018, { y: 0.29, z: -0.055, rx: Math.PI / 2 - 0.2 }), boule(blanc, 0, 0.74, -0.15, [0.5, 0.26, 0.5]), ...serie(8, (i) => boule(blanc, Math.sin(i * 0.785) * 0.45, 0.72 + Math.cos(i * 0.785) * 0.08, -0.15 + Math.cos(i * 0.785) * 0.44, 0.24))],
+      }
+    }
+    case 'pecheur':
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, c, fonce(c, 0.5)), couvre: true,
+        corps: [...tour(fonce(c, 0.14), -0.33, 0.05, 0.035), capsule(fonce(c, 0.22), 0.012, 0.4, { z: 0.312 }), ...[0.14, 0, -0.14].flatMap((y) => [capsule('#5a4030', 0.018, 0.09, { y, z: devant(0, y) + 0.018, rz: Math.PI / 2 }), perle(CREME, -0.06, y, devant(0.06, y) + 0.022, 0.022)]), ...collier(fonce(c, 0.14), 0.06), ...deux((s) => [boule(fonce(c, 0.14), s * 0.1, 0.26, 0.26, [0.1, 0.05, 0.035], { rz: s * 0.6 }), capsule(fonce(c, 0.25), 0.014, 0.11, { x: s * 0.2, y: -0.16, z: devant(0.2, -0.16) + 0.008, rz: Math.PI / 2 })])],
+        // Le bord descend dans la nuque et se relève au-dessus des yeux.
+        tete: [calotte(c, [0.63, 0.68, 0.61], 1.3, 0.24, 0.03), rouleau(fonce(c, 0.08), 0.6, 0.86, 0.17, { y: 0.24, z: -0.13, rx: -0.3, t: [1, 1, 1.06] }), anneau(fonce(c, 0.16), 0.655, 0.016, { y: 0.03, ry: Math.PI / 2, rz: 0.12, t: [0.94, 1.03, 1] }, 2.1)],
+      }
+    case 'sirene': {
+      const [lilas, ecaille] = ['#a78be8', clair(c, 0.35)]
+      return {
+        ...h('robelongue', 'pantalon', 'chaussons', c, c, ecaille),
+        corps: [
+          boule(lilas, 0, 0.075, 0, [0.374, 0.37, 0.314]), ...tour(OR, -0.13, 0.03, 0.02), boule('#f6b3cd', 0, 0.08, 0.285, [0.12, 0.105, 0.05]), ...[-0.8, -0.4, 0, 0.4, 0.8].map((a) => capsule('#e889b0', 0.008, 0.1, { x: Math.sin(a) * 0.065, y: 0.04 + Math.cos(a) * 0.045, z: 0.334 - Math.abs(a) * 0.014, rz: -a })),
+          ...souple('jupe', serie(3, (j) => j).flatMap((j) => serie(11, (i) => {
+            const [a, k] = [((i + (j % 2) / 2) / 11) * Math.PI * 2, 0.22 + j * 0.25]
+            const r = 0.33 + 0.27 * k
+            return perle(ecaille, Math.sin(a) * r, -0.16 - 0.58 * k, Math.cos(a) * r * 0.88, [0.075, 0.055, 0.03], { ry: a, rx: -0.4 })
+          }))),
+        ],
+        tete: [anneau(OR, 0.56, 0.028, { y: 0.3, z: 0, rx: Math.PI / 2 - 0.35 }), etoile('#f0803c', 0.15, { y: appui(coiffure) - 0.06, z: 0.46, rx: -0.45 }), ...deux((s) => [0.45, 0.8].map((a, i) => perle(i ? CREME : '#f6b3cd', s * Math.sin(a) * 0.585, 0.46 - i * 0.07, Math.cos(a) * 0.56, 0.055)))],
+      }
+    }
+    case 'glaces': {
+      const argent = '#dbe9f5'
+      const y = appui(coiffure)
+      return {
+        ...h('robelongue', 'pantalon', 'ballerines', c, CREME, argent),
+        corps: [...cape(clair(c, 0.75)), ...collier('#ffffff', 0.085), ...ceinture(argent, '#ffffff', -0.12), ...flocon('#ffffff', 0, 0.08, devant(0, 0.08) + 0.008, 0.075), ...deux((s) => [boule('#ffffff', s * 0.33, 0.24, 0, 0.12)]),
+          ...souple('jupe', [[-0.55, 0.45], [0.5, 0.55], [0, 0.72], [-1.3, 0.7], [1.3, 0.65]].flatMap(([a, k]) => { const r = 0.335 + 0.27 * k; return flocon('#ffffff', Math.sin(a) * r, -0.16 - 0.58 * k, Math.cos(a) * r * 0.9, 0.07, { ry: a }) }))],
+        tete: [anneau(argent, 0.36, 0.035, { y: y - 0.01, rx: Math.PI / 2 }), ...serie(9, (i) => { const a = (i / 9) * Math.PI * 2; const l = 0.2 + Math.max(0, Math.cos(a)) * 0.2; return cone(i % 2 ? clair(c, 0.55) : '#ffffff', 0.062, l, { x: Math.sin(a) * 0.36, y: y + l / 2, z: Math.cos(a) * 0.36, rx: Math.cos(a) * 0.15, rz: -Math.sin(a) * 0.15 }) }), perle(c, 0, y + 0.02, 0.4, 0.05)],
+      }
+    }
+    case 'ninja': {
+      const vif = luminosite(c) > 0.5 ? NUIT : '#d8402f'
+      return {
+        ...h('pull', 'pantalon', 'chaussons', c, c, NUIT), capuche: true,
+        corps: [...deux((s) => [capsule(fonce(c, 0.35), 0.022, 0.4, { x: s * 0.07, y: 0.1, z: devant(0.07, 0.1) + 0.004, rz: s * 0.55 })]), ...ceinture(vif, fonce(vif, 0.2)), ...deux((s) => [capsule(vif, 0.028, 0.13, { x: s * 0.05, y: -0.3, z: 0.31, rz: s * 0.3 })])],
+        tete: [...capuchon(c), anneau(vif, 0.6, 0.05, { y: 0.32, z: -0.065, rx: Math.PI / 2 - 0.12, t: [1, 0.98, 1.4] }), boule('#c6ccda', 0, 0.39, 0.56, [0.17, 0.08, 0.035], { rx: -0.15 }), etoile(NUIT, 0.055, { y: 0.395, z: 0.592, rx: -0.15 }), boule(vif, 0, 0.27, -0.64, 0.07), ...deux((s) => [boule(vif, s * 0.1, 0.12, -0.7, [0.055, 0.17, 0.025], { rz: s * 0.5 })])],
+      }
+    }
+    case 'aviateur': {
+      const foulard = luminosite(c) > 0.75 ? '#d8402f' : CREME
+      return {
+        ...h('pull', 'pantalon', 'bottes', c, '#c9b48c', fonce(c, 0.45)), couvre: true,
+        corps: [capsule(fonce(c, 0.4), 0.014, 0.4, { z: 0.312 }), ...deux((s) => [capsule(fonce(c, 0.35), 0.014, 0.1, { x: s * 0.2, y: -0.14, z: devant(0.2, -0.14) + 0.008, rz: Math.PI / 2 }), boule(OR, 0.15 + s * 0.045, 0.08, devant(0.15, 0.08) + 0.008, [0.05, 0.022, 0.014], { rz: s * 0.25 })]), perle(OR, 0.15, 0.075, devant(0.15, 0.075) + 0.014, 0.026), anneau(foulard, 0.21, 0.08, { y: 0.35, rx: Math.PI / 2 - 0.1 }), boule(melange(foulard, '#8d95a8', 0.18), -0.12, 0.15, 0.305, [0.075, 0.19, 0.04], { rz: -0.15, rx: -0.12 })],
+        tete: [
+          calotte(fonce(c, 0.08), [0.625, 0.645, 0.61], 1.8, 0.68, 0.03), ...deux((s) => [boule(fonce(c, 0.18), s * 0.57, -0.08, 0, [0.09, 0.26, 0.17])]), anneau(NUIT, 0.555, 0.03, { y: 0.34, z: -0.06, rx: Math.PI / 2 - 0.2, t: [1, 0.95, 1.3] }),
+          ...deux((s) => [boule('#8fd0f0', s * 0.17, 0.47, 0.47, [0.13, 0.105, 0.05], { rx: -0.6, ry: s * 0.3 }), anneau(OR, 0.125, 0.028, { x: s * 0.17, y: 0.475, z: 0.485, rx: -0.6, ry: s * 0.3, t: [1.08, 0.88, 1] }), perle('#ffffff', s * 0.17 - 0.045, 0.525, 0.5, [0.03, 0.018, 0.015])]),
+        ],
+      }
+    }
   }
   return null
 }
@@ -205,7 +291,7 @@ const bordFer: Pieces = [anneau('#8d95a8', 0.63, 0.035, { y: 0.24, z: -0.045, rx
 export function habitsDe(t: Tenue): Habits {
   const rien = { corps: [], tete: [], couvre: false, capuche: false, vitre: false, dos: false, sansCol: false }
   const deguise = costume(t.deguisement, t.cheveux.forme)
-  if (deguise) return { ...rien, ...deguise, dos: ['fee', 'astronaute'].includes(t.deguisement.forme), sansCol: true }
+  if (deguise) return { ...rien, ...deguise, dos: ['fee', 'astronaute', 'requin'].includes(t.deguisement.forme), sansCol: true }
   const { pieces, couvre } = chapeau(t.tete, t.cheveux.forme)
   return { ...rien, haut: t.haut, bas: t.bas, pieds: t.pieds, tete: pieces, couvre, dos: ['sac', 'ailes', 'fusees'].includes(t.plus.forme) || t.haut.forme === 'capuche', corps: accessoire(t.plus) }
 }
@@ -215,7 +301,8 @@ export function contraintes(t: Tenue, h: Habits): Contraintes {
   const nu = t.deguisement.forme === 'rien'
   return {
     couvert: h.couvre, capuche: h.capuche, bulle: h.vitre, dos: h.dos,
-    sommet: nu ? ['couronne', 'fete', 'noeud', 'oreilles', 'casque'].includes(t.tete.forme) : t.deguisement.forme === 'princesse',
+    sommet: nu ? ['couronne', 'fete', 'noeud', 'oreilles', 'casque'].includes(t.tete.forme) : ['princesse', 'glaces'].includes(t.deguisement.forme),
+    pose: nu ? t.tete.forme !== 'rien' : true,
     arceau: nu ? arceau(t.tete.forme, t.cheveux.forme) : null,
   }
 }
@@ -229,7 +316,7 @@ export function corps(h: Habits, peau: string): Pieces {
   const { forme: b, couleur: cb } = h.bas
   const sur = contraste(c)
   const robe = ROBES.includes(f)
-  const g: Pieces = [boule(c, 0, 0, 0, BUSTE), boule(robe ? c : cb, 0, -0.27, 0, [0.352, 0.2, 0.3]), ...en('peau', [rouleau(fonce(peau, 0.08), 0.13, 0.15, 0.16, { y: 0.42 })])]
+  const g: Pieces = [boule(f === 'mariniere' ? CREME : c, 0, 0, 0, BUSTE), boule(robe ? c : cb, 0, -0.27, 0, [0.352, 0.2, 0.3]), ...en('peau', [rouleau(fonce(peau, 0.08), 0.13, 0.15, 0.16, { y: 0.42 })])]
   let col = h.sansCol ? [] : collier(f === 'pull' && c === '#2f8f7a' ? OR : sur, 0.042)
 
   if (f === 'rayures') g.push(...[0.24, 0.1, -0.04].flatMap((y) => tour(sur, y, 0.03, -0.012)))
@@ -242,6 +329,18 @@ export function corps(h: Habits, peau: string): Pieces {
     g.push(pose(-0.02, 0, 0.12, 0.085), pose(0.11, 0.12, 0.075, 0.06), pose(0.07, 0.06, 0.04, 0.08), pose(-0.14, 0.03, 0.08, 0.035), pose(-0.06, -0.09, 0.03, 0.06), pose(0.045, -0.09, 0.03, 0.06), ...[-0.08, -0.01, 0.05].map((x) => cone(OR, 0.03, 0.07, { x, y: 0.1, z: devant(x, 0.1) + 0.015 })), perle(CREME, 0.13, 0.135, devant(0.13, 0.135) + 0.03, 0.014))
   }
   if (f === 'foot') g.push(...tour(sur, 0.2, 0.026, -0.006), capsule(sur, 0.026, 0.13, { y: 0.08, z: devant(0, 0.08) + 0.004, rz: Math.PI / 2 }), capsule(sur, 0.026, 0.19, { x: 0.025, y: -0.02, z: devant(0, -0.02) + 0.004, rz: -0.42 }))
+  if (f === 'mariniere') g.push(...[0.27, 0.2, 0.13, 0.06, -0.01, -0.08, -0.15].flatMap((y) => tour(c, y, 0.017, -0.006)))
+  if (f === 'arcenciel') g.push(...['#e8483f', '#f0803c', '#ffd23f', '#5fae6f', '#3a8ee6', '#8e6cef'].flatMap((q, i) => tour(q, 0.2 - i * 0.055, 0.03, -0.016)))
+  if (f === 'planetes') {
+    const z = (x: number, y: number) => devant(x, y) - 0.006
+    g.push(boule('#f0803c', -0.15, 0.09, z(0.15, 0.09), [0.062, 0.062, 0.03]), boule(OR, 0.09, 0.03, z(0.09, 0.03), [0.09, 0.09, 0.035]), anneau('#f6b3cd', 0.13, 0.013, { x: 0.09, y: 0.03, z: z(0.09, 0.03) + 0.025, rx: Math.PI / 2 - 0.35, rz: 0, ry: 0.25 }, Math.PI * 2), boule('#7cc7ee', -0.05, -0.09, z(0.05, -0.09), [0.04, 0.04, 0.022]),
+      ...[[-0.2, -0.06], [0.2, 0.17], [-0.03, 0.18], [0.17, -0.11], [-0.22, 0.2]].map(([x, y]) => etoile('#fff3b0', 0.028, { x, y, z: z(x, y) })), ...serie(8, (i) => perle('#fff3b0', Math.sin(1.4 + i * 0.5) * 0.35, 0.16 - (i % 3) * 0.12, Math.cos(1.4 + i * 0.5) * 0.29, 0.018)))
+  }
+  if (f === 'flocons') g.push(...[0.22, -0.12].flatMap((y) => tour(sur, y, 0.012, -0.002)), ...[0, 0.75, -0.75, 1.5, -1.5, 2.3, -2.3, Math.PI].flatMap((a) => flocon(sur, Math.sin(a) * 0.368, 0.05, Math.cos(a) * 0.308, a ? 0.055 : 0.08, { ry: a })), ...serie(14, (i) => perle(sur, Math.sin(i * 0.449) * 0.312, 0.265, Math.cos(i * 0.449) * 0.26, 0.018)))
+  if (f === 'doudoune') {
+    g.push(...[0.24, 0.12, 0, -0.12, -0.24].flatMap((y) => tour(c, y, 0.075, -0.035)), capsule(sur, 0.016, 0.44, { y: 0, z: 0.352 }))
+    col = [anneau(fonce(c, 0.12), 0.2, 0.095, { y: 0.35, z: 0.01, rx: Math.PI / 2 - 0.12 }), perle(sur, 0, 0.29, 0.305, 0.03)]
+  }
   if (f === 'capuche') {
     const q = fonce(c, 0.18)
     g.push(boule(q, 0, -0.13, 0.17, [0.2, 0.12, 0.155]))
@@ -252,6 +351,7 @@ export function corps(h: Habits, peau: string): Pieces {
     col = [...collier(fonce(c, 0.18), 0.05), ...deux((s) => [boule(fonce(c, 0.18), s * 0.12, 0.25, 0.25, [0.09, 0.05, 0.035], { rz: s * 0.7 })])]
   }
   if (b === 'jupe' && !robe) g.push(anneau(fonce(cb, 0.16), 0.335, 0.026, { y: -0.21, rx: Math.PI / 2, t: [1, 0.88, 1] }), ...souple('jupe', [pan(cb, 0.33, 0.49, 0.3, { y: -0.35, t: [1, 1, 0.88] }), ...serie(10, (i) => i * 0.628).map((a) => capsule(fonce(cb, 0.12), 0.011, 0.25, { x: Math.sin(a) * 0.418, y: -0.36, z: Math.cos(a) * 0.37, rx: -Math.cos(a) * 0.44, rz: Math.sin(a) * 0.48 }))]))
+  if (b === 'tutu' && !robe) g.push(anneau(fonce(cb, 0.18), 0.335, 0.032, { y: -0.2, rx: Math.PI / 2, t: [1, 0.88, 1] }), ...souple('tutu', [0, 1, 2].flatMap((i) => [pan([cb, clair(cb, 0.22), clair(cb, 0.45)][i], 0.33, 0.52 + i * 0.045, 0.1 + i * 0.05, { y: -0.25 - i * 0.025, t: [1, 1, 0.9] }), ...serie(i === 2 ? 18 : 0, (k) => perle(clair(cb, 0.6), Math.sin(k * 0.349) * 0.605, -0.4, Math.cos(k * 0.349) * 0.545, 0.034))])))
   if (b === 'salopette' && !robe) g.push(boule(cb, 0, 0.02, 0.09, [0.2, 0.2, 0.275]), boule(clair(cb, 0.2), 0, 0.03, 0.325, [0.095, 0.075, 0.05]), ...tour(cb, -0.15, 0.05, 0), ...deux((s) => [anneau(cb, 0.24, 0.034, { x: s * 0.16, y: 0.1, ry: Math.PI / 2, t: [1.28, 1.13, 1] }), perle(OR, s * 0.15, 0.17, 0.29, 0.034)]))
   if (robe) {
     const longue = f === 'robelongue'
@@ -268,32 +368,45 @@ export function corps(h: Habits, peau: string): Pieces {
 
 /** Un bras, accroché à l'épaule (y = 0) et qui pend. */
 export function bras(h: Habits, peau: string): Pieces {
-  const { forme, couleur: c } = h.haut
+  const { forme } = h.haut
+  // Les manches d'une marinière sont blanches, comme elle.
+  const c = forme === 'mariniere' ? CREME : h.haut.couleur
   // La main, avec son petit pouce.
   const main = en('peau', [boule(peau, 0, -0.37, 0.01, [0.1, 0.105, 0.1]), boule(peau, 0, -0.35, 0.095, [0.04, 0.06, 0.04], { rx: 0.35 })])
   if (MANCHES_COURTES.includes(forme)) return [...en('peau', [capsule(peau, 0.08, 0.2, { y: -0.2 })]), anneau(fonce(c, 0.12), 0.106, 0.016, { y: -0.115, rx: Math.PI / 2 }), capsule(c, 0.118, 0.06, { y: -0.06 }), ...main]
-  const g = [capsule(c, 0.105, 0.2, { y: -0.14 }), ...main, anneau(forme === 'rayures' || forme === 'pois' ? contraste(c) : fonce(c, 0.12), 0.092, 0.024, { y: -0.285, rx: Math.PI / 2 })]
+  const g = [capsule(c, 0.105, 0.2, { y: -0.14 }), ...main, anneau(forme === 'mariniere' ? h.haut.couleur : forme === 'rayures' || forme === 'pois' || forme === 'flocons' ? contraste(c) : fonce(c, 0.12), 0.092, 0.024, { y: -0.285, rx: Math.PI / 2 })]
   if (forme === 'rayures') g.push(...[-0.06, -0.17].map((y) => anneau(contraste(c), 0.092, 0.024, { y, rx: Math.PI / 2 })))
+  if (forme === 'mariniere') g.push(...[-0.05, -0.12, -0.19].map((y) => anneau(h.haut.couleur, 0.098, 0.013, { y, rx: Math.PI / 2 })))
+  if (forme === 'arcenciel') g.push(...['#e8483f', '#ffd23f', '#3a8ee6'].map((q, i) => anneau(q, 0.092, 0.024, { y: -0.08 - i * 0.05, rx: Math.PI / 2 })))
+  if (forme === 'doudoune') g.push(...[-0.05, -0.14, -0.23].map((y) => anneau(c, 0.082, 0.05, { y, rx: Math.PI / 2 })))
   return g
 }
 
 /** Une jambe, accrochée à la hanche (y = 0) ; le sol est à y = -0,5. */
 export function jambe(h: Habits, peau: string, cote: number): Pieces {
   const { forme: f, couleur: c } = h.bas
-  const nue = f === 'short' || f === 'jupe'
+  const nue = f === 'short' || f === 'jupe' || f === 'tutu'
   const g: Pieces = en(nue ? 'peau' : 'habit', [capsule(nue ? peau : c, nue ? 0.098 : 0.122, 0.22, { y: -0.2 })])
   if (f === 'short') g.push(rouleau(c, 0.14, 0.155, 0.2, { y: -0.1 }))
   if (f === 'jogging') g.push(capsule(contraste(c), 0.02, 0.2, { x: cote * 0.115, y: -0.19 }), anneau(fonce(c, 0.2), 0.108, 0.026, { y: -0.32, rx: Math.PI / 2 }))
   if (f === 'salopette') g.push(anneau(clair(c, 0.35), 0.112, 0.03, { y: -0.31, rx: Math.PI / 2 }))
   if (f === 'collant') g.push(...[-0.12, -0.21, -0.3].map((y) => anneau(contraste(c), 0.108, 0.022, { y, rx: Math.PI / 2 })))
+  if (f === 'jean') g.push(anneau(clair(c, 0.55), 0.112, 0.036, { y: -0.3, rx: Math.PI / 2, t: [1, 1, 1.5] }), capsule(clair(c, 0.35), 0.008, 0.17, { x: cote * 0.121, y: -0.17 }))
+  if (f === 'etoiles') g.push(...[[-0.1, 0.2], [-0.19, -0.5], [-0.27, 0.35], [-0.14, 2.7], [-0.25, 3.5]].map(([y, a]) => etoile(luminosite(c) > 0.7 ? '#e85d9e' : OR, 0.034, { x: Math.sin(a) * 0.118, y, z: Math.cos(a) * 0.118, ry: a })))
+  if (f === 'cargo') g.push(boule(fonce(c, 0.14), cote * 0.1, -0.19, 0.03, [0.045, 0.075, 0.075]), boule(fonce(c, 0.3), cote * 0.108, -0.145, 0.03, [0.047, 0.028, 0.08]), perle(OR, cote * 0.155, -0.145, 0.03, 0.012), anneau(fonce(c, 0.2), 0.108, 0.026, { y: -0.32, rx: Math.PI / 2 }))
 
   const { forme: p, couleur: k } = h.pieds
   const pied = (x: number, y: number, z: number) => boule(k, 0, -0.41, 0.06, [x, y, z])
-  const chausser = (...x: Pieces) => g.push(...en(p === 'lapins' ? 'tissu' : 'cuir', x))
+  const chausser = (...x: Pieces) => g.push(...en(['lapins', 'chatons', 'dinos'].includes(p) ? 'tissu' : 'cuir', x))
   if (p === 'baskets') chausser(pied(0.15, 0.1, 0.21), boule(contraste(k), 0, -0.465, 0.06, [0.158, 0.04, 0.22]), ...[0.08, 0.14].map((z) => capsule(contraste(k), 0.013, 0.09, { y: -0.31 - (z - 0.08) * 0.35, z: z + 0.02, rz: Math.PI / 2 })))
   else if (p === 'bottes') chausser(pied(0.15, 0.1, 0.205), rouleau(k, 0.142, 0.135, 0.2, { y: -0.32 }), anneau(clair(k, 0.35), 0.138, 0.034, { y: -0.215, rx: Math.PI / 2 }))
   else if (p === 'ballerines') chausser(boule(nue ? peau : c, 0, -0.38, 0.03, [0.1, 0.08, 0.13]), boule(k, 0, -0.435, 0.06, [0.14, 0.065, 0.2]), perle(clair(k, 0.6), 0, -0.375, 0.19, 0.036))
   else if (p === 'lapins') chausser(pied(0.165, 0.11, 0.23), ...deux((s) => [boule(k, s * 0.07, -0.25, 0.1, [0.042, 0.11, 0.03], { rz: -s * 0.25 }), boule('#f6b3cd', s * 0.07, -0.25, 0.125, [0.022, 0.075, 0.016], { rz: -s * 0.25 }), perle(NUIT, s * 0.055, -0.375, 0.26, 0.02)]), perle('#e8687f', 0, -0.41, 0.29, 0.023))
+  else if (p === 'lumineuses') chausser(pied(0.152, 0.11, 0.212), rouleau(k, 0.128, 0.135, 0.1, { y: -0.34 }), boule('#fff3a0', 0, -0.46, 0.06, [0.168, 0.047, 0.232]), ...serie(9, (i) => (i / 9) * Math.PI * 2).map((a, i) => perle(['#ff5fa8', '#3a9bff', '#2fd08a'][i % 3], Math.sin(a) * 0.164, -0.458, 0.06 + Math.cos(a) * 0.226, 0.021)), ...deux((s) => [capsule('#ffe14d', 0.014, 0.05, { x: s * 0.143, y: -0.375, z: 0.07, rx: 0.6 }), capsule('#ffe14d', 0.014, 0.05, { x: s * 0.147, y: -0.405, z: 0.055, rx: 0.6 })]))
+  else if (p === 'rollers') chausser(boule(k, 0, -0.36, 0.05, [0.138, 0.09, 0.19]), rouleau(k, 0.138, 0.13, 0.2, { y: -0.28 }), ...[-0.24, -0.31].map((y) => anneau(contraste(k), 0.136, 0.018, { y, rx: Math.PI / 2 })), boule('#8d95a8', 0, -0.428, 0.05, [0.05, 0.022, 0.2]), ...[-0.1, 0, 0.1, 0.2].flatMap((z, i) => [rouleau(i % 2 ? contraste(k) : NUIT, 0.044, 0.044, 0.05, { y: -0.456, z, rz: Math.PI / 2 }), rouleau('#c6ccda', 0.018, 0.018, 0.056, { y: -0.456, z, rz: Math.PI / 2 })]))
+  else if (p === 'neige') chausser(pied(0.165, 0.1, 0.22), rouleau(k, 0.16, 0.15, 0.2, { y: -0.32 }), boule(fonce(k, 0.45), 0, -0.475, 0.06, [0.172, 0.036, 0.232]), ...[-0.29, -0.36].map((y) => anneau(contraste(k), 0.155, 0.014, { y, rx: Math.PI / 2 })), ...serie(10, (i) => perle('#fdfaf4', Math.sin(i * 0.628) * 0.135, -0.215, Math.cos(i * 0.628) * 0.135, 0.055)))
+  else if (p === 'chatons') chausser(pied(0.165, 0.11, 0.23), ...deux((s) => [cone(k, 0.055, 0.11, { x: s * 0.09, y: -0.295, z: 0.12, rz: -s * 0.25, t: [1, 1, 0.6] }), cone('#f6b3cd', 0.033, 0.07, { x: s * 0.09, y: -0.297, z: 0.14, rz: -s * 0.25, t: [1, 1, 0.5] }), perle(NUIT, s * 0.055, -0.375, 0.26, 0.02), ...[0.1, -0.15].map((a) => capsule(fonce(k, 0.45), 0.005, 0.06, { x: s * 0.095, y: -0.405 + a * 0.08, z: 0.245, rz: Math.PI / 2 + s * a, ry: s * 0.7 }))]), perle('#e8687f', 0, -0.41, 0.29, 0.023))
+  else if (p === 'dinos') chausser(pied(0.165, 0.11, 0.23), ...serie(3, (i) => cone(OR, 0.045, 0.1, { y: -0.29 - Math.abs(i - 1) * 0.015, z: 0.17 - i * 0.09, rx: 0.4 - i * 0.4 })), ...deux((s) => [boule(CREME, s * 0.07, -0.345, 0.225, 0.036), perle(NUIT, s * 0.072, -0.34, 0.255, 0.02)]), ...[-0.09, 0, 0.09].map((x) => cone(CREME, 0.026, 0.06, { x, y: -0.46, z: 0.285 - Math.abs(x) * 0.35, rx: 1.3 })))
   else chausser(pied(0.147, 0.1, 0.2))
   return g
 }

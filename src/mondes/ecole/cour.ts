@@ -181,6 +181,7 @@ export class Marelle implements Partie {
       this.caillou = this.caillou === 8 ? 1 : this.caillou + 1
       this.lance = 0
       m.joueur.faire('lancer')
+      m.reussir('marelle')
       if (this.caillou === 1) {
         jouerBravo()
         m.feter(m.joueur.groupe.position, 14)
@@ -263,6 +264,7 @@ export class Corde implements Partie {
         jouerSerie((this.sauts - 1) % 10)
         m.feter({ x: CORDE.x, z: CORDE.z }, this.sauts % 5 ? 1 : 9)
         if (this.sauts % 10 === 0) jouerBravo()
+        if (this.sauts >= 3) m.reussir('corde')
       } else {
         // Prise dans les pieds : on rit, et on recommence.
         this.rates++
@@ -355,6 +357,7 @@ export class Chat implements Partie {
         for (const p of this.pris) p.corps.faire('danser')
         m.joueur.faire('danser')
         m.feter(j, 16)
+        m.reussir('chat')
       }
       this.fin += dt
       if (this.fin > 4) m.arreterPartie()
@@ -508,6 +511,7 @@ export class Billes implements Partie {
     b.vx = b.vz = 0
     const n = this.gagnees.length
     this.gagnees.push(b.o)
+    if (n >= 2) this.m.reussir('billes')
     // Rangée à côté, bien alignée.
     b.x = BILLES.x + 1.62 + (Math.floor(n / 7) % 3) * 0.28
     b.z = BILLES.z + 1.2 - (n % 7) * 0.3
@@ -606,6 +610,7 @@ export class Panier implements Partie {
             m.feter({ x: PANIER.x - 0.6, z: PANIER.z }, 9, 2)
             m.joueur.faire('encourager')
             if (this.paniers % 5 === 0) jouerBravo()
+            m.reussir('panier')
           } else {
             this.rates++
             jouerRebond()

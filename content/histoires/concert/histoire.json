@@ -1,13 +1,13 @@
 {
-  "titre": "Le concert de Papi Guitare et Fany",
+  "titre": "Le concert de Papi Guitare et Fanny",
   "couverture": "page-10.svg",
   "debut": "1",
   "pages": [
     {
       "id": "1",
       "image": "page-1.svg",
-      "texte": "Ce soir, Papi Guitare et Fany font un concert !",
-      "syllabes": "Ce soir, Pa|pi Gui|ta|re et Fa|ny fon{t} un con|cer{t} !",
+      "texte": "Ce soir, Papi Guitare et Fanny font un concert !",
+      "syllabes": "Ce soir, Pa|pi Gui|ta|re et Fan|ny fon{t} un con|cer{t} !",
       "suite": "2"
     },
     {
@@ -20,8 +20,8 @@
     {
       "id": "3",
       "image": "page-3.svg",
-      "texte": "Sur la scène, Papi branche sa guitare. Fany prend le micro.",
-      "syllabes": "Sur la scè|ne, Pa|pi bran|che sa gui|ta|re. Fa|ny pren{d} le mi|cro.",
+      "texte": "Sur la scène, Papi branche sa guitare. Fanny prend le micro.",
+      "syllabes": "Sur la scè|ne, Pa|pi bran|che sa gui|ta|re. Fan|ny pren{d} le mi|cro.",
       "suite": "4"
     },
     {
@@ -34,8 +34,8 @@
     {
       "id": "5",
       "image": "page-5.svg",
-      "texte": "Fany chante. Sa voix est très belle. Tout le monde écoute.",
-      "syllabes": "Fa|ny chan|te. Sa voi{x} est trè{s} bel|le. Tou{t} le mon|de é|cou|te.",
+      "texte": "Fanny chante. Sa voix est très belle. Tout le monde écoute.",
+      "syllabes": "Fan|ny chan|te. Sa voi{x} est trè{s} bel|le. Tou{t} le mon|de é|cou|te.",
       "suite": "6"
     },
     {
@@ -84,15 +84,15 @@
     {
       "id": "8",
       "image": "page-8.svg",
-      "texte": "Fany fait signe aux enfants. – Venez chanter avec nous !",
-      "syllabes": "Fa|ny fai{t} si|gne aux en|fan{ts}. – Ve|nez chan|ter a|vec nou{s} !",
+      "texte": "Fanny fait signe aux enfants. – Venez chanter avec nous !",
+      "syllabes": "Fan|ny fai{t} si|gne aux en|fan{ts}. – Ve|nez chan|ter a|vec nou{s} !",
       "suite": "9"
     },
     {
       "id": "9",
       "image": "page-9.svg",
-      "texte": "Chloé et Liam montent sur la scène. Fany leur donne le micro.",
-      "syllabes": "Chlo|é et Li|am mon|te{nt} sur la scè|ne. Fa|ny leur don|ne le mi|cro.",
+      "texte": "Chloé et Liam montent sur la scène. Fanny leur donne le micro.",
+      "syllabes": "Chlo|é et Li|am mon|te{nt} sur la scè|ne. Fan|ny leur don|ne le mi|cro.",
       "suite": "10"
     },
     {

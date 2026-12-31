@@ -3,6 +3,7 @@ import type { Profil } from '../../stockage/db'
 import { parler } from '../../ui/parler'
 import type { Jeu } from './jeux'
 import { BarreJeu, FinPartie } from './FinPartie'
+import { useQuitter } from './quitter'
 import { demarrerBoucle, emoji } from './dessin'
 import { Garage } from './Garage'
 import { COULEURS_VOITURE, MODELES, type TypeVoiture } from './voitures'
@@ -18,7 +19,7 @@ import { jouerArrivee, jouerBip, jouerBonk, jouerClic, jouerSaut, jouerTurbo } f
  * toute seule sur une route à 3 files, de plus en plus vite. Ce fichier contient les règles du jeu ; tout ce
  * qu'on voit de la route est en 3D (course3d/scene.ts), les textes par-dessus sont dessinés ici. On touche la file où l'on veut aller pour
  * éviter les obstacles et attraper les éclairs (turbo : on fonce et on ne craint rien).
- * On a 3 cœurs ; chaque obstacle touché en coûte un. Le record, ce sont les mètres parcourus.
+ * On a 3 cœurs ; chaque obstacle touché en coûte un, sauf pendant qu'on repart d'un choc. Le record, ce sont les mètres parcourus.
  * Des tremplins font sauter la voiture toute seule, par-dessus un obstacle ou par-dessus une rivière.
  * Pas de niveaux : le départ est lent et facile pour tout le monde. Distances en « hauteurs d'écran » (H).
  */
@@ -239,7 +240,11 @@ export function Course({ profil, jeu, onRetour }: Props) {
           if (c.sorte === 'turbo') {
             turbo = DUREE_TURBO
             jouerTurbo()
-          } else if (turbo <= 0) {
+          } else if (turbo > 0) {
+            // Rien à craindre : il vole en éclats.
+          } else if (ralenti > 0) {
+            jouerClic() // on repart d'un choc : un seul cœur à la fois
+          } else {
             ralenti = RALENTI
             tremble = 0.4
             jouerBonk()
@@ -314,6 +319,21 @@ export function Course({ profil, jeu, onRetour }: Props) {
     if (sceneRef.current) fileVoulue.current = sceneRef.current.fileTouchee(e.clientX - rect.left, e.clientY - rect.top)
   }
 
+  // Clavier (sur l'ordinateur) : les flèches changent de file, et n'importe laquelle fait partir.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (!['ArrowLeft', 'ArrowRight', ' '].includes(e.key) || !canvasRef.current) return
+      e.preventDefault()
+      if (e.repeat) return
+      if (!depart.current) depart.current = true
+      else if (e.key !== ' ') fileVoulue.current = Math.max(0, Math.min(2, fileVoulue.current + (e.key === 'ArrowLeft' ? -1 : 1)))
+    }
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  }, [])
+
+  const quitter = useQuitter(profil, jeu, null, score, fini, onRetour)
+
   const recommencer = () => {
     setPalierFete(0)
     setScore(0)
@@ -343,7 +363,7 @@ export function Course({ profil, jeu, onRetour }: Props) {
 
   return (
     <main className="ecran jeux jx-route" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
-      <BarreJeu jeu={jeu} onRetour={onRetour}>
+      <BarreJeu jeu={jeu} onRetour={quitter}>
         <span aria-label={coeurs + ' cœurs'}>{'❤️'.repeat(Math.max(0, coeurs)) + '🤍'.repeat(COEURS - Math.max(0, coeurs))}</span>{' '}
         <span className={palierFete ? 'jx-palier' : undefined}>{palierFete ? `🎉 ${palierFete} m` : `📏 ${score} m`}</span>
       </BarreJeu>

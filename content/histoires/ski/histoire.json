@@ -1,0 +1,120 @@
+{
+  "titre": "Les vacances au ski",
+  "couverture": "page-3.svg",
+  "debut": "1",
+  "pages": [
+    {
+      "id": "1",
+      "image": "page-1.svg",
+      "texte": "Vive les vacances ! Le train arrive à la montagne.",
+      "syllabes": "Vi|ve les va|can|ce{s} ! Le train ar|ri|ve à la mon|ta|gne.",
+      "suite": "2"
+    },
+    {
+      "id": "2",
+      "image": "page-2.svg",
+      "texte": "Tout est blanc. Liam attrape un flocon avec sa langue.",
+      "syllabes": "Tou{t} est blan{c}. Li|am at|tra|pe un flo|con a|vec sa lan|gue.",
+      "suite": "3"
+    },
+    {
+      "id": "3",
+      "image": "page-3.svg",
+      "texte": "On met les casques, les gants et les skis. Chloé marche comme un canard !",
+      "syllabes": "On me{t} les cas|que{s}, les gan{ts} et les ski{s}. Chlo|é mar|che com|me un ca|nar{d} !",
+      "suite": "4"
+    },
+    {
+      "id": "4",
+      "image": "page-4.svg",
+      "texte": "Papa montre comment freiner. Ses skis font une part de pizza.",
+      "syllabes": "Pa|pa mon|tre com|men{t} frei|ner. Ses ski{s} fon{t} u|ne par{t} de piz|za.",
+      "suite": "5"
+    },
+    {
+      "id": "5",
+      "image": "page-5.svg",
+      "texte": "Liam glisse, glisse… Pouf ! Le nez dans la neige. – Encore ! dit Liam.",
+      "syllabes": "Li|am glis|se, glis|se… Pouf ! Le nez dan{s} la nei|ge. – En|co|re ! di{t} Li|am.",
+      "suite": "6"
+    },
+    {
+      "id": "6",
+      "image": "page-6.svg",
+      "texte": "Que faire après le ski ?",
+      "syllabes": "Que fai|re a|prè{s} le ski ?",
+      "voix": "Que faire après le ski ? De la luge, ou un bonhomme de neige ?",
+      "choix": [
+        {
+          "zone": [
+            58,
+            178,
+            524,
+            427
+          ],
+          "dit": "De la luge !",
+          "aller": "7A"
+        },
+        {
+          "zone": [
+            618,
+            178,
+            524,
+            427
+          ],
+          "dit": "Un bonhomme de neige !",
+          "aller": "7B"
+        }
+      ]
+    },
+    {
+      "id": "7A",
+      "image": "page-7A.svg",
+      "texte": "Chloé et Liam montent sur la luge. Elle file comme une fusée !",
+      "syllabes": "Chlo|é et Li|am mon|te{nt} sur la lu|ge. El|le fi|le com|me u|ne fu|sé{e} !",
+      "suite": "8"
+    },
+    {
+      "id": "7B",
+      "image": "page-7B.svg",
+      "texte": "Chloé et Liam font un gros bonhomme de neige. Une carotte, et voilà son nez !",
+      "syllabes": "Chlo|é et Li|am fon{t} un gro{s} bon|hom|me de nei|ge. U|ne ca|rot|te, et voi|là son nez !",
+      "suite": "8"
+    },
+    {
+      "id": "8",
+      "image": "page-8.svg",
+      "texte": "Le télésiège monte au-dessus des arbres. Chloé a un peu peur. Maman lui donne la main.",
+      "syllabes": "Le té|lé|siè|ge mon|te au-des|su{s} des ar|bre{s}. Chlo|é a un peu peur. Ma|man lui don|ne la main.",
+      "suite": "9"
+    },
+    {
+      "id": "9",
+      "image": "page-9.svg",
+      "texte": "En haut, on voit toutes les montagnes. – On y va ? demande Papa.",
+      "syllabes": "En hau{t}, on voi{t} tou|te{s} les mon|ta|gne{s}. – On y va ? de|man|de Pa|pa.",
+      "suite": "10"
+    },
+    {
+      "id": "10",
+      "image": "page-10.svg",
+      "texte": "Chloé tourne à gauche, puis à droite. – Regardez, j’y arrive !",
+      "syllabes": "Chlo|é tour|ne à gau|che, pui{s} à droi|te. – Re|gar|dez, j’y ar|ri|ve !",
+      "suite": "11"
+    },
+    {
+      "id": "11",
+      "image": "page-11.svg",
+      "texte": "Au chalet, on boit un chocolat chaud. Liam a une moustache en chocolat !",
+      "syllabes": "Au cha|le{t}, on boi{t} un cho|co|la{t} chau{d}. Li|am a u|ne mous|ta|che en cho|co|la{t} !",
+      "suite": "12"
+    },
+    {
+      "id": "12",
+      "image": "page-12.svg",
+      "texte": "Le soir, Liam dort déjà. Dans son rêve, Alma fait du ski avec lui. Fin.",
+      "syllabes": "Le soir, Li|am dor{t} dé|jà. Dan{s} son rê|ve, Al|ma fai{t} du ski a|vec lui. Fin.",
+      "fin": true
+    }
+  ]
+}

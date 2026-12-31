@@ -22,12 +22,14 @@ export const guirlande = (c: string, volume: boolean): Pieces =>
   serie(11, (i) => i * 0.5712).flatMap((a, i) => fleur(i % 2 ? clair(c, 0.6) : c, Math.sin(a) * (volume ? 0.6 : 0.5), (volume ? 0.44 : 0.36) - Math.cos(a) * 0.04, Math.cos(a) * (volume ? 0.56 : 0.48), 0.078))
 
 /** La hauteur des cheveux là où repose une couronne (à 0,3 du sommet), selon la coiffure. */
-const APPUIS: Record<string, number> = { boucles: 0.6, bouclettes: 0.6, brosse: 0.63, epis: 0.63, raie: 0.55, courts: 0.55, rase: 0.49 }
+const APPUIS: Record<string, number> = { boucles: 0.6, bouclettes: 0.6, afro: 0.63, miniafro: 0.66, houppe: 0.62, locks: 0.62, brosse: 0.63, epis: 0.63, raie: 0.55, courts: 0.55, rase: 0.49 }
 export const appui = (coiffure: string) => APPUIS[coiffure] ?? 0.52
-const EPAIS = ['bouclettes', 'brosse', 'epis']
+const EPAIS = ['bouclettes', 'brosse', 'epis', 'miniafro', 'houppe', 'locks']
+/** Des cheveux qui prennent de la place tout autour de la tête. */
+const volumineux = (coiffure: string) => coiffure === 'boucles' || coiffure === 'afro'
 /** L'arceau d'un casque à musique ou d'un serre-tête : son rayon, et sa place d'avant en arrière. */
 export const arceau = (forme: string, coiffure: string): [r: number, z: number] | null =>
-  forme === 'casque' ? [coiffure === 'boucles' ? 0.71 : EPAIS.includes(coiffure) ? 0.67 : 0.62, 0] : forme === 'oreilles' ? [coiffure === 'boucles' ? 0.68 : 0.6, 0.06] : null
+  forme === 'casque' ? [volumineux(coiffure) || coiffure === 'miniafro' ? 0.71 : EPAIS.includes(coiffure) ? 0.67 : 0.62, 0] : forme === 'oreilles' ? [volumineux(coiffure) ? 0.68 : 0.6, 0.06] : null
 
 /** Les deux côtés d'un grand bord remontent. */
 function relever(g: Pieces[number]) {
@@ -38,7 +40,7 @@ function relever(g: Pieces[number]) {
 }
 
 export function chapeau({ forme, couleur: c }: Choix, coiffure: string): { pieces: Pieces; couvre: boolean } {
-  const volume = coiffure === 'boucles'
+  const volume = volumineux(coiffure)
   const haut = appui(coiffure) + 0.06
   const pose = (pieces: Pieces, couvre = false) => ({ pieces, couvre })
   switch (forme) {

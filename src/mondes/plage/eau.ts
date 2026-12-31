@@ -18,6 +18,7 @@ const FOND = 0.42
 export class Baignade implements Partie {
   readonly boutons: Bouton[] = [{ id: 'canard', nom: 'La bouée canard', image: 'canard' }, { id: 'flamant', nom: 'La bouée flamant rose', image: 'flamant' }, { id: 'licorne', nom: 'La bouée licorne', image: 'licorne' }, { id: 'requin', nom: 'La bouée requin', image: 'requin' }]
   readonly degage = true
+  readonly suivi = true
   private m: Plage
   private bouee!: Mesh
   private etoiles: { o: Mesh; vue: number }[]
@@ -51,7 +52,9 @@ export class Baignade implements Partie {
     this.m.actif = id
   }
   toucher(d: Doigt) {
-    if (d.sorte === 'pose' && this.m.pres(d.ecran, this.x, 0.7, this.z, 0.65)) {
+    // Une étoile juste derrière lui se touche aussi : c'est elle que l'on veut.
+    const surEtoile = this.etoiles.some((e) => e.vue === 1 && this.m.pres(d.ecran, e.o.position.x, 0.1, e.o.position.z, 0.4))
+    if (d.sorte === 'pose' && !surEtoile && this.m.pres(d.ecran, this.x, 0.7, this.z, 0.65)) {
       this.eclat = 1.1
       this.but = null
       this.m.joueur.faire('eclabousser')
@@ -121,6 +124,7 @@ export class Baignade implements Partie {
         p.x = Math.max(NAGE.x0 + 0.4, Math.min(NAGE.x1 - 0.4, this.x + (Math.random() - 0.5) * 9))
         p.z = NAGE.z0 + 1 + Math.random() * (NAGE.z1 - NAGE.z0 - 1.2)
       } while (++essais < 30 && (Math.hypot(p.x - this.x, p.z - this.z) < 2 || this.etoiles.some((q) => q !== e && Math.hypot(q.o.position.x - p.x, q.o.position.z - p.z) < 1.4)))
+      if (this.pris >= 3) m.reussir('baignade')
       if (this.pris % 5 === 0) {
         jouerBravo()
         m.sauterDauphin(this.x - 1.2, this.z - 4.2)
@@ -230,6 +234,7 @@ export class Plongeon implements Partie {
         m.eclabousser(PONTON.x, CHUTE, 10, 0.8)
         m.feter({ x: PONTON.x, z: CHUTE }, 4 + this.tours * 3, 1.3)
         if (this.sauts % 5 === 0) jouerBravo()
+        m.reussir('plongeon')
       }
       if (this.t > 1.5) this.passer('nage', 'nager')
     } else if (this.etape === 'nage') {

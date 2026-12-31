@@ -5,6 +5,7 @@ import { formeExiste, rayonsDe, type Rayon, type Tenue } from './tenue'
  * Ce qui se débloque (demande des parents). Chaque cadeau a son moyen : réussir une quête, lire une histoire jusqu'au
  * bout, ou finir un devoir. Ce qui est verrouillé reste visible, avec un cadenas ; touché, il montre quoi faire
  * (Cadeau.tsx) et devient le souhait de l'enfant : c'est lui qui s'ouvre au prochain effort de cette sorte (souhait.ts).
+ * Les 23 nouveautés du 31/12/2026 se gagnent toutes avec des quêtes (demande des parents).
  * L'ordre est le même pour tous les enfants : pas de jaloux. Les sortes de cadeaux alternent, les plus beaux
  * déguisements sont répartis du début à la fin. Il reste toujours assez de choses ouvertes dès le départ.
  *
@@ -12,21 +13,26 @@ import { formeExiste, rayonsDe, type Rayon, type Tenue } from './tenue'
  *   tenue:rayon/forme (tenue.ts), jouet:id (jouets.ts), geste:id (une bulle ou un petit jeu),
  *   deco:id et collier:id (quetes/deco.ts et famille/chat.ts).
  * Ne jamais mettre ici un espace (histoires, devoirs, jeux, dessin), et vérifier `RETIRES` (tenue.ts) : un enfant ne gagne jamais
- * une forme retirée pour lui. Liam a le chapeau de cow-boy, le robot et les fusées là où Chloé a les oreilles de chat, la fée et
- * les ailes : 38 cadeaux chacun.
+ * une forme retirée pour lui. Une forme réservée à l'un a toujours son égale pour l'autre, juste à côté et gagnée de la même
+ * façon : la fée et le robot, la sirène et le ninja, la grande coupe afro et la houppette... 61 cadeaux chacun.
  */
 
 /** Gagnés avec la quête qui leur ressemble : le médiator de Papa ouvre la guitare. */
 export const CADEAUX_LIES = ['geste:musique', 'geste:lumiere', 'geste:sport']
 
 const SUITE = [
-  'jouet:bulles', 'tenue:deguisement/pirate', 'deco:posterFusee', 'tenue:yeux/etoiles', 'jouet:dino',
-  'tenue:plus/cape', 'collier:grelot', 'tenue:deguisement/licorne', 'jouet:avionPapier', 'tenue:tete/couronne',
-  'geste:sauter', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:pieds/lapins',
-  'deco:lampeLune', 'tenue:yeux/soleil', 'tenue:deguisement/fee', 'tenue:deguisement/robot', 'jouet:toupie', 'tenue:tete/oreilles', 'tenue:tete/cowboy',
-  'tenue:haut/dinosaure', 'tenue:deguisement/pompier', 'collier:etoile', 'tenue:plus/ailes', 'tenue:plus/fusees', 'jouet:robot',
-  'tenue:tete/casque', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:haut/foot', 'tenue:yeux/coeurs',
-  'tenue:deguisement/magicien', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:deguisement/noel',
+  'jouet:bulles', 'tenue:deguisement/panda', 'tenue:deguisement/pirate', 'tenue:deguisement/renard', 'deco:posterFusee', 'tenue:yeux/etoiles',
+  'tenue:pieds/lumineuses', 'jouet:dino', 'tenue:cheveux/afro', 'tenue:cheveux/houppe', 'tenue:plus/cape', 'collier:grelot',
+  'tenue:deguisement/cuisinier', 'tenue:deguisement/licorne', 'tenue:deguisement/sirene', 'tenue:deguisement/ninja', 'jouet:avionPapier',
+  'tenue:tete/couronne', 'tenue:haut/arcenciel', 'geste:sauter', 'tenue:haut/planetes', 'tenue:haut/etoile', 'tenue:deguisement/astronaute',
+  'tenue:pieds/rollers', 'jouet:train', 'tenue:haut/flocons', 'tenue:pieds/lapins', 'deco:lampeLune', 'tenue:cheveux/macarons',
+  'tenue:cheveux/locks', 'tenue:yeux/soleil', 'tenue:deguisement/requin', 'tenue:deguisement/fee', 'tenue:deguisement/robot', 'jouet:toupie',
+  'tenue:bas/tutu', 'tenue:bas/cargo', 'tenue:tete/oreilles', 'tenue:tete/cowboy', 'tenue:deguisement/pecheur', 'tenue:haut/dinosaure',
+  'tenue:deguisement/pompier', 'tenue:cheveux/queue', 'tenue:cheveux/eclair', 'collier:etoile', 'tenue:pieds/chatons', 'tenue:pieds/dinos',
+  'tenue:plus/ailes', 'tenue:plus/fusees', 'jouet:robot', 'tenue:haut/mariniere', 'tenue:tete/casque', 'tenue:deguisement/glaces',
+  'tenue:deguisement/aviateur', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:pieds/neige', 'tenue:haut/foot', 'tenue:bas/jean',
+  'tenue:yeux/coeurs', 'tenue:deguisement/magicien', 'tenue:cheveux/perles', 'tenue:cheveux/miniafro', 'tenue:tete/fete', 'tenue:haut/doudoune',
+  'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:bas/etoiles', 'tenue:deguisement/noel',
 ]
 /** Les contes et les livres. */
 const AVEC_HISTOIRE = new Set([

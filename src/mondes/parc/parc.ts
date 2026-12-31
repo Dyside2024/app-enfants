@@ -7,7 +7,7 @@ import { prevoirObjets } from '../../appartement/famille/pantin'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
 import type { Profil } from '../../stockage/db'
 import { Passant, vers, type Poste } from '../base/gens'
-import { MondeLibre, type Ecran } from '../base/monde'
+import type { Ecran } from '../base/monde'
 import { inviter } from '../base/proches'
 import type { Coin } from '../base/types'
 import { arbre, banc, buisson, grille, massif, serie, touffe } from '../decor/nature'
@@ -16,6 +16,7 @@ import { ENTRE_ENFANTS } from '../personnages/echanges'
 import { ampoules, auvent, barres, bordBassin, brasAnneau, cadreSable, canard, chariot, chevalDeBois, imageEau, kiosque, MARIONNETTES, matiereOnde, nacelle, petitBanc, plateau, portique, PLACES_MANEGE, socleManege, theatre, toboggan, toile, toitManege, trampoline, voilier } from './decor'
 import { ANNEAU, Balancoire, Bateau, Canards, Chateau, Concert, Glace, Guignol, Manege, surCheval, Toboggan, Trampoline } from './jeux'
 import { ARBRES, BALANCOIRE, BANCS, BASSIN, GLACIER, GUIGNOL, KIOSQUE, LAMPES, LARGE, MANEGE, PLAN_PARC, PROFOND, SABLE, TOBOGGAN, TRAMPOLINES } from './plan'
+import { MondeAQuetes } from '../quetes'
 
 /* Un parc de Paris : manège, bassin aux voiliers, guignol, kiosque, glaces et jeux. On y croise la famille. */
 
@@ -43,7 +44,8 @@ const surBanc = (n: number): Poste[] => {
   return [-0.42, 0.42].map((d, i) => ({ ou: [x + d * s, z + 0.62 * s], angle: a, geste: i ? 'assis' : 'parler', ...siege(x + d * s, z + 0.04 * s) }))
 }
 
-export class Parc extends MondeLibre {
+export class Parc extends MondeAQuetes {
+  protected readonly monde = 'parc'
   angleManege = 0
   anneau!: Mesh
   bateaux: (Flotteur & { o: Mesh })[] = []

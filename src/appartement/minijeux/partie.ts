@@ -13,8 +13,8 @@ import type { Signes } from '../famille/signes'
 /** Ce que l'écran montre pendant un petit jeu. */
 export interface Vue {
   jeu: MiniId
-  /** Les gros boutons : des couleurs (guitare) ou des images (sport). */
-  boutons: { couleur: string; image?: ImageId }[]
+  /** Les gros boutons (sport). */
+  boutons: { couleur: string; image: ImageId }[]
   /** Le bouton allumé, et celui qui aide doucement. */
   allume: number | null
   aide: number | null

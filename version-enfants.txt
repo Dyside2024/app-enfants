@@ -1,3 +1,10 @@
+2026-12-31 (8) : un jeu de guitare sur la guitare de Papa, au mur du salon : huit morceaux, les notes à toucher en rythme, et toute la famille qui joue sur scène
+2026-12-31 (7) : deux nouvelles histoires, « Les vacances au ski » et « Chez Papi Guitare et Fanny », avec toutes les voix ; « Fanny » s’écrit partout avec deux n
+2026-12-31 (6) : grande révision de toute l'app, une trentaine de défauts corrigés : cœurs perdus à tort, ski et luge qui suivent bien le doigt, puzzle qui suit le doigt, dernière paire visible, records gardés quand on quitte un jeu
+2026-12-31 (5) : nouveau monde, les vacances au ski : descentes à ski et en luge, bonhomme de neige, boules de neige, patinoire, chocolat chaud, anges dans la neige et seize quêtes
+2026-12-31 (4) : 16 quêtes plus difficiles à l'école, au parc, aux poneys et à la plage, où il faut réussir un exercice de calcul, de lecture, de sons ou de lettres
+2026-12-31 (3) : 78 nouvelles quêtes, dont les premières à l'école, au parc, aux poneys et à la plage, et 23 nouvelles tenues à gagner par enfant (déguisements, coupes, chaussures, vêtements), seulement avec des quêtes
+2026-12-31 (2) : nouveau monde, Dieppe : la maison de Papi Guitare et Fanny, le port, le phare, la plage de galets, neuf jeux et vingt quêtes
 2026-12-31 (1) : de la neige partout cette semaine, puis soleil, pluie ou neige selon le lieu et le jour, dehors et par les fenêtres
 2026-12-29 (1) : l'app chauffe moins et use moins la batterie, surtout quand l'enfant ne bouge pas
 2026-12-28 (10) : le bouton « maison » de la photo devant la tour Eiffel est plus gros, bien visible et loin du bord

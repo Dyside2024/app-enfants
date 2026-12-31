@@ -16,6 +16,7 @@ import {
   type Pinceau,
 } from './outils'
 import { couleurRvb, remplir } from './remplissage'
+import { retenir, retrouver, type Souvenir } from './souvenir'
 
 interface Props {
   profil: Profil
@@ -69,7 +70,9 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const traits = useRef<Uint8Array | null>(null)
-  const annulations = useRef<ImageData[]>([])
+  const annulations = useRef<Souvenir[]>([])
+  /** Le dessin à continuer est affiché : avant, un trait serait recouvert. */
+  const charge = useRef(!dessin)
   // `reste` : chemin parcouru depuis le dernier cœur, pois ou bulle posé (pour les espacer).
   const trace = useRef<{ id: number; dernier: Point; avant: Point; teinte: number; reste: number } | null>(null)
   const crayonVu = useRef(false)
@@ -112,7 +115,16 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
   useEffect(() => {
     if (dessin) {
       const img = new Image()
-      img.onload = () => contexte().drawImage(img, 0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)
+      img.onload = () => {
+        if (!canvasRef.current || charge.current) return
+        contexte().drawImage(img, 0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)
+        charge.current = true
+      }
+      // Illisible : on dessine sur une feuille neuve, sans toucher à l'ancien dessin.
+      img.onerror = () => {
+        fiche.current = null
+        charge.current = true
+      }
       img.src = dessin.peinture
     }
     if (coloriage) {
@@ -139,9 +151,9 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     return () => document.removeEventListener('visibilitychange', cache)
   }, [enregistrer])
 
-  const memoriser = () => {
+  const memoriser = (avant = contexte().getImageData(0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)) => {
     const pile = annulations.current
-    pile.push(contexte().getImageData(0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE))
+    pile.push(retenir(avant))
     if (pile.length > ANNULATIONS_MAX) pile.shift()
     setNbAnnulations(pile.length)
   }
@@ -150,12 +162,13 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     const image = annulations.current.pop()
     setNbAnnulations(annulations.current.length)
     if (!image) return
-    contexte().putImageData(image, 0, 0)
+    contexte().putImageData(retrouver(image), 0, 0)
     geste()
   }
 
   const toutEffacer = () => {
     memoriser()
+    charge.current = true // l'ancien dessin ne revient pas par-dessus
     contexte().clearRect(0, 0, TAILLE_FEUILLE, TAILLE_FEUILLE)
     geste()
   }
@@ -268,8 +281,8 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
     if (e.pointerType === 'pen') crayonVu.current = true
     // Avec l'Apple Pencil, la main posée sur l'écran est ignorée.
     if (e.pointerType === 'touch' && crayonVu.current) return
-    // Un seul doigt à la fois.
-    if (trace.current) return
+    // Un seul doigt à la fois, et jamais avant que la feuille soit prête (l'ancien dessin, les traits du coloriage).
+    if (trace.current || !charge.current || (outil === 'pot' && coloriage && !traits.current)) return
     const p = position(e)
 
     if (outil === 'pot') {
@@ -278,9 +291,7 @@ export function Atelier({ profil, dessin, coloriage, onFini }: Props) {
       const avant = new ImageData(new Uint8ClampedArray(image.data), TAILLE_FEUILLE, TAILLE_FEUILLE)
       if (remplir(image, traits.current, p.x, p.y, couleurRvb(couleur))) {
         premierDoigt.current = { id: e.pointerId, annulable: e.pointerType === 'touch', quand: performance.now() }
-        annulations.current.push(avant)
-        if (annulations.current.length > ANNULATIONS_MAX) annulations.current.shift()
-        setNbAnnulations(annulations.current.length)
+        memoriser(avant)
         cx.putImageData(image, 0, 0)
         geste()
       }

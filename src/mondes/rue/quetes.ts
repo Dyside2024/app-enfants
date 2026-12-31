@@ -30,6 +30,8 @@ export const QUETES_RUE: Quete[] = [
   porter('immeuble', 'lettre', 'papa'), faire('camion', 'pompier'), porter('courses', 'bouquet', 'boulangere'), faire('ranger', 'pharmacienne'), porter('bricolage', 'ampoule', 'gardienne'), faire('caisse', 'epiciere'),
   porter('boulangerie', 'tarte', 'pharmacienne'), faire('arroser', 'papa'), porter('immeuble', 'cles', 'quincaillier'), faire('gateau', 'boulangere'), porter('bricolage', 'potPeinture', 'epiciere'), faire('servir', 'boulangere'),
   porter('maison', 'nounours', 'pharmacienne'), faire('peinture', 'quincaillier'), porter('boulangerie', 'gateau', 'papa'), faire('ascenseur', 'gardienne'),
+  porter('courses', 'lait', 'papa'), porter('maison', 'livre', 'gardienne'), porter('bricolage', 'marteau', 'pompier'), porter('courses', 'oeufs', 'boulangere'), porter('pharmacie', 'pansement', 'pompier'),
+  porter('courses', 'pomme', 'pharmacienne'), porter('boulangerie', 'croissant', 'quincaillier'), porter('immeuble', 'colis', 'epiciere'), porter('courses', 'bouquet', 'gardienne'), porter('boulangerie', 'tarte', 'epiciere'),
 ]
 /** Où l'objet attend, dans chaque lieu : depuis son milieu, et sa hauteur. */
 const PRISES: Record<LieuId, [x: number, y: number, z: number]> = {

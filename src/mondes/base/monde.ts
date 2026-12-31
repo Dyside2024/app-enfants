@@ -1,4 +1,5 @@
 import { AdditiveBlending, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Sprite, SpriteMaterial, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Meteo } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
@@ -71,7 +72,11 @@ export interface PlanMonde {
   sol: (ctx: CanvasRenderingContext2D) => void
   /** La couleur du sol au-delà. */
   autour: string
-  horizon: 'paris' | 'campagne' | 'mer'
+  /** Les morceaux de terre ferme, quand le reste du rectangle est de l'eau ou du vide. Sinon, tout le rectangle. */
+  terre?: Rect[]
+  /** La hauteur du sol au-delà (le fond de l'eau, par exemple). */
+  fond?: number
+  horizon: 'paris' | 'campagne' | 'mer' | 'large'
   /** Où l'on peut marcher, et ce qui gêne. */
   zones: Rect[]
   murs: Rect[]
@@ -81,6 +86,16 @@ export interface PlanMonde {
   abris?: Abri[]
   /** Où sont les bonshommes de neige, quand il a neigé. */
   bonshommes?: [x: number, z: number, angle: number][]
+}
+
+/** Le sol peint : tout le rectangle, ou seulement ses morceaux de terre. */
+function sols({ taille: [l, p], terre = [[0, 0, l, p]] }: PlanMonde): BufferGeometry {
+  return mergeGeometries(terre.map(([x0, z0, x1, z1]) => {
+    const g = new PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2)
+    const [o, uv] = [g.attributes.position, g.attributes.uv]
+    for (let i = 0; i < o.count; i++) uv.setXY(i, o.getX(i) / l, 1 - o.getZ(i) / p)
+    return g
+  }))
 }
 
 /** Ce que l'écran doit montrer par-dessus la 3D. */
@@ -103,6 +118,8 @@ interface Haut {
   derriere: Rect
   /** Ce qu'on en voit encore quand l'enfant est derrière (0 = plus rien). */
   voile: number
+  /** Toujours là, même quand une activité écarte les arbres. */
+  reste?: boolean
 }
 export interface Voisin {
   p: Passant
@@ -166,11 +183,11 @@ export abstract class MondeLibre extends Monde3D {
   private ronds: Mesh<RingGeometry, MeshBasicMaterial>[] = []
   protected jour = new DirectionalLight('#ffffff', 1)
   private ciel = new HemisphereLight('#ffffff', '#ffffff', 1)
-  private horizon: Horizon
+  protected horizon: Horizon
   /** Le pollen, les feuilles qui tombent, les lucioles. */
   protected airs: Airs
   /** La pluie ou la neige, à la place du pollen. */
-  private averse: Averse | null = null
+  protected averse: Averse | null = null
   /** Le temps qu'il fait, choisi en entrant. */
   protected readonly meteo: Meteo
   private doigt: Vector2 | null = null
@@ -183,6 +200,14 @@ export abstract class MondeLibre extends Monde3D {
   /** L'enfant va tout seul vers un coin qu'il a touché de loin. */
   private vaVers: Coin | null = null
   onDemande: (quoi: 'devoirs' | 'sortir') => void = () => {}
+  /** L'exercice d'une quête, proposé par quelqu'un : l'app le montre par-dessus, le monde attend. */
+  onExercice: (q: VueQuete) => void = () => {}
+  /** L'exercice est réussi. */
+  exerciceReussi() {}
+  /** Ce que l'on peut faire avec quelqu'un. */
+  echangesDe(p: Passant): Echange[] {
+    return p.echanges()
+  }
 
   constructor(plan: PlanMonde, profil: Profil, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void, meteo: Meteo = 'soleil') {
     super(27, 0.4, true, null)
@@ -211,16 +236,16 @@ export abstract class MondeLibre extends Monde3D {
       ctx.scale(px, px)
       plan.sol(ctx)
     })
-    const sol = new Mesh(new PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(l / 2, 0, p / 2), e.matiere('terrain', { map: image, roughness: 0.95 }))
+    const sol = new Mesh(sols(plan), e.matiere('terrain', { map: image, roughness: 0.95 }))
     sol.receiveShadow = true
     this.volume.peindreSol(image.image as HTMLCanvasElement, l, p)
     if (neige) this.volume.enneigerSol((x, z) => (plan.abris ?? []).some(({ zone: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1))
-    const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), e.matiere('terrain', { color: plan.autour, roughness: 1 }))
+    const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, plan.fond ?? -0.03, p / 2), e.matiere('terrain', { color: plan.autour, roughness: 1 }))
     loin.receiveShadow = true
     this.imageSol = image.image as HTMLCanvasElement
     this.feuilles = matiereFeuilles(e)
     this.horizon = new Horizon(plan.horizon, l / 2, p / 2, meteo)
-    this.airs = new Airs(plan.horizon === 'mer' ? 0 : 0.14)
+    this.airs = new Airs(plan.horizon === 'mer' || plan.horizon === 'large' ? 0 : 0.14)
     for (const [x, z, a] of bonshommes) this.poser(bonhommeDeNeige(), x, 0, z, a)
     this.scene.add(this.averse?.objet ?? this.airs.points, sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
 
@@ -321,17 +346,32 @@ export abstract class MondeLibre extends Monde3D {
     o.receiveShadow = true
     o.castShadow = ombre
     this.scene.add(o)
+    this.faits.add(o)
     return o
   }
+  /** Tout ce que `objet` a fabriqué et qui n'a pas encore été rangé. */
+  private faits = new Set<Mesh>()
+  private balai = 0
+  /** Les objets retirés de la scène (graines, boules de neige, glaces…) rendent leur mémoire. S'ils reviennent un jour, la carte graphique les relit. */
+  private balayer() {
+    this.balai = 0
+    for (const o of this.faits) {
+      let haut: Object3D = o
+      while (haut.parent) haut = haut.parent
+      if (haut === this.scene) continue
+      o.geometry.dispose()
+      this.faits.delete(o)
+    }
+  }
   /** Quelque chose de haut : il devient transparent quand l'enfant passe derrière. */
-  protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect, vent = false, voile = 0.3) {
+  protected poserHaut(g: BufferGeometry[], x: number, y: number, z: number, derriere: Rect, vent = false, voile = 0.3, reste = false) {
     const [pieces, rameaux] = [g.filter((q) => !estFeuilles(q)), g.filter(estFeuilles)]
     const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
     matiere.userData[S_EFFACE] = true
     matiere.defines!.NEIGE_PARTOUT = ''
     if (vent) matiere.defines!.VENT = ''
     this.volume.occuper(boitesDe(pieces), x, y, z)
-    this.hauts.push({ objet: this.objet(pieces, x, y, z, true, matiere), matiere, derriere, voile })
+    this.hauts.push({ objet: this.objet(pieces, x, y, z, true, matiere), matiere, derriere, voile, reste })
     if (!rameaux.length) return
     const feuilles = matiereFeuilles(this.eclairage)
     feuilles.defines!.NEIGE_PARTOUT = ''
@@ -405,8 +445,11 @@ export abstract class MondeLibre extends Monde3D {
     return this.rayon.ray.distanceToPoint(new Vector3(x, y, z)) < d
   }
 
+  /** Où est le doigt posé, sur l'écran. */
+  private tenu: Vector2 | null = null
   toucher(sorte: Doigt['sorte'], x: number, y: number) {
     const ecran = new Vector2(x * 2 - 1, 1 - y * 2)
+    this.tenu = sorte === 'leve' ? null : ecran
     if (this.partie && !this.partie.marche) {
       this.partie.toucher?.({ sorte, ecran, sol: this.pointSous(ecran) })
       return
@@ -482,7 +525,7 @@ export abstract class MondeLibre extends Monde3D {
   }
   commencer(p: Partie) {
     this.arreterPartie()
-    this.doigt = null
+    this.doigt = this.tenu = null
     this.elan = 0
     this.partie = p
     this.arrive = true
@@ -490,8 +533,9 @@ export abstract class MondeLibre extends Monde3D {
   arreterPartie() {
     const p = this.partie
     if (!p) return
-    this.partie = null
+    this.partie = this.tenu = null
     p.finir()
+    this.balayer()
     this.hausse = 0
     this.joueur.faire()
     this.joueur.coucher(false)
@@ -573,15 +617,19 @@ export abstract class MondeLibre extends Monde3D {
       g.position.set(m.x, this.hausse, m.z)
       g.rotation.y = m.angle
     }
+    // Le doigt tenu guide toujours vers ce qu'il montre, même quand la caméra avance.
+    if (this.partie?.suivi && this.tenu) this.partie.toucher?.({ sorte: 'bouge', ecran: this.tenu, sol: this.pointSous(this.tenu) })
     this.partie?.image(dt)
+    if (this.partie && (this.balai += dt) > 6) this.balayer()
     if (!this.figes && !this.partie) for (const q of this.groupes) q.image(dt, this.pris)
     // Ils se poussent de là où est vraiment l'enfant, même pendant une activité.
     for (const p of this.passants) p.image(dt, this.temps, g.position)
     this.vivre(dt)
     this.joueur.animer(dt, this.temps, this.pas, this.elan)
     this.ombre.visible = g.visible
-    this.ombre.position.set(g.position.x, 0.035, g.position.z)
-    ;(this.ombre.material as MeshBasicMaterial).opacity = 0.5 * Math.max(0.25, 1 - Math.max(0, g.position.y) * 0.35)
+    const sol = this.solSous(g.position.x, g.position.z)
+    this.ombre.position.set(g.position.x, sol + 0.035, g.position.z)
+    ;(this.ombre.material as MeshBasicMaterial).opacity = 0.5 * Math.max(0.25, 1 - Math.max(0, g.position.y - sol) * 0.35)
 
     this.signes.animer(dt)
     this.eclaircir(dt)
@@ -604,6 +652,11 @@ export abstract class MondeLibre extends Monde3D {
   /** L'enfant est entré dans une boutique : on ne voit plus le ciel. */
   protected get enfermee() {
     return false
+  }
+
+  /** La hauteur du sol, là où il monte (la piste de ski) : l'ombre de l'enfant s'y pose. */
+  protected solSous(_x: number, _z: number): number {
+    return 0
   }
 
   /** L'eau ou le sol lisse que l'on voit d'ici, à la hauteur `y` : le décor s'y reflète. `zone` : le sol ciré d'une pièce. */
@@ -659,8 +712,8 @@ export abstract class MondeLibre extends Monde3D {
       else this.effaces.delete(p)
     }
     this.finition?.voile.set(0, -99, 0, 0)
-    for (const { objet, matiere, derriere: [x0, z0, x1, z1], voile } of this.hauts) {
-      objet.visible = !(scene && (this.partie?.degage || this.gene(objet.position.x, objet.position.z, 1.9, 0.9)))
+    for (const { objet, matiere, derriere: [x0, z0, x1, z1], voile, reste } of this.hauts) {
+      objet.visible = !(scene && ((this.partie?.degage && !reste) || this.gene(objet.position.x, objet.position.z, 1.9, 0.9)))
       const but = x > x0 && x < x1 && z > z0 && z < z1 ? voile : 1
       if (matiere.alphaTest && matiere.opacity < 1) this.finition?.voile.set(objet.position.x, 3.2, objet.position.z, 2.6)
       if (matiere.opacity === but) continue
@@ -719,6 +772,8 @@ export abstract class MondeLibre extends Monde3D {
   private cadrer(part: number) {
     const c = this.partie?.cadre?.() ?? this.cadreMarche()
     const v = this.vise
+    if (this.couper) part = 1
+    this.couper = false
     const haut = Math.max(c.haut, (c.large ?? 0) / this.camera.aspect)
     const but = { x: c.x, y: c.y, z: c.z, haut, pente: c.pente ?? PENTE, tour: c.tour ?? 0 }
     for (const cle of ['x', 'y', 'z', 'haut', 'pente', 'tour'] as const) v[cle] += (but[cle] - v[cle]) * part
@@ -729,6 +784,8 @@ export abstract class MondeLibre extends Monde3D {
     this.viserA(d)
     this.camera.updateMatrixWorld()
   }
+  /** La caméra saute d'un coup à sa nouvelle place, sans traverser le décor (en haut de la piste de ski). */
+  protected couper = false
   private vueLarge() {
     return this.vise.haut * this.camera.aspect
   }

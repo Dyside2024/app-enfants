@@ -123,6 +123,14 @@ const DESSINS: Record<AccesId | CoinId | 'sonnette', React.ReactNode> = {
       <path d="M12 24l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffc94a" />
     </>
   ),
+  guitare: (
+    <>
+      <path d="M39 21L56 4l5 5-17 17z" fill="#8a5a36" />
+      <path d="M40 20q8 2 6 10-2 5-7 7-1 14-12 19Q15 61 7 53 0 45 6 34 11 25 23 24q3-6 8-7 6 0 9 3z" fill="#23232b" />
+      <circle cx="25" cy="39" r="6" fill="#e8c766" />
+      <path d="M25 39L52 12" stroke="#fff" strokeWidth="2" />
+    </>
+  ),
   bain: (
     <>
       <circle cx="30" cy="20" r="10" fill="#8d5637" />

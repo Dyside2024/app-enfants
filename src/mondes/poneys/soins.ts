@@ -14,6 +14,7 @@ import { ATTACHE, BOX, ECURIE, PORTES, POULAILLER } from './plan'
 const PI = Math.PI
 
 // ---------- Le pansage ----------
+const TACHES = [[-0.35, 1.05], [-0.1, 0.8], [0.15, 1.1], [0.42, 0.95], [0.5, 1.2], [-0.05, 1.18], [0.25, 0.75], [-0.5, 0.85]]
 /** Le poney est de profil ; on frotte avec le doigt et les taches de boue s'en vont. */
 export class Pansage implements Partie {
   private m: Centre
@@ -32,7 +33,7 @@ export class Pansage implements Partie {
     m.joueur.faire('brosserPoney')
   }
   /** Une tache par image : chercher la peau du poney est long. */
-  private aSalir = [[-0.35, 1.05], [-0.1, 0.8], [0.15, 1.1], [0.42, 0.95], [0.5, 1.2], [-0.05, 1.18], [0.25, 0.75], [-0.5, 0.85]]
+  private aSalir = [...TACHES]
   private salir() {
     // Sur le flanc, l'épaule, la croupe et l'encolure ; un rayon trouve la surface du poney.
     const ou = this.aSalir.shift()
@@ -62,6 +63,7 @@ export class Pansage implements Partie {
     this.taches = this.taches.filter((t) => t.reste > 0)
     if (this.taches.length || this.aSalir.length) return
     this.fini = 3
+    this.m.reussir('pansage')
     jouerBravo()
     jouerHennir()
     this.p.corps.faire('content')
@@ -73,8 +75,9 @@ export class Pansage implements Partie {
     this.frotte -= dt
     this.m.joueur.faire(this.fini > 0 ? 'encourager' : 'brosserPoney')
     if (this.fini > 0 && (this.fini -= dt) <= 0) {
+      // Il est retourné jouer dans la boue : on peut recommencer.
       this.p.corps.faire('')
-      this.salir()
+      this.aSalir = [...TACHES]
     }
   }
   indice(): Indice | null {
@@ -97,6 +100,7 @@ export class Beaute implements Partie {
   private p: Passant
   private selle = false
   private joie = 0
+  private essais = 0
   constructor(m: Centre) {
     this.m = m
     this.p = m.attaches[0]
@@ -115,6 +119,7 @@ export class Beaute implements Partie {
     jouerPop()
     jouerPaire()
     m.feter({ x: ATTACHE[0][0] - 0.2, z: ATTACHE[0][1] + 0.5 }, 5, 1.4)
+    if (++this.essais >= 3) m.reussir('beaute')
   }
   toucher(d: Doigt) {
     if (d.sorte === 'pose') this.choisir('ruban')
@@ -179,6 +184,7 @@ export class Carottes implements Partie {
       jouerSerie((this.donnees - 1) % 10)
       for (let k = 0; k < 3; k++) m.signes.lancer('coeur', new Vector3(x + (k - 1) * 0.3, 2.1, z), 0.36)
       if (this.donnees % 6 === 0) jouerBravo()
+      if (this.donnees >= 3) m.reussir('carottes')
     }
     this.mange = this.mange.map((t, i) => {
       if (t <= 0) return t
@@ -248,6 +254,7 @@ export class Menage implements Partie {
       this.m.joueur.faire('encourager')
       jouerBravo()
       this.m.feter({ x: 14.3, z: 3 }, 16)
+      this.m.reussir('menage')
     }
   }
   image(dt: number) {
@@ -292,6 +299,7 @@ export class Menage implements Partie {
 
 // ---------- Les poules ----------
 /** On jette du grain, les poules accourent ; elles pondent, et on ramasse les œufs. */
+const PANIER_PLEIN = 14
 export class Poules implements Partie {
   private m: Centre
   private oeufs: { o: Mesh; t: number }[] = []
@@ -315,6 +323,7 @@ export class Poules implements Partie {
       jouerClic()
       m.feter(e.o.position, 4, 0.5)
       if (this.ramasses % 6 === 0) jouerBravo()
+      if (this.ramasses >= 4) m.reussir('poules')
       return
     }
     const h = m.poules.find((q) => m.pres(d.ecran, q.o.position.x, 0.3, q.o.position.z, 0.35))
@@ -364,6 +373,12 @@ export class Poules implements Partie {
       const k = Math.min(1, dt / (0.5 * (1.02 - e.t)))
       e.o.position.set(e.o.position.x + (b.x - e.o.position.x) * k, 4 * e.t * (1 - e.t) + e.t * 0.22, e.o.position.z + (b.z - e.o.position.z) * k)
       if (e.t === 1) e.o.position.set(b.x + (Math.random() - 0.5) * 0.3, 0.2 + Math.random() * 0.08, b.z + (Math.random() - 0.5) * 0.26)
+    }
+    // Le panier est plein : les plus anciens, tout au fond, ne se voient plus.
+    const dedans = this.oeufs.filter((e) => e.t >= 1)
+    if (dedans.length > PANIER_PLEIN) {
+      dedans[0].o.removeFromParent()
+      this.oeufs = this.oeufs.filter((e) => e !== dedans[0])
     }
   }
   indice(): Indice | null {

@@ -8,6 +8,9 @@ import { jouerClic, jouerEchange, jouerTic } from './sons'
 
 const COTES: Record<Niveau, number> = { 1: 2, 2: 3, 3: 4 }
 
+/** En dessous (px), le doigt n'a pas glissé : c'est un toucher. */
+const BOUGE = 10
+
 /** Les images du puzzle : la couverture de chaque histoire. */
 const IMAGES = HISTOIRES.map((h) => ({ id: h.id, titre: h.titre, url: h.images[h.couverture] })).filter((i) => i.url)
 
@@ -68,17 +71,26 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
   const nb = cote * cote
   const [ordre, setOrdre] = useState(() => melangerPieces(nb))
   const [choisie, setChoisie] = useState<number | null>(null)
-  const [debut, setDebut] = useState(() => Date.now())
+  const [partie, setPartie] = useState(0)
   const [secondes, setSecondes] = useState(0)
-  const depart = useRef<number | null>(null)
+  /** Le temps de jeu (ms) : il s'arrête quand l'app est en arrière-plan. */
+  const passe = useRef(0)
+  /** Le morceau tenu par le doigt, et le chemin fait depuis qu'on l'a pris. */
+  const [tenu, setTenu] = useState<{ pos: number; id: number; x: number; y: number; dx: number; dy: number } | null>(null)
 
   const fini = ordre.every((p, i) => p === i)
 
   useEffect(() => {
     if (fini) return
-    const t = setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 500)
+    let avant = Date.now()
+    const t = setInterval(() => {
+      const maintenant = Date.now()
+      if (document.visibilityState === 'visible') passe.current += Math.min(1500, maintenant - avant)
+      avant = maintenant
+      setSecondes(Math.floor(passe.current / 1000))
+    }, 500)
     return () => clearInterval(t)
-  }, [debut, fini])
+  }, [partie, fini])
 
   useEffect(() => {
     parler('Remets les morceaux à leur place. Touche deux morceaux pour les échanger.')
@@ -102,16 +114,24 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
   }
 
   const appui = (pos: number) => (e: React.PointerEvent) => {
-    if (ordre[pos] === pos) return
-    depart.current = pos
-    ;(e.target as Element).releasePointerCapture?.(e.pointerId)
+    if (ordre[pos] === pos || tenu) return
+    // Le puzzle suit le doigt, même s'il sort du cadre.
+    e.currentTarget.parentElement?.setPointerCapture(e.pointerId)
+    setTenu({ pos, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 })
+  }
+  const deplace = (e: React.PointerEvent) => {
+    if (tenu?.id === e.pointerId) setTenu({ ...tenu, dx: e.clientX - tenu.x, dy: e.clientY - tenu.y })
   }
 
   const relache = (e: React.PointerEvent) => {
-    const de = depart.current
-    depart.current = null
-    const vers = position(e)
-    if (de === null || vers === null) return
+    if (tenu?.id !== e.pointerId) return
+    const de = tenu.pos
+    setTenu(null)
+    if (e.type !== 'pointerup') return
+    // Sans bouger, c'est un simple toucher. (Le morceau tenu laisse voir ce qu'il y a dessous.)
+    const touche = Math.hypot(e.clientX - tenu.x, e.clientY - tenu.y) < BOUGE
+    const vers = touche ? de : position(e)
+    if (vers === null) return
     if (vers !== de) {
       echanger(de, vers)
     } else if (choisie === null || choisie === de) {
@@ -125,7 +145,9 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
   const recommencer = () => {
     setOrdre(melangerPieces(nb))
     setChoisie(null)
-    setDebut(Date.now())
+    setTenu(null)
+    passe.current = 0
+    setPartie(partie + 1)
     setSecondes(0)
   }
 
@@ -136,7 +158,7 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
         <>
           <img className="jx-puzzle-fini" src={image.url} alt="" draggable={false} />
           <FinPartie
-            key={debut}
+            key={partie}
             profil={profil}
             jeu={jeu}
             niveau={niveau}
@@ -148,7 +170,7 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
         </>
       ) : (
         <div className="jx-puzzle-zone">
-          <div className="jx-puzzle" style={{ '--cote': cote } as React.CSSProperties} onPointerUp={relache}>
+          <div className="jx-puzzle" style={{ '--cote': cote } as React.CSSProperties} onPointerMove={deplace} onPointerUp={relache} onPointerCancel={relache}>
             {ordre.map((piece, pos) => {
               const x = (piece % cote) / (cote - 1)
               const y = Math.floor(piece / cote) / (cote - 1)
@@ -156,8 +178,9 @@ function PartiePuzzle({ profil, jeu, niveau, image, onRetour, onQuitter }: Parti
                 <div
                   key={piece}
                   data-pos={pos}
-                  className={'jx-piece' + (piece === pos ? ' placee' : '') + (choisie === pos ? ' choisie' : '')}
+                  className={'jx-piece' + (piece === pos ? ' placee' : '') + (choisie === pos ? ' choisie' : '') + (tenu?.pos === pos ? ' tenue' : '')}
                   style={{
+                    transform: tenu?.pos === pos ? `translate(${tenu.dx}px, ${tenu.dy}px) scale(1.06)` : undefined,
                     backgroundImage: `url(${image.url})`,
                     backgroundSize: `${cote * 100}% ${cote * 100}%`,
                     backgroundPosition: `${x * 100}% ${y * 100}%`,

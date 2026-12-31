@@ -8,6 +8,8 @@ const LIEUX: { id: MondeId; nom: string; couleur: string }[] = [
   { id: 'poneys', nom: 'Les poneys', couleur: '#c98d52' },
   { id: 'rue', nom: 'La rue', couleur: '#e0a030' },
   { id: 'plage', nom: "La plage d'Antibes", couleur: '#2f9fd0' },
+  { id: 'dieppe', nom: 'Dieppe', couleur: '#3f6f9f' },
+  { id: 'ski', nom: 'Les vacances au ski', couleur: '#4f8fe0' },
 ]
 
 /** On ouvre la porte d'entrée : de grandes images pour choisir où aller. */

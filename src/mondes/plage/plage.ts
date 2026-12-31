@@ -10,7 +10,7 @@ import { tenueDe, type Tenue } from '../../personnage/tenue'
 import type { Profil } from '../../stockage/db'
 import { jouerClapotis, jouerDauphin, jouerGrosPlouf, jouerMouette, jouerPlouf, jouerSable } from '../../ui/bruitages'
 import { Passant, vers, type Poste } from '../base/gens'
-import { MondeLibre, type Ecran } from '../base/monde'
+import type { Ecran } from '../base/monde'
 import { inviter } from '../base/proches'
 import type { Cadre, Coin, Doigt } from '../base/types'
 import { banc, buisson, serie } from '../decor/nature'
@@ -25,6 +25,7 @@ import { Ballon, Crabes } from './jeux'
 import { EAU, Mer } from './mer'
 import { BALLON, BARQUE, CABINES, CHATEAU, CRABES, DESSIN, ENFOUIR, GLACIER, IMAGE_L, IMAGE_P, LAMPES, LARGE, PALMIERS, PARASOLS, PINS, PLAN_PLAGE, PONTON, rive, SAUVETEUR, TRESOR } from './plan'
 import { ChateauDePlage, premierDessin, Dessin, Enfouir, Tresor } from './sable'
+import { MondeAQuetes } from '../quetes'
 
 /* La plage d'Antibes : la mer où l'on se baigne, les jeux dans le sable, et la vieille ville en face. */
 
@@ -37,7 +38,7 @@ function enTenueDePlage(p: Profil): Profil {
   const leger = ['tshirt', 'etoile', 'coeur', 'dinosaure', 'foot', 'robe', 'robepois'].includes(t.haut.forme)
   const tenue: Tenue = {
     ...t, deguisement: rien, plus: rien, pieds: { forme: 'chaussons', couleur: t.peau },
-    haut: leger ? t.haut : { forme: 'tshirt', couleur: t.haut.couleur }, bas: t.bas.forme === 'jupe' ? t.bas : { forme: 'short', couleur: t.bas.couleur },
+    haut: leger ? t.haut : { forme: 'tshirt', couleur: t.haut.couleur }, bas: ['jupe', 'tutu'].includes(t.bas.forme) ? t.bas : { forme: 'short', couleur: t.bas.couleur },
     tete: ['bonnet', 'casque', 'fete'].includes(t.tete.forme) ? { forme: 'paille', couleur: t.tete.couleur } : t.tete,
   }
   return { ...p, tenue }
@@ -63,7 +64,8 @@ const sousParasol = (n: number): Poste[] => {
   return [-0.65, 0.65].map((d, i) => ({ ou: [x + d, z + 2.3], angle: 0, geste: i ? 'assis' : 'parler', siege: { x: x + d, y: 0.09, z: z + 0.55 } }))
 }
 
-export class Plage extends MondeLibre {
+export class Plage extends MondeAQuetes {
+  protected readonly monde = 'plage'
   chateau: { o: Mesh; x: number; z: number; y: number; pose: number }[] = []
   mer!: Mer
   papa!: Passant

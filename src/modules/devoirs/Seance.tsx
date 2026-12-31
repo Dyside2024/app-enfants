@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Profil } from '../../stockage/db'
-import { ajouterResultat } from '../../stockage/devoirs'
+import { ajouterResultat, noterResultat } from '../../stockage/devoirs'
+import { EnQuete } from './epreuves'
 import { parler } from '../../ui/parler'
 import { jouerEtoiles, jouerFaux, jouerJuste } from '../../ui/bruitages'
 
@@ -38,7 +39,10 @@ export function useConsigne(direConsigne: () => void | (() => void), direSuite?:
  * par question réussie du premier coup, puis l'écran « Bravo ».
  */
 export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rendre, onRetour }: Props<Q>) {
-  const [questions, setQuestions] = useState<Q[]>(creerQuestions)
+  const quete = useContext(EnQuete)
+  const [questions, setQuestions] = useState<Q[]>(() => creerQuestions().slice(0, quete?.nombre))
+  /** Combien de questions il faut réussir. */
+  const [nombre] = useState(questions.length)
   const [index, setIndex] = useState(0)
   const [resultats, setResultats] = useState<boolean[]>([])
   /** L'enfant a touché « Encore » : il connaît déjà la consigne. */
@@ -47,8 +51,15 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
   useEffect(() => {
     if (resultats.length !== index + 1) return
     const t = setTimeout(() => {
-      if (index + 1 < questions.length) {
+      if (quete && !resultats[index]) {
+        setQuestions([...questions, questions[index]])
         setIndex(index + 1)
+      } else if (index + 1 < questions.length) {
+        setIndex(index + 1)
+      } else if (quete) {
+        // C'est une quête : ni étoiles, ni cadeau de devoir.
+        void noterResultat({ profilId: profil.id, exercice, reussis: resultats.slice(0, nombre).filter(Boolean).length, total: nombre })
+        quete.reussir()
       } else {
         const etoiles = resultats.filter(Boolean).length
         void ajouterResultat({ profilId: profil.id, exercice, reussis: etoiles, total: questions.length })
@@ -56,7 +67,7 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
       }
     }, 1400)
     return () => clearTimeout(t)
-  }, [resultats, index, questions.length, profil.id, exercice])
+  }, [resultats, index, questions, nombre, quete, profil.id, exercice])
 
   const terminer = (reussie: boolean) => {
     setResultats((r) => (r.length === index ? [...r, reussie] : r))
@@ -70,13 +81,15 @@ export function Seance<Q>({ profil, exercice, titre, icone, creerQuestions, rend
   }
 
   const fini = index >= questions.length
+  const reussies = resultats.filter(Boolean).length
   return (
     <main className="ecran devoirs" style={{ '--couleur': profil.couleur } as React.CSSProperties}>
       <header className="barre dv-barre">
         <button className="bouton-retour" onClick={onRetour} aria-label="Retour">⬅️</button>
         <span className="dv-titre-exercice pancarte"><span aria-hidden>{icone}</span> {titre}</span>
+        {quete && <span className="dv-demandeur" aria-hidden>{quete.image}</span>}
         <div className="dv-points" aria-hidden>
-          {questions.map((_, i) => (
+          {quete ? Array.from({ length: nombre }, (_, i) => <span key={i} className={'dv-point' + (i < reussies ? ' reussi' : '')} />) : questions.map((_, i) => (
             <span key={i} className={'dv-point' + (i < resultats.length ? (resultats[i] ? ' reussi' : ' rate') : '') + (i === index ? ' actuel' : '')} />
           ))}
         </div>

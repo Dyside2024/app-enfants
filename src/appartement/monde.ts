@@ -107,6 +107,8 @@ export interface Ecran {
   tenu: (t: Tenu | null) => void
   panneau: (p: Panneau) => void
   mini: (v: Vue | null) => void
+  /** Papa et l'enfant vont jouer de la guitare. */
+  concert: () => void
   quete: (v: VueQuete | null) => void
   /** Une quête est réussie. */
   gagne: (q: Quete, cadeau: boolean) => void
@@ -158,7 +160,7 @@ export class Appartement3D extends Monde3D {
   /** Un cadeau vers lequel l'enfant doit aller en arrivant. */
   aMontrer: string | null = null
   private presDuNeuf = 0
-  private envie: { id: string; t: number; acces?: Acces; ouvrir?: () => void } | null = null
+  private envie: { id: string; t: number; acces?: Acces | Coin; ouvrir?: () => void } | null = null
   private clin = 2
   private plongeAlma = 0
   private enfant: Pantin
@@ -248,6 +250,7 @@ export class Appartement3D extends Monde3D {
     this.scene.add(this.enfant.groupe, this.ombre)
     this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, ecran.rencontre)
     this.famille.surVue = ecran.mini
+    this.famille.surConcert = ecran.concert
     this.balles = new Balles(this.scene)
     this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, this.balles, profil.niveau === 'cp', (id) => {
       this.famille.prise = id === 'balles' ? 'piscine' : id === 'table' ? 'table1' : id === 'sauter' ? 'litDesParents' : id === 'fenetre' ? 'fenetre' : id === 'lit' ? (profil.niveau === 'cp' ? 'litHaut' : 'litBas') : null
@@ -499,8 +502,7 @@ export class Appartement3D extends Monde3D {
     this.eclairage.rallumer()
   }
 
-  /** Le doigt posé sur l'écran (de 0 à 1 en largeur et en hauteur), ou `null` quand il se lève. */
-  /** `pose` : le doigt vient de se poser, il ne fait pas que glisser. */
+  /** Le doigt posé sur l'écran (de 0 à 1 en largeur et en hauteur), ou `null` quand il se lève. `pose` : il vient de se poser, il ne fait pas que glisser. */
   toucher(doigt: { x: number; y: number } | null, pose = false) {
     if (!doigt) {
       // Un bouton touché entre-temps le fait marcher ailleurs : on ne l'arrête pas.
@@ -534,7 +536,7 @@ export class Appartement3D extends Monde3D {
   }
 
   /** Pose l'enfant devant un objet, tourné vers lui : c'est là qu'il sera en revenant. */
-  placerDevant(a: Acces) {
+  placerDevant(a: Acces | Coin) {
     const m = this.marcheur
     ;[m.x, m.z] = a.devant
     m.angle = Math.atan2(a.objet[0] - m.x, a.objet[2] - m.z)
@@ -608,7 +610,7 @@ export class Appartement3D extends Monde3D {
   estPres = (a: Acces | Coin) => this.proche === a
 
   /** Une bulle touchée de loin : l'enfant y va tout seul, puis cela s'ouvre. */
-  allerOuvrir(acces: Acces, ouvrir: () => void) {
+  allerOuvrir(acces: Acces | Coin, ouvrir: () => void) {
     this.quetes.laisser()
     this.famille.quitter()
     this.coins.quitter()

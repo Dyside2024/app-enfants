@@ -79,7 +79,7 @@ export class Rencontre {
       if (j.arrive || this.t > 8) {
         this.etape = 'menu'
         this.t = 0
-        this.echanges = p.echanges()
+        this.echanges = m.echangesDe(p)
         jouerPop()
         if (!this.echanges.length) return false
       }

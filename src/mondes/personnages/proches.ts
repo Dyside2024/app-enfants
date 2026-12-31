@@ -7,7 +7,7 @@ import { en } from '../../appartement/personnages/soin'
 import { fonce, melange } from '../../personnage/dessin'
 
 /*
- * Les personnages des histoires, d'après leurs portraits : les mamies, les papis, Tonton Tristan, Fany et Maylis,
+ * Les personnages des histoires, d'après leurs portraits : les mamies, les papis, Tonton Tristan, Fanny et Maylis,
  * plus la maîtresse de l'école. Papa et Maman sont dans l'appartement (famille/papa.ts, maman.ts).
  */
 
@@ -91,7 +91,7 @@ const FICHES: Record<ProcheId, () => Adulte> = {
 }
 
 export const NOMS: Record<ProcheId, string> = {
-  corinne: 'Mamie Corinne', sabine: 'Mamie Sabine', tristan: 'Tonton Tristan', papiGuitare: 'Papi Guitare', fany: 'Fany', cathy: 'Mami Cathy', guy: 'Papi Guy', maylis: 'Maylis', maitresse: 'La maîtresse',
+  corinne: 'Mamie Corinne', sabine: 'Mamie Sabine', tristan: 'Tonton Tristan', papiGuitare: 'Papi Guitare', fany: 'Fanny', cathy: 'Mami Cathy', guy: 'Papi Guy', maylis: 'Maylis', maitresse: 'La maîtresse',
 }
 /** Hauteur des petits sons quand ils parlent : grave ou aigu. */
 export const VOIX: Record<ProcheId, number> = { corinne: 1.05, sabine: 0.95, tristan: 0.68, papiGuitare: 0.58, fany: 1.1, cathy: 0.92, guy: 0.52, maylis: 1.12, maitresse: 1.05 }

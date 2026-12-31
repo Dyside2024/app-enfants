@@ -136,6 +136,7 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
   const [retournees, setRetournees] = useState<number[]>([])
   const [trouvees, setTrouvees] = useState<Set<string>>(new Set())
   const [coups, setCoups] = useState(0)
+  const [vueFin, setVueFin] = useState(false)
   const [duo, setDuo] = useState<Duo | null>(() => (joueurs ? { joueurs, tour: 0, points: [0, 0] } : null))
 
   useEffect(() => {
@@ -167,7 +168,11 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
     // Pressé : toucher une autre carte recache tout de suite les deux précédentes.
     if (retournees.length >= 2) {
       setRetournees([i])
-      if (duo) setDuo({ ...duo, tour: duo.tour === 0 ? 1 : 0 })
+      if (duo) {
+        const tour = duo.tour === 0 ? 1 : 0
+        setDuo({ ...duo, tour })
+        parler(`À toi, ${duo.joueurs[tour].prenom} !`)
+      }
       return
     }
     if (retournees.length === 0) {
@@ -183,7 +188,8 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
         const points: [number, number] = [...duo.points]
         points[duo.tour] += 1
         setDuo({ ...duo, points })
-        parler(`Bravo ${duo.joueurs[duo.tour].prenom} ! Un point ! Tu rejoues.`)
+        // Pour la dernière paire, c'est l'écran de fin qui parle.
+        if (trouvees.size + 1 < TAILLES[niveau].paires) parler(`Bravo ${duo.joueurs[duo.tour].prenom} ! Un point ! Tu rejoues.`)
       }
     } else {
       setRetournees([...retournees, i])
@@ -194,6 +200,7 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
     setCartes(distribuer(niveau))
     setRetournees([])
     setTrouvees(new Set())
+    setVueFin(false)
     setCoups(0)
     if (duo) {
       // Celui qui n'a pas commencé commence la revanche.
@@ -204,6 +211,12 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
   }
 
   const fini = trouvees.size === TAILLES[niveau].paires
+  // On voit la dernière paire se retourner avant l'écran de fin.
+  useEffect(() => {
+    if (!fini) return
+    const t = setTimeout(() => setVueFin(true), 1000)
+    return () => clearTimeout(t)
+  }, [fini])
   return (
     <main className="ecran jeux" style={{ '--couleur': jeu.couleur } as React.CSSProperties}>
       {duo ? (
@@ -225,9 +238,9 @@ function PartiePaires({ profil, jeu, niveau, onRetour, joueurs }: Props & { joue
       ) : (
         <BarreJeu jeu={jeu} onRetour={onRetour}>👆 {coups}</BarreJeu>
       )}
-      {fini && duo ? (
+      {vueFin && duo ? (
         <FinDuo duo={duo} onEncore={recommencer} onRetour={onRetour} />
-      ) : fini ? (
+      ) : vueFin ? (
         <FinPartie
           key={cartes[0].cle + '-' + coups}
           profil={profil}

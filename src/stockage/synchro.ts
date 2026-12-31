@@ -161,7 +161,16 @@ async function recevoir(serveur: string, coffre: Coffre): Promise<boolean> {
       const chiffre = ligne.d ?? ((await demander(serveur, `familles/${coffre.famille}/contenu/${nom}.json`)) as string | null)
       // Contenu déjà remplacé par une version plus récente : elle arrivera au prochain passage.
       if (chiffre) {
-        const { cle, valeur } = (await coffre.ouvrir(nom, chiffre)) as Contenu
+        let contenu: Contenu
+        try {
+          contenu = (await coffre.ouvrir(nom, chiffre)) as Contenu
+          if (typeof contenu?.cle !== 'string') throw new Error('contenu inattendu')
+        } catch (e) {
+          // Une donnée abîmée ne doit pas bloquer toutes les autres : on la saute.
+          console.warn('Synchronisation : une donnée illisible est ignorée.', e)
+          continue
+        }
+        const { cle, valeur } = contenu
         if (await ranger(nom, ligne.v, cle, valeur)) recu = true
       }
     }

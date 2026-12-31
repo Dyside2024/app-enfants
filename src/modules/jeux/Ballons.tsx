@@ -145,7 +145,8 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
       const { r, places } = placer(q.ballons.length, zone)
       const couleurs = melanger(COULEURS_BALLON)
       ballons = [
-        ...ballons.filter((b) => b.etat !== 'vole'),
+        // Ceux de la pluie finissent de monter tout seuls.
+        ...ballons.filter((b) => b.etat !== 'vole' || b.place < 0),
         ...q.ballons.map((n, i) => nouveau({ n, points: q.points, couleur: couleurs[i % couleurs.length], r, place: i, x: places[i][0] + hasard(-1, 1), y: -DEMI_HAUTEUR - 4 - i * 1.6 })),
       ]
       suivants = 0
@@ -179,7 +180,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
       if (serie >= 3) jouerEtoiles(5, 0.08)
       else jouerJuste()
       // Les autres ballons restent en bas pendant qu'on s'élève.
-      for (const b of ballons) if (b.etat === 'vole') b.etat = 'part'
+      for (const b of ballons) if (b.etat === 'vole' && b.place >= 0) b.etat = 'part'
     }
 
     const toucherBallon = (b: Ballon) => {
@@ -189,6 +190,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
         return
       }
       const q = questions[numero]
+      if (suivants >= q.reponses.length) return // le bon ballon gonfle déjà : la question est réussie
       if (b.n === q.reponses[suivants]) {
         b.etat = 'gonfle'
         b.depuis = 0
@@ -213,7 +215,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
     const eclater = (b: Ballon) => {
       const q = questions[numero]
       jouerPop()
-      if (phase === 'pluie' || phase === 'fin') {
+      if (b.place < 0) {
         eclatesPluie = depuisPop < 0.7 ? eclatesPluie + 1 : 0
         depuisPop = 0
         jouerSerie(eclatesPluie)
@@ -222,7 +224,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
         if (b.forme === 'etoile') {
           for (const v of ballons) {
             const loin = Math.hypot(v.x - b.x, v.y - b.y)
-            if (v.etat === 'vole' && loin < 6.5) {
+            if (v.etat === 'vole' && v.place < 0 && loin < 6.5) {
               v.etat = 'gonfle'
               v.depuis = -loin * 0.05
             }
@@ -322,7 +324,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
         let vise: Ballon | null = null
         let mieux = 1
         for (const b of ballons) {
-          if (b.etat !== 'vole') continue
+          if (b.etat !== 'vole' || b.place < 0 !== (phase === 'pluie')) continue
           const loin = Math.hypot(x - b.x, (y - b.y) / 1.12) / (b.r + marge * (t.glisse ? 0.4 : 1))
           if (loin < mieux) [mieux, vise] = [loin, b]
         }
@@ -336,7 +338,7 @@ export function Ballons({ profil, jeu, niveau, onRetour }: Props) {
       const { des, toutes } = ECHANGES[niveau]
       if (phase === 'jeu' && numero >= des) {
         resteEchange -= dt
-        const libres = ballons.filter((b) => b.etat === 'vole')
+        const libres = ballons.filter((b) => b.etat === 'vole' && b.place >= 0)
         if (resteEchange <= 0 && libres.length > 1) {
           resteEchange = toutes
           const [a, b] = melanger(libres)

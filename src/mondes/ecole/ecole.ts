@@ -7,7 +7,7 @@ import { anneau, bille, boite, tube } from '../../appartement/decor/formes'
 import type { Profil } from '../../stockage/db'
 import { jouerCloche } from '../../ui/bruitages'
 import { Passant, type Poste } from '../base/gens'
-import { MondeLibre, type Ecran } from '../base/monde'
+import type { Ecran } from '../base/monde'
 import type { Coin } from '../base/types'
 import { arbre, banc, grille, pave, serie } from '../decor/nature'
 import { PRENOMS, fabriquerCopain } from '../personnages/camarades'
@@ -18,6 +18,7 @@ import { Billes, Chat, Corde, fabriquerCorde, Marelle, Panier, peindreMarelle, P
 import { affaires, ARBRES, bureau, CLASSE, cloche, clocheSeule, HAUT_FACADE, imageFacade, LARGE, manteaux, panneau, PROFOND, pupitre, TABLEAU } from './decor'
 import { BILLES, CORDE, MA_PLACE, MARELLE, PANIER, PLAN_ECOLE, PUPITRES, XYLO } from './plan'
 import { casiers, coinLecture, plante, VieClasse } from './vie'
+import { MondeAQuetes } from '../quetes'
 
 /* L'école : la cour, ses jeux, et la classe. La cloche fait rentrer ou sortir tout le monde. */
 
@@ -31,7 +32,8 @@ const COINS_COUR: Poste[][] = [
 ]
 const POSTES_CLASSE = PUPITRES.map(([x, z], i): Poste => ({ ou: [x - 1.02, z + 0.75], angle: PI, geste: i % 3 === 1 ? 'leverDoigt' : 'assisClasse', siege: { x, y: 0.44, z: z + 0.66 } }))
 
-export class Ecole extends MondeLibre {
+export class Ecole extends MondeAQuetes {
+  protected readonly monde = 'ecole'
   tableau!: Tableau
   lames!: ReturnType<typeof fabriquerXylo>
   angleCorde = 0
@@ -146,6 +148,7 @@ export class Ecole extends MondeLibre {
     this.branle = 1.6
     this.joueur.faire('sonner')
     this.sonnerie = 1.5
+    this.reussir('cloche')
     if (this.enClasse) this.recreation()
     else this.rentrer()
   }
