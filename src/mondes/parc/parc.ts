@@ -1,4 +1,5 @@
 import { CircleGeometry, Group, Mesh, MeshStandardMaterial, RingGeometry, type MeshBasicMaterial } from 'three'
+import { meteoDe } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
 import { bille, boite } from '../../appartement/decor/formes'
@@ -58,7 +59,7 @@ export class Parc extends MondeLibre {
   private ondes: { o: Mesh; t: number }[] = []
 
   constructor(profil: Profil, autres: Profil[], moment: Moment, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
-    super(PLAN_PARC, profil, depart, prevenir)
+    super(PLAN_PARC, profil, depart, prevenir, meteoDe('parc'))
     this.construire()
     this.peupler(autres)
     this.coins = this.activites()

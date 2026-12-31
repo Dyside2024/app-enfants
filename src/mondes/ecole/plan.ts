@@ -29,5 +29,7 @@ export const PLAN_ECOLE: PlanMonde = {
     [1.6, 0.4, 5.2, 0.95], [28, 14.4, 28.6, 14.8],
   ],
   ronds: [...ARBRES.map(([x, z]) => ({ x, z, r: 0.85 })), ...[0.9, 3.4, 5.95].map((x) => ({ x, z: 2.35, r: 0.1 }))],
+  abris: [{ zone: [x0, 0, x1 + 0.3, z1], haut: 2.6 }, { zone: [0.5, 0, 6.3, 2.5], haut: 2.6 }, { zone: [1.2, 16.6, 9.5, 17.8], haut: 0.3 }],
+  bonshommes: [[17.6, 16.6, -0.3]],
   depart: [13.4, 11.4, Math.PI],
 }

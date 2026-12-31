@@ -19,11 +19,13 @@ import {
   type Object3D,
   type Texture,
 } from 'three'
+import { meteoDe } from '../app/meteo'
 import type { Moment } from '../app/moment'
 import { jouerMiaou, jouerPlouf } from '../ui/bruitages'
 import { imageHalo, Monde3D, reglage } from '../modules/jeux/scene3d/base'
 import { ombreContact } from '../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../rendu/eclairage'
+import { eclairerSelon } from '../rendu/temps'
 import { S_EFFACE } from '../rendu/preparation'
 import { STYLE, type Style } from '../rendu/finition'
 import { souderMatieres } from '../rendu/matieres'
@@ -464,7 +466,11 @@ export class Appartement3D extends Monde3D {
 
   /** Jour, soir ou nuit. */
   changerMoment(moment: Moment) {
-    const l = LUMIERES[moment]
+    // Le ciel couvert se sent dedans aussi, mais les pièces restent claires.
+    const meteo = meteoDe('paris')
+    const clair = LUMIERES[moment]
+    const dehors = eclairerSelon(clair, meteo, moment)
+    const l = { ...clair, soleil: dehors.soleil, puissance: (clair.puissance + dehors.puissance) / 2, haut: dehors.haut, horizon: dehors.horizon }
     this.scene.background = new Color(l.fond)
     this.jour.position.set(...l.position).add(this.jour.target.position)
     this.lampe.emissiveIntensity = moment === 'jour' ? 0.9 : moment === 'soir' ? 0.8 : 1.05
@@ -477,8 +483,8 @@ export class Appartement3D extends Monde3D {
       x.lumiere.visible = l.lampes > 0
       x.piece = null
     }
-    this.dehors.changerMoment(moment)
-    this.souffle?.changerMoment(moment)
+    this.dehors.changerMoment(moment, meteo)
+    this.souffle?.changerMoment(moment, meteo === 'pluie' ? 0.2 : meteo === 'neige' ? 0.7 : 1)
     this.rendu.shadowMap.needsUpdate = true
   }
 

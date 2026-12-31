@@ -120,13 +120,14 @@ export class Souffle {
     this.semer(0)
   }
 
-  changerMoment(moment: Moment) {
+  /** `voile` : ce que le ciel couvert laisse passer, de 0 à 1. */
+  changerMoment(moment: Moment, voile = 1) {
     const m = MOMENTS[moment]
     const c = new Color(m.couleur)
-    this.tache.color.copy(c).multiplyScalar(m.tache)
-    this.rayon.color.copy(c).multiplyScalar(m.rayon)
+    this.tache.color.copy(c).multiplyScalar(m.tache * voile)
+    this.rayon.color.copy(c).multiplyScalar(m.rayon * voile)
     this.grains.color.copy(c)
-    this.grains.opacity = m.poussiere
+    this.grains.opacity = m.poussiere * voile
   }
 
   /** L'appareil peine : on garde la lumière au sol et les rideaux, on enlève le reste. */

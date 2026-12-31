@@ -1,5 +1,7 @@
-import { BackSide, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SphereGeometry, type Texture } from 'three'
+import { BackSide, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SphereGeometry, type Texture } from 'three'
 import { rangee, tour } from '../../appartement/decor/dehors'
+import type { Meteo } from '../../app/meteo'
+import { BLANCS, couvrir } from '../../rendu/temps'
 import type { Moment } from '../../app/moment'
 import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
 import { alea, serie, touffe } from './nature'
@@ -65,7 +67,9 @@ export class Horizon {
   private images: Texture[] = []
   private nuages: Mesh | null = null
 
-  constructor(sorte: 'paris' | 'campagne' | 'mer', x: number, z: number) {
+  private meteo: Meteo
+  constructor(sorte: 'paris' | 'campagne' | 'mer', x: number, z: number, meteo: Meteo = 'soleil') {
+    this.meteo = meteo
     this.sorte = sorte
     this.groupe.position.set(x, 0, z)
   }
@@ -79,7 +83,7 @@ export class Horizon {
     this.liberer()
     const ciel = this.garder(imagePeinte(4, 512, (ctx) => {
       const g = ctx.createLinearGradient(0, 0, 0, 512)
-      const [haut, milieu, bas] = CIELS[moment]
+      const [haut, milieu, bas] = CIELS[moment].map((c) => couvrir(c, this.meteo, moment))
       ;([[0, haut], [0.32, milieu], [0.5, bas], [1, bas]] as const).forEach(([k, c]) => g.addColorStop(k, c))
       ctx.fillStyle = g
       ctx.fillRect(0, 0, 4, 512)
@@ -89,12 +93,12 @@ export class Horizon {
     this.groupe.add(dome)
 
     const nuees = this.garder(imagePeinte(2048, 256, (ctx) => {
-      if (moment === 'nuit') {
+      if (moment === 'nuit' && this.meteo === 'soleil') {
         ctx.fillStyle = '#fff4cf'
         for (let i = 0; i < 150; i++) ctx.fillRect(alea(i) * 2048, alea(i + 300) * 250, 2.4, 2.4)
         return
       }
-      ctx.fillStyle = moment === 'jour' ? '#ffffff' : '#ffe0cc'
+      ctx.fillStyle = this.meteo === 'pluie' ? { jour: '#8794a2', soir: '#75697f', nuit: '#171c38' }[moment] : { jour: '#ffffff', soir: '#ffe0cc', nuit: '#5d68ac' }[moment]
       for (let i = 0; i < 11; i++) {
         const [cx, cy, t] = [i * 186 + 60 + alea(i) * 50, 60 + alea(i + 9) * 130, 0.8 + alea(i + 4) * 0.8]
         ctx.beginPath()
@@ -120,7 +124,7 @@ export class Horizon {
       eiffel.renderOrder = -3
       this.groupe.add(eiffel)
       for (const [rang, rayon, haut, ordre] of [[1, 72, 15, -2], [2, 58, 12, -1]] as const) {
-        const t = this.garder(rangee(moment, rang))
+        const t = this.garder(rangee(moment, rang, this.meteo))
         t.wrapS = RepeatWrapping
         t.repeat.set(4, 1)
         t.offset.x = rang * 0.13
@@ -131,7 +135,7 @@ export class Horizon {
       }
       return
     }
-    const teintes = COLLINES[moment]
+    const teintes = this.meteo === 'neige' ? COLLINES[moment].map((c) => '#' + new Color(c).lerp(new Color(BLANCS[moment]), 0.85).getHexString()) : COLLINES[moment]
     const collines = new Mesh(
       souder(serie(16, (i) => {
         const a = (i / 16) * Math.PI * 2

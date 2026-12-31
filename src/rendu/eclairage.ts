@@ -17,10 +17,13 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three'
+import type { Meteo } from '../app/meteo'
+import type { Abri } from './averse'
 import { eclairerParLeCiel, imageReflets } from './ambiance'
 import { imageGrain } from './grain'
 import { DECODER, Miroir, SANS_REFLET } from './miroir'
 import { OmbresMobiles } from './ombres'
+import { NEIGE_GLSL } from './temps'
 import { toutMontrer } from './preparation'
 import type { Lampe, Volume } from './volume'
 
@@ -102,6 +105,9 @@ varying vec3 vMonde;
 varying vec3 vLieu;
 uniform vec4 uLumiere;
 uniform vec4 uPied; // x et z de l'enfant : l'herbe s'écarte sous ses pieds
+#ifdef NEIGE
+varying float vPose;
+#endif
 `
 const SOMMETS = `
 vMatiere = matiere;
@@ -142,6 +148,14 @@ mondeV = modelMatrix * mondeV;
   gl_Position = projectionMatrix * mvPosition;
 }
 #endif
+#ifdef NEIGE
+  // La neige tient sur ce qui est posé pour de bon (le décor est soudé à l'origine), pas sur ce qui bouge.
+  #ifdef NEIGE_PARTOUT
+    vPose = 1.0;
+  #else
+    vPose = 1.0 - step(0.001, dot(modelMatrix[3].xyz, modelMatrix[3].xyz));
+  #endif
+#endif
 vMonde = mondeV.xyz;
 vLieu = mondeV.xyz;
 #ifdef MUR
@@ -172,6 +186,26 @@ uniform mat4 uMiroirMatrice;
 uniform vec2 uMiroirForce; // force, et netteté
 uniform vec3 uCiel[9]; // la lumière du ciel, de tous les côtés (ambiance.ts)
 uniform vec4 uCire; // le sol ciré d'une pièce, dans un monde en plein air
+#if defined(NEIGE) || defined(PLUIE)
+#if ABRIS > 0
+uniform vec4 uAbris[ABRIS]; // sous un toit, ou balayé
+uniform float uAbriHaut[ABRIS];
+#endif
+float aDecouvert(vec3 p) {
+  float d = 1.0;
+  #if ABRIS > 0
+  for (int i = 0; i < ABRIS; i++) {
+    vec2 e = max(uAbris[i].xy - p.xz, p.xz - uAbris[i].zw);
+    d = min(d, max(smoothstep(0.0, 0.3, max(e.x, e.y)), step(uAbriHaut[i], p.y)));
+  }
+  #endif
+  return d;
+}
+#endif
+#ifdef NEIGE
+varying float vPose;
+#endif
+float couche = 0.0; // l'épaisseur de neige, ou l'eau d'une flaque
 float hasard(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 #if defined(EAU)
 // x et y : la pente ; z : la hauteur.
@@ -270,6 +304,42 @@ page = floor(mod(code, 128.0) / 16.0 + 0.5);
     grainLu.a = texture(uGrain, vec3(vFil * 0.31, 2.0)).a;
   }
 #endif
+#if defined(NEIGE)
+{
+  #if defined(TERRAIN)
+    // Épaisse sur l'herbe, plus fine là où l'on marche : on devine encore les chemins.
+    couche = mix(0.88 + 0.12 * smoothstep(0.42, 0.56, t2.r), 1.0, vert) * aDecouvert(vMonde);
+    penteMonde = mix(penteMonde, vec3(2.0 * t2.y - 1.0, 0.0, 2.0 * t2.z - 1.0) * 0.5, couche);
+  #else
+    float dessus = transformNormalByInverseViewMatrix(normalize(vNormal), viewMatrix).y;
+    if (vPose > 0.5 && dessus > 0.1) {
+      float bord = texture(uGrain, vec3(vMonde.xz * 0.4, 2.0)).r - 0.5;
+      #if defined(FEUILLES)
+        couche = smoothstep(0.15, 0.6, dessus + bord * 0.9) * 0.95;
+      #else
+        couche = smoothstep(0.5, 0.75, dessus + bord * 0.4);
+      #endif
+      couche *= aDecouvert(vMonde);
+    }
+  #endif
+  diffuseColor.rgb = mix(diffuseColor.rgb, ${NEIGE_GLSL}, couche);
+}
+#elif defined(PLUIE) && defined(TERRAIN)
+{
+  // Le sol mouillé est plus sombre ; l'eau reste dans les creux.
+  float mouille = aDecouvert(vMonde);
+  couche = smoothstep(0.6, 0.72, texture(uGrain, vec3(vMonde.xz * vec2(0.021, 0.03) + 0.17, 2.0)).r) * (1.0 - vert) * mouille;
+  diffuseColor.rgb *= 1.0 - 0.27 * mouille - 0.12 * couche;
+  penteMonde *= 1.0 - couche;
+  if (couche > 0.05) {
+    // Des ronds là où tombent les gouttes.
+    vec2 c = vMonde.xz * 2.6, k = floor(c), o = fract(c) - 0.5;
+    float h = hasard(k * 7.3), f = fract(uLumiere.w * 0.9 + h * 9.0), r = length(o);
+    float rond = smoothstep(0.07, 0.0, abs(r - f * 0.45)) * (1.0 - f);
+    penteMonde += vec3(o.x, 0.0, o.y) / max(r, 0.02) * rond * couche * 0.5;
+  }
+}
+#endif
 `
 const RUGOSITE = `
 #include <metalnessmap_fragment>
@@ -278,6 +348,12 @@ const RUGOSITE = `
   metalnessFactor = mix(vMatiere.y, metalnessFactor, pasDeMatiere);
 #elif defined(SOL)
   roughnessFactor = clamp(roughnessFactor + (grainLu.a - 0.5) * 0.5, 0.08, 1.0);
+#endif
+#if defined(NEIGE)
+  roughnessFactor = mix(roughnessFactor, 0.85, couche);
+  metalnessFactor *= 1.0 - couche;
+#elif defined(PLUIE) && defined(TERRAIN)
+  roughnessFactor = mix(roughnessFactor, 0.12, couche);
 #endif
 `
 const RELIEF = `
@@ -309,7 +385,7 @@ if (vMatiere.w > 0.02) {
 const LUMIERES = `
 vec3 normaleMonde = transformNormalByInverseViewMatrix(normal, viewMatrix);
 float ombreVivante = 1.0;
-#if defined(DEHORS)
+#if defined(DEHORS) && !defined(NEIGE) && !defined(PLUIE) // ciel couvert : pas d'ombre de nuage, et autant de calcul en moins
   ombreVivante = nuages(vMonde.xz, uLumiere.w);
 #endif
 #if defined(OMBRE_VIVANTE)
@@ -381,6 +457,10 @@ const FIN = `
     if (vMonde.x > uCire.x && vMonde.z > uCire.y && vMonde.x < uCire.z && vMonde.z < uCire.w)
       reflectedLight.indirectSpecular += refleter(vec3(0.0), normal, 0.05, 1.0) * (0.09 + 0.6 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0));
   #endif
+  #if defined(PLUIE) && defined(TERRAIN)
+    // Le ciel gris dans les flaques.
+    reflectedLight.indirectSpecular += lumiereDuCiel(normaleMonde) * couche * 0.16;
+  #endif
   #if defined(EAU)
     radiance = refleter(radiance, normal, 0.16, 1.0);
   #endif
@@ -413,6 +493,8 @@ export class Eclairage {
     uMiroirForce: { value: new Vector2(0, 2) },
     uCire: { value: new Vector4() },
     uCiel: { value: [] as Vector3[] },
+    uAbris: { value: [] as Vector4[] },
+    uAbriHaut: { value: [] as number[] },
   }
   private rendu: WebGLRenderer
   private scene: Scene
@@ -432,8 +514,15 @@ export class Eclairage {
   /** Les lampes du soir : changer leur `force` puis appeler `rallumer()`. */
   lampes: Lampe[] = []
 
-  /** `dehors` : les nuages passent, l'eau et les feuilles vivent. */
-  constructor(rendu: WebGLRenderer, scene: Scene, jour: DirectionalLight, ciel: HemisphereLight, volume: Volume, demiOmbre: number, porteeLampe: number, dehors = false) {
+  private meteo: Meteo
+  /**
+   * `dehors` : les nuages passent, l'eau et les feuilles vivent.
+   * `meteo`, `abris` : la neige ou la pluie sur le décor, et les endroits qui y échappent. Se règle une fois, à l'ouverture.
+   */
+  constructor(rendu: WebGLRenderer, scene: Scene, jour: DirectionalLight, ciel: HemisphereLight, volume: Volume, demiOmbre: number, porteeLampe: number, dehors = false, meteo: Meteo = 'soleil', abris: Abri[] = []) {
+    this.meteo = meteo
+    this.uniformes.uAbris.value = abris.map((a) => new Vector4(...a.zone))
+    this.uniformes.uAbriHaut.value = abris.map((a) => a.haut)
     this.dehors = dehors
     this.rendu = rendu
     this.scene = scene
@@ -470,6 +559,11 @@ export class Eclairage {
       perso: { GRAIN: '', RELIEF: '1.3', PERSO: '' },
     }[sorte] as Record<string, string>
     if (this.dehors && sorte !== 'perso') defs.DEHORS = ''
+    // Sans neige ni pluie, rien n'est ajouté au calcul.
+    if (this.dehors && this.meteo !== 'soleil' && ['objet', 'terrain', 'feuilles'].includes(sorte)) {
+      defs[this.meteo === 'neige' ? 'NEIGE' : 'PLUIE'] = ''
+      defs.ABRIS = String(this.uniformes.uAbris.value.length)
+    }
     m.defines = { ...m.defines, ...defs }
     m.userData.branche = true
     const avant = m.onBeforeCompile

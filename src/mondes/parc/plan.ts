@@ -121,5 +121,11 @@ export const PLAN_PARC: PlanMonde = {
     { x: MANEGE.x, z: MANEGE.z, r: MANEGE.r + 0.25 }, { x: BASSIN.x, z: BASSIN.z, r: BASSIN.r + 0.3 }, { x: KIOSQUE.x, z: KIOSQUE.z, r: KIOSQUE.r + 0.15 },
     ...TRAMPOLINES.map(([x, z]) => ({ x, z, r: 1.2 })), ...ARBRES.map(([x, z]) => ({ x, z, r: 0.35 })),
   ],
+  // Le kiosque, le manège et le glacier ont un toit ; le bac à sable et le toboggan sont dégagés pour jouer.
+  abris: [
+    { zone: [KIOSQUE.x - 1.7, KIOSQUE.z - 1.7, KIOSQUE.x + 1.7, KIOSQUE.z + 1.7], haut: 2.9 }, { zone: [MANEGE.x - 2.1, MANEGE.z - 2.1, MANEGE.x + 2.1, MANEGE.z + 2.1], haut: 2.6 }, { zone: [GLACIER.x - 1.5, GLACIER.z - 0.6, GLACIER.x + 1.5, GLACIER.z + 0.7], haut: 2.3 },
+    { zone: [SABLE.x - SABLE.l / 2, SABLE.z - SABLE.p / 2, SABLE.x + SABLE.l / 2, SABLE.z + SABLE.p / 2], haut: 1 }, { zone: [TOBOGGAN.x - 0.6, TOBOGGAN.z - 0.5, TOBOGGAN.fin + 0.2, TOBOGGAN.z + 0.5], haut: 2.6 },
+  ],
+  bonshommes: [[24.6, 16.4, -0.4], [6.4, 23.4, 0.4]],
   depart: [18.4, 19.4, Math.PI],
 }

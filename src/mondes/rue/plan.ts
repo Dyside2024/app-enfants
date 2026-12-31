@@ -112,6 +112,12 @@ export const PLAN_RUE: PlanMonde = {
     { ...GATEAU, r: 0.55 }, { x: PERCHE.x, z: PERCHE.z, r: 0.12 }, { ...ARBRE_CHAT, r: 0.4 }, ...ARBRES.map(([x, z]) => ({ x, z, r: 0.4 })), ...LAMPES.map(([x, z]) => ({ x, z, r: 0.22 })),
     { x: 35.4, z: 18.2, r: 0.75 }, { x: 18.2, z: 18.4, r: 0.5 }, { x: PASSAGE.x - 2, z: 10.2, r: 0.12 }, { x: PASSAGE.x + 2, z: 16.2, r: 0.12 },
   ],
+  // Les boutiques, le passage pour piétons, et les traces des roues.
+  abris: [
+    { zone: [-2, -2, LARGE + 2, MUR], haut: 9 }, { zone: [PASSAGE.x - PASSAGE.l / 2, ROUTE.z0, PASSAGE.x + PASSAGE.l / 2, ROUTE.z1], haut: 0.3 },
+    ...[FILES.ouest, FILES.est].flatMap((z) => [-0.5, 0.5].map((d) => ({ zone: [-2, z + d - 0.05, LARGE + 2, z + d + 0.05] as Rect, haut: 0.3 }))),
+  ],
+  bonshommes: [[21.4, 17.8, 0.2], [48.2, 8.3, 0]],
   depart: [milieu('maison') + 3, 8.4, 0.9],
 }
 

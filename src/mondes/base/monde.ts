@@ -1,4 +1,5 @@
 import { AdditiveBlending, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Sprite, SpriteMaterial, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
+import type { Meteo } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
 import type { Pantin } from '../../appartement/famille/pantin'
@@ -11,6 +12,8 @@ import { imagePeinte, souder } from '../../modules/jeux/course3d/outils'
 import { imageHalo, Monde3D, reglage } from '../../modules/jeux/scene3d/base'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { Eclairage, type Reglage } from '../../rendu/eclairage'
+import { Averse, type Abri } from '../../rendu/averse'
+import { eclairerSelon } from '../../rendu/temps'
 import { S_EFFACE } from '../../rendu/preparation'
 import { estFeuilles, matiereFeuilles, semerHerbe } from '../../rendu/feuillage'
 import { STYLE, type Style } from '../../rendu/finition'
@@ -20,7 +23,7 @@ import type { Profil } from '../../stockage/db'
 import { baisserMusique } from '../../ui/musique'
 import { Airs } from '../decor/airs'
 import { Horizon } from '../decor/horizon'
-import { lampadaire, place, type Arbre } from '../decor/nature'
+import { bonhommeDeNeige, lampadaire, place, type Arbre } from '../decor/nature'
 import '../gestes'
 import { Groupe, vers, type Echange, type Passant, type Poste } from './gens'
 import { Rencontre } from './rencontre'
@@ -74,6 +77,10 @@ export interface PlanMonde {
   murs: Rect[]
   ronds: Rond[]
   depart: [x: number, z: number, angle: number]
+  /** Ce qui est sous un toit, ou balayé pour jouer : ni neige ni pluie. */
+  abris?: Abri[]
+  /** Où sont les bonshommes de neige, quand il a neigé. */
+  bonshommes?: [x: number, z: number, angle: number][]
 }
 
 /** Ce que l'écran doit montrer par-dessus la 3D. */
@@ -162,6 +169,10 @@ export abstract class MondeLibre extends Monde3D {
   private horizon: Horizon
   /** Le pollen, les feuilles qui tombent, les lucioles. */
   protected airs: Airs
+  /** La pluie ou la neige, à la place du pollen. */
+  private averse: Averse | null = null
+  /** Le temps qu'il fait, choisi en entrant. */
+  protected readonly meteo: Meteo
   private doigt: Vector2 | null = null
   private nouveau = false
   private vise: Required<Cadre>
@@ -173,20 +184,24 @@ export abstract class MondeLibre extends Monde3D {
   private vaVers: Coin | null = null
   onDemande: (quoi: 'devoirs' | 'sortir') => void = () => {}
 
-  constructor(plan: PlanMonde, profil: Profil, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
+  constructor(plan: PlanMonde, profil: Profil, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void, meteo: Meteo = 'soleil') {
     super(27, 0.4, true, null)
+    this.meteo = meteo
+    const neige = meteo === 'neige'
+    const bonshommes = neige ? (plan.bonshommes ?? []) : []
     this.plan = plan
     this.profil = profil
     this.prevenir = prevenir
     const [l, p] = plan.taille
     const [dx, dz, da] = plan.depart
     const d = depart ?? { x: dx, z: dz, angle: da }
-    this.terrain = new Terrain(plan.zones, plan.murs, plan.ronds, 0.25)
+    this.terrain = new Terrain(plan.zones, plan.murs, [...plan.ronds, ...bonshommes.map(([x, z]) => ({ x, z, r: 0.5 }))], 0.25)
     this.marcheur = new Marcheur(d, d.angle, this.terrain)
 
     this.volume = new Volume(new Vector3(-1.2, 0, -1.2), new Vector3(l + 1.2, 5.6, p + 1.2), 0.4)
-    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5, true))
+    const e = (this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.ciel, this.volume, 8, 6.5, true, meteo, plan.abris))
     if (reglage.simple) this.simplifier(true)
+    if (meteo !== 'soleil') this.averse = new Averse(meteo, plan.abris)
     if (reglage.sobre) this.alleger()
     this.matiere = e.matiere('objet', { vertexColors: true, roughness: 0.7 })
 
@@ -199,13 +214,15 @@ export abstract class MondeLibre extends Monde3D {
     const sol = new Mesh(new PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(l / 2, 0, p / 2), e.matiere('terrain', { map: image, roughness: 0.95 }))
     sol.receiveShadow = true
     this.volume.peindreSol(image.image as HTMLCanvasElement, l, p)
+    if (neige) this.volume.enneigerSol((x, z) => (plan.abris ?? []).some(({ zone: [x0, z0, x1, z1] }) => x > x0 && x < x1 && z > z0 && z < z1))
     const loin = new Mesh(new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(l / 2, -0.03, p / 2), e.matiere('terrain', { color: plan.autour, roughness: 1 }))
     loin.receiveShadow = true
     this.imageSol = image.image as HTMLCanvasElement
     this.feuilles = matiereFeuilles(e)
-    this.horizon = new Horizon(plan.horizon, l / 2, p / 2)
+    this.horizon = new Horizon(plan.horizon, l / 2, p / 2, meteo)
     this.airs = new Airs(plan.horizon === 'mer' ? 0 : 0.14)
-    this.scene.add(this.airs.points, sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
+    for (const [x, z, a] of bonshommes) this.poser(bonhommeDeNeige(), x, 0, z, a)
+    this.scene.add(this.averse?.objet ?? this.airs.points, sol, loin, this.horizon.groupe, this.jour, this.jour.target, this.ciel)
 
     this.lueur.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;')
@@ -240,7 +257,8 @@ export abstract class MondeLibre extends Monde3D {
   /** À appeler à la fin du constructeur de chaque monde, quand tout est posé. */
   protected pret(moment: Moment) {
     const [l, p] = this.plan.taille
-    const herbe = semerHerbe(this.eclairage, this.imageSol, l, p, (x, z) => !this.plan.ronds.some((r) => Math.hypot(r.x - x, r.z - z) < r.r + 0.05) && !this.couvert.some((b) => x > b.a[0] && x < b.b[0] && z > b.a[2] && z < b.b[2]))
+    // Sous la neige, l'herbe ne se voit plus : autant de moins à dessiner.
+    const herbe = this.meteo === 'neige' ? null : semerHerbe(this.eclairage, this.imageSol, l, p, (x, z) => !this.plan.ronds.some((r) => Math.hypot(r.x - x, r.z - z) < r.r + 0.05) && !this.couvert.some((b) => x > b.a[0] && x < b.b[0] && z > b.a[2] && z < b.b[2]))
     if (herbe) {
       this.scene.add(herbe)
       Eclairage.cacherDuReflet(herbe)
@@ -310,11 +328,13 @@ export abstract class MondeLibre extends Monde3D {
     const [pieces, rameaux] = [g.filter((q) => !estFeuilles(q)), g.filter(estFeuilles)]
     const matiere = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
     matiere.userData[S_EFFACE] = true
+    matiere.defines!.NEIGE_PARTOUT = ''
     if (vent) matiere.defines!.VENT = ''
     this.volume.occuper(boitesDe(pieces), x, y, z)
     this.hauts.push({ objet: this.objet(pieces, x, y, z, true, matiere), matiere, derriere, voile })
     if (!rameaux.length) return
     const feuilles = matiereFeuilles(this.eclairage)
+    feuilles.defines!.NEIGE_PARTOUT = ''
     feuilles.userData[S_EFFACE] = true
     const o = new Mesh(souder(rameaux), feuilles)
     o.position.set(x, y, z)
@@ -344,12 +364,12 @@ export abstract class MondeLibre extends Monde3D {
 
   changerMoment(moment: Moment) {
     this.moment = moment
-    const l = LUMIERES[moment]
+    const l = eclairerSelon(LUMIERES[moment], this.meteo, moment)
     this.scene.background = new Color(l.brume)
     this.scene.fog = new Fog(l.brume, 45, 130)
     for (const x of this.eclairage.lampes) x.force = moment === 'jour' ? 0 : 1
     this.eclairage.regler(l)
-    if (this.finition) this.finition.style = { ...STYLE, creux: 0.55, rayonCreux: 0.5, ...STYLES[moment] }
+    if (this.finition) this.finition.style = { ...STYLE, creux: 0.55, rayonCreux: 0.5, ...STYLES[moment], ...(this.meteo === 'pluie' ? { rayons: 0 } : {}) }
     for (const h of this.halos) h.visible = moment !== 'jour'
     this.jour.position.set(...l.position).multiplyScalar(1.5).add(this.jour.target.position)
     this.lueur.emissiveIntensity = moment === 'jour' ? 0 : moment === 'soir' ? 0.7 : 1
@@ -357,6 +377,7 @@ export abstract class MondeLibre extends Monde3D {
     for (const f of this.feux) f.visible = l.lampes > 0
     this.horizon.changerMoment(moment)
     this.airs.changerMoment(moment)
+    this.averse?.changerMoment(moment)
     this.rendu.shadowMap.needsUpdate = true
   }
 
@@ -567,16 +588,22 @@ export abstract class MondeLibre extends Monde3D {
     this.reperer()
     this.allumer(dt)
     this.horizon.animer(dt)
-    this.airs.animer(dt, g.position.x, g.position.z, this.rendu.domElement.height * 0.5 * this.camera.projectionMatrix.elements[5])
+    ;(this.averse ?? this.airs).animer(dt, g.position.x, g.position.z, this.rendu.domElement.height * 0.5 * this.camera.projectionMatrix.elements[5])
     this.cadrer(neuf && this.temps < 0.1 ? 1 : Math.min(1, dt * (this.partie && !this.partie.marche ? 3.5 : 5)))
     this.annoncer()
     this.eclairage.image(dt, g.position.x, g.position.z, [g, ...this.vivants()])
     const r = this.reflet()
     this.eclairage.cirer(r?.zone)
     this.airs.points.visible = !r?.zone && !reglage.sobre // rien ne tombe des arbres dans une pièce
+    if (this.averse) this.averse.objet.visible = !this.enfermee
     if (this.enPlace) this.eclairage.refleter(this.camera, r?.y ?? 0, r?.force ?? 0, r?.flou ?? 0)
     this.finition?.net.set(g.position.x, g.position.y + 0.8, g.position.z, 1.2)
     this.afficher()
+  }
+
+  /** L'enfant est entré dans une boutique : on ne voit plus le ciel. */
+  protected get enfermee() {
+    return false
   }
 
   /** L'eau ou le sol lisse que l'on voit d'ici, à la hauteur `y` : le décor s'y reflète. `zone` : le sol ciré d'une pièce. */
@@ -740,6 +767,7 @@ export abstract class MondeLibre extends Monde3D {
   }
   protected override alleger() {
     this.eclairage.sansOmbresMobiles()
+    this.averse?.alleger()
   }
 
   liberer() {

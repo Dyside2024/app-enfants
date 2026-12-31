@@ -22,6 +22,15 @@ const caillou = new IcosahedronGeometry(1, 2)
 /** Une boule à facettes douces : feuillages, buissons, pierres. */
 export const touffe = (c: string, x: number, y: number, z: number, t: number | [number, number, number], plus: Place = {}): BufferGeometry => piece(caillou, c, { x, y, z, t, ...plus })
 
+/** Un bonhomme de neige, haut comme un enfant : carotte, boutons, écharpe et bonnet. */
+export const bonhommeDeNeige = (): Pieces => [
+  bille('#f4f8fd', 0, 0.36, 0, [0.46, 0.4, 0.46]), bille('#f4f8fd', 0, 0.86, 0, [0.34, 0.31, 0.34]), bille('#f4f8fd', 0, 1.27, 0, 0.23),
+  cone(0.045, 0.24, '#f0803c', 0, 1.27, 0.21, { rx: Math.PI / 2 }), ...[-1, 1].map((s) => bille('#23262b', s * 0.085, 1.34, 0.2, 0.026)), ...serie(5, (i) => bille('#23262b', (i - 2) * 0.05, 1.19 + Math.abs(i - 2) * 0.014, 0.205, 0.014)), ...serie(3, (i) => bille('#23262b', 0, 0.98 - i * 0.12, 0.31 + (i === 1 ? 0.025 : 0), 0.026)),
+  tube(0.215, 0.235, 0.09, '#d8413c', 0, 1.05, 0, {}, 20), boite(0.1, 0.3, 0.05, '#d8413c', 0.13, 0.78, 0.28, { rx: -0.2, rz: 0.1 }, 0.02),
+  tube(0.17, 0.24, 0.17, '#3a6fb0', 0, 1.38, 0, {}, 20), bille('#ffffff', 0, 1.6, 0, 0.075),
+  ...[-1, 1].map((s) => tube(0.015, 0.022, 0.5, '#6b4a32', s * 0.47, 0.78, 0, { rz: -s * 1.05 }, 6)),
+]
+
 export const VERT_PARIS = '#2f6b4a'
 const FONTE = '#33443d'
 

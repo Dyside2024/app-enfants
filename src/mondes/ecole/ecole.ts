@@ -1,4 +1,5 @@
 import { Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
+import { meteoDe } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
 import { fabriquerEnfant } from '../../appartement/personnages/enfant'
@@ -43,7 +44,7 @@ export class Ecole extends MondeLibre {
   private jeuDeCorde = false
 
   constructor(profil: Profil, autres: Profil[], moment: Moment, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
-    super(PLAN_ECOLE, profil, depart, prevenir)
+    super(PLAN_ECOLE, profil, depart, prevenir, meteoDe('ecole'))
     this.construire()
     this.peupler(autres)
     this.coins = this.activites()

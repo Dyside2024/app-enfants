@@ -124,5 +124,8 @@ export const PLAN_PONEYS: PlanMonde = {
   zones: [[0, 0, LARGE, PROFOND]],
   murs: [...MURS, ...BARRES.map(({ x, z, debout }): Rect => (debout ? [x - 0.1, z - 0.95, x + 0.1, z + 0.95] : [x - 0.95, z - 0.1, x + 0.95, z + 0.1]))],
   ronds: [...RONDS, ...CONES.map(([x, z]) => ({ x, z, r: 0.2 }))],
+  // Sous les toits, et l'enclos des poules, balayé : un œuf blanc dans la neige ne se verrait pas.
+  abris: [{ zone: [ECURIE.x0, 0, ECURIE.x1, ECURIE.z - 0.1], haut: 2.6 }, { zone: [BOX.x0, BOX.z0, BOX.x1, BOX.z1], haut: 1.2 }, { zone: [POULAILLER.x0, POULAILLER.z0, POULAILLER.x1, POULAILLER.z1], haut: 0.4 }],
+  bonshommes: [[21.8, 9.8, -0.4]],
   depart: [13, 9.6, Math.PI],
 }

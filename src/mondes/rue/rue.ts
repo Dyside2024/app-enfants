@@ -1,4 +1,5 @@
 import { Group, Mesh, Vector3, type MeshBasicMaterial, type Object3D } from 'three'
+import { meteoDe } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
 import { prevoirObjets } from '../../appartement/famille/pantin'
@@ -11,7 +12,7 @@ import type { Profil } from '../../stockage/db'
 import { jouerBravo, jouerCarte, jouerDing } from '../../ui/bruitages'
 import { Atelier } from '../../velo/atelier'
 import { oublierFeuilles } from '../../velo/decor'
-import { oublierMatieres } from '../../velo/matieres'
+import { oublierMatieres, villeSous } from '../../velo/matieres'
 import { Passant, type Poste } from '../base/gens'
 import { MondeLibre, type Ecran } from '../base/monde'
 import { inviter } from '../base/proches'
@@ -93,8 +94,9 @@ export class Rue extends MondeLibre {
   private soleil = new Vector3()
 
   constructor(profil: Profil, autres: Profil[], moment: Moment, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
-    super(PLAN_RUE, profil, depart, prevenir)
+    super(PLAN_RUE, profil, depart, prevenir, meteoDe('rue'))
     Atelier.nuit = moment !== 'jour'
+    villeSous(this.meteo, [FILES.ouest, FILES.est], [MUR + 0.05, MUR + 1.3])
     this.scene.add(this.eau.mesh, this.etincelles.mesh)
     this.cour = cour()
     this.cour.visible = false
@@ -339,6 +341,9 @@ export class Rue extends MondeLibre {
     this.soleil?.copy(this.jour.position).sub(this.jour.target.position)
   }
 
+  protected override get enfermee() {
+    return !!this.lieu
+  }
   /** Le carrelage du lieu où l'on est entré. */
   protected override reflet() {
     const l = this.lieu && lieuDe(this.lieu)

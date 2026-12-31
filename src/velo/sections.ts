@@ -4,7 +4,7 @@ import { image, type ImageId } from '../mondes/images'
 import { Atelier } from './atelier'
 import { arbres, banc, basilique, bouquiniste, buis, eiffel, etal, fil, herbes, lampadaire, metro, morris, peniche, pont, potelet, terrasse, wallace } from './decor'
 import { auLoin, BOUTIQUES, immeuble } from './haussmann'
-import { alea, serie } from './matieres'
+import { alea, serie, sousLaNeige } from './matieres'
 
 /*
  * Le trajet est une suite de morceaux de Paris posés bout à bout le long de x. Chaque morceau commence en x = 0 et
@@ -66,7 +66,8 @@ function chaussee(at: Atelier, l: number, pavee = false) {
       fil(at, 'uni', '#f3f0ea', 0.035, [[q, 0, 9.9], [q + 0.32, 0, 9.35], [q + 0.85, 0, 9.35], [q + 1.05, 0, 9.9]], 12, 4)
     }
   }
-  serie(Math.round(l * 1.4), (i) => {
+  // Les feuilles mortes, sauf sous la neige.
+  if (!sousLaNeige()) serie(Math.round(l * 1.4), (i) => {
     const haut = alea(i + 3) > 0.5
     at.plan('feuilles', 0.17, 0.17, ['#d9a441', '#c97a35', '#a9b34f'][i % 3], alea(i) * l, haut ? 0.155 : 0.02, haut ? 3.4 + alea(i + 7) * 1.6 : 5.7 + alea(i + 7) * 0.8, { rx: -Math.PI / 2 + (alea(i) - 0.5) * 0.4, rz: i }, [0.38, 0.38, 0.56, 0.56])
   })

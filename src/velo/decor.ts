@@ -1,6 +1,8 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, Vector3, Euler } from 'three'
 import type { Atelier } from './atelier'
-import { alea, bruit, image, matieres, serie, toile } from './matieres'
+import type { Meteo } from '../app/meteo'
+import { couvrir } from '../rendu/temps'
+import { alea, bruit, image, matieres, serie, toile, sousLaNeige } from './matieres'
 import { jardiniere } from './haussmann'
 
 /* Le mobilier de Paris, les arbres, les monuments et le ciel. */
@@ -177,13 +179,13 @@ export function basilique(at: Atelier, x: number, y: number, z: number, k: numbe
 }
 function demi() { const g = new BufferGeometry(); const a = [-2.2, 0, 0.9, 2.2, 0, 0.9, 0, 2.2, 0.9, 2.2, 0, 0.9, 2.2, 0, -0.5, 0, 2.2, 0.9, 2.2, 0, -0.5, 0, 2.2, -0.5, 0, 2.2, 0.9, -2.2, 0, 0.9, 0, 2.2, 0.9, -2.2, 0, -0.5, 0, 2.2, 0.9, 0, 2.2, -0.5, -2.2, 0, -0.5]; g.setAttribute('position', new BufferAttribute(new Float32Array(a), 3)); g.computeVertexNormals(); return g }
 // ---------- Le ciel ----------
-export function ciel(moment: 'jour' | 'soir' | 'nuit'): Mesh {
+export function ciel(moment: 'jour' | 'soir' | 'nuit', meteo: Meteo = 'soleil'): Mesh {
   const nuit = moment === 'nuit', n = 256, a = bruit(n, 5, 6, 2), b = bruit(n, 3, 4, 9)
   const e = toile(1024, 512, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 512); (nuit ? [[0, '#0b1238'], [0.3, '#1c2a66'], [0.43, '#4a4a8f'], [0.5, '#a0708f'], [1, '#a0708f']] : moment === 'soir' ? [[0, '#4a5aa8'], [0.28, '#b58ab8'], [0.42, '#f2a58c'], [0.5, '#ffd3a0'], [1, '#ffd3a0']] : [[0, '#2f7fd0'], [0.3, '#7db9ea'], [0.44, '#cfe6f2'], [0.5, '#fbeed6'], [1, '#fbeed6']] as const).forEach(([p, f]) => g.addColorStop(p as number, f as string)); c.fillStyle = g; c.fillRect(0, 0, 1024, 512)
-    if (nuit) serie(420, (i) => { c.fillStyle = `rgba(255,246,220,${0.3 + alea(i) * 0.7})`; const r = 0.25 + alea(i + 4) * 0.35; c.beginPath(); c.arc(alea(i + 1) * 1024, alea(i + 2) * 215, r, 0, 7); c.fill() })
+    const g = c.createLinearGradient(0, 0, 0, 512); (nuit ? [[0, '#0b1238'], [0.3, '#1c2a66'], [0.43, '#4a4a8f'], [0.5, '#a0708f'], [1, '#a0708f']] : moment === 'soir' ? [[0, '#4a5aa8'], [0.28, '#b58ab8'], [0.42, '#f2a58c'], [0.5, '#ffd3a0'], [1, '#ffd3a0']] : [[0, '#2f7fd0'], [0.3, '#7db9ea'], [0.44, '#cfe6f2'], [0.5, '#fbeed6'], [1, '#fbeed6']] as const).forEach(([p, f]) => g.addColorStop(p as number, couvrir(f as string, meteo, moment))); c.fillStyle = g; c.fillRect(0, 0, 1024, 512)
+    if (nuit && meteo === 'soleil') serie(420, (i) => { c.fillStyle = `rgba(255,246,220,${0.3 + alea(i) * 0.7})`; const r = 0.25 + alea(i + 4) * 0.35; c.beginPath(); c.arc(alea(i + 1) * 1024, alea(i + 2) * 215, r, 0, 7); c.fill() })
     const d = c.getImageData(0, 0, 1024, 260)
-    for (let y = 0; y < 260; y++) { const p = 1 / Math.max(0.09, (256 - y) / 256); for (let x = 0; x < 1024; x++) { const u = Math.floor(x / 2) % n, v = Math.floor(p * 46) % n, w = a[v * n + u] * 0.7 + b[((v + 60) % n) * n + u] * 0.3; const k = Math.max(0, Math.min(1, (w - 0.5) * 6)) * Math.min(1, (258 - y) / 60) * (nuit ? 0.4 : 0.92), o = Math.max(0, Math.min(1, (a[((v + 5) % n) * n + u] - 0.5) * 4)); const t = moment === 'soir' ? [255 - o * 60, 205 - o * 70, 190 - o * 30] : nuit ? [120 - o * 40, 110 - o * 40, 160 - o * 30] : [255 - o * 38, 252 - o * 32, 246 - o * 16], i = (y * 1024 + x) * 4; for (let q = 0; q < 3; q++) d.data[i + q] += (t[q] - d.data[i + q]) * k } }
+    for (let y = 0; y < 260; y++) { const p = 1 / Math.max(0.09, (256 - y) / 256); for (let x = 0; x < 1024; x++) { const u = Math.floor(x / 2) % n, v = Math.floor(p * 46) % n, w = a[v * n + u] * 0.7 + b[((v + 60) % n) * n + u] * 0.3; const k = Math.max(0, Math.min(1, (w - 0.5) * 6)) * Math.min(1, (258 - y) / 60) * (nuit ? 0.4 : 0.92), o = Math.max(0, Math.min(1, (a[((v + 5) % n) * n + u] - 0.5) * 4)); const t = meteo === 'pluie' ? (nuit ? [34 - o * 10, 38 - o * 10, 66 - o * 14] : [150 - o * 34, 160 - o * 34, 172 - o * 32]) : moment === 'soir' ? [255 - o * 60, 205 - o * 70, 190 - o * 30] : nuit ? [120 - o * 40, 110 - o * 40, 160 - o * 30] : [255 - o * 38, 252 - o * 32, 246 - o * 16], i = (y * 1024 + x) * 4; for (let q = 0; q < 3; q++) d.data[i + q] += (t[q] - d.data[i + q]) * k } }
     c.putImageData(d, 0, 0)
   })
   const m = new Mesh(new SphereGeometry(230, 48, 32), new MeshBasicMaterial({ map: image(e), side: BackSide, fog: false, depthWrite: false, toneMapped: false })); m.renderOrder = -10; return m
@@ -191,6 +193,7 @@ export function ciel(moment: 'jour' | 'soir' | 'nuit'): Mesh {
 export function herbes(ou: (i: number) => [number, number, number], n: number): InstancedMesh {
   const g = new BufferGeometry(), p: number[] = [], no: number[] = [], c: number[] = []
   for (let k = 0; k < 7; k++) { const a = k * 0.9, r = 0.05 + alea(k) * 0.05, h = 0.11 + alea(k + 3) * 0.1, [X, Z] = [Math.cos(a) * r, Math.sin(a) * r], t = 0.013; p.push(X - t, 0, Z, X + t, 0, Z, X * 2.1, h, Z * 2.1); for (let q = 0; q < 3; q++) { no.push(0, 1, 0); const v = q === 2 ? 1 : 0.5; c.push(0.36 * v, 0.6 * v, 0.17 * v) } }
-  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(no), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); const m = matieres().tissu, o = new InstancedMesh(g, m, n), M = new Matrix4()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(no), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); const m = matieres().tissu, o = new InstancedMesh(g, m, sousLaNeige() ? 1 : n), M = new Matrix4()
+  if (sousLaNeige()) { o.visible = false; return o } // l'herbe est dessous
   for (let i = 0; i < n; i++) { const [x, y, z] = ou(i); M.makeRotationY(i).setPosition(x, y, z); o.setMatrixAt(i, M) } o.receiveShadow = true; return o
 }

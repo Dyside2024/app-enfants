@@ -1,3 +1,5 @@
+import type { Meteo } from '../app/meteo'
+import { NEIGE_GLSL } from '../rendu/temps'
 import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, NoColorSpace, ShaderChunk, type MeshStandardMaterialParameters } from 'three'
 
 /* Les matières de la ville : chaque image est calculée par le code, avec son relief. */
@@ -54,6 +56,54 @@ export function souffler(dt: number) {
   const rides = cache?.eau.normalMap
   if (rides) rides.offset.set(brise.value * 0.012, Math.sin(brise.value * 0.3) * 0.02 + brise.value * 0.006)
 }
+let temps: Meteo = 'soleil'
+let traces = [0, 0]
+let stores = [0, 0]
+/** Le temps qu'il fait sur la ville, à dire AVANT de fabriquer quoi que ce soit. `files` : le z des roues, qui laissent leur trace ; `abri` : de quel z à quel z les stores protègent les étals. */
+export function villeSous(meteo: Meteo, files: [number, number], abri: [number, number]) {
+  if (meteo !== temps || files.some((z, i) => z !== traces[i])) oublierMatieres()
+  temps = meteo
+  traces = files
+  stores = abri
+}
+export const sousLaNeige = () => temps === 'neige'
+
+/** La neige se pose sur tout ce qui regarde le ciel. */
+function enneiger(m: MeshStandardMaterial) {
+  m.defines = { ...m.defines, ENNEIGE: '', TRACE_A: traces[0].toFixed(2), TRACE_B: traces[1].toFixed(2), STORE_A: stores[0].toFixed(2), STORE_B: stores[1].toFixed(2) }
+  const avant = m.onBeforeCompile
+  m.onBeforeCompile = (s, r) => {
+    avant.call(m, s, r)
+    s.vertexShader = 'varying vec3 vNeigeOu; varying float vNeigeHaut;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 neigeOu = vec4(transformed, 1.0);
+      vec3 neigeN = objectNormal;
+      #ifdef USE_INSTANCING
+        neigeOu = instanceMatrix * neigeOu;
+        neigeN = mat3(instanceMatrix) * neigeN;
+      #endif
+      vNeigeOu = (modelMatrix * neigeOu).xyz;
+      vNeigeHaut = normalize(mat3(modelMatrix) * neigeN).y;`)
+    s.fragmentShader = 'varying vec3 vNeigeOu; varying float vNeigeHaut;\nfloat neige = 0.0;\n' + s.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (vNeigeHaut > 0.15 && !(vNeigeOu.z > STORE_A && vNeigeOu.z < STORE_B && vNeigeOu.y > 0.22 && vNeigeOu.y < 2.3)) {
+        vec2 q = vNeigeOu.xz;
+        float bord = sin(q.x * 2.1 + sin(q.y * 1.7) * 1.3) * 0.5 + sin(q.y * 3.3 + sin(q.x * 2.7) * 1.1) * 0.5;
+        neige = smoothstep(0.3, 0.6, vNeigeHaut + bord * 0.12);
+        if (vNeigeOu.y < 0.08) {
+          // Les roues ont laissé leur trace.
+          float r = min(abs(abs(q.y - TRACE_A) - 0.5), abs(abs(q.y - TRACE_B) - 0.5));
+          neige *= 0.94 - 0.42 * smoothstep(0.14, 0.04, r + bord * 0.012);
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${NEIGE_GLSL}, neige);
+      }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.88, neige);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - neige;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, neige * 0.75));')
+  }
+  const cle = m.customProgramCacheKey()
+  m.customProgramCacheKey = () => cle + ' enneige'
+}
+
 /** Une matière à part, qui garde la lumière normale de la scène. */
 export function mat(p: MeshStandardMaterialParameters & { feuillage?: boolean }): MeshStandardMaterial {
   const { feuillage, ...q } = p
@@ -73,6 +123,7 @@ export function mat(p: MeshStandardMaterialParameters & { feuillage?: boolean })
       transformed += vec3(sin(f), sin(f * 1.3), cos(f * 0.9)) * 0.03 * (0.4 + risee) * min(1.0, leve * 20.0);`)
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
   }
+  if (sousLaNeige()) enneiger(m)
   return m
 }
 const rect = (c: C, f: string, x: number, y: number, l: number, h: number) => { c.fillStyle = f; c.fillRect(x, y, l, h) }
@@ -98,7 +149,15 @@ let cache: Record<string, MeshStandardMaterial> | null = null
 export type Nom = keyof ReturnType<typeof fabriquer>
 /** En quittant la balade : tout est rendu à l'appareil. */
 export function oublierMatieres() { for (const m of Object.values(cache ?? {})) { m.map?.dispose(); m.normalMap?.dispose(); m.alphaMap?.dispose(); m.emissiveMap?.dispose(); m.dispose() } cache = null }
-export const matieres = () => (cache ??= fabriquer()) as ReturnType<typeof fabriquer>
+export const matieres = () => (cache ??= mouiller(fabriquer())) as ReturnType<typeof fabriquer>
+/** Sous la pluie, le sol est plus sombre et luisant. */
+function mouiller<T extends Record<string, MeshStandardMaterial>>(m: T): T {
+  if (temps === 'pluie') for (const nom of ['bitume', 'paves', 'dalle', 'granit']) {
+    m[nom].color.setScalar(0.66)
+    m[nom].roughness *= 0.42
+  }
+  return m
+}
 /** Taille en unités d'un carreau d'image. */
 export const PAS: Record<string, number> = { pierre: 2, refend: 2.2, moulure: 2, zinc: 2.4, ardoise: 1.6, bitume: 5, dalle: 4, paves: 3, granit: 1.6, bois: 1.5, herbe: 4, ecorce: 1.4, quai: 3 }
 

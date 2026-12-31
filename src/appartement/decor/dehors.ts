@@ -1,6 +1,8 @@
-import { ClampToEdgeWrapping, MathUtils, PlaneGeometry, RepeatWrapping, ShaderMaterial, Vector3, Vector4, Mesh, MeshBasicMaterial, type Camera, type CanvasTexture } from 'three'
+import { ClampToEdgeWrapping, Color, MathUtils, PlaneGeometry, RepeatWrapping, ShaderMaterial, Vector3, Vector4, Mesh, MeshBasicMaterial, type Camera, type CanvasTexture } from 'three'
 import { imagePeinte } from '../../modules/jeux/course3d/outils'
+import type { Meteo } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
+import { BLANCS, couvrir } from '../../rendu/temps'
 import { MURS, PIECES, PLACARDS } from '../plan'
 import { peindreVolants, type Volant } from './volants'
 
@@ -39,13 +41,13 @@ const alea = (i: number) => {
 const LARGE = 14
 const [L, H] = [2048, 256]
 
-function ciel(moment: Moment) {
+function ciel(moment: Moment, meteo: Meteo) {
   return imagePeinte(L, H, (ctx) => {
     const fond = ctx.createLinearGradient(0, 0, 0, H)
-    CIELS[moment].forEach((c, i) => fond.addColorStop([0, 0.6, 1][i], c))
+    CIELS[moment].forEach((c, i) => fond.addColorStop([0, 0.6, 1][i], couvrir(c, meteo, moment)))
     ctx.fillStyle = fond
     ctx.fillRect(0, 0, L, H)
-    if (moment !== 'nuit') return
+    if (moment !== 'nuit' || meteo !== 'soleil') return
     ctx.fillStyle = '#fff4cf'
     for (let i = 0; i < 110; i++) ctx.fillRect(alea(i) * L, alea(i + 200) * H * 0.6, 2 + alea(i + 9) * 2, 2 + alea(i + 9) * 2)
     ctx.beginPath()
@@ -54,11 +56,11 @@ function ciel(moment: Moment) {
   })
 }
 
-function nuages(moment: Moment) {
+function nuages(moment: Moment, meteo: Meteo) {
   return imagePeinte(L, H, (ctx) => {
-    ctx.fillStyle = moment === 'jour' ? '#ffffff' : moment === 'soir' ? '#ffdcc8' : '#5d68ac'
+    ctx.fillStyle = meteo === 'pluie' ? { jour: '#8593a1', soir: '#74687e', nuit: '#171c38' }[moment] : { jour: '#ffffff', soir: '#ffdcc8', nuit: '#5d68ac' }[moment]
     ctx.globalAlpha = moment === 'nuit' ? 0.55 : 0.9
-    const n = moment === 'nuit' ? 4 : 8
+    const n = meteo !== 'soleil' ? 14 : moment === 'nuit' ? 4 : 8
     for (let i = 0; i < n; i++) {
       const [x, y, t] = [((i + 0.5) * L) / n + (alea(i) - 0.5) * 60, 44 + alea(i + 5) * 70, 0.8 + alea(i + 8) * 0.6]
       ctx.beginPath()
@@ -173,7 +175,7 @@ export function tour(moment: Moment) {
 }
 
 /** Une rangée d'immeubles sur fond transparent ; `rang` 0 = tout au fond. */
-export function rangee(moment: Moment, rang: number) {
+export function rangee(moment: Moment, rang: number, meteo: Meteo = 'soleil') {
   return imagePeinte(L, H, (ctx) => {
     const taille = [0.72, 1, 1.45][rang]
     const base = [146, 178, 214][rang]
@@ -215,6 +217,23 @@ export function rangee(moment: Moment, rang: number) {
       ctx.lineTo(x + large - 12 * taille, y - pente)
       ctx.lineTo(x + large, y)
       ctx.fill()
+      if (meteo === 'neige') {
+        // Une couche épaisse sur le toit, au bord un peu ondulé, et un chapeau blanc sur la cheminée.
+        ctx.fillStyle = BLANCS[moment]
+        ctx.beginPath()
+        ctx.moveTo(x + 4 * taille, y - pente * 0.34)
+        ctx.lineTo(x + 11 * taille, y - pente - 4 * taille)
+        ctx.lineTo(x + large - 11 * taille, y - pente - 4 * taille)
+        ctx.lineTo(x + large - 4 * taille, y - pente * 0.34)
+        const bosses = Math.max(3, Math.round(large / (16 * taille)))
+        for (let b = bosses; b > 0; b--) {
+          const [de, a] = [x + 4 * taille + ((large - 8 * taille) * b) / bosses, x + 4 * taille + ((large - 8 * taille) * (b - 1)) / bosses]
+          ctx.quadraticCurveTo((de + a) / 2, y - pente * 0.34 + (5 + alea(b + i) * 7) * taille, a, y - pente * 0.34)
+        }
+        ctx.fill()
+        ctx.fillRect(cx - taille, y - pente - 18 * taille, 17 * taille, 4 * taille)
+        ctx.fillRect(x, y - 1.5 * taille, large + 0.5, 3.5 * taille)
+      }
       const [fl, fh, pasX, pasY] = [10 * taille, 15 * taille, 21 * taille, 27 * taille]
       const n = Math.max(1, Math.floor((large - 12 * taille) / pasX))
       for (let a = 0; a < n; a++)
@@ -253,7 +272,8 @@ void main() {
 
 const POINTS = `
 uniform sampler2D uCiel, uNuages, uRang0, uRang1, uRang2, uVolants, uTour;
-uniform float uTemps, uPente;
+uniform float uTemps, uPente, uPluie, uNeige;
+uniform vec3 uBlanc;
 uniform vec4 uLoin;
 uniform vec3 uTeinte;
 uniform vec4 uOu[${PLACES}];   // milieu x, y puis demi-largeur (négative = retourné) et demi-hauteur
@@ -269,6 +289,31 @@ vec4 couche(sampler2D image, float d, float glisse) {
 vec4 tour() {
   vec2 uv = vec2((pos.x - ${TOUR.x.toFixed(2)}) / ${TOUR.large.toFixed(2)} + 0.5, (pos.y - ${TOUR.bas}) / ${(TOUR.haut / (HAUT - BAS)).toFixed(3)});
   return texture2D(uTour, clamp(uv, 0.004, 0.996)) * step(abs(uv.x - 0.5), 0.49) * step(abs(uv.y - 0.5), 0.49);
+}
+float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Trois rideaux de flocons, du plus loin au plus proche.
+float flocons(vec2 p, float t) {
+  float s = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), n = 9.0 - k * 2.2;
+    vec2 q = p * n + vec2(sin(t * 0.5 + k * 2.0 + p.y * 1.5) * 0.4 + k * 3.7, t * (0.9 + k * 0.25));
+    vec2 c = floor(q);
+    float h = hasard(c + k * 17.0);
+    vec2 o = fract(q) - 0.5 - vec2(h - 0.5, hasard(c.yx + 4.0) - 0.5) * 0.6;
+    s += smoothstep(0.17, 0.07, length(o)) * step(0.35, h);
+  }
+  return min(1.0, s);
+}
+float gouttes(vec2 p, float t) {
+  float s = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float k = float(i);
+    vec2 q = vec2((p.x + p.y * 0.12) * (17.0 - k * 5.0) + k * 5.3, 0.0);
+    float c = floor(q.x), h = hasard(vec2(c, k));
+    q.y = p.y * 1.5 + t * (4.2 + h * 1.6) + h * 9.0;
+    s += smoothstep(0.09, 0.03, abs(fract(q.x) - 0.5)) * smoothstep(0.0, 0.3, fract(q.y)) * step(fract(q.y), 0.32) * step(0.3, hasard(vec2(c, floor(q.y))));
+  }
+  return min(1.0, s);
 }
 vec3 poser(vec3 fond, vec4 c) { return c.rgb + fond * (1.0 - c.a); }
 vec3 volant(vec3 fond, vec4 ou, vec4 quoi) {
@@ -293,6 +338,13 @@ void main() {
   c = volant(c, uOu[3], uQuoi[3]); // oiseaux au loin
   c = poser(c, couche(uRang2, uLoin.w, 0.0));
   for (int i = 4; i < ${PLACES}; i++) c = volant(c, uOu[i], uQuoi[i]); // pigeons
+  if (uNeige > 0.0) {
+    c *= vec3(0.7, 0.75, 0.82); // sinon la vitre éblouit et les flocons ne se voient plus
+    c = mix(c, uBlanc * 0.92, flocons(vMonde.xy, uTemps) * 0.92);
+    // La neige au bas de la vitre.
+    float tas = 0.05 + 0.022 * sin(vMonde.x * 5.3) + 0.014 * sin(vMonde.x * 12.7 + 1.0);
+    c = mix(c, uBlanc, smoothstep(tas + 0.012, tas, pos.y));
+  } else if (uPluie > 0.0) c = mix(c, uBlanc, gouttes(vMonde.xy, uTemps) * 0.45);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`
@@ -314,6 +366,7 @@ export class Dehors {
   readonly matiere: ShaderMaterial
   private temps = 0
   private moment: Moment = 'jour'
+  private meteo: Meteo = 'soleil'
   private images: CanvasTexture[] = []
   private pigeons: Pigeon[] = [2.5, 6, 15].map((duree) => ({ etat: 'loin', t: 0, duree, de: [0, 0], a: [0, 0], sens: 1 }))
 
@@ -331,6 +384,9 @@ export class Dehors {
         uTour: { value: null },
         uTemps: { value: 0 },
         uPente: { value: 0.8 },
+        uPluie: { value: 0 },
+        uNeige: { value: 0 },
+        uBlanc: { value: new Color() },
         uLoin: { value: new Vector4(...LOIN) },
         uTeinte: { value: new Vector3(1, 1, 1) },
         uOu: { value: Array.from({ length: PLACES }, () => new Vector4(0, 0, 1, 1)) },
@@ -339,17 +395,21 @@ export class Dehors {
     })
   }
 
-  changerMoment(moment: Moment) {
+  changerMoment(moment: Moment, meteo: Meteo) {
     this.moment = moment
+    this.meteo = meteo
     for (const i of this.images) i.dispose()
     const u = this.matiere.uniforms
-    this.images = [ciel(moment), nuages(moment), rangee(moment, 0), rangee(moment, 1), rangee(moment, 2), peindreVolants(), tour(moment)]
+    this.images = [ciel(moment, meteo), nuages(moment, meteo), rangee(moment, 0, meteo), rangee(moment, 1, meteo), rangee(moment, 2, meteo), peindreVolants(), tour(moment)]
     this.images.forEach((image, i) => {
       image.wrapS = i < 5 ? RepeatWrapping : ClampToEdgeWrapping
       image.premultiplyAlpha = true
       u[['uCiel', 'uNuages', 'uRang0', 'uRang1', 'uRang2', 'uVolants', 'uTour'][i]].value = image
     })
     u.uTeinte.value.set(...TEINTES[moment])
+    u.uPluie.value = meteo === 'pluie' ? 1 : 0
+    u.uNeige.value = meteo === 'neige' ? 1 : 0
+    u.uBlanc.value.set(meteo === 'pluie' && moment === 'jour' ? '#e6eef6' : BLANCS[moment])
   }
 
   liberer() {
@@ -386,7 +446,9 @@ export class Dehors {
     const tour = 24
     const a = (t + 19) % tour
     const sens = Math.floor((t + 19) / tour) % 2 ? 1 : -1
-    if (a < 15) {
+    // Par mauvais temps, ni avion ni montgolfière : les pigeons restent.
+    const beau = this.meteo === 'soleil'
+    if (beau && a < 15) {
       const x = 7 + sens * (a - 7.5) * 2.2
       const clignote = nuit && t % 1.1 < 0.18
       this.poser(0, nuit ? (clignote ? 9 : 8) : 4, x, 1.06 + Math.sin(a * 0.3) * 0.03, 0.62, { sens, loin: 9, teinte: nuit ? 0 : 1 })
@@ -394,10 +456,10 @@ export class Dehors {
 
     // La nuit, une étoile filante de temps en temps.
     const f = t % 13
-    if (nuit && f > 6 && f < 6.9) this.poser(1, 10, enfant.x - 1 + (f - 6) * 3.4, 1.22 - (f - 6) * 0.42, 0.42, { teinte: 0, opacite: Math.sin(((f - 6) / 0.9) * Math.PI) })
+    if (nuit && beau && f > 6 && f < 6.9) this.poser(1, 10, enfant.x - 1 + (f - 6) * 3.4, 1.22 - (f - 6) * 0.42, 0.42, { teinte: 0, opacite: Math.sin(((f - 6) / 0.9) * Math.PI) })
     else this.eteindre(1)
 
-    if (nuit) this.eteindre(2)
+    if (nuit || !beau) this.eteindre(2)
     else this.poser(2, 5, MathUtils.euclideanModulo(3 + t * 0.16, 24) - 5, 0.86 + Math.sin(t * 0.5) * 0.05, 0.36, { loin: 5 })
 
     const o = (t + 6) % 19

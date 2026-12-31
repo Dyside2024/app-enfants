@@ -111,6 +111,12 @@ export class Volume {
       c.setRGB(d[i * 4] / 255, d[i * 4 + 1] / 255, d[i * 4 + 2] / 255, 'srgb').toArray(this.sol, i * 3)
     }
   }
+  /** Sous la neige, le sol renvoie une lumière blanche ; `couvert` : à l'abri. */
+  enneigerSol(couvert: (x: number, z: number) => boolean) {
+    const [nx, , nz] = this.n
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) if (!couvert(this.min.x + (i + 0.5) * this.pas, this.min.z + (k + 0.5) * this.pas)) this.sol.set([0.6, 0.65, 0.74], (i + nx * k) * 3)
+  }
   /** Un sol d'une seule couleur. */
   teindreSol(couleur: string, [x0, z0, x1, z1]: readonly [number, number, number, number]) {
     const [nx, , nz] = this.n

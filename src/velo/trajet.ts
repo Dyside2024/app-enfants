@@ -1,5 +1,8 @@
 import { AdditiveBlending, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three'
+import { meteoDe } from '../app/meteo'
 import type { Moment } from '../app/moment'
+import { Averse } from '../rendu/averse'
+import { eclairerSelon } from '../rendu/temps'
 import { STYLE, type Style } from '../rendu/finition'
 import { fabriquerMaman } from '../appartement/famille/maman'
 import type { Personnage } from '../appartement/famille/pantin'
@@ -22,7 +25,7 @@ import { Atelier } from './atelier'
 import { ciel, oublierFeuilles } from './decor'
 import { Passager, Pilote } from './equipage'
 import { M, pedale, pedalier, PEDALIER, roue, ROUES, velo } from './longtail'
-import { matieres, oublierMatieres, souffler as faireVent } from './matieres'
+import { matieres, oublierMatieres, souffler as faireVent, villeSous } from './matieres'
 import { Pigeons } from './pigeons'
 import { auBout, butte, champ, copie, oublierFormes, place, quai, rue, RUE, type But, type Section } from './sections'
 
@@ -141,6 +144,9 @@ export class Balade extends Monde3D {
   onArriver: (ou: But) => void = () => {}
   private but: But | null = null
   private moment: Moment
+  /** Le même temps que par les fenêtres de l'appartement. */
+  private meteo = meteoDe('paris')
+  private averse = this.meteo === 'soleil' ? null : new Averse(this.meteo, [], [40, 15, 22])
   private temps = 0
   private x = 0
   private vitesse = 0
@@ -187,6 +193,7 @@ export class Balade extends Monde3D {
     this.moment = moment
     this.camera.far = 600
     Atelier.nuit = moment !== 'jour'
+    villeSous(this.meteo, [7.2, 10.9], [0.5, 2.2])
     this.eclairage = new Eclairage(this.rendu, this.scene, this.jour, this.hemi, this.volume, 8, 6)
     if (reglage.simple) this.simplifier(true)
     if (reglage.sobre) this.alleger()
@@ -194,7 +201,11 @@ export class Balade extends Monde3D {
     this.matierePigeon = this.eclairage.matiere('objet', { vertexColors: true, roughness: 0.7 })
     this.signes = new Signes(this.scene)
 
-    this.voute = ciel(moment)
+    this.voute = ciel(moment, this.meteo)
+    if (this.averse) {
+      this.averse.changerMoment(moment)
+      this.scene.add(this.averse.objet)
+    }
     this.scene.add(this.voute, this.jour, this.jour.target, this.hemi, this.velo, this.feu)
 
     // Le vélo : le cadre d'un bloc ; les roues, le pédalier et les pédales tournent.
@@ -245,12 +256,13 @@ export class Balade extends Monde3D {
     m.fenetre.emissiveIntensity = allume || 0.16
   }
   private eclairer() {
-    const l = LUMIERES[this.moment]
+    const l = eclairerSelon(LUMIERES[this.moment], this.meteo, this.moment)
+    if (this.meteo === 'neige') l.force *= 1.7 // le sol blanc éclaire toute la rue
     this.eclairage.regler(l)
     if (this.finition) {
       this.finition.soleil = this.jour
       this.finition.couche.set(7, 14)
-      this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.55, ...STYLES[this.moment] }
+      this.finition.style = { ...STYLE, creux: 0.6, rayonCreux: 0.55, ...STYLES[this.moment], ...(this.meteo === 'pluie' ? { rayons: 0 } : {}) }
     }
     this.scene.background = new Color(l.brume)
     this.scene.fog = new Fog(l.brume, ...l.loin)
@@ -526,6 +538,7 @@ export class Balade extends Monde3D {
     this.voute.position.set(this.x, -2, 0)
     this.velo.updateMatrixWorld(true)
     this.eclairage.image(dt, this.x, ROUTE - 1, [this.velo, ...this.amis.filter((a) => a.corps.groupe.visible).map((a) => a.corps.groupe)])
+    this.averse?.animer(dt, this.x, 8, this.rendu.domElement.height * 0.5 * this.camera.projectionMatrix.elements[5])
     this.finition?.net.set(this.x, 1.1, ROUTE, 2.5)
     this.afficher()
   }

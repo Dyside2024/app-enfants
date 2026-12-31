@@ -1,4 +1,5 @@
 import { Raycaster, Vector3, type Mesh } from 'three'
+import { meteoDe } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import { Terrain, type Point } from '../../appartement/deplacement'
 import { boite } from '../../appartement/decor/formes'
@@ -51,7 +52,7 @@ export class Centre extends MondeLibre {
   private cavalier: { corps: Pantin; poney: Passant } | null = null
 
   constructor(profil: Profil, autres: Profil[], moment: Moment, depart: (Point & { angle: number }) | null, prevenir: (e: Ecran) => void) {
-    super(PLAN_PONEYS, profil, depart, prevenir)
+    super(PLAN_PONEYS, profil, depart, prevenir, meteoDe('poneys'))
     this.construire()
     this.peupler(autres)
     this.coins = this.activites()
