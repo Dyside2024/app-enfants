@@ -14,6 +14,9 @@ html, body, #root { margin: 0; height: 100%; }
 /* La page ne bouge jamais : seul #root défile, et seulement si le contenu
    dépasse vraiment de l'écran (voir aussi src/ui/verrouDefilement.ts). */
 html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
+/* App installée, téléphone couché : iOS laisse parfois une bande vide en haut (voir src/ui/bandePaysage.ts). Une page aussi haute que
+   l'écran l'invite à rendre la place ; body reste à la taille visible. */
+@media (display-mode: standalone) and (orientation: landscape) { html { height: 100vh; bottom: auto; } }
 #root { overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
 
 /* Au lancement, l'app reste invisible tant que iOS ajuste la taille de

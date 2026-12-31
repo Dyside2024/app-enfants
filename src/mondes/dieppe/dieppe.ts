@@ -259,8 +259,7 @@ export class Dieppe extends MondeLibre {
   /** La flèche fait d'abord sortir sur le quai. */
   override reculer(): boolean {
     if (!this.dedans) return false
-    this.quitterRencontre()
-    this.marcheur.aller({ x: MAISON.porte, z: MUR + 2.3 }, true)
+    this.sortirVers({ x: MAISON.porte, z: MUR + 2.3 })
     return true
   }
   /** Une activité est réussie. */

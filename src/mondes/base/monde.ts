@@ -534,7 +534,11 @@ export abstract class MondeLibre extends Monde3D {
     const p = this.partie
     if (!p) return
     this.partie = this.tenu = null
-    p.finir()
+    try {
+      p.finir()
+    } catch (panne) {
+      console.warn("L'activité s'est mal finie", panne) // on en sort quand même
+    }
     this.balayer()
     this.hausse = 0
     this.joueur.faire()
@@ -686,6 +690,21 @@ export abstract class MondeLibre extends Monde3D {
   reculer(): boolean {
     return false
   }
+  /** Sort d'une pièce à pied. Pas de chemin, ou deuxième appui sur la flèche avant d'être dehors : il y est tout de suite. */
+  protected sortirVers(but: Point) {
+    this.quitterRencontre()
+    this.doigt = this.vaVers = null
+    const m = this.marcheur
+    if (this.temps - this.sortie < 6 || !this.terrain.chemin(m, but).length) {
+      m.arreter()
+      this.placer(but.x, but.z)
+      this.sortie = -Infinity
+      return
+    }
+    this.sortie = this.temps
+    m.aller(but, true)
+  }
+  private sortie = -Infinity
   /** Le bouton choisi, à montrer enfoncé. */
   actif: string | null = null
 

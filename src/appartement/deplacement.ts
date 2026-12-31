@@ -24,6 +24,8 @@ export interface Rond {
 const CARRE = 1
 /** Au-delà de cette marge, on regarde tous les obstacles. */
 const LOIN = 0.75
+/** Moins de cases que cela, coupées du reste : un recoin entre deux meubles, pas une pièce. */
+const RECOIN = 20
 
 const VOISINS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
 
@@ -44,6 +46,9 @@ export class Terrain {
   private colonnes: number
   private lignes: number
   private libres: boolean[]
+  /** Le morceau de sol de chaque case (-1 : occupée), et la taille de chaque morceau. */
+  private morceaux: Int32Array
+  private tailles: number[] = []
   private large: number
   private rangees: { rects: Rect[]; ronds: Rond[] }[]
   /** Ce qui bouge et que l'on contourne aussi (les voitures de la rue), remis à jour à chaque image. */
@@ -68,6 +73,28 @@ export class Terrain {
       const { x, z } = this.centre(i)
       return this.estLibre(x, z)
     })
+    this.morceaux = this.decouper()
+  }
+
+  private decouper(): Int32Array {
+    const r = new Int32Array(this.libres.length).fill(-1)
+    for (let s = 0; s < r.length; s++) {
+      if (!this.libres[s] || r[s] >= 0) continue
+      const n = this.tailles.length
+      const file = [s]
+      r[s] = n
+      for (let k = 0; k < file.length; k++) {
+        const [c, l] = [file[k] % this.colonnes, Math.floor(file[k] / this.colonnes)]
+        for (const [dc, dl] of VOISINS.slice(0, 4)) {
+          const j = (l + dl) * this.colonnes + c + dc
+          if (c + dc < 0 || l + dl < 0 || c + dc >= this.colonnes || l + dl >= this.lignes || !this.libres[j] || r[j] >= 0) continue
+          r[j] = n
+          file.push(j)
+        }
+      }
+      this.tailles.push(file.length)
+    }
+    return r
   }
 
   private centre(i: number): Point {
@@ -148,14 +175,15 @@ export class Terrain {
     return r
   }
 
-  /** La case où l'on peut marcher la plus proche d'un point. */
-  private caseProche(p: Point): number {
+  /** La case où l'on peut marcher la plus proche d'un point ; `morceau` : seulement dans ce morceau de sol. */
+  private caseProche(p: Point, morceau = -1): number {
+    const bonne = (i: number) => this.libres[i] && (morceau < 0 || this.morceaux[i] === morceau)
     const c = Math.max(0, Math.min(this.colonnes - 1, Math.floor(p.x / this.maille)))
     const l = Math.max(0, Math.min(this.lignes - 1, Math.floor(p.z / this.maille)))
-    if (this.libres[l * this.colonnes + c]) return l * this.colonnes + c
+    if (bonne(l * this.colonnes + c)) return l * this.colonnes + c
     let [mieux, distance] = [0, Infinity]
     for (let i = 0; i < this.libres.length; i++) {
-      if (!this.libres[i]) continue
+      if (!bonne(i)) continue
       const q = this.centre(i)
       const d = Math.hypot(q.x - p.x, q.z - p.z)
       if (d < distance) [mieux, distance] = [i, d]
@@ -178,9 +206,18 @@ export class Terrain {
 
   /** Le chemin le plus court de `de` à `vers`, en quelques points de passage. Vide si l'on y est déjà. */
   chemin(de: Point, vers: Point): Point[] {
-    const but = this.estLibre(vers.x, vers.z) ? vers : this.centre(this.caseProche(vers))
+    if (this.estLibre(vers.x, vers.z) && this.toutDroit(de, vers)) return [vers]
+    // Dans un recoin, on en sort d'abord : le quadrillage n'y voit aucun passage. Et si le but est coupé d'ici, on va au plus près.
+    let depart = this.caseProche(de)
+    let ici = this.morceaux[depart]
+    if (this.tailles[ici] < RECOIN) {
+      ici = this.tailles.indexOf(Math.max(...this.tailles))
+      depart = this.caseProche(de, ici)
+    }
+    const libre = this.estLibre(vers.x, vers.z) && this.morceaux[this.caseProche(vers)] === ici
+    const but = libre ? vers : this.centre(this.caseProche(vers, ici))
     if (this.toutDroit(de, but)) return [but]
-    const [depart, arrivee] = [this.caseProche(de), this.caseProche(but)]
+    const arrivee = this.caseProche(but, ici)
     const cout = new Float32Array(this.libres.length).fill(Infinity)
     const avant = new Int32Array(this.libres.length).fill(-1)
     const fin = this.centre(arrivee)
@@ -240,12 +277,12 @@ export class Terrain {
     for (let i = arrivee; i >= 0; i = avant[i]) cases.unshift(this.centre(i))
     // On coupe les virages inutiles.
     const etapes: Point[] = []
-    let ici = de
+    let place = de
     for (let i = 0; i < cases.length; ) {
       let j = cases.length - 1
-      while (j > i && !this.toutDroit(ici, cases[j])) j--
+      while (j > i && !this.toutDroit(place, cases[j])) j--
       etapes.push(cases[j])
-      ici = cases[j]
+      place = cases[j]
       i = j + 1
     }
     return etapes

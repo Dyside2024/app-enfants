@@ -68,7 +68,7 @@ export class EteindreLeFeu implements Partie {
     }
     let reste = 0
     for (const f of this.feux) {
-      if (f.force > 0 && this.vise && this.repos < 9 && Math.hypot(but.x - f.x, but.y - f.y) < 0.55) {
+      if (f.force > 0 && this.vise && Math.hypot(but.x - f.x, but.y - f.y) < 0.55) {
         f.force -= dt * 0.72
         if (f.force <= 0) {
           jouerSerie(this.feux.filter((q) => q.force <= 0).length * 2)

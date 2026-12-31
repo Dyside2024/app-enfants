@@ -48,6 +48,8 @@ interface Props {
 const TOUCHER = { duree: 900, ecart: 26 }
 /** En dessous, un doigt qui tremble ne change pas la marche (px). */
 const TREMBLE = 14
+/** Pendant une activité, un doigt immobile depuis ce temps (ms) ne joue pas : c'est le pouce qui tient l'appareil. Le suivant commande. */
+const POUCE = 500
 const RIEN: Ecran = { partie: false, boutons: [], actif: null, compteur: false, echanges: null, avec: false }
 /** En revenant des devoirs, l'enfant est toujours à son pupitre. */
 let retour: { cle: string; place: Place } | null = null
@@ -61,7 +63,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
   const moment = useMoment()
   const cadre = useRef<HTMLDivElement>(null)
   const monde = useRef<MondeLibre | null>(null)
-  const doigt = useRef<{ id: number; x: number; y: number; depart: [number, number]; debut: number; bouge: boolean; cible: (() => void) | null } | null>(null)
+  const doigt = useRef<{ id: number; x: number; y: number; depart: [number, number]; debut: number; bouge: boolean; cible: (() => void) | null; calme: { x: number; y: number; t: number } } | null>(null)
   const bulles = useRef(new Map<string, HTMLButtonElement>())
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
@@ -248,17 +250,24 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
         ref={cadre}
         className="mo-scene"
         onPointerDown={(e) => {
-          // Un seul doigt commande : le premier dans une activité, le dernier posé en marchant (une paume peut rester sur l'écran).
-          if (doigt.current && partie && !monde.current?.partie?.marche) return
+          // Un seul doigt commande : le dernier posé en marchant (une paume peut rester sur l'écran). Dans une activité, le premier,
+          // sauf s'il ne bouge plus : sinon le pouce qui tient l'iPhone couché bloquait tout le jeu.
+          const avant = doigt.current
+          if (avant && partie && !monde.current?.partie?.marche) {
+            if (performance.now() - avant.calme.t < POUCE) return
+            const r = cadre.current!.getBoundingClientRect()
+            monde.current?.toucher('leve', (avant.x - r.left) / r.width, (avant.y - r.top) / r.height)
+          }
           e.currentTarget.setPointerCapture(e.pointerId)
           const [x, y] = [e.clientX, e.clientY]
           // La cible se choisit tout de suite : ensuite l'enfant marche et l'image avance.
           const [px, py] = ou(e)
-          doigt.current = { id: e.pointerId, x, y, depart: [x, y], debut: performance.now(), bouge: false, cible: monde.current?.sousLeDoigt(px, py) ?? null }
+          doigt.current = { id: e.pointerId, x, y, depart: [x, y], debut: performance.now(), bouge: false, cible: monde.current?.sousLeDoigt(px, py) ?? null, calme: { x, y, t: performance.now() } }
           envoyer('pose', e)
         }}
         onPointerMove={(e) => {
           const d = doigt.current
+          if (d?.id === e.pointerId && Math.hypot(e.clientX - d.calme.x, e.clientY - d.calme.y) > 8) d.calme = { x: e.clientX, y: e.clientY, t: performance.now() }
           // En marchant, un doigt qui tremble ne compte pas ; en dessinant, tout compte.
           const seuil = partie ? 1 : d?.bouge ? 5 : TREMBLE
           if (d?.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) < seuil) return
@@ -336,7 +345,8 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
         <button className="bouton-retour" aria-label={partie ? 'Retour : arrêter le jeu' : 'Retour à la maison'} onClick={() => {
           const m = monde.current
           if (m?.partie) m.arreterPartie()
-          else if (!m?.reculer()) onRentrer()
+          // La flèche répond toujours : si la 3D n'est pas prête, on rentre.
+          else if (!m?.enPlace || !m.reculer()) onRentrer()
         }}>⬅️</button>
       </header>
       {epreuve?.exercice && <Epreuve profil={profil} id={epreuve.exercice} image={demandeur} onReussi={reussie} onRetour={() => setEpreuve(null)} />}

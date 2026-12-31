@@ -273,8 +273,7 @@ export class Rue extends MondeLibre {
   override reculer(): boolean {
     if (!this.lieu) return false
     const l = lieuDe(this.lieu)
-    this.quitterRencontre()
-    this.marcheur.aller({ x: l.porte, z: MUR + 1.7 }, true)
+    this.sortirVers({ x: l.porte, z: MUR + 1.7 })
     return true
   }
 

@@ -78,6 +78,10 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Dans l'appartement et les mondes, la cible se choisit quand le doigt se pose (ensuite l'image avance), et le dernier doigt posé commande.
 - Un bouton visible répond toujours. S'il est touché trop tôt, l'action attend son tour (piscine à balles, ascenseur) ; une bulle touchée de loin y envoie l'enfant. Rien d'invisible ne doit couvrir l'écran, et une carte qui arrive laisse passer le doigt (`data-pose`).
 - Dans une scène 3D, un toucher qui a servi appelle `toucherServi()` : l'appareil prête parfois un clic à la bulle voisine, et il ne doit pas compter.
+- Mondes, pendant une activité : le premier doigt commande, sauf s'il est immobile depuis 0,5 s (`POUCE` dans `Monde.tsx`) : c'est le pouce qui tient l'iPhone, et le doigt suivant prend la main.
+- La flèche doit toujours faire sortir : d'une pièce, passer par `sortirVers()` (`mondes/base/monde.ts`), qui pose l'enfant dehors s'il n'y a pas de chemin ou au deuxième appui.
+- `Terrain.chemin()` va au plus près quand le but est coupé du reste, et fait sortir des recoins (`RECOIN`).
+- Bande vide en haut de l'iPhone couché (défaut d'iOS 27, WebKit 336512) : `ui/bandePaysage.ts` donne à `<html>` la couleur du haut de l'écran. Aucun dessin ne peut y aller.
 
 ## Quand iOS reprend la surface 3D (`src/rendu/reprise.ts`)
 - L'appartement, les mondes et la balade se refont en entier (`surveiller`), une fois l'app visible ; plus de 3 pertes en une minute : écran de secours, pour cette visite seulement si la 3D a déjà marché (`dejaMarche`).
