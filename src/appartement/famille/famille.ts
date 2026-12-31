@@ -14,7 +14,8 @@ import { CacheCache } from '../minijeux/cacheCache'
 import { Lumiere } from '../minijeux/lumiere'
 import type { Partie, Vue } from '../minijeux/partie'
 import { Sport } from '../minijeux/sport'
-import { jeuxAvec, type Jeu, type MiniId, type Son } from './jeux'
+import { Compagnie } from './compagnie'
+import { estPetit, jeuxAvec, type Jeu, type MiniId, type Son } from './jeux'
 import { type LieuId } from './lieux'
 import { ACTIVITES_MAMAN, fabriquerMaman } from './maman'
 import { ACTIVITES_PAPA, fabriquerPapa } from './papa'
@@ -70,7 +71,7 @@ interface EnCours {
   /** Il est sorti de derrière la table. */
   sorti?: boolean
 }
-interface Scene2 {
+export interface Scene2 {
   membres: Habitant[]
   t: number
   duree: number
@@ -95,8 +96,10 @@ const souvenirs = new Map<string, { activite: string; lieu: LieuId | null; reste
 
 export class Famille {
   readonly habitants: Habitant[]
-  private joueur: Marcheur
-  private pantin: Pantin
+  readonly joueur: Marcheur
+  readonly pantin: Pantin
+  /** L'animal de l'enfant. */
+  readonly compagnie: Compagnie
   private heure: () => number
   private moment: string
   readonly signes: Signes
@@ -104,7 +107,7 @@ export class Famille {
   private envie: { jeu: string; reste: number } | null = null
   private prochaineEnvie = 20 + Math.random() * 20
   private prochaineScene = 30 + Math.random() * 40
-  private scene2: Scene2 | null = null
+  scene2: Scene2 | null = null
   private rencontre: EnCours | null = null
   private balle: Mesh
   /** Les assiettes, posées sur la table pendant les repas. */
@@ -124,6 +127,8 @@ export class Famille {
   surFini: (h: Habitant, jeu: Jeu) => void = () => {}
   /** Une quête parle déjà d'Alma : elle ne montre pas d'autre envie. */
   almaDemande = false
+  /** Quelqu'un que la quête attend : on ne le dérange pas. */
+  attendu: (h: Habitant) => boolean = () => false
   /** Ce petit jeu est-il débloqué ? (personnage/verrous.ts) */
   permis: (jeu: string) => boolean = () => true
   /** L'endroit que l'enfant occupe en ce moment (la piscine, un lit) : personne d'autre ne s'y installe. */
@@ -155,6 +160,7 @@ export class Famille {
       ...autres.filter((p) => p.id !== profil.id).slice(0, 2).map((p, i) => new Habitant(p.id, 'enfant', fabriquerEnfant(p), activitesEnfant(p, i), scene)),
     ]
     this.visites = new Visites(scene, this.habitants, this.signes)
+    this.compagnie = new Compagnie(this, scene, profil.id)
     for (const h of this.habitants) {
       const s = souvenirs.get(h.id)
       const a = s && h.activites.find((q) => q.id === s.activite && this.envieDe(q) > 0)
@@ -174,12 +180,12 @@ export class Famille {
   private libre(l: LieuId, pour: Habitant) {
     return l !== this.interdit && l !== this.prise && !this.habitants?.some((h) => h !== pour && h.lieu === l)
   }
-  private membre(id: string) {
+  membre(id: string) {
     return this.habitants.find((h) => h.id === id)!
   }
 
   /** Choisit une nouvelle activité, au hasard selon l'heure et les places libres. */
-  private changer(h: Habitant, direct = false) {
+  changer(h: Habitant, direct = false) {
     const choix = h.activites
       .map((a) => ({ a, lieux: a.lieux.filter((l) => this.libre(l, h)), force: this.envieDe(a) * (a.id === h.activite?.id && !a.dort ? 0.02 : 1) }))
       .filter((c) => c.force > 0 && (!c.a.lieux.length || c.lieux.length) && !(direct && c.a.bouge === 'balle'))
@@ -252,7 +258,7 @@ export class Famille {
     if (nom === 'epaules') this.surLesEpaules(this.membre('papa'), e)
   }
 
-  private ensemble(membres: Habitant[], duree: number, plus: Partial<Scene2> = {}) {
+  ensemble(membres: Habitant[], duree: number, plus: Partial<Scene2> = {}) {
     this.scene2 = { membres, t: 0, duree, commencee: false, pret: () => membres.every((h) => h.etat === 'fait'), ...plus }
     return true
   }
@@ -333,14 +339,18 @@ export class Famille {
     })
   }
 
-  private finirScene() {
+  finirScene() {
     const s = this.scene2
     if (!s) return
     this.scene2 = null
     if (s.commencee) s.finir?.()
     for (const h of s.membres) {
       if (h.etat === 'mene') h.etat = 'fait'
-      if (h !== this.rencontre?.h && !(h.id === 'papa' && h.activite?.id === 'bureau')) this.changer(h)
+      h.hausse = 0
+      h.allure = 1
+      if (h.genre === 'animal') {
+        if (h !== this.rencontre?.h) this.compagnie.revenir()
+      } else if (h !== this.rencontre?.h && !(h.id === 'papa' && h.activite?.id === 'bureau')) this.changer(h)
     }
   }
 
@@ -349,11 +359,18 @@ export class Famille {
     return this.rencontre
   }
 
+  private crier(h: Habitant, sinon: Son) {
+    if (h.crier) h.crier()
+    else jouerSon(sinon, h.genre)
+  }
+
   /** Celui à qui l'enfant peut parler, le plus proche. */
   proche(): Habitant | null {
     const piece = pieceEn(this.joueur.x, this.joueur.z)
     const d = (h: Habitant) => Math.hypot(h.x - this.joueur.x, h.z - this.joueur.z)
-    return this.habitants.filter((h) => !(h.dort && h.genre !== 'chat') && d(h) < PORTEE + (h.lieu ? 0.4 : 0) && pieceEn(h.x, h.z) === piece).sort((a, b) => d(a) - d(b))[0] ?? null
+    // Son animal est toujours là : les autres passent devant.
+    const rang = (h: Habitant) => d(h) + (h.genre === 'animal' ? 9 : 0)
+    return this.habitants.filter((h) => !(h.dort && !estPetit(h)) && !(this.scene2 && estPetit(h) && this.scene2.membres.includes(h)) && (h.genre !== 'animal' || (this.joueur.arrive && h.marcheur.arrive)) && d(h) < PORTEE + (h.lieu ? 0.4 : 0) && pieceEn(h.x, h.z) === piece).sort((a, b) => rang(a) - rang(b))[0] ?? null
   }
 
   /** Alma montre-t-elle une envie, au-dessus de sa tête ? */
@@ -407,7 +424,7 @@ export class Famille {
     if (this.prise === 'table1' && this.mange(h) && h.etat === 'fait') return this.parlerATable(h)
     this.quitter()
     if (this.scene2?.membres.includes(h)) this.finirScene()
-    if (h.activite?.dort && h.genre !== 'chat') {
+    if (h.activite?.dort && !estPetit(h)) {
       // On ne réveille personne : un petit cœur suffit.
       this.signes.lancer('coeur', new Vector3(h.x, h.y + 0.9, h.z), 0.36)
       this.signes.lancer('zzz', new Vector3(h.x, h.y + 0.7, h.z), 0.32)
@@ -437,6 +454,11 @@ export class Famille {
     const r = this.rencontre
     if (!r || r.etape !== 'menu') return
     this.prevenir(null)
+    if (jeu.ouvrir) {
+      this.quitter()
+      jeu.ouvrir()
+      return
+    }
     if (jeu.concert) {
       this.quitter()
       this.surConcert()
@@ -475,7 +497,7 @@ export class Famille {
   private placeAutour(h: Habitant, distance: number): Point {
     const ici = this.joueur.x < h.marcheur.x ? -1 : 1
     for (const marge of [0.24, 0.12])
-      for (const ecart of h.genre === 'chat' ? [0.8, 1.1, 0.5, 0.2, 1.5] : [0, 0.3, 0.6, 0.9, 1.2, 1.5])
+      for (const ecart of estPetit(h) ? [0.8, 1.1, 0.5, 0.2, 1.5] : [0, 0.3, 0.6, 0.9, 1.2, 1.5])
         for (const cote of [ici, -ici])
           for (const sens of ecart ? [1, -1] : [1]) {
             const a = cote * (Math.PI / 2 + sens * ecart)
@@ -506,7 +528,7 @@ export class Famille {
         if (r.sorti) h.corps.faire('saluer')
         // Première image où il est debout : on choisit où se mettre.
         r.t = 90
-        r.place = this.placeAutour(h, h.genre === 'chat' ? 0.75 : 1)
+        r.place = this.placeAutour(h, estPetit(h) ? 0.75 : 1)
         j.aller(r.place, true)
       }
       h.regarderVers(j, dt)
@@ -516,8 +538,8 @@ export class Famille {
         const cadeau = this.surArrivee(h)
         if (cadeau) return this.choisir(cadeau)
         // Papa et Maman disent bonjour, ou parlent de ce qu'ils font.
-        if (!dire(h, 'bonjour', h.activite?.id)) jouerSon(h.genre === 'chat' ? 'miaou' : 'pop')
-        const jeux = h.jeux ?? jeuxAvec(h.genre, h.activite)
+        if (!dire(h, 'bonjour', h.activite?.id)) this.crier(h, h.genre === 'chat' ? 'miaou' : 'pop')
+        const jeux = h.jeux ?? h.proposer?.() ?? jeuxAvec(h.genre, h.activite)
         this.prevenir({ qui: h.id, jeux, verrous: jeux.map((q) => q.id).filter((id) => !this.permis(id)) })
       }
       return
@@ -525,7 +547,7 @@ export class Famille {
     if (r.etape === 'menu') {
       h.regarderVers(j, dt)
       seTourner(vers)
-      if (r.t > 1.6) h.corps.faire(h.genre === 'chat' ? 'assise' : undefined)
+      if (r.t > 1.6) h.corps.faire(estPetit(h) ? 'assise' : undefined)
       if (r.t > 25) this.quitter()
       return
     }
@@ -579,7 +601,8 @@ export class Famille {
     }
     if (r.t - r.dernierSon > (jeu.rythme ?? 99)) {
       r.dernierSon = r.t
-      if (!r.parle || jeu.son !== 'mots') jouerSon(jeu.son as Son, h.genre)
+      if (jeu.son === 'ronron') this.crier(h, 'ronron')
+      else if (!r.parle || jeu.son !== 'mots') jouerSon(jeu.son as Son, h.genre)
     }
     if (jeu.signe && Math.random() < dt * 3) this.signes.lancer(jeu.signe, new Vector3((h.x + j.x) / 2, Math.max(h.corps.hauteur + h.y, 1) + 0.05 + this.hausse * 0.5, (h.z + j.z) / 2 + 0.1))
     if (r.t < jeu.duree) return
@@ -634,6 +657,7 @@ export class Famille {
       }
     }
 
+    this.compagnie.image(dt)
     this.visites.image(dt, this.heure(), this.rencontre?.h)
     for (const h of this.habitants) {
       const occupe = h === this.rencontre?.h || this.scene2?.membres.includes(h)
@@ -661,7 +685,7 @@ export class Famille {
       for (const h of this.habitants) {
         const s = h.activite?.signe
         if (!s || (h.etat !== 'fait' && h.etat !== 'mene') || h === this.rencontre?.h) continue
-        const couche = h.dort && h.genre !== 'chat'
+        const couche = h.dort && !estPetit(h)
         this.signes.lancer(s, new Vector3(h.x + (couche ? Math.sin(h.corps.groupe.rotation.y) * -1.2 : 0), h.y + (couche ? 0.75 : h.corps.hauteur * 0.85), h.z + (couche ? Math.cos(h.corps.groupe.rotation.y) * -1.2 : 0)), 0.26)
         // On entend Papa jouer quand on est dans la même pièce.
         if (h.activite?.objets?.includes('guitare') && pieceEn(h.x, h.z) === ici) jouerSon('guitare')
@@ -734,9 +758,10 @@ export class Famille {
   }
 
   liberer() {
+    this.compagnie.liberer()
     this.finirScene()
     this.quitter()
-    for (const h of this.habitants) if (h.activite && !h.jeux && h.activite.bouge !== 'suivre') souvenirs.set(h.id, { activite: h.activite.id, lieu: h.lieu, reste: Math.max(10, h.reste), x: h.marcheur.x, z: h.marcheur.z })
+    for (const h of this.habitants) if (h.activite && !h.jeux && h.genre !== 'animal' && !h.activite.id.startsWith('ami') && h.activite.bouge !== 'suivre') souvenirs.set(h.id, { activite: h.activite.id, lieu: h.lieu, reste: Math.max(10, h.reste), x: h.marcheur.x, z: h.marcheur.z })
     this.signes.liberer()
     baisserMusique(false)
   }

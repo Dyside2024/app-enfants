@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Niveau, Profil, Reglages } from '../stockage/db'
 import { ajouterProfil, supprimerProfil } from '../stockage/profils'
 import { creerSauvegarde, restaurerSauvegarde } from '../stockage/sauvegarde'
+import { toutDonner } from '../animaux/etat'
 import { Tete } from '../personnage/Tete'
 import { cadeauxDe } from '../personnage/verrous'
 import { AVATARS, COULEURS } from './avatars'
@@ -162,7 +163,10 @@ export function EspaceParent(props: Props) {
                 <div className="champ">
                   Cadeaux gagnés avec les quêtes, les histoires et les devoirs ({cadeauxDe(p).filter((c) => p.cadeaux?.includes(c)).length} sur {cadeauxDe(p).length})
                   <div className="boutons">
-                    <button className="bouton-secondaire" onClick={() => modifier({ ...p, cadeaux: cadeauxDe(p) })}>Tout débloquer</button>
+                    <button className="bouton-secondaire" onClick={() => {
+                      modifier({ ...p, cadeaux: cadeauxDe(p) })
+                      toutDonner(p.id)
+                    }}>Tout débloquer</button>
                     <button
                       className="bouton-secondaire"
                       onClick={() => window.confirm(`Reprendre tous les cadeaux de ${p.prenom} et recommencer les quêtes ?`) && modifier({ ...p, cadeaux: [] })}
@@ -170,6 +174,7 @@ export function EspaceParent(props: Props) {
                       Recommencer
                     </button>
                   </div>
+                  <small>« Tout débloquer » remplit aussi le carnet de l’animalerie et donne tous les colliers. « Recommencer » ne reprend jamais son animal.</small>
                 </div>
                 {profils.length > 1 && (
                   <button className="bouton-danger" onClick={() => supprimer(p)}>Supprimer ce profil</button>

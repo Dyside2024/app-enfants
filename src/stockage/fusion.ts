@@ -1,3 +1,4 @@
+import { reunir } from '../animaux/etat'
 import { JEUX } from '../modules/jeux/jeux'
 import { PROFILS_DE_DEPART, type Dessin, type Profil, type RecordJeu } from './db'
 
@@ -42,7 +43,7 @@ export function fusionner(sorte: Sorte, ici: unknown, recu: unknown): unknown {
     const [a, b] = [ici as Profil, recu as Profil]
     // Un cadeau gagné sur l'un ou l'autre appareil n'est jamais perdu.
     const cadeaux = [...new Set([...(b.cadeaux ?? []), ...(a.cadeaux ?? [])])]
-    return { ...a, ...b, ...(cadeaux.length ? { cadeaux } : {}) }
+    return { ...a, ...b, ...(cadeaux.length ? { cadeaux } : {}), ...reunir(a, b) }
   }
   return recu
 }

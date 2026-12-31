@@ -49,7 +49,7 @@ export class Passant {
   readonly nom: string
   readonly corps: Personnage
   readonly marcheur: Marcheur
-  private terrain: Terrain
+  protected terrain: Terrain
   readonly echanges: () => Echange[]
   /** Sa voix : grave (0,6) ou aiguë (1,5). */
   readonly hauteur: number
@@ -66,7 +66,9 @@ export class Passant {
   private assis = 0
   /** À quelle distance l'enfant s'arrête pour lui parler. */
   readonly recul: number
-  private ombre: Mesh
+  protected ombre: Mesh
+  /** À quelle distance de l'enfant il se pousse. */
+  protected place = 0.95
   private ecart: Point = { x: 0, z: 0 }
 
   constructor(o: { id: string; nom: string; corps: Personnage; terrain: Terrain; echanges?: () => Echange[]; hauteur?: number; ombre?: [number, number]; vitesse?: number; recul?: number }, scene: Scene) {
@@ -148,7 +150,7 @@ export class Passant {
       // Celui qui est sur le chemin de l'enfant se pousse un peu.
       const [dx, dz] = [m.x - joueur.x, m.z - joueur.z]
       const d = Math.hypot(dx, dz) || 1
-      const force = this.etat === 'face' || k > 0 ? 0 : Math.max(0, 0.95 - d)
+      const force = this.etat === 'face' || k > 0 ? 0 : Math.max(0, this.place - d)
       this.ecart.x += ((dx / d) * force - this.ecart.x) * Math.min(1, dt * 16)
       this.ecart.z += ((dz / d) * force - this.ecart.z) * Math.min(1, dt * 16)
       // On se pousse, mais jamais dans une voiture.

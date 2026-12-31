@@ -294,6 +294,27 @@ export function jouerMiaou() {
   note('sine', 930, 520, 0.34, 0.16, 0.13)
 }
 
+/** Le cri de l'animal de compagnie : doux, jamais effrayant, même pour le crocodile. */
+export function jouerCri(animal: string) {
+  if (animal === 'chat') return jouerMiaou()
+  if (!pasTropSouvent('cri', 900)) return
+  if (animal === 'chien') for (const r of [0, 0.2]) { note('sawtooth', 420, 230, 0.1, 0.09, r); note('triangle', 380, 190, 0.12, 0.3, r) }
+  else if (animal === 'renard') for (const r of [0, 0.15, 0.3]) note('triangle', 760, 520, 0.09, 0.2, r)
+  else if (animal === 'cochon') for (const r of [0, 0.17, 0.34]) note('sine', 900, 1700, 0.13, 0.18, r)
+  else if (animal === 'lapin') for (const r of [0, 0.12, 0.24]) souffle({ duree: 0.07, volume: 0.25, type: 'bandpass', de: 1800, a: 900, q: 2, retard: r })
+  else if (animal === 'herisson') for (const r of [0, 0.13, 0.26, 0.39]) souffle({ duree: 0.09, volume: 0.22, type: 'bandpass', de: 1100, a: 700, q: 4, retard: r, forme: 'bosse' })
+  else if (animal === 'tortue') { note('sine', 300, 420, 0.22, 0.25); note('sine', 420, 340, 0.25, 0.2, 0.22) }
+  else if (animal === 'perroquet') { note('sawtooth', 1100, 1900, 0.1, 0.05); note('sawtooth', 1700, 900, 0.22, 0.06, 0.12); note('triangle', 1500, 1000, 0.2, 0.14, 0.12) }
+  else if (animal === 'serpent') souffle({ duree: 0.6, volume: 0.16, type: 'highpass', de: 4200, a: 5600, forme: 'bosse' })
+  else if (animal === 'crocodile') { souffle({ duree: 0.05, volume: 0.5, type: 'lowpass', de: 1500, a: 500 }); souffle({ duree: 0.05, volume: 0.5, type: 'lowpass', de: 1500, a: 500, retard: 0.17 }) }
+}
+/** « Oh ! » : quelqu'un sursaute, pour de rire. */
+export function jouerSursaut(hauteur = 1) {
+  if (!pasTropSouvent('sursaut', 1200)) return
+  note('triangle', 420 * hauteur, 820 * hauteur, 0.16, 0.26)
+  note('triangle', 800 * hauteur, 560 * hauteur, 0.2, 0.2, 0.16)
+}
+
 /** Un petit rire : « hi hi hi ». `hauteur` : grave pour Papa, aigu pour un enfant. */
 export function jouerRire(hauteur = 1) {
   for (let i = 0; i < 4; i++) note('triangle', (430 - i * 18) * hauteur, (330 - i * 16) * hauteur, 0.09, 0.2, i * 0.13)

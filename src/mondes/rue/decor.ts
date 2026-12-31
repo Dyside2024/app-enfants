@@ -193,6 +193,45 @@ const INTERIEURS: Record<LieuId, () => Dessin> = {
       plaques: [],
     }
   },
+  // ---------- L'animalerie ----------
+  animalerie: () => {
+    const lampes = [-2.9, 0.9].map((x) => suspension(x, 2, '#e8743a'))
+    const coussin = (x: number, y: number, z: number, c: string): Pieces => [tube(0.33, 0.35, 0.07, c, x, y, z), anneau(c, 0.32, 0.05, { x, y: y + 0.07, z, rx: DEBOUT })]
+    const NX = [-3.77, -2.75, -1.73]
+    const [bx, bz, br] = [-2.85, 4.2, 1.12]
+    const [px, pz, pl, pp] = [2.75, 1.05, 2.9, 1.6]
+    return {
+      pieces: [
+        ...murs(8.9, '#fdeed2', '#7cc4b8', '#3f8f86', 0.95),
+        // Les six niches, chacune avec son fond de couleur
+        boite(3.24, 2.32, 0.1, '#c98d52', -2.75, 0.1, 0.2, {}, 0.02), pave(3.2, 0.16, 0.85, '#8a5a36', -2.75, 0, 0.55), ...[0.16, 1.28, 2.4].map((y) => boite(3.24, 0.08, 0.92, '#d9a86c', -2.75, y, 0.56, {}, 0.02)), ...[-4.33, -3.26, -2.24, -1.17].map((x) => boite(0.08, 2.24, 0.88, '#d9a86c', x, 0.2, 0.56, {}, 0.02)),
+        ...NX.flatMap((x, i) => [0, 1].flatMap((r) => [pave(0.96, 1.02, 0.03, ['#f7c9a0', '#bfe3cb', '#f9d9e6', '#cfe3f3', '#fbe3a8', '#dcd0f5'][i + r * 3], x, 0.24 + r * 1.12, 0.27), pave(0.96, 0.1, 0.03, '#c98d52', x, 0.22 + r * 1.12, 1)])),
+        ...coussin(NX[0], 0.24, 0.62, '#e8685a'), ...coussin(NX[1], 0.24, 0.62, '#3a8ea0'), ...coussin(NX[2], 0.24, 0.62, '#8fbf6a'), ...coussin(NX[0], 1.36, 0.62, '#8e6cef'), ...coussin(NX[1], 1.36, 0.62, '#5fae6f'),
+        
+        ...serie(7, (i) => boite(0.3, 0.05, 0.05, '#e6c25f', NX[2] - 0.36 + i * 0.12, 1.36, 0.9 - (i % 2) * 0.1, { ry: i }, 0.01)),
+        // L'aquarium
+        boite(1.56, 0.78, 0.76, '#3f8f86', -0.15, 0, 0.52, {}, 0.03), ...[-1, 1].map((s) => boite(0.7, 0.58, 0.04, '#7cc4b8', -0.15 + s * 0.37, 0.1, 0.9, {}, 0.02)), boite(1.5, 0.1, 0.7, '#2b2c35', -0.15, 0.78, 0.52, {}, 0.02), pave(1.4, 0.86, 0.04, '#5ab4e0', -0.15, 0.88, 0.2), pave(1.44, 0.08, 0.6, '#ecd08e', -0.15, 0.88, 0.5), boite(1.5, 0.09, 0.7, '#2b2c35', -0.15, 1.74, 0.52, {}, 0.02), ...[-1, 1].flatMap((s) => [-1, 1].map((d) => pave(0.035, 0.88, 0.035, '#2b2c35', -0.15 + s * 0.72, 0.87, 0.52 + d * 0.32))),
+        ...serie(9, (i) => touffe(['#4f9d5b', '#6cb35e', '#2fa39a'][i % 3], -0.75 + (i % 3) * 0.1 + (i > 4 ? 1 : 0), 1.02 + (i % 4) * 0.08, 0.4 + (i % 2) * 0.12, [0.045, 0.2, 0.045])), bille('#a9abad', 0.02, 0.98, 0.45, [0.2, 0.12, 0.13]),
+        ...[[-0.5, 1.45, '#ff7a2a'], [-0.05, 1.3, '#ffc531'], [0.32, 1.5, '#ff7a2a'], [-0.28, 1.18, '#e85d9e'], [0.4, 1.2, '#ffffff']].flatMap(([x, y, c], i) => { const s = i % 2 ? -1 : 1; return [bille(c as string, x as number, y as number, 0.62, [0.095, 0.06, 0.035]), cone(0.055, 0.09, c as string, (x as number) - s * 0.12, y as number, 0.62, { rz: -s * DEBOUT, t: [1, 1, 0.4] }), bille('#1b1418', (x as number) + s * 0.055, (y as number) + 0.012, 0.65, 0.012)] }),
+        // Le parc du chien, du chat et du renard
+        pave(pl - 0.1, 0.03, pp - 0.1, '#a9d59a', px, 0, pz), ...[-1, 1].flatMap((s) => [boite(0.07, 0.07, pp, '#fffaf0', px + s * pl / 2, 0.42, pz, {}, 0.02), ...serie(6, (i) => boite(0.05, 0.5, 0.07, '#fffaf0', px + s * pl / 2, 0, pz - pp / 2 + 0.1 + i * 0.28, {}, 0.02))]), boite(pl, 0.07, 0.07, '#fffaf0', px, 0.34, pz + pp / 2, {}, 0.02), ...serie(13, (i) => boite(0.08, 0.44, 0.05, '#fffaf0', px - pl / 2 + i * pl / 12, 0, pz + pp / 2, {}, 0.02)),
+        bille('#e8483f', px - 0.66, 0.14, pz + 0.58, 0.11), bille('#3a8ee6', px + 0.12, 0.12, pz + 0.6, 0.09),
+        // Le carnet aux douze empreintes, en grand sur le mur
+        boite(2.5, 1.5, 0.06, '#8a5a36', 2.75, 1.42, 0.16, {}, 0.05), boite(2.36, 1.36, 0.03, '#fff8e8', 2.75, 1.49, 0.2, {}, 0.03), ...serie(12, (i) => empreinte(i, i < 5 ? '#d3e4f5' : i < 9 ? '#f8e0c6' : '#f8d5e3')).flat(),
+        // Le bassin du crocodile
+        tube(br, br + 0.04, 0.34, '#d8c8a8', bx, 0, bz, {}, 36), rouleau('#5ab4d8', br - 0.14, br - 0.14, 0.03, { x: bx, y: 0.34, z: bz }), ...serie(17, (i) => { const a = (i / 17) * PI * 2; return bille(['#b9b3a8', '#a39d92', '#cbc4b6'][i % 3], bx + Math.sin(a) * (br - 0.06), 0.34, bz + Math.cos(a) * (br - 0.06), [0.19, 0.1, 0.15]) }), bille('#a39d92', bx - 0.05, 0.31, bz - 0.05, [0.66, 0.12, 0.5]), ...[[-0.72, 0.45], [0.55, -0.62]].map(([x, z]) => rouleau('#5fae4e', 0.16, 0.16, 0.015, { x: bx + x, y: 0.365, z: bz + z })), bille('#f6b3cd', bx + 0.55, 0.4, bz - 0.62, [0.07, 0.05, 0.07]),
+        // Le perroquet sur son perchoir
+        tube(0.26, 0.3, 0.06, '#8a5a36', -0.9, 0, 2.5), tube(0.035, 0.045, 1.02, '#a5693a', -0.9, 0.05, 2.5), rouleau('#c98d52', 0.035, 0.035, 0.66, { x: -0.9, y: 1.06, z: 2.52, rz: DEBOUT }), tube(0.08, 0.06, 0.09, '#3a8ee6', -0.62, 1.09, 2.52), 
+        // Le comptoir, sa caisse et le portant des colliers
+        ...comptoir(3.05, 4.5, 2.1, '#fff3dc', '#c98d52', '#e8743a', 0.82, 0.6), ...caisse(3.75, 0.89, 4.45, '#3f8f86'), tube(0.12, 0.13, 0.03, '#8a5a36', 2.45, 0.89, 4.5), tube(0.018, 0.018, 0.5, LAITON, 2.45, 0.9, 4.5), ...serie(3, (i) => [rouleau(LAITON, 0.014, 0.014, 0.5, { x: 2.45, y: 1.38, z: 4.5, rz: DEBOUT, ry: i * 1.05 })]).flat(), ...serie(4, (i) => [anneau(['#e8483f', '#3a8ee6', '#8e6cef', '#2fb37c'][i], 0.085, 0.017, { x: 2.24 + i * 0.14, y: 1.28, z: 4.52, ry: 0.5 }), bille('#ffc531', 2.24 + i * 0.14, 1.18, 4.55, 0.024)]).flat(),
+        // Les sacs de croquettes et le panier de balles
+        ...[[-0.1, '#3a8ee6'], [0.32, '#e85d9e']].flatMap(([d, c], i) => [boite(0.36, 0.56, 0.22, c as string, -4.1, 0, 2.2 + (d as number), { ry: DEBOUT - 0.1 * i }, 0.06)]),
+        ...tapis(1.05, 5.9, 1.5, 0.8, '#e8743a', '#b5501f'), ...plante(4, 6.2, 0.9, '#3f8f86'), ...lampes.flatMap(([a]) => a),
+      ],
+      lueurs: [...lampes.flatMap(([, b]) => b), pave(1.3, 0.03, 0.5, '#dff6ff', -0.15, 1.715, 0.52)],
+      plaques: [['animalerie', 0.6, -0.15, 2.5, 0.2]],
+    }
+  },
   // ---------- La caserne ----------
   caserne: () => {
     const lampes = [-0.7, 3.4].map((x) => suspension(x, 1.4, '#c3c8d0', 3))
@@ -215,6 +254,11 @@ const INTERIEURS: Record<LieuId, () => Dessin> = {
       plaques: [['caserne', 0.62, -0.75, 2.2, 0.2]],
     }
   },
+}
+/** Une des douze empreintes du grand carnet de l'animalerie : bleu = quête, orange = devoir, rose = histoire ; pâle = pas encore gagnée. */
+export function empreinte(i: number, c: string, plus = 0): Pieces {
+  const [x, y, z, t] = [1.93 + (i % 4) * 0.55, 2.62 - Math.floor(i / 4) * 0.43, 0.24 + plus, 1.25]
+  return [bille(c, x, y - 0.035 * t, z, [0.085 * t, 0.068 * t, 0.02]), ...[[-0.1, 0.045], [-0.037, 0.1], [0.037, 0.1], [0.1, 0.045]].map(([a, b]) => bille(c, x + a * t, y + b * t, z, [0.032 * t, 0.043 * t, 0.02]))]
 }
 export function interieur(id: LieuId): Interieur {
   const d = INTERIEURS[id]()

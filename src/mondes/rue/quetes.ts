@@ -35,7 +35,7 @@ export const QUETES_RUE: Quete[] = [
 ]
 /** Où l'objet attend, dans chaque lieu : depuis son milieu, et sa hauteur. */
 const PRISES: Record<LieuId, [x: number, y: number, z: number]> = {
-  maison: [-1.5, 0.52, 0.52], courses: [2.6, 0.82, 3.9], boulangerie: [-0.02, 0.9, 2.95], immeuble: [2.72, 0.9, 4.25], bricolage: [-1.6, 0.9, 2.75], pharmacie: [-0.75, 0.9, 2.75], caserne: [3.9, 0.46, 0.5],
+  maison: [-1.5, 0.52, 0.52], courses: [2.6, 0.82, 3.9], boulangerie: [-0.02, 0.9, 2.95], immeuble: [2.72, 0.9, 4.25], bricolage: [-1.6, 0.9, 2.75], pharmacie: [-0.75, 0.9, 2.75], caserne: [3.9, 0.46, 0.5], animalerie: [2.4, 0.9, 4.5],
 }
 const fiche = (id: GensId) => FICHES_GENS.find((f) => f.id === id)!
 const REPOS = 7

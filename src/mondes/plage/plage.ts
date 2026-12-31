@@ -276,6 +276,11 @@ export class Plage extends MondeAQuetes {
     return -Math.min(0.42, Math.max(0, rive(x) - z) * 0.16)
   }
 
+  /** Son animal nage à la surface. */
+  protected override solAnimal(x: number, z: number) {
+    return Math.max(-0.1, this.hauteurDuSol(x, z))
+  }
+
   // ---------- Ce qui vole ----------
   eclabousser(x: number, z: number, n: number, force = 1, y = EAU) {
     for (let i = 0; i < n; i++) {

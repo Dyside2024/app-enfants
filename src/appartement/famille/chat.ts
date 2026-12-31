@@ -47,6 +47,9 @@ const GESTES: Record<string, Geste> = {
     mettre(p, { y: 0.27 + k * 0.42, rx: -0.95 * k, av: -0.9 * k, pat: sin(t * 13) * -0.6, ar: 0.6 * k, tx: -0.2, ty: sin(t * 2.1) * 0.3, qy: sin(t * 6) * 0.6 })
   },
   content: (t, p) => mettre(p, { y: 0.27 + abs(sin(t * 7)) * 0.14, tz: sin(t * 7) * 0.2, qx: 1.3, qy: sin(t * 8) * 0.4 }),
+  /** Le dos rond, la queue toute droite : elle se fait plus grande. */
+  grosdos: (t, p) => mettre(p, { y: 0.33 + sin(t * 26) * 0.004, rx: 0.04, av: 0.22, ar: -0.22, lav: 1.18, lar: 1.18, tx: 0.2, tz: sin(t * 3) * 0.08, qx: 1.75, qy: sin(t * 20) * 0.1, qc: 0.05 }),
+  sentir: (t, p) => mettre(p, { y: 0.25, rx: 0.16, av: -0.15, tx: 0.3 + sin(t * 8) * 0.07, ty: sin(t * 1.3) * 0.2, qx: 0.5, qy: sin(t * 3) * 0.4 }),
   clavier: (t, p) => mettre(p, { y: 0.27, av: sin(t * 6) * 0.25, pat: sin(t * 6) * -0.5, tx: 0.35, ty: sin(t * 0.8) * 0.6, qx: 1.2, qy: sin(t * 2.2) * 0.5 }),
 }
 

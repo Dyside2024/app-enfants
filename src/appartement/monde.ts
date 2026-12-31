@@ -251,6 +251,7 @@ export class Appartement3D extends Monde3D {
     this.famille = new Famille(this.scene, profil, autres, this.marcheur, this.enfant, ecran.rencontre)
     this.famille.surVue = ecran.mini
     this.famille.surConcert = ecran.concert
+    this.famille.attendu = (h) => !!this.quetes?.demandeur(h)
     this.balles = new Balles(this.scene)
     this.coins = new Coins(this.scene, this.marcheur, this.enfant, this.famille.signes, this.balles, profil.niveau === 'cp', (id) => {
       this.famille.prise = id === 'balles' ? 'piscine' : id === 'table' ? 'table1' : id === 'sauter' ? 'litDesParents' : id === 'fenetre' ? 'fenetre' : id === 'lit' ? (profil.niveau === 'cp' ? 'litHaut' : 'litBas') : null
@@ -570,7 +571,7 @@ export class Appartement3D extends Monde3D {
         const b = this.surEcran(h.x, h.y + (h.genre === 'chat' ? 1 : h.corps.hauteur + 0.45), h.z)
         d = Math.min(d, Math.hypot(x - b.x, y - b.y))
       }
-      if (d < Math.max(38, u * (h.genre === 'chat' ? 0.55 : 0.75)) && d < distance) [mieux, distance] = [h, d]
+      if (d < Math.max(h.genre === 'animal' ? 30 : 38, u * (h.genre === 'animal' ? 0.42 : h.genre === 'chat' ? 0.55 : 0.75)) && d < distance) [mieux, distance] = [h, d]
     }
     return mieux
   }

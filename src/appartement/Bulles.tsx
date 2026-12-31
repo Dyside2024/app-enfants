@@ -9,10 +9,10 @@ export function Dessin({ id }: { id: ImageId }) {
   return <svg viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: image(id) }} />
 }
 
-export function BulleParler({ ref, chat, onToucher }: { ref: Ref<HTMLButtonElement>; chat: boolean; onToucher: () => void }) {
+export function BulleParler({ ref, nom, onToucher }: { ref: Ref<HTMLButtonElement>; /** Celui d'Alma ou de son animal : une patte plutôt qu'une bulle. */ nom?: string; onToucher: () => void }) {
   return (
-    <button ref={ref} className="ap-parler" aria-label={chat ? 'Alma' : 'Parler'} onClick={onToucher}>
-      <span><Dessin id={chat ? 'patte' : 'parler'} /></span>
+    <button ref={ref} className="ap-parler" aria-label={nom ?? 'Parler'} onClick={onToucher}>
+      <span><Dessin id={nom ? 'patte' : 'parler'} /></span>
     </button>
   )
 }

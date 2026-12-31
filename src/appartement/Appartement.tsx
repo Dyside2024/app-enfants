@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Dessin as DessinAnimal } from '../animaux/Dessin'
+import { ouvrirEcran } from '../animaux/ecrans'
+import { aCarnet, nombre, plein, TOTAL } from '../animaux/etat'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
 import { Cadeau, Verrou } from '../personnage/Cadeau'
@@ -100,8 +103,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
   const premierMoment = useRef(moment)
   const moi = useRef(profil)
   const modifier = useRef(onModifier)
-  /** Un cadeau de plus ne refait pas l'appartement ; une nouvelle tenue, si. */
-  const apparence = JSON.stringify({ ...profil, cadeaux: undefined })
+  /** Un cadeau de plus, une empreinte ou un collier ne refont pas l'appartement ; une nouvelle tenue, si. */
+  const apparence = JSON.stringify({ ...profil, cadeaux: undefined, animal: undefined, empreintes: undefined, quetesAnimal: undefined })
   useEffect(() => {
     secours.current = onSecours
     concert.current = onConcert
@@ -345,13 +348,13 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
         ))}
       </div>
       {voisin && !rencontre && !coin && !proche && (
-        <BulleParler ref={parler} chat={voisin === 'alma'} onToucher={() => {
+        <BulleParler ref={parler} nom={voisin === 'alma' ? 'Alma' : voisin === 'compagnon' ? profil.animal?.nom : undefined} onToucher={() => {
           const f = monde.current?.famille
           const h = f?.habitants.find((q) => q.id === voisin)
           if (h) f!.aborder(h)
         }} />
       )}
-      {avec && !mini && <Etiquette ref={etiquette} nom={GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
+      {avec && !mini && <Etiquette ref={etiquette} nom={(avec === 'compagnon' ? profil.animal?.nom : GENS[avec]) ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
       {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} neufs={nouveaux} onChoisir={(j) => {
         monde.current?.servi('geste:' + j.id)
         monde.current?.famille.choisir(j)
@@ -399,6 +402,12 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
               <Icone id={id} />
             </button>
           ))}
+          {aCarnet(profil) && (
+            <button className="ap-carnet" style={{ '--couleur': '#8a5a36' } as React.CSSProperties} aria-label={`Mon carnet : ${nombre(profil)} empreintes sur ${TOTAL}`} onClick={() => ouvrirEcran({ sorte: 'carnet' })}>
+              <Dessin id="carnet" />
+              <b>{plein(profil) ? <DessinAnimal id="animalerie" /> : nombre(profil)}</b>
+            </button>
+          )}
           {sonne && (
             <button className="ap-porte" aria-label="Aller ouvrir la porte" onClick={() => monde.current?.allerPorte()}>
               <Icone id="sonnette" />

@@ -66,6 +66,8 @@ export const GESTES: Record<string, Geste> = {
   saluer: (t, p) => mettre(p, { dx: -0.2, dz: 2.5 + sin(t * 9) * 0.25, ty: 0, tz: 0.08 }),
   parler: (t, p) => mettre(p, { dx: -0.9 + sin(t * 3.1) * 0.4, dz: 0.25, gx: -0.7 + sin(t * 2.3 + 1) * 0.4, gz: 0.3, tx: -0.2 + sin(t * 4) * 0.07, ty: sin(t * 1.1) * 0.12 }),
   ecouter: (t, p) => mettre(p, { dz: 0.2, gz: 0.2, tx: -0.42 + sin(t * 2.6) * 0.06, ty: 0, tz: sin(t * 0.9) * 0.1 }),
+  /** Une grosse peur pour rire : les mains au visage, il recule en tremblant. */
+  peur: (t, p) => mettre(p, { dx: -2.25, gx: -2.25, dz: -0.3, gz: -0.3, bx: -0.16, bz: sin(t * 30) * 0.03, tx: -0.2, ty: sin(t * 26) * 0.05, jz: 0.12, y: abs(sin(t * 9)) * 0.05 * max(0, 1 - t * 0.7) }),
   // ---------- Avec quelqu'un ----------
   calin: (t, p) => mettre(p, { dx: -1.35, dz: -0.18, gx: -1.35, gz: -0.18, bx: 0.12, bz: sin(t * 2) * 0.08, ty: 0.35, tx: -0.15 }),
   calinBaisse: (t, p) => mettre(p, { dx: -0.95, dz: -0.1, gx: -0.95, gz: -0.1, bx: 0.42, bz: sin(t * 2) * 0.08, ty: 0.3, tx: -0.1 }),

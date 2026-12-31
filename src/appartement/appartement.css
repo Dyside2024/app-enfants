@@ -19,6 +19,10 @@
   box-shadow: 0 4px 0 color-mix(in srgb, var(--couleur) 60%, #1d1b29);
 }
 .ap-raccourcis .ap-porte { --couleur: #e8483f; animation: ap-sonne 1s ease-in-out infinite; }
+.ap-raccourcis .ap-carnet { position: relative; }
+.ap-carnet > svg { width: 100%; height: 100%; display: block; }
+.ap-carnet b { position: absolute; right: -9px; bottom: -9px; min-width: 30px; height: 30px; padding: 0 5px; display: grid; place-items: center; background: #fff; border: 3px solid var(--couleur); border-radius: 15px; font-size: 1.05rem; line-height: 1; }
+.ap-carnet b svg { width: 18px; height: 18px; }
 .ap-raccourcis button:active { transform: translateY(3px); box-shadow: none; }
 .ap-icone { width: 100%; height: 100%; display: block; }
 

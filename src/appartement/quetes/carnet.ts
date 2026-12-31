@@ -1,3 +1,4 @@
+import { compterEffort } from '../../animaux/etat'
 import { nomLocal } from '../../stockage/essai'
 import { QUETES, sorteDe, type Quete } from './catalogue'
 
@@ -39,6 +40,7 @@ export function noter(profil: string, q: Quete, lie: boolean): boolean {
   try {
     localStorage.setItem(cle(profil), JSON.stringify(c))
   } catch { /* stockage indisponible : pas grave */ }
+  compterEffort(profil, 'quete')
   return lie || c.nombre <= GENEREUSES || c.nombre % 2 === 0
 }
 

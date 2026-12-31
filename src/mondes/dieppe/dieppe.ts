@@ -353,6 +353,9 @@ export class Dieppe extends MondeLibre {
   protected override reflet() {
     return this.dedans ? { y: 0.02, force: 0.8, flou: 2.4, zone: [MAISON.x0, MAISON.z0, MAISON.x1, MUR] as [number, number, number, number] } : { y: EAU, force: 0.75, flou: 1.4 }
   }
+  protected override solAnimal(x: number, z: number) {
+    return hauteur(x, z)
+  }
   protected vivre(dt: number) {
     if (this.arrivee > 0) this.arrivee -= dt
     const g = this.joueur.groupe.position

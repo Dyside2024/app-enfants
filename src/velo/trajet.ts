@@ -1,4 +1,6 @@
 import { AdditiveBlending, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three'
+import { Bete, presser } from '../animaux/bete'
+import { animalDe, type Animal } from '../animaux/etat'
 import { meteoDe } from '../app/meteo'
 import type { Moment } from '../app/moment'
 import { Averse } from '../rendu/averse'
@@ -43,6 +45,8 @@ const DOUCEMENT = 2.5
 const ELAN = 8.4
 /** Où commence le premier bout de rue : le vélo part de x = 0, devant le café. */
 const DEBUT = -15.4
+/** Les plus longs doivent tenir dans le panier. */
+const DANS_PANIER: Record<string, number> = { crocodile: 0.66, tortue: 0.72, renard: 0.72 }
 /** Le trottoir est un peu plus haut que la route. */
 const TROTTOIR = 0.14
 const hauteurSol = (z: number) => (z < 5.4 ? TROTTOIR : 0)
@@ -173,6 +177,9 @@ export class Balade extends Monde3D {
   private matiereVelo = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })
   private papa: Pilote
   private passagers: Passager[]
+  /** Son animal, s'il l'accompagne : assis dans le panier, devant. */
+  private animal: Animal | null
+  private bete: Bete | null = null
   private tour = 0
   private zigzag = 0
   private secousse = 0
@@ -234,6 +241,8 @@ export class Balade extends Monde3D {
     this.papa = new Pilote(this.velo, pedales)
     // Le plus petit s'assoit devant, contre Papa.
     const qui = [profil, ...autres.slice(0, 1)].sort((a, b) => Number(a.niveau === 'cp') - Number(b.niveau === 'cp'))
+    const a = animalDe(profil.id)
+    this.animal = a?.suit ? a : null
     this.passagers = qui.map((p, i) => new Passager(p, i, this.velo))
     const ombre = ombreContact(4.6, 1.2, 0.5)
     ombre.rotation.y = Math.PI / 2
@@ -540,6 +549,7 @@ export class Balade extends Monde3D {
     this.avancer(dt)
     this.papa.image(dt, this.temps, this.tour)
     for (const p of this.passagers) p.image(dt, this.temps)
+    this.promener(dt)
     this.vivre(dt)
     this.souffler(dt)
     this.signes.animer(dt)
@@ -774,7 +784,24 @@ export class Balade extends Monde3D {
     this.eclairage.sansOmbresMobiles()
   }
 
+  /** Il regarde passer la ville, et se redresse aux coucous. */
+  private promener(dt: number) {
+    const a = this.animal
+    if (!a) return
+    if (!this.bete) {
+      if (!presser(a.id, a.teinte)) return
+      this.bete = new Bete(a.id, a.teinte, a.collier)
+      this.bete.groupe.position.set(0, 1.09, 1.17)
+      this.bete.groupe.scale.setScalar(DANS_PANIER[a.id] ?? 0.8)
+      this.velo.add(this.bete.groupe)
+    }
+    const t = this.temps % 14
+    this.bete.faire(t < 9 ? 'assise' : t < 12 ? 'saluer' : 'ronronner')
+    this.bete.animer(dt, this.temps, 0, 0)
+  }
+
   liberer() {
+    this.bete?.liberer()
     this.rendezVous.forEach((id) => clearTimeout(id))
     oublierAttendus()
     this.signes.liberer()

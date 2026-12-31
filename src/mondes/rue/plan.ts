@@ -8,7 +8,7 @@ import { alea } from '../decor/nature'
  * Les places de chaque chose sont ici, les dessins dans facades.ts et decor.ts.
  */
 
-export type LieuId = 'maison' | 'courses' | 'boulangerie' | 'immeuble' | 'bricolage' | 'pharmacie' | 'caserne'
+export type LieuId = 'maison' | 'courses' | 'boulangerie' | 'immeuble' | 'bricolage' | 'pharmacie' | 'caserne' | 'animalerie'
 export interface Lieu {
   id: LieuId
   nom: string
@@ -35,10 +35,11 @@ export const LIEUX: Lieu[] = [
   lieu('bricolage', 'Le magasin de bricolage', '#3a7fd0', 4),
   lieu('pharmacie', 'La pharmacie', '#2fb35f', 5),
   lieu('caserne', 'La caserne des pompiers', '#e0352b', 6, 12, 2.9, 3.2),
+  lieu('animalerie', "L'animalerie", '#e8743a', 6 + 12 / TRAVEES),
 ]
 export const lieuDe = (id: LieuId) => LIEUX.find((l) => l.id === id)!
 export const milieu = (id: LieuId) => (lieuDe(id).x0 + lieuDe(id).x1) / 2
-export const LARGE = lieuDe('caserne').x1 + 0.2
+export const LARGE = lieuDe('animalerie').x1 + 0.2
 export const PROFOND = 20
 export const ROUTE = { z0: 10.6, z1: 15.8 }
 /** Les deux files : l'une va vers la gauche, l'autre vers la droite. */
@@ -68,13 +69,20 @@ export const CASIERS = { ...dans('pharmacie', 0.7, 0.3), y: 1.45 }
 export const CAMION = dans('caserne', -3.4, 3.4)
 export const PERCHE = { ...dans('caserne', 4.4, 1.5), haut: 3.6 }
 export const INCENDIE = { ...dans('caserne', 1.6, 0.6), l: 3.2 }
+/** L'animalerie : les niches au mur, l'aquarium, le parc, le bassin du crocodile, le perchoir et le comptoir. */
+export const NICHES = { ...dans('animalerie', -2.75, 0.5), l: 3.2 }
+export const AQUARIUM = { ...dans('animalerie', -0.15, 0.5), l: 1.5 }
+export const PARC = { ...dans('animalerie', 2.75, 1.05), l: 2.9, p: 1.6 }
+export const BASSIN = { ...dans('animalerie', -2.85, 4.2), r: 1.12 }
+export const PERCHOIR = dans('animalerie', -0.9, 2.5)
+export const COMPTOIR_A = { ...dans('animalerie', 3.05, 4.5), l: 2.1 }
 /** L'arbre du chat perché et du nichoir, devant les immeubles. */
 export const ARBRE_CHAT = { x: 26.9, z: 9.5 }
 export const ARBRES: [number, number][] = [[0.9, 18.7], [40.2, 18.7], [51.6, 18.7], [61.6, 18.7]]
-export const LAMPES: [number, number][] = [[9.1, 10.1], [35.9, 10.1], [53.6, 10.1], [15, 16.4], [45.6, 16.4], [57.4, 16.4]]
+export const LAMPES: [number, number][] = [[9.1, 10.1], [35.9, 10.1], [53.6, 10.1], [74.1, 10.1], [15, 16.4], [45.6, 16.4], [57.4, 16.4]]
 export const BANCS: [number, number][] = [[12, 17.4], [44, 17.4], [54.6, 17.4]]
 
-const PLANTES = [dans('maison', -4, 5.9), dans('courses', 4, 6.1), dans('boulangerie', -4.05, 6.3), dans('immeuble', -1.6, 6.1), dans('immeuble', 4, 6.1), dans('pharmacie', 4, 6.1), dans('caserne', 5.5, 6.1)].map((p) => ({ ...p, r: 0.3 }))
+const PLANTES = [dans('maison', -4, 5.9), dans('courses', 4, 6.1), dans('boulangerie', -4.05, 6.3), dans('immeuble', -1.6, 6.1), dans('immeuble', 4, 6.1), dans('pharmacie', 4, 6.1), dans('caserne', 5.5, 6.1), dans('animalerie', 4, 6.2)].map((p) => ({ ...p, r: 0.3 }))
 const bloc = (p: { x: number; z: number }, l: number, h: number): Rect => [p.x - l / 2, p.z - h / 2, p.x + l / 2, p.z + h / 2]
 const murs: Rect[] = LIEUX.flatMap((l): Rect[] => [
   [l.x0 - 0.12, -1, l.x0 + 0.12, MUR + 0.1],
@@ -103,13 +111,15 @@ export const PLAN_RUE: PlanMonde = {
     bloc(GUICHET, GUICHET.l, 0.7), bloc(dans('pharmacie', -2.1, 0.4), 4, 0.6), bloc(SOIN, 1.7, 1.1), bloc(dans('pharmacie', 0.95, 0.3), 2.3, 0.4), bloc(dans('pharmacie', -4.05, 5.3), 0.6, 1.2),
     // La caserne : le camion, la maison d'entraînement, les casiers
     bloc(CAMION, 2.2, 5.6), bloc(INCENDIE, INCENDIE.l, 1), bloc(dans('caserne', -3.65, 0.4), 4.3, 0.6), bloc(dans('caserne', 3.9, 0.45), 0.6, 0.45), bloc(dans('caserne', 5.2, 1.35), 0.6, 0.2),
+    // L'animalerie
+    bloc(NICHES, NICHES.l, 0.95), bloc(AQUARIUM, AQUARIUM.l, 0.9), bloc(PARC, PARC.l, PARC.p), bloc(COMPTOIR_A, COMPTOIR_A.l, 0.75),
     // Dehors
     ...BANCS.map(([x, z]) => bloc({ x, z }, 1.9, 0.8)), bloc({ x: milieu('courses') - 2.1, z: MUR + 0.55 }, 4, 0.9),
   ],
   ronds: [
     // Les plantes, et la borne des pompiers
     ...PLANTES, { ...dans('caserne', -0.55, 3.4), r: 0.18 },
-    { ...GATEAU, r: 0.55 }, { x: PERCHE.x, z: PERCHE.z, r: 0.12 }, { ...ARBRE_CHAT, r: 0.4 }, ...ARBRES.map(([x, z]) => ({ x, z, r: 0.4 })), ...LAMPES.map(([x, z]) => ({ x, z, r: 0.22 })),
+    { ...BASSIN }, { ...PERCHOIR, r: 0.3 }, { ...dans('animalerie', -4.05, 2.4), r: 0.35 }, { ...GATEAU, r: 0.55 }, { x: PERCHE.x, z: PERCHE.z, r: 0.12 }, { ...ARBRE_CHAT, r: 0.4 }, ...ARBRES.map(([x, z]) => ({ x, z, r: 0.4 })), ...LAMPES.map(([x, z]) => ({ x, z, r: 0.22 })),
     { x: 35.4, z: 18.2, r: 0.75 }, { x: 18.2, z: 18.4, r: 0.5 }, { x: PASSAGE.x - 2, z: 10.2, r: 0.12 }, { x: PASSAGE.x + 2, z: 16.2, r: 0.12 },
   ],
   // Les boutiques, le passage pour piétons, et les traces des roues.
@@ -264,6 +274,7 @@ function peindreSol(ctx: Ctx) {
   planches(ctx, sol('bricolage'), ['#b98a5a', '#c49765', '#ad7f50', '#bf9260'])
   carreaux(ctx, sol('pharmacie'), 0.7, ['#f6faf7', '#ecf4ef', '#f9fbfa'], '#cfe0d6')
   carreaux(ctx, sol('caserne'), 1.1, ['#b5b8bd', '#aeb1b7', '#babdc2'], '#9a9da3')
+  planches(ctx, sol('animalerie'), ['#e2bd8c', '#dbb27e', '#e8c799', '#d6ab76'])
   ctx.strokeStyle = '#e9b93a'
   ctx.lineWidth = 0.12
   ctx.strokeRect(CAMION.x - 1.55, 0.5, 3.1, 6.2)

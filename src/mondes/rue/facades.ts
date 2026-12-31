@@ -56,6 +56,26 @@ const NEUVES: Boutique[] = [
       }
     },
   },
+  {
+    id: 'animalerie', nom: 'Animalerie · Les Petits Compagnons', couleur: '#b5501f', toile: '#f0a03c',
+    dessin: (c) => {
+      fond(c, '#fbe7c4', '#d9a878')
+      // Les bocaux des poissons
+      serie(8, (i) => { const x = 66 + i * 128; O(c, '#bfe6f2', x, 158, 44, 40); R(c, '#7cc7ee', x - 41, 158, 82, 22, 6); O(c, '#7cc7ee', x, 172, 40, 26); R(c, '#ffffffaa', x - 26, 112, 52, 8, 4); O(c, ['#ff7a2a', '#ffc531', '#e85d9e'][i % 3], x - 4, 166, 13, 8); O(c, ['#ff7a2a', '#ffc531', '#e85d9e'][i % 3], x + 11, 166, 6, 9) })
+      etagere(c, 204)
+      // Les peluches : un chien, un chat, un lapin
+      serie(9, (i) => {
+        const [x, y, s] = [58 + i * 113, 312, i % 3]
+        const f = ['#c98a4a', '#8d93a0', '#fff6ea'][s]
+        if (s === 0) for (const k of [-1, 1]) O(c, '#8a5a30', x + k * 32, y - 8, 10, 24, -k * 0.25)
+        if (s === 1) for (const k of [-1, 1]) { c.fillStyle = f; c.beginPath(); c.moveTo(x + k * 30, y - 10); c.lineTo(x + k * 27, y - 52); c.lineTo(x + k * 4, y - 26); c.fill() }
+        if (s === 2) for (const k of [-1, 1]) { O(c, f, x + k * 13, y - 50, 9, 30, k * 0.15); O(c, '#f5b3b0', x + k * 13, y - 48, 4, 20, k * 0.15) }
+        O(c, f, x, y, 33, 29); O(c, '#fff3df', x, y + 11, 15, 11); O(c, '#2a1c18', x - 13, y - 7, 5, 9); O(c, '#2a1c18', x + 13, y - 7, 5, 9); O(c, '#2a1c18', x, y + 9, 5, 6)
+      })
+      etagere(c, 344)
+      serie(9, (i) => { const x = 58 + i * 113; if (i % 2) { O(c, ['#e8483f', '#3a8ee6', '#ffc531', '#2fb37c'][(i >> 1) % 4], x, 472, 34); O(c, '#ffffff66', x - 10, 460, 9) } else { R(c, ['#3a8ee6', '#2fa39a', '#e85d9e'][(i >> 1) % 3], x - 38, 392, 76, 118, 10); O(c, '#fff6e2', x, 460, 19, 15); for (const [k, q] of [[-20, 436], [-7, 427], [7, 427], [20, 436]]) O(c, '#fff6e2', x + k, q, 6, 8) } })
+    },
+  },
 ]
 const boutique = (id: string) => NEUVES.find((b) => b.id === id) ?? BOUTIQUES.find((b) => b.id === id)
 
@@ -208,8 +228,9 @@ export function facade(id: LieuId): { groupe: Group; triangles: number } {
   if (id === 'caserne') caserne(at, large)
   else if (id === 'maison') maison(at, large)
   else {
-    immeuble(at, 0, { n: 4, i: ['courses', 'boulangerie', 'immeuble', 'pharmacie', 'bricolage'].indexOf(id) + 2, boutique: boutique(id), porte: id === 'immeuble' ? 2 : -1 })
+    immeuble(at, 0, { n: 4, i: ['courses', 'boulangerie', 'immeuble', 'pharmacie', 'bricolage', 'animalerie'].indexOf(id) + 2, boutique: boutique(id), porte: id === 'immeuble' ? 2 : -1 })
     if (id === 'pharmacie') croix(at, 3.4, 4.1)
+    if (id === 'animalerie') pendue(at, 3.7, 4.2, id, '#b5501f', (c) => { for (const [x, y, a, b] of [[128, 162, 50, 40], [66, 116, 19, 26], [104, 78, 21, 29], [152, 78, 21, 29], [190, 116, 19, 26]]) O(c, '#e8743a', x, y, a, b) })
     if (id === 'courses') pendue(at, 3.7, 4.2, id, '#2f6b3a', (c) => { R(c, '#b98a52', 58, 128, 140, 78, 14); c.strokeStyle = '#8a5a36'; c.lineWidth = 13; c.beginPath(); c.arc(128, 128, 62, 3.14, 6.28); c.stroke(); O(c, '#e8343f', 96, 120, 26); O(c, '#ffc531', 138, 114, 27); O(c, '#5fae4e', 170, 124, 20) })
     if (id === 'boulangerie') pendue(at, 3.7, 4.2, id, '#7d2a26', (c) => { c.lineCap = 'round'; for (const [f, e] of [['#a8642a', 62], ['#e0a04e', 48]] as const) { c.strokeStyle = f; c.lineWidth = e; c.beginPath(); c.arc(128, 156, 66, 3.3, 6.1); c.stroke() } c.strokeStyle = '#a8642a'; c.lineWidth = 6; for (const a of [3.9, 4.45, 5, 5.5]) { c.beginPath(); c.moveTo(128 + Math.cos(a) * 44, 156 + Math.sin(a) * 44); c.lineTo(128 + Math.cos(a) * 90, 156 + Math.sin(a) * 90); c.stroke() } })
     if (id === 'bricolage') pendue(at, 3.7, 4.2, id, '#24507f', (c) => { c.translate(128, 128); c.rotate(0.6); R(c, '#c98d52', -15, -50, 30, 150, 10); R(c, '#5d6475', -66, -94, 132, 52, 12); R(c, '#aab1bd', -58, -88, 100, 12, 6) })

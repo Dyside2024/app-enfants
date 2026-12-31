@@ -1,4 +1,5 @@
 import { Group, Mesh, Vector3, type MeshBasicMaterial, type Object3D } from 'three'
+import { GRAIN_BOUTIQUE, oublierFormes } from '../../animaux/bete'
 import { meteoDe } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import type { Point } from '../../appartement/deplacement'
@@ -24,6 +25,8 @@ import { ENTRE_ENFANTS } from '../personnages/echanges'
 import { auto, camion, feu, interieur, perche } from './decor'
 import { alentours, colonne, cour, facade } from './facades'
 import { fabriquerGens, FICHES_GENS } from './gens'
+import { Adopter } from './adoption'
+import { Animalerie } from './animalerie'
 import { ACTIVITES, type ActiviteId } from './activites'
 import { garnir } from './associer'
 import { ascenseurMaison, fresque, MonterChezNous } from './jeuxMaisons'
@@ -33,7 +36,7 @@ import { Quetes } from './quetes'
 import { plaque } from './vignettes'
 
 /*
- * Une rue de Paris : la maison, le magasin, la boulangerie, un immeuble haussmannien, le bricolage, la pharmacie et la caserne.
+ * Une rue de Paris : la maison, le magasin, la boulangerie, un immeuble haussmannien, le bricolage, la pharmacie, la caserne et l'animalerie.
  * On entre partout : quand l'enfant passe une porte, la façade se soulève comme celle d'une maison de poupée (`changerLieu`).
  */
 
@@ -81,6 +84,7 @@ export class Rue extends MondeLibre {
   /** L'ascenseur de la maison : ses portes et ses lumières. */
   ascenseur!: ReturnType<typeof ascenseurMaison>
   readonly quetes: Quetes
+  readonly animalerie: Animalerie
   private facades: Facade[] = []
   private dedans = new Map<LieuId, Passant[]>()
   private dehors: Passant[] = []
@@ -112,6 +116,7 @@ export class Rue extends MondeLibre {
     this.scene.add(this.cadeau)
     this.peupler(autres)
     this.quetes = new Quetes(this)
+    this.animalerie = new Animalerie(this)
     this.coins = this.lesCoins()
     prevoirObjets('guitareSeche', 'lanceMain', 'casquePompier')
     this.pret(moment)
@@ -249,6 +254,7 @@ export class Rue extends MondeLibre {
       coins.push({ id: 'rue-' + l.id, lieu: l.id, nom: 'Sortir dans la rue', image: 'rue', couleur: '#e0a030', objet: [l.porte, 0.9, MUR], devant: [l.porte, MUR - 0.75], ouvrir: () => void this.reculer() })
     }
     for (const a of ACTIVITES) coins.push({ id: a.id, lieu: a.lieu, nom: a.nom, image: a.image, couleur: a.couleur, objet: a.objet, devant: a.devant, zone: a.id === 'ascenseur' ? [CABINE.x - 0.95, 0, CABINE.x + 0.95, 2.9, CABINE.z + 0.75] : undefined, ouvrir: () => a.jouer(this), prevoir: a.prevoir && (() => a.prevoir!(this)) })
+    coins.push(...this.animalerie.coins().map((c) => ({ ...c, lieu: 'animalerie' as const })))
     coins.push({ id: 'sortir', lieu: 'maison', nom: "Rentrer dans l'appartement", image: 'maison', couleur: '#b5703a', objet: [ASCENSEUR.x, 1.45, ASCENSEUR.devant], devant: [ASCENSEUR.x, ASCENSEUR.devant + 0.65], zone: [ASCENSEUR.x - 0.95, 0, ASCENSEUR.x + 0.95, 2.9, ASCENSEUR.devant], ouvrir: () => new MonterChezNous(this) })
     coins.push({ id: 'feu', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x - 2, 2.9, 10.2], devant: [PASSAGE.x - 1.4, 9.8], ouvrir: () => this.traverser() })
     coins.push({ id: 'feu2', lieu: null, nom: 'Traverser la rue', image: 'feuPieton', couleur: '#35b860', objet: [PASSAGE.x + 2, 2.9, 16.2], devant: [PASSAGE.x + 1.4, 16.7], ouvrir: () => this.traverser() })
@@ -268,6 +274,12 @@ export class Rue extends MondeLibre {
   }
   override guider() {
     this.quetes.guider()
+  }
+  override sousLeDoigt(px: number, py: number) {
+    return this.animalerie.toucher(px, py) ?? super.sousLeDoigt(px, py)
+  }
+  protected override vivants() {
+    return [...super.vivants(), ...this.animalerie.vivants, ...(this.partie instanceof Adopter ? this.partie.vivants() : [])]
   }
   /** La flèche fait d'abord sortir dans la rue. */
   override reculer(): boolean {
@@ -379,6 +391,7 @@ export class Rue extends MondeLibre {
     this.rouler(dt)
     this.quetes.image(dt)
     this.quetes.apres(dt)
+    this.animalerie.image(dt)
     if (this.cadeau.visible) this.oiseau.position.y = 0.52 + Math.max(0, Math.sin(this.temps * 5)) * (Math.sin(this.temps * 0.6) > 0.4 ? 0.05 : 0)
   }
 
@@ -391,7 +404,7 @@ export class Rue extends MondeLibre {
       f.vert.visible = vert && (this.pietons > 2 || Math.sin(this.temps * 12) > 0)
     }
     const camionDehors = this.force === null && this.camion.position.z > 7
-    const gens = [this.joueur.groupe.position, ...this.passants.map((p) => p.corps.groupe.position)]
+    const gens = [this.joueur.groupe.position, ...super.vivants().map((g) => g.position)]
     for (const v of this.voitures) {
       const z = v.o.position.z
       v.o.visible = !this.lieu && !camionDehors
@@ -438,7 +451,9 @@ export class Rue extends MondeLibre {
 
   override liberer() {
     this.quetes.liberer()
+    this.animalerie.liberer()
     super.liberer()
+    oublierFormes(GRAIN_BOUTIQUE)
     Atelier.oublier()
     oublierMatieres()
     oublierFeuilles()

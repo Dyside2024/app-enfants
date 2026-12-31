@@ -4,7 +4,7 @@ import { CHEZ_NOUS, longueur, toutDroit, type Marcheur, type Point } from '../de
 import type { Famille } from '../famille/famille'
 import type { Habitant } from '../famille/habitant'
 import type { ImageId } from '../famille/images'
-import type { Jeu } from '../famille/jeux'
+import { estPetit, type Jeu } from '../famille/jeux'
 import type { Pantin } from '../famille/pantin'
 import type { Bulle } from '../famille/signes'
 import type { Chose } from '../jouets/jouets'
@@ -197,7 +197,7 @@ export class Quetes {
   /** La lampe la plus proche à pied, parmi celles que l'on voit bien, sans gêner quelqu'un qui dort ou qui s'en sert. */
   private lampe(): string {
     const j = this.joueur
-    const prises = this.famille.habitants.filter((h) => h.genre !== 'chat').map((h) => pieceEn(h.x, h.z))
+    const prises = this.famille.habitants.filter((h) => !estPetit(h)).map((h) => pieceEn(h.x, h.z))
     const libres = LAMPES_VISIBLES.filter((l) => !prises.includes(l.piece) && l.piece !== pieceEn(j.x, j.z))
     const loin = (id: string) => {
       const but = this.chez.chose(id)!.devant!

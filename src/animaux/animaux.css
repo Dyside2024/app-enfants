@@ -1,0 +1,107 @@
+/* L'animal de compagnie : la petite carte qui annonce, le carnet, les colliers, et le choix à l'animalerie. */
+.an-annonce svg, .an-panneau svg, .an-adoption svg { display: block; width: 100%; height: 100%; }
+.an-ligne { display: flex; justify-content: center; gap: 0.3em; }
+.an-ligne svg { width: 1.6em; height: 1.6em; flex: none; }
+
+/* Une empreinte de plus, ou un collier gagné : elle passe, et laisse tout toucher dessous. */
+.an-annonce {
+  position: fixed; z-index: 70; left: 50%; top: max(14px, env(safe-area-inset-top)); pointer-events: none;
+  display: flex; align-items: center; gap: 14px; max-width: 92vw; padding: 12px 20px;
+  background: #fff8e8; color: #3a3350; border: 5px solid #8a5a36; border-radius: 26px; box-shadow: 0 6px 0 #5f3c22, 0 12px 26px #0004;
+  font-size: clamp(1.1rem, 3.2vmin, 1.6rem); transform: translate(-50%, 0); animation: an-passe 3.8s ease-in-out both;
+}
+.an-annonce .an-pages { display: grid; gap: 0.25em; }
+.an-annonce .neuve { animation: an-tampon 0.5s 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.an-annonce-collier { width: 74px; height: 74px; flex: none; animation: an-tampon 0.5s 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.an-annonce-suite { width: 84px; height: 84px; padding: 14px; flex: none; background: #ffe6d2; border: 4px solid #e8743a; border-radius: 50%; animation: an-tampon 0.5s 1.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes an-passe { 0% { transform: translate(-50%, -160%); } 9%, 90% { transform: translate(-50%, 0); } 100% { transform: translate(-50%, -160%); } }
+@keyframes an-tampon { from { transform: scale(2.6) rotate(-14deg); opacity: 0; } }
+
+.an-panneau { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: #1d1b3888; animation: an-parait 0.2s; }
+/* On voit l'animal porter son nouveau collier. */
+.an-panneau.bas { align-items: end; background: none; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+@keyframes an-parait { from { opacity: 0; } }
+.an-fermer { position: absolute; right: -16px; top: -20px; width: 68px; height: 68px; padding: 14px; border-radius: 50%; border: 5px solid white; background: #9aa0b4; box-shadow: 0 4px 0 #0003; }
+
+/* Le carnet */
+.an-carnet { position: relative; display: grid; gap: min(2.2vmin, 16px); width: min(92vw, 660px); padding: min(4.5vmin, 34px); background: #fff8e8; border: 8px solid #8a5a36; border-radius: 40px; box-shadow: 0 14px 40px #0006; }
+.an-carnet button:not(.an-fermer) { display: flex; align-items: center; gap: min(3vmin, 24px); padding: min(1.4vmin, 10px) min(2vmin, 16px); background: white; border-radius: 28px; box-shadow: 0 4px 0 #e6d8bd; }
+.an-carnet button:not(.an-fermer):active { transform: translateY(3px); box-shadow: none; }
+.an-carnet .finie { background: #e2f6e6; box-shadow: 0 4px 0 #a9dcb6; }
+.an-carnet .an-ligne { flex: 1; justify-content: flex-start; font-size: min(5.6vw, 36px); }
+.an-rond { flex: none; width: min(18vmin, 104px); height: min(18vmin, 104px); padding: min(3.4vmin, 19px); border-radius: 50%; }
+.an-rond.par-quete { background: #cfe5fb; }
+.an-rond.par-devoirs { background: #fbe0c4; }
+.an-rond.par-histoire { background: #f9d5e4; }
+.an-plein { display: flex; align-items: center; gap: 16px; color: #3a3350; }
+.an-plein span { flex: none; width: 84px; height: 84px; padding: 14px; background: #ffe6d2; border: 4px solid #e8743a; border-radius: 50%; animation: an-appelle 0.9s ease-in-out infinite; }
+.an-plein p { margin: 0; font-size: clamp(1.1rem, 3.4vmin, 1.6rem); font-weight: 700; line-height: 1.2; }
+@keyframes an-appelle { 50% { transform: scale(1.08); } }
+
+/* Les colliers */
+.an-colliers { position: relative; width: min(94vw, 760px); padding: 12px 18px 18px; background: #fff8e8; border: 6px solid #e8743a; border-radius: 34px; box-shadow: 0 10px 30px #0005; }
+.an-colliers h2 { margin: 0 0 8px; text-align: center; font-size: clamp(1.3rem, 4vmin, 1.9rem); line-height: 1.2; }
+.an-colliers > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; }
+.an-colliers > div button { position: relative; aspect-ratio: 1; padding: 9%; background: white; border: 4px solid #f0e2c6; border-radius: 24%; }
+.an-colliers .choisi { border-color: #2fb380; background: #e2f6e6; }
+.an-colliers .ferme > svg { opacity: 0.38; }
+.an-colliers .voulu { animation: an-secoue 0.35s; border-color: #ffb52e; }
+.an-reste { position: absolute; right: -5px; bottom: -5px; display: flex; align-items: center; gap: 2px; padding: 2px 8px 2px 4px; background: #ffe08a; border: 3px solid white; border-radius: 99px; font-weight: 800; font-size: clamp(0.85rem, 2.4vmin, 1.15rem); line-height: 1; }
+.an-reste svg { width: 1.35em; height: 1.35em; }
+@keyframes an-secoue { 25% { transform: translateX(-6px) rotate(-3deg); } 75% { transform: translateX(6px) rotate(3deg); } }
+
+/* Le choix de l'animal : la moitié de l'écran, l'animal se montre dans l'autre. */
+.an-adoption {
+  position: fixed; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(2.4vmin, 18px);
+  background: #fff8e8; border: 0 solid #e8743a; box-shadow: 0 0 34px #0004; animation: an-parait 0.3s;
+}
+@media (orientation: portrait) { .an-adoption { left: 0; right: 0; bottom: 0; height: 52%; border-top-width: 7px; border-radius: 38px 38px 0 0; padding: 14px 14px max(16px, env(safe-area-inset-bottom)); } }
+@media (orientation: landscape) { .an-adoption { right: 0; top: 0; bottom: 0; width: 50%; border-left-width: 7px; border-radius: 38px 0 0 38px; padding: 14px max(16px, env(safe-area-inset-right)) 14px 20px; } }
+.an-points { display: flex; gap: 10px; }
+.an-points i { width: 14px; height: 14px; border-radius: 50%; background: #eadbbd; }
+.an-points .ici { width: 34px; border-radius: 9px; background: #e8743a; }
+.an-points .fait { background: #2fb380; }
+.an-grille { display: grid; gap: min(1.4vmin, 10px); width: 100%; justify-content: center; }
+.an-grille button { position: relative; display: grid; align-content: center; justify-items: center; min-width: 0; padding: 4px 2px 6px; background: white; border: 4px solid #f0e2c6; border-radius: 22px; }
+.an-grille .choisi { border-color: #2fb380; background: #e2f6e6; }
+.an-grille img { display: block; max-width: 100%; object-fit: contain; }
+.an-grille b { font-size: clamp(0.72rem, 2vmin, 1.1rem); line-height: 1.1; text-align: center; }
+.an-grille.dix { --l: min(15.5vw, 13.5vh, 150px); grid-template-columns: repeat(5, var(--l)); }
+.an-grille.dix img { width: calc(var(--l) * 0.78); height: calc(var(--l) * 0.78); }
+.an-grille.trois { --l: min(28vw, 26vh, 230px); grid-template-columns: repeat(3, var(--l)); }
+.an-grille.trois img { width: calc(var(--l) * 0.84); height: calc(var(--l) * 0.84); }
+.an-grille.six { --l: min(24vw, 14vh, 150px); grid-template-columns: repeat(3, var(--l)); }
+.an-grille.six button { height: var(--l); padding: 10px; }
+@media (orientation: landscape) {
+  .an-grille.dix { --l: min(8.4vw, 24vh, 150px); }
+  .an-grille.trois { --l: min(14vw, 40vh, 230px); }
+  .an-grille.six { --l: min(13vw, 25vh, 150px); }
+}
+.an-nom { display: flex; align-items: center; gap: 14px; width: 100%; justify-content: center; }
+.an-nom input { flex: 0 1 420px; min-width: 0; padding: 12px 18px; font: inherit; font-size: clamp(1.6rem, 6vmin, 2.8rem); font-weight: 800; text-align: center; color: #3a3350; background: white; border: 5px solid #f0c98a; border-radius: 26px; -webkit-user-select: text; user-select: text; }
+.an-nom input:focus { outline: none; border-color: #e8743a; }
+.an-nom button { flex: none; width: 84px; height: 84px; padding: 12px; background: #cfe5fb; border-radius: 26px; box-shadow: 0 5px 0 #8fb8e0; }
+.an-nom button:active { transform: translateY(4px); box-shadow: none; }
+.an-oui { text-align: center; color: #3a3350; }
+.an-oui b { display: block; font-size: clamp(2.2rem, 9vmin, 4rem); line-height: 1.1; }
+.an-oui p { margin: 6px 0 14px; font-size: clamp(1.1rem, 3.6vmin, 1.7rem); }
+.an-suite { display: flex; justify-content: center; gap: 26px; min-height: 80px; }
+.an-suite button { width: 80px; height: 80px; padding: 17px; border-radius: 50%; border: 5px solid white; box-shadow: 0 5px 0 #0004, 0 8px 18px #0003; }
+.an-suite button:active { transform: translateY(4px); }
+.an-suite .oui { background: #2fb380; animation: an-appelle 0.9s ease-in-out infinite; }
+.an-suite .coeur { width: 104px; height: 104px; margin: -12px 0; background: #ffd5e2; }
+.an-suite .non { background: #9aa0b4; }
+
+@media (max-width: 460px) { .an-colliers { padding: 10px 12px 16px; } .an-colliers > div { grid-template-columns: repeat(5, 1fr); } .an-fermer { right: -6px; top: -34px; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .an-adoption { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .an-grille.dix b { font-size: 0.62rem; }
+  .an-suite { min-height: 60px; } .an-suite button { width: 60px; height: 60px; padding: 12px; } .an-suite .coeur { width: 76px; height: 76px; margin: -8px 0; }
+  .an-nom input { padding: 6px 12px; } .an-nom button { width: 60px; height: 60px; padding: 9px; }
+  .an-carnet { padding: 14px 20px; gap: 7px; } .an-rond { width: 58px; height: 58px; padding: 10px; }
+  .an-plein span { width: 56px; height: 56px; padding: 9px; }
+  .an-colliers { width: min(80vw, 620px); padding: 6px 14px 12px; } .an-colliers h2 { display: none; }
+  .an-panneau.bas { justify-items: end; align-items: center; padding: 0 max(20px, env(safe-area-inset-right)) 0 0; }
+  .an-panneau.bas .an-colliers { width: min(50vw, 440px); padding-right: 50px; } .an-panneau.bas .an-colliers > div { grid-template-columns: repeat(5, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .an-annonce *, .an-panneau *, .an-adoption * { animation: none !important; } }

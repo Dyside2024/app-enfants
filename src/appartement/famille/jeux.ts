@@ -7,7 +7,9 @@ import type { Signe } from './signes'
  * Pour en ajouter une, il suffit d'une ligne dans la liste du personnage.
  */
 
-export type Genre = 'papa' | 'maman' | 'chat' | 'enfant'
+export type Genre = 'papa' | 'maman' | 'chat' | 'enfant' | 'animal'
+/** Alma, ou l'animal de l'enfant : tout petits, à quatre pattes. */
+export const estPetit = (h: { genre: Genre }) => h.genre === 'chat' || h.genre === 'animal'
 export type Son = 'ronron' | 'miaou' | 'rire' | 'guitare' | 'croquettes' | 'tape' | 'mots' | 'pop' | 'elan' | 'brosse'
 
 /** Un petit jeu où l'on ne peut pas perdre : il a son propre écran (minijeux/). */
@@ -34,6 +36,8 @@ export interface Jeu {
   /** L'autre retourne à sa place et l'enfant l'aide à côté. */
   aide?: boolean
   mini?: MiniId
+  /** Ouvre tout de suite autre chose. */
+  ouvrir?: () => void
   /** Le jeu de guitare, sur son propre écran (concert/). */
   concert?: boolean
 }
@@ -58,6 +62,7 @@ const aider = (a: Activite | null): Jeu =>
 
 export function jeuxAvec(genre: Genre, a: Activite | null): Jeu[] {
   if (genre === 'chat') return JEUX_ALMA
+  if (genre === 'animal') return []
   if (genre === 'papa')
     return [PARLER, { id: 'avion', image: 'avion', nom: "Faire l'avion", duree: 6, distance: 0.3, eux: 'porter', enfant: 'avion', porte: 1.62, signe: 'etoile', son: 'elan', rythme: 1.2 }, CALIN, a?.id === 'guitare' ? DANSER : aider(a), { id: 'musique', image: 'guitare', nom: 'Jouer de la musique avec Papa', duree: 0, distance: 1, eux: 'guitareDebout', objetsEux: ['guitare'], enfant: 'ecouter', son: 'guitare', concert: true }]
   if (genre === 'maman') {

@@ -23,6 +23,9 @@ export class Travail<T> {
     this.fait = { v: r.value }
     return true
   }
+  get pret() {
+    return !!this.fait
+  }
   /** Le résultat, tout de suite. */
   get tout(): T {
     while (!this.avancer());

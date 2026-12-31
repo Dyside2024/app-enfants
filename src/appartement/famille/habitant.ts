@@ -2,7 +2,7 @@ import { Mesh, type Scene } from 'three'
 import { ombreContact } from '../../modules/jeux/scene3d/textures'
 import { estLibre, Marcheur, pointAuHasard, type Point } from '../deplacement'
 import type { Activite } from './activites'
-import type { Genre, Jeu } from './jeux'
+import { estPetit, type Genre, type Jeu } from './jeux'
 import { LIEUX, type Lieu, type LieuId } from './lieux'
 import type { Personnage } from './pantin'
 
@@ -29,8 +29,13 @@ export class Habitant {
   reste = 0
   /** Un visiteur : ce que l'on peut faire avec lui. */
   jeux: Jeu[] | null = null
+  /** L'animal de l'enfant : ce que l'on peut faire avec lui, et son cri. */
+  proposer: (() => Jeu[]) | null = null
+  crier: (() => void) | null = null
   /** Hauteur ajoutée par une scène. */
   hausse = 0
+  /** Il court : tant de fois plus vite que d'habitude. */
+  allure = 1
   /** Ce qu'il attend avant de repartir, quand il se promène. */
   private pause = 0
   private installe = 0
@@ -47,8 +52,8 @@ export class Habitant {
     this.corps = corps
     this.activites = activites
     this.marcheur = new Marcheur({ x: 4.4, z: 9 })
-    this.vitesse = genre === 'chat' ? 1.7 : genre === 'enfant' ? 1.9 : 1.6
-    this.ombre = genre === 'chat' ? ombreContact(0.5, 0.75, 0.42) : ombreContact(genre === 'enfant' ? 0.95 : 1.05, 0.9, 0.5)
+    this.vitesse = estPetit(this) ? 1.7 : genre === 'enfant' ? 1.9 : 1.6
+    this.ombre = estPetit(this) ? ombreContact(0.5, 0.75, 0.42) : ombreContact(genre === 'enfant' ? 0.95 : 1.05, 0.9, 0.5)
     scene.add(corps.groupe, this.ombre)
   }
 
@@ -76,6 +81,8 @@ export class Habitant {
       this.reste = reste
       this.pause = 0
       this.enRoute = 0
+      this.allure = 1
+      this.hausse = 0
       this.corps.faire()
       this.corps.coucher(false)
       const p = this.place
@@ -101,7 +108,7 @@ export class Habitant {
 
   private sInstaller() {
     this.etat = 'fait'
-    this.corps.coucher(!!this.place?.pose?.couche || (this.genre === 'chat' && !!this.activite?.dort))
+    this.corps.coucher(!!this.place?.pose?.couche || (estPetit(this) && !!this.activite?.dort))
     this.corps.faire(this.activite!.geste, this.activite!.objets)
   }
 
@@ -120,7 +127,7 @@ export class Habitant {
     this.seLever(() => {
       this.marcheur.arreter()
       this.etat = 'face'
-      this.corps.faire(this.genre === 'chat' ? 'assise' : 'saluer')
+      this.corps.faire(estPetit(this) ? 'assise' : 'saluer')
     })
   }
 
@@ -207,10 +214,10 @@ export class Habitant {
     else {
       // Debout à sa place : il se tourne vers ce qu'il fait.
       if (this.etat === 'fait' && this.place && !this.place.pose) m.angle = tourner(m.angle, this.place.angle, Math.min(1, dt * 7))
-      m.avancer(dt, this.vitesse)
+      m.avancer(dt, this.vitesse * this.allure)
     }
 
-    this.pas += Math.hypot(m.x - ax, m.z - az) * (this.genre === 'chat' ? 9 : this.genre === 'enfant' ? 4.6 : 3.7)
+    this.pas += Math.hypot(m.x - ax, m.z - az) * (estPetit(this) ? 9 : this.genre === 'enfant' ? 4.6 : 3.7)
     const g = this.corps.groupe
     const p = this.place?.pose
     if (this.etat !== 'mene') {
@@ -221,7 +228,7 @@ export class Habitant {
       if (p && k > 0) {
         const y = p.couche ? p.y : p.y - this.corps.assise * (this.lieu === 'piscine' ? 0 : 1)
         // Un petit saut pour monter ; Alma bondit plus haut.
-        const saut = Math.sin(this.installe * Math.PI) * (this.genre === 'chat' ? 0.35 : 0.12)
+        const saut = Math.sin(this.installe * Math.PI) * (estPetit(this) ? 0.35 : 0.12)
         g.position.set(m.x + (p.x - m.x) * k, y * k + saut, m.z + (p.z - m.z) * k)
         g.rotation.y = tourner(m.angle, p.angle, k)
       }
@@ -233,7 +240,7 @@ export class Habitant {
 
   /** Debout par terre : il prend de la place. */
   private get debout() {
-    return this.genre !== 'chat' && this.installe === 0 && this.etat !== 'mene'
+    return !estPetit(this) && this.installe === 0 && this.etat !== 'mene'
   }
 
   /** L'enfant passe toujours : celui qui est debout sur son chemin se pousse un peu. Deux adultes debout ne se superposent pas non plus. */
@@ -264,7 +271,7 @@ export class Habitant {
   private seBalader(dt: number, joueur: Point, balle: Point | null) {
     const m = this.marcheur
     const a = this.activite!
-    const vite = a.bouge === 'balle' ? 2 : 1
+    const vite = a.bouge === 'balle' ? 2 : a.bouge === 'suivre' && this.genre === 'animal' ? 1.7 : 1
     m.avancer(dt, this.vitesse * vite)
     this.pause -= dt
     if (a.bouge === 'promenade') {
@@ -275,7 +282,7 @@ export class Habitant {
         this.pause = -200
       } else if (this.pause <= -200) {
         this.pause = 1 + Math.random() * 3
-        if (this.genre === 'chat') this.corps.faire(Math.random() < 0.5 ? 'assise' : '')
+        if (estPetit(this)) this.corps.faire(Math.random() < 0.5 ? 'assise' : '')
       }
       return
     }

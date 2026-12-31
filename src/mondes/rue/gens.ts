@@ -43,6 +43,11 @@ const FICHES: Record<string, () => Adulte> = {
     tete: [calotte('#241712', [0.6, 0.63, 0.59], 1.6, 0.52), ...serie(22, (i) => { const a = 1.9 + (i / 21) * 2.5; return boule(i % 2 ? '#2f1f18' : '#241712', Math.sin(a) * 0.52, 0.12 - (i % 3) * 0.2, Math.cos(a) * 0.5, 0.18) }), ...deux((s) => [boule('#2f1f18', s * 0.26, 0.42, 0.28, [0.3, 0.14, 0.18], { rz: -s * 0.35 })]), ...lunettes({ forme: 'rondes', couleur: '#2fb35f' })],
     corps: [...deux((s) => [boule('#f4f8f6', s * 0.2, -0.06, 0.02, [0.21, 0.43, 0.33])]), boule('#2fb35f', 0.17, 0.08, 0.305, [0.06, 0.018, 0.02]), boule('#2fb35f', 0.17, 0.08, 0.305, [0.018, 0.06, 0.02])],
   }),
+  animaliere: () => ({
+    echelle: 0.73, peau: '#f0c8a8', cheveux: { forme: 'longs', couleur: '#b5532a' }, cils: true, carrure: 0.98, haut: { forme: 'rayures', couleur: '#2fa39a' }, col: '#ffffff', bas: '#3f5f8f', chaussures: '#8a5a36',
+    tete: [calotte('#b5532a', [0.585, 0.615, 0.575], 1.62, 0.55), ...meches('#c4622f', 0.4), ...deux((s) => serie(4, (i) => boule(i % 2 ? '#c4622f' : '#b5532a', s * (0.53 + i * 0.012), -0.12 - i * 0.17, 0.02, [0.12 - i * 0.012, 0.12, 0.12]))), ...deux((s) => [anneau('#ffc531', 0.075, 0.03, { x: s * 0.57, y: -0.7, z: 0.02, rx: PI / 2 })])],
+    corps: [...tablier('#e8743a', '#ffffff'), boule('#fff6e2', 0, -0.1, 0.345, [0.062, 0.05, 0.02]), ...[-0.075, -0.027, 0.027, 0.075].map((x) => boule('#fff6e2', x, -0.02 + (Math.abs(x) < 0.05 ? 0.018 : -0.012), 0.35, [0.021, 0.028, 0.02]))],
+  }),
   pompier: () => ({
     echelle: 0.77, peau: '#e9bd94', cheveux: { forme: 'courts', couleur: '#3a2a20' }, cils: false, carrure: 1.2, haut: { forme: 'pull', couleur: '#24365a' }, col: '#e0352b', bas: '#24365a', chaussures: '#22232a', bottes: true,
     tete: casquePompier().map((q) => q.scale(0.98, 0.98, 0.98)), corps: tenue(),
@@ -56,7 +61,7 @@ function tenue(): Pieces {
   return [...[0.1, -0.12].flatMap((y, i) => { const r = 0.378 * Math.sqrt(1 - (y / 0.46) ** 2); return [anneau(i ? '#e8f06a' : '#dfe3ea', r, 0.026, { y, rx: PI / 2, t: [1, 0.86, 1] })] }), bille('#f0c04a', 0.15, 0.2, 0.27, [0.045, 0.045, 0.02])]
 }
 
-export type GensId = 'papa' | 'epiciere' | 'boulangere' | 'gardienne' | 'quincaillier' | 'pharmacienne' | 'pompier' | 'pompiere'
+export type GensId = 'papa' | 'epiciere' | 'boulangere' | 'gardienne' | 'quincaillier' | 'pharmacienne' | 'pompier' | 'pompiere' | 'animaliere'
 export interface Fiche {
   id: GensId
   nom: string
@@ -75,6 +80,7 @@ export const FICHES_GENS: Fiche[] = [
   { id: 'gardienne', nom: 'La gardienne', image: 'gardienne', lieu: 'immeuble', ou: [3.2, 3.3, 0], geste: 'choisir', voix: 0.95 },
   { id: 'quincaillier', nom: 'Le vendeur de bricolage', image: 'quincaillier', lieu: 'bricolage', ou: [-2.3, 1.7, 0], geste: 'choisir', voix: 0.7 },
   { id: 'pharmacienne', nom: 'La pharmacienne', image: 'pharmacienne', lieu: 'pharmacie', ou: [-1.9, 1.65, 0], geste: 'choisir', voix: 1.1 },
+  { id: 'animaliere', nom: "La vendeuse d'animaux", image: 'animaliere', lieu: 'animalerie', ou: [3.72, 3.6, -0.25], geste: 'choisir', voix: 1.15 },
   { id: 'pompier', nom: 'Le pompier', image: 'pompier', lieu: 'caserne', ou: [-0.6, 5.7, 0.5], geste: 'brasCroises', voix: 0.62 },
   { id: 'pompiere', nom: 'La pompière', image: 'pompier', lieu: 'caserne', ou: [-1.5, 2.6, -PI / 2], geste: 'frotter', objets: ['eponge'], voix: 1 },
 ]

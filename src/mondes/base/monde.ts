@@ -1,5 +1,8 @@
 import { AdditiveBlending, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PointLight, Raycaster, RingGeometry, Sprite, SpriteMaterial, Vector2, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { presser } from '../../animaux/bete'
+import { Compagnon } from '../../animaux/compagnon'
+import { animalDe, suivreAnimaux } from '../../animaux/etat'
 import type { Meteo } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
@@ -142,6 +145,11 @@ export abstract class MondeLibre extends Monde3D {
   readonly signes: Signes
   coins: Coin[] = []
   passants: Passant[] = []
+  /** Son animal, quand il vient avec lui (animaux/compagnon.ts). À part : les listes de gens changent d'une boutique à l'autre. */
+  compagnon: Compagnon | null = null
+  /** Une activité montre elle-même l'animal. */
+  sansCompagnon = false
+  private oublierAnimal = suivreAnimaux((id) => id === this.profil.id && this.accorder())
   protected groupes: Groupe[] = []
   /** Les gens ne changent plus de place tout seuls (tout le monde est en classe…). */
   protected figes = false
@@ -325,6 +333,19 @@ export abstract class MondeLibre extends Monde3D {
     this.changerMoment(moment)
   }
 
+  /** L'animal vient, reste à la maison ou change de collier. */
+  private accorder() {
+    const a = animalDe(this.profil.id)
+    const vient = !!a?.suit && !this.sansCompagnon
+    if (this.compagnon && !vient) {
+      if (this.rencontre?.p === this.compagnon) this.quitterRencontre()
+      this.compagnon.oter()
+      this.compagnon = null
+    }
+    if (this.compagnon) this.compagnon.bete.porter(a!.collier)
+    else if (vient && presser(a.id, a.teinte)) this.compagnon = new Compagnon(this, a, (x, z) => this.solAnimal(x, z))
+  }
+
   // ---------- Poser le décor ----------
   /** Ce qui ne bouge jamais : tout est soudé en un seul objet. */
   protected poser(g: BufferGeometry[], x = 0, y = 0, z = 0, ry = 0) {
@@ -472,7 +493,7 @@ export abstract class MondeLibre extends Monde3D {
     if (this.partie) return null
     const u = this.largeur / this.vueLarge()
     let [mieux, distance] = [null as Passant | null, Infinity]
-    for (const p of this.passants) {
+    for (const p of this.compagnon ? [...this.passants, this.compagnon] : this.passants) {
       if (p.muet || !p.corps.groupe.visible) continue
       const e = this.surEcran(p.x, p.y + p.corps.hauteur * 0.55, p.z)
       const d = Math.hypot(px - e.x, py - e.y)
@@ -581,6 +602,7 @@ export abstract class MondeLibre extends Monde3D {
   /** Ceux qui viendront jouer se préparent pendant que l'enfant marche vers l'activité. */
   private prevoir() {
     avancerReserve()
+    if (!this.compagnon) this.accorder()
     if (this.partie || ++this.compteImages % 20) return
     const { x, z } = this.marcheur
     for (const c of this.coins) if (c.prevoir && (c === this.vaVers || (!c.cache?.() && Math.hypot(c.devant[0] - x, c.devant[1] - z) < 7))) c.prevoir()
@@ -628,6 +650,7 @@ export abstract class MondeLibre extends Monde3D {
     if (!this.figes && !this.partie) for (const q of this.groupes) q.image(dt, this.pris)
     // Ils se poussent de là où est vraiment l'enfant, même pendant une activité.
     for (const p of this.passants) p.image(dt, this.temps, g.position)
+    this.compagnon?.image(dt, this.temps)
     this.vivre(dt)
     this.joueur.animer(dt, this.temps, this.pas, this.elan)
     this.ombre.visible = g.visible
@@ -663,6 +686,11 @@ export abstract class MondeLibre extends Monde3D {
     return 0
   }
 
+  /** La hauteur du sol sous l'animal de l'enfant. */
+  protected solAnimal(x: number, z: number): number {
+    return this.solSous(x, z)
+  }
+
   /** L'eau ou le sol lisse que l'on voit d'ici, à la hauteur `y` : le décor s'y reflète. `zone` : le sol ciré d'une pièce. */
   protected reflet(): { y: number; force: number; flou: number; zone?: Rect } | null {
     return null
@@ -670,7 +698,8 @@ export abstract class MondeLibre extends Monde3D {
 
   /** Ceux qui bougent et font une ombre, en plus de l'enfant. */
   protected vivants(): Object3D[] {
-    return this.passants.map((p) => p.corps.groupe)
+    const l = this.passants.map((p) => p.corps.groupe)
+    return this.compagnon ? [...l, this.compagnon.corps.groupe] : l
   }
 
   /** Prévient l'écran quand il doit changer. */
@@ -724,7 +753,7 @@ export abstract class MondeLibre extends Monde3D {
     const { x, z } = this.joueur.groupe.position
     // Pendant un jeu, rien ne doit se mettre entre la caméra et l'enfant.
     const scene = !!this.partie?.cadre
-    for (const p of this.passants) {
+    for (const p of this.compagnon ? [...this.passants, this.compagnon] : this.passants) {
       const cache = scene && this.gene(p.x, p.z, 0.75, 0.8)
       if (cache || this.effaces.has(p)) p.corps.groupe.visible = !cache
       if (cache) this.effaces.add(p)
@@ -847,6 +876,7 @@ export abstract class MondeLibre extends Monde3D {
   }
 
   liberer() {
+    this.oublierAnimal()
     oublierAttendus()
     this.quitterRencontre()
     this.arreterPartie()

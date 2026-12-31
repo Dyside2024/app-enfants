@@ -1,6 +1,6 @@
 import '../ui/lieux.css'
 import '../ui/vivant.css'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Profil, Reglages } from '../stockage/db'
 import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
 import { chargerProfils, enregistrerProfil } from '../stockage/profils'
@@ -18,6 +18,8 @@ import { Dehors } from './Dehors'
 import { Sortie } from './Sortie'
 import type { MondeId } from '../mondes/base/types'
 import { EspaceBientot } from './EspaceBientot'
+import { Annonces } from '../animaux/Annonces'
+import { adopter, changerAnimal, donnerCarnet, etatDe, toutDonner, aJour, brancher, compterEffort, lireProfils } from '../animaux/etat'
 import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
@@ -46,8 +48,10 @@ export function App() {
   const cadeau = gagne?.profilId === profilId ? gagne.cadeau : null
   const fermerCadeau = () => setGagne(null)
 
+  /** Les profils tels qu'ils sont vraiment : un écran peut en rendre une copie d'il y a un instant. */
+  const derniers = useRef<Profil[]>([])
   const recharger = useCallback(async () => {
-    setProfils(await chargerProfils())
+    setProfils((derniers.current = lireProfils(await chargerProfils())))
     const r = await lireReglages()
     setReglages(r)
     reglerVoix(r.voix)
@@ -63,14 +67,22 @@ export function App() {
     return suivreDonneesRecues(() => void recharger())
   }, [recharger])
 
-  const modifierProfil = (p: Profil) => {
-    setProfils((liste) => liste.map((x) => (x.id === p.id ? p : x)))
+  const modifierProfil = useCallback((change: Profil) => {
+    const p = aJour(change)
+    setProfils((derniers.current = derniers.current.map((x) => (x.id === p.id ? p : x))))
     enregistrerProfil(p)
-  }
+  }, [])
+  // L'animal d'un enfant change (carnet, collier…) depuis n'importe quel écran.
+  useEffect(() => brancher((id) => {
+    const p = derniers.current.find((x) => x.id === id)
+    if (p) modifierProfil(p)
+  }), [modifierProfil])
 
   useEffect(() =>
     suivreEfforts(({ profilId: id, moyen }) => {
-      const p = profils.find((x) => x.id === id)
+      // Les quêtes, elles, se comptent toutes dans leur carnet (appartement/quetes/carnet.ts).
+      if (moyen !== 'quete') compterEffort(id, moyen)
+      const p = derniers.current.find((x) => x.id === id)
       const nouveau = p && (moyen === 'quete' ? cadeauDeQuete(p) : cadeauDuTravail(p, moyen))
       if (!nouveau) return
       const riche = avecCadeau(p, nouveau)
@@ -119,7 +131,7 @@ export function App() {
     )
   }
 
-  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu, ouvrirEspace: (id: string) => setEspace(ESPACES.find((e) => e.id === id) ?? null) })
+  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu, ouvrirEspace: (id: string) => setEspace(ESPACES.find((e) => e.id === id) ?? null), animaux: { adopter, compterEffort, donnerCarnet, changerAnimal, etatDe, toutDonner } })
 
   const profil = profils.find((p) => p.id === profilId)
   if (!profil) {
@@ -202,6 +214,13 @@ export function App() {
         />
       )}
       {changerEnfant}
+      <Annonces
+        profil={profil}
+        onAller={(m) => {
+          // Dehors aussi, il y a des quêtes : on y reste.
+          if (m !== 'quete' || espace) gagner(m)
+        }}
+      />
       {cadeau && (
         <Cadeau
           key={cadeau}

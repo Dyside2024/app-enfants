@@ -49,7 +49,7 @@ export interface Mesures {
 }
 
 /** Ces gestes vont exprès jusqu'au visage : la main n'est pas écartée sur le côté, elle s'arrête devant. */
-const AU_VISAGE = new Set(['boire', 'boireAssis', 'manger', 'croquer', 'dents', 'lecher', 'maquiller', 'telephoner', 'chanter', 'photo', 'cache', 'yeuxCaches'])
+const AU_VISAGE = new Set(['boire', 'boireAssis', 'manger', 'croquer', 'dents', 'lecher', 'maquiller', 'telephoner', 'chanter', 'photo', 'cache', 'yeuxCaches', 'peur'])
 
 /** La place que prend une tête dans chaque direction, avec ses cheveux et son chapeau (gardée avec la forme). */
 const [TOURS, RANGS] = [24, 14]

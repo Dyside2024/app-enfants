@@ -73,6 +73,9 @@ export const LIEUX = {
   arbreBas: siege([4.65, 6.9], 5.25, 0.75, 6.66, -0.4),
   coussin: siege([3.95, 4.3], 4.95, 0.56, 4.25, -1.1),
   rebord: siege([3.05, 0.55], 3, 0.88, 0.17, 0.5),
+  /** Le panier et la gamelle de l'animal de l'enfant (famille/compagnie.ts). */
+  panier: { ou: [5.3, 7.3], angle: -0.9 },
+  gamelleAnimal: { ou: [4.75, 7.75], angle: DROITE },
   carton: siege([7, 10.4], 7.08, 0.04, 11, 0),
   soleil: { ou: [2.1, 3.6], angle: 0.5 },
   teleHaut: siege([1.25, 4.4], 0.5, 0.49, 4.4, DROITE),
