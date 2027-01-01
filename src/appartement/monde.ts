@@ -559,6 +559,20 @@ export class Appartement3D extends Monde3D {
     return Math.hypot(x - px, y - py) < u * 0.7 ? r.acces : null
   }
 
+  /** Pendant que l'on mange : toucher la table, la chaise libre ou quelqu'un d'assis, c'est venir s'asseoir avec eux. */
+  toucheTable(x: number, y: number, h: Habitant | null): Coin | null {
+    if (this.piece !== 'sejour' || this.coins.installe || !this.famille.aTable) return null
+    if (h && (!this.famille.attable(h) || this.quetes.demandeur(h))) return null
+    const coin = this.listeCoins.find((c) => c.id === 'table')
+    if (!coin) return null
+    const u = this.largeur / this.vueLarge()
+    const pres = ([a, b, c]: readonly [number, number, number], r: number) => {
+      const p = this.surEcran(a, b, c)
+      return Math.hypot(x - p.x, y - p.y) < r
+    }
+    return h || pres([TABLE.x, TABLE.dessus, TABLE.z], u * 0.75) || pres(coin.objet, Math.max(38, u * 0.5)) ? coin : null
+  }
+
   /** La personne (ou Alma) sous ce point de l'écran. */
   touchePersonne(x: number, y: number): Habitant | null {
     const u = this.largeur / this.vueLarge()
@@ -737,7 +751,7 @@ export class Appartement3D extends Monde3D {
     e.animer(dt, this.temps, this.pas, m.elan)
     this.coins.image(dt)
     // Le repas est fini : il se lève avec tout le monde.
-    if (this.aTable && !this.famille.repas) this.coins.quitter()
+    if (this.aTable && !this.famille.onMange) this.coins.quitter()
     this.suivreEnvie(dt)
     this.jouets.image(dt, !this.famille.occupe && !this.coins.coin)
     this.maison.image(dt, this.piece)

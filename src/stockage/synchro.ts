@@ -27,8 +27,14 @@ const PETIT = 20_000 // au-delà, la donnée est rangée dans « contenu »
 const ENVOI_MAX = 2_000_000 // taille d'un envoi, en caractères
 const APRES_CHANGEMENT_MS = 4_000
 const ECART_MIN_MS = 20_000 // entre deux synchronisations automatiques
-const REGULIER_MS = 60_000
+/** Une tenue change : les autres appareils la reçoivent vite, dès que l'enfant a fini d'essayer. */
+const [APRES_TENUE_MS, ECART_TENUE_MS, TENUE_AU_PLUS_TARD_MS] = [1_500, 4_000, 8_000]
+const REGULIER_MS = 30_000
 const DEMANDE_MAX_MS = 60_000
+/** Au retour dans l'app, une demande commencée avant a été gelée par iOS : on ne l'attend pas. */
+const GELEE_MS = 4_000
+/** Jusqu'à cette taille, l'envoi se termine même si l'enfant quitte l'app au même moment. */
+const SURVIT = 60_000
 
 interface Ligne {
   m: number
@@ -98,15 +104,17 @@ async function ecrireIci(cle: string, valeur: unknown): Promise<void> {
 }
 
 /** Toutes les données de l'appareil : clé → empreinte. */
-async function empreintesIci(): Promise<Map<string, string>> {
+async function empreintesIci(seulement?: Sorte): Promise<Map<string, string>> {
   const toutes = new Map<string, string>()
   for (const table of TABLES) {
+    if (seulement && table !== seulement) continue
     // Une ligne à la fois : les dessins prennent beaucoup de mémoire.
     await db.table(table).each((ligne: { id: string }) => {
       toutes.set(`${table}/${ligne.id}`, empreinte(table, ligne))
     })
   }
   for (const { sorte, prefixe } of LISTES) {
+    if (seulement && sorte !== seulement) continue
     for (let i = 0; i < localStorage.length; i++) {
       const nom = localStorage.key(i)!
       if (!nom.startsWith(prefixe)) continue
@@ -120,10 +128,14 @@ async function empreintesIci(): Promise<Map<string, string>> {
 
 // ---------- La base en ligne ----------
 
+/** Les demandes en cours, pour pouvoir les abandonner. */
+const arrets = new Set<AbortController>()
+
 async function demander(serveur: string, chemin: string, options?: RequestInit): Promise<unknown> {
   let reponse: Response
   // iOS peut geler une demande quand on quitte l'app : sans limite de temps, on attendrait pour toujours.
   const arret = new AbortController()
+  arrets.add(arret)
   const limite = window.setTimeout(() => arret.abort(), DEMANDE_MAX_MS)
   try {
     reponse = await fetch(`https://${serveur}/${chemin}`, {
@@ -137,6 +149,7 @@ async function demander(serveur: string, chemin: string, options?: RequestInit):
     throw new Error("Pas de connexion à la base. L'appareil est peut-être hors ligne : on réessaiera tout seul.")
   } finally {
     window.clearTimeout(limite)
+    arrets.delete(arret)
   }
   if (reponse.status === 401 || reponse.status === 403 || reponse.status === 400) {
     throw new Error('La base refuse l’accès : collez les règles dans l’onglet « Règles » de Firebase, puis touchez « Publier ».')
@@ -208,22 +221,22 @@ async function ranger(nom: string, version: string, cle: string, valeur: unknown
       // Le même dessin continué sur deux appareils : on garde les deux.
       await db.dessins.add({ ...(ici as Dessin), id: nouvelIdDessin() })
     }
-    // Records et histoires lues : toujours réunis, même si rien n'a changé ici.
-    const reunir = changeIci || sorte === 'jeux' || sorte === 'lues'
-    const garde = reunir ? fusionner(sorte, ici, valeur) : valeur
+    // Profils, records et histoires lues : toujours réunis, même si rien n'a changé ici.
+    const reunir = changeIci || sorte === 'profils' || sorte === 'jeux' || sorte === 'lues'
+    const garde = reunir ? fusionner(sorte, ici, valeur, avant?.empreinte) : valeur
     if (empreinte(sorte, garde) === empreinteIci) return false
     await ecrireIci(cle, garde)
     return true
   })
 }
 
-async function envoyer(serveur: string, coffre: Coffre): Promise<void> {
-  const ici = await empreintesIci()
+async function envoyer(serveur: string, coffre: Coffre, seulement?: Sorte): Promise<void> {
+  const ici = await empreintesIci(seulement)
   const etats = new Map((await db.etatSynchro.toArray()).map((e) => [e.cle, e]))
   const aEnvoyer = [...ici].filter(([cle, e]) => etats.get(cle)?.empreinte !== e).map(([cle]) => cle)
   for (const [cle, e] of etats) {
     // Une liste absente (localStorage vidé) n'est pas une suppression.
-    if (e.empreinte !== null && !ici.has(cle) && tableDe(decouper(cle)[0])) aEnvoyer.push(cle)
+    if (e.empreinte !== null && !ici.has(cle) && tableDe(decouper(cle)[0]) && (!seulement || decouper(cle)[0] === seulement)) aEnvoyer.push(cle)
   }
 
   let paquet: Record<string, unknown> = {}
@@ -231,10 +244,8 @@ async function envoyer(serveur: string, coffre: Coffre): Promise<void> {
   let taille = 0
   const expedier = async () => {
     if (!faits.length) return
-    await demander(serveur, `familles/${coffre.famille}.json`, {
-      method: 'PATCH',
-      body: JSON.stringify(paquet),
-    })
+    const body = JSON.stringify(paquet)
+    await demander(serveur, `familles/${coffre.famille}.json`, { method: 'PATCH', body, keepalive: body.length < SURVIT })
     await db.etatSynchro.bulkPut(faits)
     paquet = {}
     faits = []
@@ -262,8 +273,12 @@ let passage: Promise<void> | null = null
 let dernierEssai = 0
 let minuterie: number | undefined
 
-/** Une synchronisation complète (une seule à la fois). */
+let encore = false
+let premierChangement = 0
+
+/** Une synchronisation complète (une seule à la fois). Demandée pendant une autre, elle repart juste après. */
 export function synchroniser(): Promise<void> {
+  if (passage) encore = true
   passage ??= (async () => {
     dernierEssai = Date.now()
     try {
@@ -273,6 +288,8 @@ export function synchroniser(): Promise<void> {
       const code = lireCode(config.code)
       const coffre = await ouvrirCoffre(code.secret)
       if (await recevoir(code.serveur, coffre)) abonnesDonnees.forEach((f) => f())
+      // Les tenues partent d'abord : elles sont légères, et les dessins peuvent être longs à préparer.
+      await envoyer(code.serveur, coffre, 'profils')
       await envoyer(code.serveur, coffre)
       const derniere = Date.now()
       await db.synchro.update('app', { derniere })
@@ -282,27 +299,52 @@ export function synchroniser(): Promise<void> {
     } finally {
       publier({ enCours: false })
       passage = null
+      if (encore) {
+        encore = false
+        void synchroniser()
+      }
     }
   })()
   return passage
 }
 
-function programmer() {
-  if (!etat.active || minuterie !== undefined) return
-  const attente = Math.max(APRES_CHANGEMENT_MS, dernierEssai + ECART_MIN_MS - Date.now())
+/** `vite` : une tenue. On attend que l'enfant ait fini d'essayer, mais pas trop longtemps. */
+function programmer(vite = false) {
+  if (!etat.active || (minuterie !== undefined && !vite)) return
+  const ici = Date.now()
+  let attente = Math.max(APRES_CHANGEMENT_MS, dernierEssai + ECART_MIN_MS - ici)
+  if (vite) {
+    window.clearTimeout(minuterie)
+    premierChangement ||= ici
+    attente = Math.max(Math.min(APRES_TENUE_MS, premierChangement + TENUE_AU_PLUS_TARD_MS - ici), dernierEssai + ECART_TENUE_MS - ici, 0)
+  }
   minuterie = window.setTimeout(() => {
     minuterie = undefined
+    premierChangement = 0
     void synchroniser()
   }, attente)
+}
+
+/** Ce qui n'est pas dans une table (histoires lues, voiture) vient de changer. */
+export const aPartager = () => programmer()
+
+/** De retour dans l'app : on reçoit tout de suite ce qui a été fait sur les autres appareils. */
+function revenir() {
+  if (!etat.active || document.visibilityState !== 'visible') return
+  if (passage && Date.now() - dernierEssai > GELEE_MS) {
+    encore = true
+    arrets.forEach((a) => a.abort())
+  } else if (!passage && Date.now() - dernierEssai > 1_000) void synchroniser()
 }
 
 /** À appeler une fois au lancement de l'app. */
 export function activerSynchro(): void {
   if (ESSAI) return // la version d'essai n'envoie jamais rien à la famille
   for (const table of TABLES) {
-    db.table(table).hook('creating', () => programmer())
-    db.table(table).hook('updating', () => programmer())
-    db.table(table).hook('deleting', () => programmer())
+    const vite = table === 'profils'
+    db.table(table).hook('creating', () => programmer(vite))
+    db.table(table).hook('updating', () => programmer(vite))
+    db.table(table).hook('deleting', () => programmer(vite))
   }
   void db.synchro.get('app').then((config) => {
     if (!config) return
@@ -311,8 +353,12 @@ export function activerSynchro(): void {
   })
   // On envoie en quittant l'app, on reçoit en y revenant, et régulièrement entre les deux.
   document.addEventListener('visibilitychange', () => {
-    if (etat.active) void synchroniser()
+    if (document.visibilityState === 'visible') revenir()
+    else if (etat.active) void synchroniser()
   })
+  // iOS n'annonce pas toujours le retour de la même façon.
+  window.addEventListener('pageshow', revenir)
+  window.addEventListener('focus', revenir)
   window.addEventListener('online', () => {
     if (etat.active) void synchroniser()
   })

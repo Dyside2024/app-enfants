@@ -13,6 +13,8 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - `src/stockage/synchro.ts` : base Firebase Realtime Database du propriétaire (offre gratuite), appelée en REST, sans SDK. Tout est chiffré sur l'appareil (`coffre.ts`) ; règles de fusion dans `fusion.ts`. Règles de la base : `docs/firebase-regles.json`.
 - Le dépôt est PUBLIC : ne jamais y écrire l'adresse de la base ni un code famille. Ils se saisissent dans l'espace parent.
 - Une nouvelle table de données doit être ajoutée à `TABLES` (ou `LISTES` pour localStorage) dans `synchro.ts`, et à `Sorte` dans `fusion.ts`.
+- Un profil se fusionne champ par champ : chacun vient de l'appareil qui l'a changé (`fusionner` compare à la dernière version partagée), sinon le plus récent l'emporte (`modifie`). Dans l'app, n'écrire que ce qui change (`enregistrerChangements`), jamais le profil entier : il effacerait ce qui vient d'arriver.
+- Une tenue part 1,5 s après le dernier essayage ; les autres appareils regardent toutes les 30 s et à chaque retour dans l'app. Une donnée de `localStorage` partagée appelle `aPartager()`.
 
 ## Commandes
 - `npm run dev` : lancer en local
@@ -32,6 +34,7 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Les textes connus d'avance (mots des histoires, devoirs, consignes) sont lus avec des MP3 de `content/voix/` (voix libre Kyutai Pocket TTS « french_24l »), via `src/ui/voixEnregistrees.ts`. La voix de synthèse de l'appareil n'est JAMAIS utilisée (demande ferme de l'utilisateur) : une phrase sans MP3 est dite par morceaux enregistrés (prénom, nombre, morceau fixe), et ce qui manque reste muet. Pour une phrase qui change (prénom, score), garder les morceaux fixes dans le code et ajouter au besoin un modèle dans `liste-extras.txt` ({prenom}, {n:2-20}).
 - Le 🔊 des histoires (Liam) et un mot touché parlent même si « Lire les boutons à voix haute » est coupé (`demande` dans `parler.ts`). Pendant la lecture de la page, toucher un mot ne la coupe pas.
 - iOS met parfois le lecteur audio en pause (appel, écran éteint) : `jouerEnregistree` attend sa reprise, puis en ouvre un neuf. Ne jamais garder `contexteAudio()` dans une constante : le redemander à chaque son.
+- Après un retour dans l'app ou une interruption, le premier toucher ouvre toujours un lecteur neuf (le seul moment où iOS l'accepte), et un lecteur figé est remplacé. Ce qui joue longtemps s'abonne à `suivreLecteur`. Décoder avec `decoder` (limité dans le temps) ; jamais de `new Audio()`, qui peut couper le lecteur commun.
 - Une barre en `position: absolute` doit compter l'encoche (`env(safe-area-inset-right)`), sinon son bouton de droite passe sous « changer d'enfant ».
 - Après tout ajout ou changement de texte (nouvelle histoire, nouvelle consigne), lancer `scripts/voix/generer.py` (mode d'emploi en tête du fichier) : il fabrique seulement les MP3 qui manquent. Phrases à ajouter à la main : `scripts/voix/liste-extras.txt`.
 

@@ -3,7 +3,7 @@ import '../ui/vivant.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Profil, Reglages } from '../stockage/db'
 import { demanderStockagePersistant, REGLAGES_PAR_DEFAUT } from '../stockage/db'
-import { chargerProfils, enregistrerProfil } from '../stockage/profils'
+import { chargerProfils, dater, enregistrerChangements } from '../stockage/profils'
 import { lireReglages, modifierReglages } from '../stockage/reglages'
 import { suivreDonneesRecues } from '../stockage/synchro'
 import { ESPACES, type Espace } from '../modules/espaces'
@@ -50,8 +50,17 @@ export function App() {
 
   /** Les profils tels qu'ils sont vraiment : un écran peut en rendre une copie d'il y a un instant. */
   const derniers = useRef<Profil[]>([])
+  /** Les écritures en cours : on ne relit pas les profils au milieu, la dernière tenue choisie serait perdue. */
+  const ecritures = useRef<Promise<unknown>>(Promise.resolve())
   const recharger = useCallback(async () => {
-    setProfils((derniers.current = lireProfils(await chargerProfils())))
+    let lus: Profil[]
+    let vu: Promise<unknown>
+    do {
+      vu = ecritures.current
+      await vu
+      lus = await chargerProfils()
+    } while (vu !== ecritures.current)
+    setProfils((derniers.current = lireProfils(lus)))
     const r = await lireReglages()
     setReglages(r)
     reglerVoix(r.voix)
@@ -68,9 +77,11 @@ export function App() {
   }, [recharger])
 
   const modifierProfil = useCallback((change: Profil) => {
-    const p = aJour(change)
+    const avant = derniers.current.find((x) => x.id === change.id)
+    if (!avant) return
+    const p = dater(avant, aJour(change))
     setProfils((derniers.current = derniers.current.map((x) => (x.id === p.id ? p : x))))
-    enregistrerProfil(p)
+    ecritures.current = ecritures.current.then(() => enregistrerChangements(avant, p)).catch((e) => console.warn('Profil pas enregistré', e))
   }, [])
   // L'animal d'un enfant change (carnet, collier…) depuis n'importe quel écran.
   useEffect(() => brancher((id) => {

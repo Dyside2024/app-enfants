@@ -269,3 +269,6 @@ export function tenueSurprise(profil: Profil, tenue: Tenue, ouverte: (r: Rayon, 
   if (Math.random() > 0.34) t.deguisement = { ...t.deguisement, forme: 'rien' }
   return t
 }
+
+/** Ce qui se voit de ces enfants : si cela change, il faut les redessiner. */
+export const allure = (profils: Profil[]) => JSON.stringify(profils.map((p) => [p.id, p.prenom, p.niveau, p.tenue]))

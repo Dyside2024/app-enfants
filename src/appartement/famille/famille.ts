@@ -7,7 +7,7 @@ import { fabriquerEnfant } from '../personnages/enfant'
 import { autourDeLaTable, pieceEn, TABLE, type PieceId } from '../plan'
 import { ACTIVITES_ALMA, fabriquerAlma } from './alma'
 import { periode, type Activite } from './activites'
-import { activitesEnfant } from './fratrie'
+import { activitesEnfant, litsDe } from './fratrie'
 import { Habitant } from './habitant'
 import type { ImageId } from './images'
 import { CacheCache } from '../minijeux/cacheCache'
@@ -153,18 +153,20 @@ export class Famille {
     this.couverts = new Mesh(couverts(), this.balle.material)
     this.couverts.visible = false
     scene.add(this.balle, this.couverts)
+    const freres = autres.filter((p) => p.id !== profil.id).slice(0, 2)
+    const lits = litsDe(profil, freres)
     this.habitants = [
       new Habitant('papa', 'papa', fabriquerPapa(), ACTIVITES_PAPA, scene),
       new Habitant('maman', 'maman', fabriquerMaman(), ACTIVITES_MAMAN, scene),
       new Habitant('alma', 'chat', fabriquerAlma(), ACTIVITES_ALMA, scene),
-      ...autres.filter((p) => p.id !== profil.id).slice(0, 2).map((p, i) => new Habitant(p.id, 'enfant', fabriquerEnfant(p), activitesEnfant(p, i), scene)),
+      ...freres.map((p, i) => new Habitant(p.id, 'enfant', fabriquerEnfant(p), activitesEnfant(p, i, lits[i]), scene)),
     ]
     this.visites = new Visites(scene, this.habitants, this.signes)
     this.compagnie = new Compagnie(this, scene, profil.id)
     for (const h of this.habitants) {
       const s = souvenirs.get(h.id)
       const a = s && h.activites.find((q) => q.id === s.activite && this.envieDe(q) > 0)
-      if (a && (!s.lieu || this.libre(s.lieu, h))) h.commencer(a, s.lieu, s.reste, true)
+      if (a && (!s.lieu || (a.lieux.includes(s.lieu) && this.libre(s.lieu, h)))) h.commencer(a, s.lieu, s.reste, true)
       else this.changer(h, true)
       if (!h.lieu) {
         const p = a && s ? s : pointAuHasard({ x: 4, z: 5 }, 3)
@@ -383,15 +385,24 @@ export class Famille {
     return ['matin', 'midi', 'diner'].includes(periode(this.heure()))
   }
   private mange(h: Habitant) {
-    return h.genre !== 'chat' && h.activite?.id === 'repas'
+    return h.genre !== 'chat' && (h.activite?.id === 'repas' || h.activite?.id === 'gouter')
   }
-  /** La famille mange et il reste une place pour l'enfant. */
+  /** Il y a quelqu'un à table : la famille à l'heure du repas, ou des invités qui goûtent. */
+  get onMange() {
+    return this.habitants.some((h) => this.mange(h))
+  }
+  /** Celui-ci est assis à table, et il reste une place pour l'enfant : le toucher, c'est venir s'asseoir avec lui. */
+  attable(h: Habitant) {
+    return this.aTable && this.mange(h) && h.etat === 'fait'
+  }
+  /** On mange, et il reste une place pour l'enfant. */
   get aTable() {
-    return this.repas && !this.habitants.some((h) => h.lieu === 'table1') && this.habitants.some((h) => this.mange(h) && h.etat === 'fait')
+    return !this.habitants.some((h) => h.lieu === 'table1') && this.habitants.some((h) => this.mange(h) && h.etat === 'fait')
   }
   /** L'enfant se met à table : ceux qui n'y sont pas encore viennent aussi. */
   passerATable() {
     if (this.scene2) this.finirScene()
+    if (!this.repas) return
     for (const h of this.habitants) {
       const a = h.activites.find((q) => q.id === 'repas')
       if (a && h.genre !== 'chat' && !this.mange(h) && !h.dort && this.libre(a.lieux[0], h)) h.commencer(a, a.lieux[0], 90)
@@ -664,9 +675,9 @@ export class Famille {
       if (!occupe && h.reste <= 0 && h.etat === 'fait') this.changer(h)
     }
 
-    this.couverts.visible = this.repas
+    this.couverts.visible = this.repas || this.prise === 'table1'
     // Tant que l'enfant est à table, personne ne se lève avant la fin du repas.
-    if (this.prise === 'table1' && this.repas) for (const h of this.habitants) if (this.mange(h)) h.reste = Math.max(h.reste, 5)
+    if (this.prise === 'table1') for (const h of this.habitants) if (this.mange(h) && (this.repas || h.activite!.id === 'gouter')) h.reste = Math.max(h.reste, 5)
     this.seRegarder(dt)
     const chasse = this.habitants.find((h) => h.activite?.bouge === 'balle' && h.etat === 'fait' && h !== this.rencontre?.h)
     if (chasse && this.proie) this.balle.visible = false

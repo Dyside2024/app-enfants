@@ -108,27 +108,78 @@ function ctx(): AudioContext | null {
   if (contexte) return contexte
   const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!C) return null
-  contexte = new C()
+  const c = new C()
+  contexte = c
+  // Un appel, Siri, une autre app qui prend le son : même s'il dit repartir, le lecteur peut rester muet. On en ouvrira un neuf.
+  c.addEventListener('statechange', () => {
+    if (contexte === c && (c.state as string) === 'interrupted') aRefaire = true
+  })
   return contexte
 }
+
+/** Le lecteur a pu être coupé par l'appareil : un neuf sera ouvert au prochain toucher, le seul moment où iOS l'accepte à coup sûr. */
+let aRefaire = false
+let remplace = -1e6
+const surNeuf = new Set<() => void>()
+/** Prévenu quand le lecteur vient d'être remplacé : ce qui jouait dans l'ancien est à relancer. */
+export function suivreLecteur(f: () => void) {
+  surNeuf.add(f)
+}
+/** Oublie ce lecteur et en ouvre un neuf. */
+function remplacer(c: AudioContext) {
+  if (contexte !== c) return
+  contexte = null
+  aRefaire = false
+  remplace = performance.now()
+  ctx()
+  // Fermé un peu plus tard : des sons sont peut-être encore en train de s'y préparer.
+  setTimeout(() => void c.close().catch(() => {}), 10_000)
+  surNeuf.forEach((f) => f())
+  // La phrase en cours s'est perdue dans l'ancien : on la redit.
+  if (voixParle && enLecture) jouerEnregistree(...enLecture)
+}
+
+/** L'heure du dernier toucher, pour ne pas empiler des bruits dans un lecteur encore fermé. */
+let touche = 0
+/** Un bruitage demandé maintenant s'entendra-t-il tout de suite ? */
+export const sonPret = (c: AudioContext) => c.state === 'running' || performance.now() - touche < 1000
 
 // Sur iPhone/iPad, le son ne peut démarrer qu'après un premier toucher : on « débloque » à ce moment-là.
 // On demande aussi à jouer même quand l'iPhone est en mode silencieux.
 if (typeof window !== 'undefined') {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
-  if (session) {
+  const demanderSon = () => {
+    if (!session) return
     try { session.type = 'playback' } catch { /* pas grave */ }
   }
-  const debloquer = () => {
-    const c = ctx()
+  demanderSon()
+  let verif: ReturnType<typeof setTimeout> | undefined
+  const debloquer = (e: Event) => {
+    touche = performance.now()
+    let c = ctx()
     if (!c) return
-    if (c.state !== 'running') void c.resume()
+    if (aRefaire) {
+      demanderSon()
+      remplacer(c)
+      c = ctx()!
+    }
+    if (c.state !== 'running') void c.resume().catch(() => {})
     const vide = c.createBufferSource()
     vide.buffer = c.createBuffer(1, 1, 22050)
     vide.connect(c.destination)
     vide.start()
+    // Le doigt s'est levé et le lecteur n'avance toujours pas : il est figé, on le remplace (le toucher suivant débloquera le neuf).
+    if (e.type === 'pointerdown' || verif !== undefined || performance.now() - remplace < 4000) return
+    const [lui, heure] = [c, c.currentTime]
+    verif = setTimeout(() => {
+      verif = undefined
+      if (document.visibilityState === 'visible' && contexte === lui && lui.currentTime === heure) remplacer(lui)
+    }, 900)
   }
-  for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, debloquer, { capture: true, passive: true })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && contexte) aRefaire = true
+  })
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, debloquer, { capture: true, passive: true })
 }
 
 /** Le lecteur audio commun (voix et bruitages). */
@@ -159,14 +210,17 @@ async function lecteurPret(): Promise<AudioContext | null> {
   if (!c) return null
   if (await ouvert(c, 1200)) return c
   if (document.visibilityState === 'hidden') return null
-  if (contexte === c) {
-    contexte = null
-    // Fermé un peu plus tard : des sons sont peut-être encore en train de s'y préparer.
-    setTimeout(() => void c.close().catch(() => {}), 10_000)
-  }
+  remplacer(c)
   const neuf = ctx()
   return neuf && (await ouvert(neuf, 1200)) ? neuf : null
 }
+
+/** Décode un son. Un lecteur coupé ne répond parfois jamais : sans limite, ce son resterait muet jusqu'à la fermeture de l'app. */
+export const decoder = (c: AudioContext, b: ArrayBuffer) =>
+  new Promise<AudioBuffer>((ok, ko) => {
+    setTimeout(() => ko(new Error('son trop long à préparer')), 10_000)
+    c.decodeAudioData(b, ok, ko)
+  })
 
 const tampons = new Map<string, Promise<AudioBuffer>>()
 /** Les sons décodés prennent de la place : on garde les derniers utilisés. */
@@ -183,7 +237,7 @@ function charger(c: AudioContext, url: string): Promise<AudioBuffer> {
     // Le réseau d'un iPhone saute parfois : on redemande une fois.
     p = prendre()
       .catch(() => new Promise((ok) => setTimeout(ok, 400)).then(prendre))
-      .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
+      .then((b) => decoder(c, b))
     p.catch(() => tampons.delete(url))
   }
   // Remis au bout de la liste : les plus anciens partent les premiers.
@@ -216,10 +270,15 @@ export function signalerVoix(parle: boolean) {
 
 let jeton = 0
 let sourceEnCours: AudioBufferSourceNode | null = null
+let garde: ReturnType<typeof setTimeout> | undefined
+interface Suite { debut?: (duree: number) => void; fin?: () => void; echec: () => void }
+let enLecture: [string[], Suite] | null = null
 
 /** Arrête la voix enregistrée en cours. */
 export function arreterEnregistree() {
   jeton++
+  clearTimeout(garde)
+  enLecture = null
   signalerVoix(false)
   if (sourceEnCours) {
     sourceEnCours.onended = null
@@ -235,9 +294,11 @@ export function arreterEnregistree() {
  */
 export function jouerEnregistree(
   urls: string[],
-  { debut, fin, echec }: { debut?: (duree: number) => void; fin?: () => void; echec: () => void },
+  suite: Suite,
 ) {
+  const { debut, fin, echec } = suite
   arreterEnregistree()
+  enLecture = [urls, suite]
   const moi = jeton
   const depart = ctx()
   if (!depart) return echec()
@@ -249,10 +310,19 @@ export function jouerEnregistree(
       const sons = trouves.filter((s) => s !== null)
       if (!c || !sons.length) return echec()
       signalerVoix(true)
-      debut?.(sons.reduce((t, s) => t + s.duration, 0))
+      const duree = sons.reduce((t, s) => t + s.duration, 0)
+      debut?.(duree)
+      // Coupée par un appel, une phrase n'annonce jamais sa fin : la musique resterait basse pour toujours.
+      garde = setTimeout(() => {
+        if (moi !== jeton) return
+        arreterEnregistree()
+        aRefaire = true
+        fin?.()
+      }, duree * 1000 + 3000)
       const suivant = (i: number) => {
         if (moi !== jeton) return
         if (i >= sons.length) {
+          clearTimeout(garde)
           sourceEnCours = null
           signalerVoix(false)
           fin?.()

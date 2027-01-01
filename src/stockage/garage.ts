@@ -1,6 +1,7 @@
 /** Le garage du jeu de course : la voiture et la couleur choisies par chaque enfant (gardées sur l'appareil). */
 
 import { nomLocal } from './essai'
+import { aPartager } from './synchro'
 
 export interface ChoixVoiture {
   type: string
@@ -23,6 +24,7 @@ export function voitureChoisie(profilId: string): ChoixVoiture | null {
 export function choisirVoiture(profilId: string, choix: ChoixVoiture): void {
   try {
     localStorage.setItem(cle(profilId), JSON.stringify(choix))
+    aPartager()
   } catch {
     // Stockage plein ou interdit : le choix ne sera simplement pas gardé.
   }

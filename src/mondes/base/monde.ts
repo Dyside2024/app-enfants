@@ -207,6 +207,7 @@ export abstract class MondeLibre extends Monde3D {
   private dernier = ''
   /** L'enfant va tout seul vers un coin qu'il a touché de loin. */
   private vaVers: Coin | null = null
+  private essais = 0
   onDemande: (quoi: 'devoirs' | 'sortir') => void = () => {}
   /** L'exercice d'une quête, proposé par quelqu'un : l'app le montre par-dessus, le monde attend. */
   onExercice: (q: VueQuete) => void = () => {}
@@ -532,6 +533,7 @@ export abstract class MondeLibre extends Monde3D {
     if (Math.hypot(this.marcheur.x - c.devant[0], this.marcheur.z - c.devant[1]) < PORTEE) this.ouvrir(c)
     else {
       this.vaVers = c
+      this.essais = 0
       this.marcheur.aller({ x: c.devant[0], z: c.devant[1] }, true)
     }
   }
@@ -634,8 +636,10 @@ export abstract class MondeLibre extends Monde3D {
       this.elan = m.elan
       if (this.vaVers && m.arrive) {
         const c = this.vaVers
-        this.vaVers = null
         if (Math.hypot(m.x - c.devant[0], m.z - c.devant[1]) < PORTEE) this.ouvrir(c)
+        // Quelque chose l'a arrêté en route : il repart, sans qu'il faille toucher encore.
+        else if (this.essais++ < 4) m.aller({ x: c.devant[0], z: c.devant[1] }, true)
+        else this.vaVers = null
       }
     }
     if (this.rencontre && !this.rencontre.image(dt)) this.quitterRencontre()

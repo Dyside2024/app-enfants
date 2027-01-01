@@ -4,7 +4,7 @@
  * Ils passent par le même lecteur que les voix enregistrées, déjà « débloqué »
  * au premier toucher sur iPad/iPhone.
  */
-import { contexteAudio } from './voixEnregistrees'
+import { contexteAudio, sonPret } from './voixEnregistrees'
 
 /** Volume général des bruitages : discret, la voix reste au premier plan. */
 const VOLUME = 0.55
@@ -14,8 +14,9 @@ let sortie: GainNode | null = null
 function contexte(): AudioContext | null {
   const c = contexteAudio()
   if (!c) return null
-  if (c.state === 'suspended') void c.resume()
-  return c
+  if (c.state !== 'running') void c.resume().catch(() => {})
+  // Lecteur fermé et personne n'a touché l'écran : ces bruits partiraient tous ensemble, bien plus tard.
+  return sonPret(c) ? c : null
 }
 
 function vers(c: AudioContext): AudioNode {

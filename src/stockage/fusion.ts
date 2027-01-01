@@ -24,8 +24,20 @@ export function estProfilDeDepart(valeur: unknown): boolean {
   return PROFILS_DE_DEPART.some((p) => empreinte('profils', p) === e)
 }
 
-/** Réunit deux versions différentes. `ici` : cet appareil ; `recu` : la version en ligne. */
-export function fusionner(sorte: Sorte, ici: unknown, recu: unknown): unknown {
+/** Le profil tel qu'il était au dernier échange, relu dans son empreinte. */
+function profilPartage(partage: string | null | undefined): Partial<Profil> | null {
+  try {
+    return partage ? Object.fromEntries(JSON.parse(partage) as [string, unknown][]) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Réunit deux versions différentes. `ici` : cet appareil ; `recu` : la version en ligne ;
+ * `partage` : l'empreinte de la dernière version commune aux deux, pour savoir qui a changé quoi.
+ */
+export function fusionner(sorte: Sorte, ici: unknown, recu: unknown, partage?: string | null): unknown {
   if (sorte === 'lues') return [...new Set([...(recu as string[]), ...(ici as string[])])]
   if (sorte === 'jeux') {
     const a = ici as RecordJeu
@@ -38,12 +50,22 @@ export function fusionner(sorte: Sorte, ici: unknown, recu: unknown): unknown {
       date: Math.max(a.date, b.date),
     }
   }
-  // Le profil en ligne l'emporte, en gardant ce que lui n'a pas (ex. les sons vus à l'école).
+  // Chaque champ vient de l'appareil qui l'a changé : une empreinte gagnée sur l'iPhone ne remet pas l'ancienne tenue de l'iPad.
+  // Sinon le plus récent l'emporte : un envoi croisé, parti avant que l'autre arrive, n'efface rien.
   if (sorte === 'profils') {
     const [a, b] = [ici as Profil, recu as Profil]
     // Un cadeau gagné sur l'un ou l'autre appareil n'est jamais perdu.
     const cadeaux = [...new Set([...(b.cadeaux ?? []), ...(a.cadeaux ?? [])])]
-    return { ...a, ...b, ...(cadeaux.length ? { cadeaux } : {}), ...reunir(a, b) }
+    const avant = profilPartage(partage)
+    const pareil = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y)
+    const recent = (a.modifie ?? 0) > (b.modifie ?? 0)
+    const champs: Record<string, unknown> = {}
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Profil>) {
+      const garderIci = b[k] === undefined || (avant && pareil(b[k], avant[k]) ? !pareil(a[k], avant[k]) : recent)
+      champs[k] = garderIci && a[k] !== undefined ? a[k] : b[k]
+    }
+    const modifie = Math.max(a.modifie ?? 0, b.modifie ?? 0)
+    return { ...champs, ...(modifie && { modifie }), ...(cadeaux.length ? { cadeaux } : {}), ...reunir(a, b) }
   }
   return recu
 }

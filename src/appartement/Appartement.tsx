@@ -8,6 +8,7 @@ import { Cadeau, Verrou } from '../personnage/Cadeau'
 import { aMontrer, ajouterNeuf, neufs, servi } from '../personnage/neufs'
 import { souhait, souhaiter } from '../personnage/souhait'
 import { avecCadeau, garderPortes, prochainCadeau, vetementDe, type Moyen } from '../personnage/verrous'
+import { allure } from '../personnage/tenue'
 import type { Profil } from '../stockage/db'
 import { Rythme } from '../rendu/rythme'
 import { jouerPop } from '../ui/bruitages'
@@ -104,7 +105,11 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
   const moi = useRef(profil)
   const modifier = useRef(onModifier)
   /** Un cadeau de plus, une empreinte ou un collier ne refont pas l'appartement ; une nouvelle tenue, si. */
-  const apparence = JSON.stringify({ ...profil, cadeaux: undefined, animal: undefined, empreintes: undefined, quetesAnimal: undefined })
+  const apparence = JSON.stringify({ ...profil, cadeaux: undefined, animal: undefined, empreintes: undefined, quetesAnimal: undefined, modifie: undefined })
+  /** Son frère ou sa sœur s'est changé sur un autre appareil : on le voit dès que l'enfant n'est occupé à rien. */
+  const freres = allure(autres)
+  const [freresVus, setFreresVus] = useState(freres)
+  if (freres !== freresVus && !rencontre && !coin && !mini && !tenu && !panneau && !cadeau) setFreresVus(freres)
   useEffect(() => {
     secours.current = onSecours
     concert.current = onConcert
@@ -217,9 +222,9 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
       doigt.current = null
     }
     // Le profil entier : une nouvelle tenue doit se voir tout de suite.
-  }, [apparence, essai])
+  }, [apparence, freresVus, essai])
 
-  useEffect(() => monde.current?.quetes.attendre(!!cadeau), [cadeau, apparence, essai])
+  useEffect(() => monde.current?.quetes.attendre(!!cadeau), [cadeau, apparence, freresVus, essai])
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
 
@@ -277,6 +282,8 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
     const h = m.touchePersonne(x, y)
     const c = m.toucheChose(x, y)
     if (c && m.quetes.estCherchee(c)) return () => m.allerFaire(c)
+    const table = m.toucheTable(x, y, h)
+    if (table) return () => m.faireCoin(table)
     if (h) return () => m.famille.aborder(h)
     if (a) return () => ouvrir(a)
     const { verrou } = c ?? {}

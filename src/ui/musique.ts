@@ -7,7 +7,7 @@
  * La musique baisse toute seule quand une voix parle.
  */
 import { useEffect } from 'react'
-import { contexteAudio, suivreVoix } from './voixEnregistrees'
+import { contexteAudio, decoder, suivreLecteur, suivreVoix } from './voixEnregistrees'
 
 export type NomMusique = 'accueil' | 'jeux' | 'course' | 'saut' | 'devoirs' | 'dessin'
 
@@ -65,7 +65,7 @@ function charger(c: AudioContext, nom: NomMusique): Promise<AudioBuffer> {
       if (!r.ok) throw new Error('musique introuvable')
       return r.arrayBuffer()
     })
-    .then((b) => new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(b, ok, ko)))
+    .then((b) => decoder(c, b))
   enMemoire = { nom, son }
   son.catch(() => {
     if (enMemoire?.son === son) enMemoire = null
@@ -93,8 +93,8 @@ function arreter(fondu: number) {
 let contexteSuivi: AudioContext | null = null
 
 function actualiser() {
-  // Le lecteur a été remplacé (voir voixEnregistrees.ts) : l'ancienne musique s'est tue avec lui.
-  if (lecture && lecture.volume.context !== contexteAudio()) lecture = null
+  // Le lecteur a été remplacé (voir voixEnregistrees.ts) : la musique repart dans le neuf.
+  if (lecture && lecture.volume.context !== contexteAudio()) arreter(0.1)
   const nom = voulue()
   if (nom === (lecture?.nom ?? null)) {
     jeton++ // annule un chargement devenu inutile
@@ -134,7 +134,8 @@ function actualiser() {
       lecture = { nom, source, volume }
     })
     .catch(() => {
-      /* pas de musique : l'app marche quand même */
+      // Le réseau ou le lecteur a flanché : on réessaie plus tard, l'app marche quand même sans musique.
+      if (moi === jeton) setTimeout(() => moi === jeton && prevoir(), 8000)
     })
 }
 
@@ -163,6 +164,8 @@ export function useMusique(nom: NomMusique | null | undefined, priorite = 0) {
     }
   }, [nom, priorite])
 }
+
+suivreLecteur(prevoir)
 
 let voixEnregistree = false
 let autreSon = false

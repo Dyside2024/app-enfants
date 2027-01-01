@@ -38,8 +38,8 @@ function afficherMessageNouvelleVersion() {
   setTimeout(() => bulle.remove(), 3100)
 }
 
-/** Ce qu'on ne coupe pas en plein milieu : un dessin, une partie, un exercice, une histoire, le choix de son animal, un réglage. */
-const OCCUPE = '.atelier, .lecteur, .parent, .jeux, .devoirs:not(.dv-classe), .an-adoption'
+/** Ce qu'on ne coupe pas en plein milieu : un dessin, une partie, un exercice, une histoire, le choix de son animal, une sortie, le concert, la garde-robe, un réglage. */
+const OCCUPE = '.atelier, .lecteur, .parent, .jeux, .devoirs:not(.dv-classe), .an-adoption, .monde, .train, .concert, .garde-robe, .ap-mini'
 /** La liste des jeux, ou l'écran « Bravo » : on peut recharger. */
 const FINI = '.jx-grille, .jx-fin, .dv-fin'
 

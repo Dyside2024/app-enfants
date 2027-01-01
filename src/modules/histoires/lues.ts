@@ -1,4 +1,5 @@
 import { nomLocal } from '../../stockage/essai'
+import { aPartager } from '../../stockage/synchro'
 // Les histoires déjà lues jusqu'au bout, pour chaque enfant (gardées sur l'appareil).
 const cle = (profilId: string) => nomLocal(`app-enfants-histoires-lues-${profilId}`)
 
@@ -16,6 +17,7 @@ export function marquerLue(profilId: string, histoireId: string): Set<string> {
   lues.add(histoireId)
   try {
     localStorage.setItem(cle(profilId), JSON.stringify([...lues]))
+    aPartager()
   } catch { /* stockage indisponible : la marque vaut pour cette visite */ }
   return lues
 }

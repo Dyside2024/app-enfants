@@ -25,6 +25,8 @@ export interface Profil {
   empreintes?: string[]
   /** Les quêtes réussies depuis l'adoption, pour gagner des colliers. */
   quetesAnimal?: string[]
+  /** Quand il a changé de tenue, de couleur ou d'animal pour la dernière fois : entre deux appareils, le plus récent l'emporte. */
+  modifie?: number
 }
 
 /** Réglages de l'app, communs à tous les profils (une seule ligne, id 'app'). */

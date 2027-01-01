@@ -1,4 +1,4 @@
-import { contexteAudio } from '../../ui/voixEnregistrees'
+import { contexteAudio, decoder } from '../../ui/voixEnregistrees'
 import { dureeDe, type MorceauId } from './partie'
 
 /*
@@ -21,8 +21,7 @@ const RECUL = 2
 async function charger(c: AudioContext, nom: string): Promise<AudioBuffer> {
   const r = await fetch(fichiers[`../../../content/guitare/${nom}.mp3`])
   if (!r.ok) throw new Error('morceau introuvable')
-  const b = await r.arrayBuffer()
-  return new Promise((ok, ko) => c.decodeAudioData(b, ok, ko))
+  return decoder(c, await r.arrayBuffer())
 }
 
 export class Lecteur {

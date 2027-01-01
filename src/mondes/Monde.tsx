@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMoment, type Moment } from '../app/moment'
 import type { Point } from '../appartement/deplacement'
+import { allure } from '../personnage/tenue'
 import type { Profil } from '../stockage/db'
 import { jouerPop } from '../ui/bruitages'
 import { Dessus } from '../ui/dessus'
@@ -91,6 +92,10 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
 
   /** Ce qui se voit de l'enfant : un cadeau gagné en route ne recommence pas le monde. */
   const apparence = JSON.stringify([profil.id, profil.prenom, profil.niveau, profil.tenue])
+  /** Son frère ou sa sœur s'est changé sur un autre appareil : on le voit dès que l'enfant n'est occupé à rien. */
+  const freres = allure(autres)
+  const [freresVus, setFreresVus] = useState(freres)
+  if (freres !== freresVus && !ecran.partie && !ecran.avec && !epreuve) setFreresVus(freres)
   useEffect(() => {
     const boite = cadre.current!
     const { profil } = dernieres.current
@@ -205,7 +210,7 @@ export default function Monde({ id, profil, autres, onDevoirs, onRentrer, onSeco
       doigt.current = null
     }
     // Une nouvelle tenue doit se voir tout de suite : l'enfant reste où il était.
-  }, [id, apparence, essai])
+  }, [id, apparence, freresVus, essai])
 
   useEffect(() => monde.current?.changerMoment(moment), [moment])
 

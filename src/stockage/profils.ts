@@ -14,9 +14,23 @@ export async function chargerProfils(): Promise<Profil[]> {
   return profils.sort((a, b) => ordre(a) - ordre(b) || a.id.localeCompare(b.id))
 }
 
-/** Enregistre les changements d'un profil (prénom, avatar, couleur, niveau). */
-export async function enregistrerProfil(profil: Profil): Promise<void> {
-  await db.profils.put(profil)
+/**
+ * N'écrit que ce qui vient de changer : le reste a pu arriver d'un autre appareil entre-temps.
+ */
+export async function enregistrerChangements(avant: Profil, apres: Profil): Promise<void> {
+  const cles = new Set([...Object.keys(avant), ...Object.keys(apres)]) as Set<keyof Profil>
+  const change = [...cles].filter((k) => JSON.stringify(avant[k]) !== JSON.stringify(apres[k]))
+  if (!change.length) return
+  // Un champ à `undefined` est retiré.
+  const ecrits = await db.profils.update(apres.id, Object.fromEntries(change.map((k) => [k, apres[k]])) as Partial<Profil>)
+  if (!ecrits && !(await db.profils.get(apres.id))) await db.profils.put(apres)
+}
+
+/** Ce qui se gagne tout seul ne compte pas comme un choix de l'enfant. */
+const GAGNES: (keyof Profil)[] = ['cadeaux', 'animal', 'empreintes', 'quetesAnimal', 'modifie']
+export function dater(avant: Profil, apres: Profil): Profil {
+  const choix = (p: Profil) => JSON.stringify(Object.entries(p).filter(([k, v]) => v !== undefined && !GAGNES.includes(k as keyof Profil)).sort(([a], [b]) => (a < b ? -1 : 1)))
+  return choix(avant) === choix(apres) ? apres : { ...apres, modifie: Date.now() }
 }
 
 /** Crée un nouveau profil et le renvoie. */

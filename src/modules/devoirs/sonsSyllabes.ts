@@ -4,10 +4,10 @@
  * Fichiers fabriqués avec la voix libre « Piper fr_FR siwis » (licence libre).
  */
 import { parlerPuis, taire, voixDisponible } from '../../ui/parler'
-import { signalerVoix } from '../../ui/voixEnregistrees'
+import { jouerEnregistree } from '../../ui/voixEnregistrees'
 
 const fichiers = import.meta.glob('../../../content/devoirs/syllabes/*.mp3', {
-  query: '?url',
+  query: '?url&no-inline',
   import: 'default',
   eager: true,
 }) as Record<string, string>
@@ -36,8 +36,6 @@ export function aUnSon(syllabe: string): boolean {
 
 type Morceau = string | { syllabe: string }
 
-let lecteur: HTMLAudioElement | null = null
-
 /**
  * Dit une suite de morceaux : du texte (voix de l'appareil)
  * ou des syllabes (sons enregistrés). Renvoie une fonction qui arrête tout.
@@ -57,28 +55,15 @@ export function dire(morceaux: Morceau[]): () => void {
       annulerVoix = parlerPuis(m.syllabe, () => suivant(i + 1))
       return
     }
-    lecteur?.pause()
-    const audio = new Audio(url)
-    lecteur = audio
-    let fini = false
-    const fin = () => {
-      if (fini) return
-      fini = true
-      signalerVoix(false)
-      suivant(i + 1)
-    }
-    audio.onended = fin
-    audio.onerror = fin
-    signalerVoix(true)
-    audio.play().catch(fin)
+    // Le même lecteur que les voix : un lecteur à part, sur iPhone, coupait parfois tous les autres sons.
+    const fin = () => suivant(i + 1)
+    jouerEnregistree([url], { fin, echec: fin })
+    annulerVoix = taire
   }
   taire()
-  lecteur?.pause()
   suivant(0)
   return () => {
     arrete = true
     annulerVoix?.()
-    lecteur?.pause()
-    signalerVoix(false)
   }
 }
