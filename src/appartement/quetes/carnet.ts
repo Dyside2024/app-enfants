@@ -15,8 +15,8 @@ interface Carnet {
   faites: string[]
 }
 const GARDEES = 150
-/** Les premières quêtes du jour donnent toutes un cadeau, ensuite une sur deux. */
-const GENEREUSES = 4
+/** Les premières quêtes du jour donnent toutes un cadeau, ensuite une sur trois : les devoirs et la lecture en donnent plus. */
+const GENEREUSES = 2
 /** Le repos entre deux quêtes, en secondes. */
 const REPOS = [8, 15, 20, 30, 40, 50, 60, 75, 90]
 
@@ -41,7 +41,7 @@ export function noter(profil: string, q: Quete, lie: boolean): boolean {
     localStorage.setItem(cle(profil), JSON.stringify(c))
   } catch { /* stockage indisponible : pas grave */ }
   compterEffort(profil, 'quete')
-  return lie || c.nombre <= GENEREUSES || c.nombre % 2 === 0
+  return lie || c.nombre <= GENEREUSES || (c.nombre - GENEREUSES) % 3 === 0
 }
 
 export const reposDe = (profil: string) => REPOS[Math.min(REPOS.length - 1, lireCarnet(profil).nombre)]

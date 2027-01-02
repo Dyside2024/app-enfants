@@ -4,8 +4,8 @@ import { aCadeau, cadeauxDe, moyenDe, prochainCadeau, type Moyen } from './verro
 
 /* Le cadeau verrouillé que l'enfant a touché en dernier, et ce qu'il gagne en lisant ou en travaillant. Gardé sur l'appareil. */
 
-/** Sans souhait, les deux premières histoires et les deux premiers devoirs du jour donnent un cadeau. */
-const PAR_JOUR = 2
+/** Sans souhait, les quatre premières histoires et les quatre premiers devoirs du jour donnent un cadeau. */
+const PAR_JOUR = 4
 
 const lire = (cle: string) => {
   try {

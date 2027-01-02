@@ -5,7 +5,7 @@ import type { Profil } from '../stockage/db'
  * Les animaux de chaque enfant, et le carnet de douze empreintes qui permet d'en adopter un à l'animalerie de la rue.
  * Aucune limite de temps (demande des parents) : chaque quête, devoir ou histoire finie pose une empreinte.
  * Après chaque adoption, le carnet recommence à zéro, jusqu'à ce qu'il ait les dix. Un animal adopté est à lui pour toujours ;
- * seul son collier change, et les plus beaux se gagnent avec des quêtes. Un seul est avec lui à la fois, celui qu'il choisit.
+ * seul son collier change, et les plus beaux se gagnent, surtout avec des devoirs et des histoires. Un seul est avec lui à la fois, celui qu'il choisit.
  * L'app a la seule copie qui compte (`brancher`) : les écrans et la 3D lisent `etatDe` et changent tout avec `changer`.
  */
 
@@ -36,10 +36,18 @@ export const CARNET: Record<Moyen, number> = { quete: 5, devoirs: 4, histoire: 3
 export const TOTAL = 12
 /** Combien d'animaux il peut avoir : un de chaque sorte (animaux.ts). */
 export const COMBIEN = 10
-/** Les colliers offerts, puis ceux qui se gagnent, et après combien de quêtes. */
+/** Les colliers offerts, puis ceux qui se gagnent : avec quoi, et après combien. */
 export const LIBRES = ['rouge', 'bleu', 'vert', 'jaune', 'rose', 'violet']
-export const A_GAGNER: [collier: string, quetes: number][] = [['grelot', 2], ['foulard', 4], ['coeur', 7], ['perles', 10], ['fleurs', 14], ['noeud', 18], ['etoiles', 23], ['royal', 28]]
-const MAX = A_GAGNER.at(-1)![1]
+export const A_GAGNER: [collier: string, moyen: Moyen, nombre: number][] = [
+  ['grelot', 'devoirs', 2], ['foulard', 'histoire', 2], ['coeur', 'quete', 4], ['perles', 'devoirs', 5],
+  ['fleurs', 'histoire', 5], ['noeud', 'quete', 10], ['etoiles', 'histoire', 9], ['royal', 'devoirs', 12],
+]
+/** Jusqu'au 02/01/2027, tous se gagnaient avec des quêtes (jetons « quete-… ») : un collier déjà gagné ainsi reste à l'enfant. */
+const AVANT: Record<string, number> = { grelot: 2, foulard: 4, coeur: 7, perles: 10, fleurs: 14, noeud: 18, etoiles: 23, royal: 28 }
+const anciennes = (e: EtatAnimal) => (e.quetesAnimal ?? []).filter((x) => x.startsWith('quete-')).length
+/** Ses efforts de cette sorte depuis qu'il a un animal (jetons « collier-devoirs-… »). */
+const efforts = (e: EtatAnimal, m: Moyen) => (e.quetesAnimal ?? []).filter((x) => x.startsWith(`collier-${m}-`)).length + (m === 'quete' ? anciennes(e) : 0)
+const maxDe = (m: Moyen) => Math.max(...A_GAGNER.filter((c) => c[1] === m).map((c) => c[2]))
 
 const etats = new Map<string, EtatAnimal>()
 let enregistrer: (id: string) => void = () => {}
@@ -146,16 +154,18 @@ export function laisser(id: string) {
   const a = choisiDe(id)
   if (a) changer(id, { suiveur: { id: a.id, le: Date.now(), reste: true } })
 }
-export const colliersOuverts = (e: EtatAnimal) => [...LIBRES, ...A_GAGNER.filter(([, n]) => (e.quetesAnimal?.length ?? 0) >= n).map(([c]) => c)]
-/** Combien de quêtes avant ce collier (0 = il est à lui). */
-export const resteAvant = (e: EtatAnimal, collier: string) => Math.max(0, (A_GAGNER.find(([c]) => c === collier)?.[1] ?? 0) - (e.quetesAnimal?.length ?? 0))
+/** Avec quoi se gagne ce collier, et combien il en manque (0 = il est à lui). */
+export function resteAvant(e: EtatAnimal, collier: string): { moyen: Moyen; reste: number } {
+  const [, moyen, n] = A_GAGNER.find(([c]) => c === collier) ?? [collier, 'quete' as const, 0]
+  return { moyen, reste: anciennes(e) >= (AVANT[collier] ?? 0) ? 0 : Math.max(0, n - efforts(e, moyen)) }
+}
 
 /** L'espace des parents : tout ouvrir. */
 export function toutDonner(id: string) {
   const e = etatDe(id)
   changer(id, {
     ...(complet(e) ? {} : { empreintes: (Object.keys(CARNET) as Moyen[]).flatMap((m) => Array.from({ length: CARNET[m] }, () => jeton(m, e.animaux?.length))) }),
-    quetesAnimal: Array.from({ length: MAX }, () => jeton('quete')),
+    quetesAnimal: (Object.keys(CARNET) as Moyen[]).flatMap((m) => Array.from({ length: maxDe(m) }, () => jeton('collier-' + m))),
   })
 }
 
@@ -176,12 +186,12 @@ export function compterEffort(id: string, moyen: Moyen) {
     plus.empreintes = [...e.empreintes!, cle]
     annonces.push({ profilId: id, cle, sorte: 'empreinte', moyen })
   }
-  // Dès qu'il a un animal, ses quêtes gagnent aussi des colliers.
-  const n = e.quetesAnimal?.length ?? 0
-  if (e.animaux?.length && moyen === 'quete' && n < MAX) {
-    const cle = jeton(moyen)
+  // Dès qu'il a un animal, ses efforts gagnent aussi des colliers.
+  const n = efforts(e, moyen)
+  if (e.animaux?.length && n < maxDe(moyen)) {
+    const cle = jeton('collier-' + moyen)
     plus.quetesAnimal = [...(e.quetesAnimal ?? []), cle]
-    const gagne = A_GAGNER.find(([, q]) => q === n + 1)
+    const gagne = A_GAGNER.find(([c, m, q]) => m === moyen && q === n + 1 && resteAvant(e, c).reste)
     if (gagne) annonces.push({ profilId: id, cle: 'collier ' + cle, sorte: 'collier', collier: gagne[0] })
   }
   if (!Object.keys(plus).length) return

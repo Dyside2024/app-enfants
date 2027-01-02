@@ -7,13 +7,16 @@ import { COLLIERS } from './dessinsColliers'
 import { Croix } from './Dessin'
 import { Dessin as DessinMaison } from '../appartement/Bulles'
 import { imageCollier } from './images'
+import { MOYENS } from '../personnage/Cadeau'
 import { usePanneau } from './usePanneau'
 import { vignette } from './vignettes'
 
-/** Changer le collier de `seul`, ou de chacun de ses animaux : les six premiers sont offerts, les autres se gagnent avec des quêtes. */
+const NOMS = { quete: 'quête', devoirs: 'devoir', histoire: 'histoire' }
+
+/** Changer le collier de `seul`, ou de chacun de ses animaux : les six premiers sont offerts, les autres se gagnent avec des devoirs, des histoires ou des quêtes. */
 export default function Colliers({ profil, seul, onFermer }: { profil: Profil; seul?: string; onFermer: () => void }) {
   const { commencer, vrai } = usePanneau()
-  /** Un collier pas encore gagné, touché : on montre combien de quêtes il manque. */
+  /** Un collier pas encore gagné, touché : on montre ce qu'il manque. */
   const [voulu, setVoulu] = useState<string | null>(null)
   const animaux = profil.animaux!
   const [qui, setQui] = useState(() => seul ?? choisiDe(profil.id)?.id ?? animaux[0].id)
@@ -35,13 +38,13 @@ export default function Colliers({ profil, seul, onFermer }: { profil: Profil; s
         )}
         <div>
           {[...LIBRES, ...A_GAGNER.map(([c]) => c)].map((c) => {
-            const reste = resteAvant(profil, c)
+            const { moyen, reste } = resteAvant(profil, c)
             return (
               <button
                 key={c}
                 data-muet
                 className={(c === collier ? 'choisi' : '') + (reste ? ' ferme' : '') + (c === voulu ? ' voulu' : '')}
-                aria-label={COLLIERS[c].nom + (reste ? `, encore ${reste} quêtes` : '')}
+                aria-label={COLLIERS[c].nom + (reste ? `, encore ${reste} ${NOMS[moyen]}${reste > 1 ? 's' : ''}` : '')}
                 onClick={vrai(() => {
                   setVoulu(reste ? c : null)
                   if (reste) return jouerBonk()
@@ -51,7 +54,7 @@ export default function Colliers({ profil, seul, onFermer }: { profil: Profil; s
                 })}
               >
                 <svg viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: imageCollier(c) }} />
-                {reste > 0 && <span className="an-reste"><DessinMaison id="quete" />{reste}</span>}
+                {reste > 0 && <span className="an-reste"><DessinMaison id={MOYENS[moyen].image} />{reste}</span>}
               </button>
             )
           })}

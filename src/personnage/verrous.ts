@@ -5,7 +5,7 @@ import { formeExiste, rayonsDe, type Rayon, type Tenue } from './tenue'
  * Ce qui se débloque (demande des parents). Chaque cadeau a son moyen : réussir une quête, lire une histoire jusqu'au
  * bout, ou finir un devoir. Ce qui est verrouillé reste visible, avec un cadenas ; touché, il montre quoi faire
  * (Cadeau.tsx) et devient le souhait de l'enfant : c'est lui qui s'ouvre au prochain effort de cette sorte (souhait.ts).
- * Les 23 nouveautés du 31/12/2026 se gagnent toutes avec des quêtes (demande des parents).
+ * Les devoirs et la lecture ouvrent les trois quarts des cadeaux, les quêtes un quart (demande des parents du 02/01/2027).
  * L'ordre est le même pour tous les enfants : pas de jaloux. Les sortes de cadeaux alternent, les plus beaux
  * déguisements sont répartis du début à la fin. Il reste toujours assez de choses ouvertes dès le départ.
  *
@@ -34,19 +34,22 @@ const SUITE = [
   'tenue:yeux/coeurs', 'tenue:deguisement/magicien', 'tenue:cheveux/perles', 'tenue:cheveux/miniafro', 'tenue:tete/fete', 'tenue:haut/doudoune',
   'tenue:bas/salopette', 'tenue:plus/medaille', 'tenue:bas/etoiles', 'tenue:deguisement/noel',
 ]
-/** Les contes et les livres. */
-const AVEC_HISTOIRE = new Set([
-  'tenue:deguisement/pirate', 'jouet:dino', 'tenue:deguisement/licorne', 'tenue:tete/couronne', 'deco:lampeLune', 'tenue:deguisement/fee', 'tenue:deguisement/robot',
-  'tenue:haut/dinosaure', 'tenue:plus/ailes', 'tenue:plus/fusees', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:deguisement/magicien',
+/** Un quart environ : ce qui bouge, les surprises d'Alma et la fête. */
+const AVEC_QUETE = new Set([
+  ...CADEAUX_LIES, 'jouet:bulles', 'tenue:deguisement/panda', 'tenue:plus/cape', 'collier:grelot', 'jouet:avionPapier', 'geste:sauter', 'tenue:pieds/rollers',
+  'jouet:toupie', 'collier:etoile', 'tenue:tete/fete', 'tenue:bas/salopette', 'tenue:deguisement/noel',
 ])
-/** Les métiers, les sciences et les récompenses. */
-const AVEC_DEVOIRS = new Set([
-  'deco:posterFusee', 'tenue:yeux/etoiles', 'tenue:haut/etoile', 'tenue:deguisement/astronaute', 'jouet:train', 'tenue:yeux/soleil',
-  'tenue:deguisement/pompier', 'jouet:robot', 'tenue:tete/casque', 'tenue:haut/foot', 'tenue:yeux/coeurs', 'tenue:plus/medaille',
+/** Un tiers environ : les contes, les animaux et la nuit. */
+const AVEC_HISTOIRE = new Set([
+  'tenue:deguisement/pirate', 'tenue:deguisement/renard', 'jouet:dino', 'tenue:deguisement/licorne', 'tenue:deguisement/sirene', 'tenue:deguisement/ninja',
+  'tenue:tete/couronne', 'tenue:haut/flocons', 'tenue:pieds/lapins', 'deco:lampeLune', 'tenue:deguisement/fee', 'tenue:deguisement/robot', 'tenue:tete/oreilles',
+  'tenue:deguisement/pecheur', 'tenue:haut/dinosaure', 'tenue:pieds/chatons', 'tenue:pieds/dinos', 'tenue:plus/ailes', 'tenue:plus/fusees',
+  'tenue:deguisement/glaces', 'tenue:deguisement/aviateur', 'tenue:deguisement/chevalier', 'deco:posterLicorne', 'tenue:deguisement/magicien',
 ])
 /** Ce qu'il faut faire pour ouvrir un cadeau. */
 export type Moyen = 'quete' | 'histoire' | 'devoirs'
-export const moyenDe = (cadeau: string): Moyen => (AVEC_HISTOIRE.has(cadeau) ? 'histoire' : AVEC_DEVOIRS.has(cadeau) ? 'devoirs' : 'quete')
+/** Tout le reste se gagne avec les devoirs, un nouveau cadeau aussi s'il n'est rangé nulle part. */
+export const moyenDe = (cadeau: string): Moyen => (AVEC_QUETE.has(cadeau) ? 'quete' : AVEC_HISTOIRE.has(cadeau) ? 'histoire' : 'devoirs')
 
 const CADEAUX = [...SUITE, ...CADEAUX_LIES]
 const VERROUILLES = new Set(CADEAUX)
