@@ -19,6 +19,7 @@ import {
   type Object3D,
   type Texture,
 } from 'three'
+import { animauxDe } from '../animaux/etat'
 import { meteoDe } from '../app/meteo'
 import type { Moment } from '../app/moment'
 import { jouerMiaou, jouerPlouf } from '../ui/bruitages'
@@ -863,6 +864,7 @@ export class Appartement3D extends Monde3D {
   /** On ne saute pas sur le lit quand quelqu'un y dort. */
   private coinLibre(c: Coin) {
     if (c.id === 'table') return this.famille.aTable
+    if (c.id === 'animaux') return animauxDe(this.profil.id).length > 1
     if (c.id === 'lit') return !this.famille.endormi(this.listeCoins.some((q) => q.id === 'lit' && q.objet[1] > 1) ? 'litHaut' : 'litBas')
     return c.id !== 'sauter' || !this.famille.endormi('litPapa', 'litMaman')
   }

@@ -5,9 +5,12 @@ import type { Animal } from './etat'
 export type Choix = Pick<Animal, 'id' | 'teinte' | 'collier'>
 export type EcranAnimal =
   | { sorte: 'carnet' }
-  | { sorte: 'colliers' }
+  /** À l'emplacement de l'animal, à la maison : tous ceux qu'il a, pour choisir lequel prendre. */
+  | { sorte: 'amis' }
+  /** `animal` : l'un d'eux, ou tous, chacun à son tour (au comptoir de l'animalerie). */
+  | { sorte: 'colliers'; animal?: string }
   /** À l'animalerie : l'écran demande, la 3D montre (mondes/rue/adoption.ts). */
-  | { sorte: 'adoption'; montrer: (c: Choix | null) => void; adopter: (c: Choix, nom: string) => void }
+  | { sorte: 'adoption'; deja: Animal[]; montrer: (c: Choix | null) => void; adopter: (c: Choix, nom: string) => void }
 
 let montrer: (e: EcranAnimal | null) => void = () => {}
 export const ouvrirEcran = (e: EcranAnimal | null) => montrer(e)

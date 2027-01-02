@@ -2,9 +2,10 @@ import type { Moyen } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 
 /*
- * L'animal de chaque enfant, et le carnet de douze empreintes qui permet de l'adopter à l'animalerie de la rue.
+ * Les animaux de chaque enfant, et le carnet de douze empreintes qui permet d'en adopter un à l'animalerie de la rue.
  * Aucune limite de temps (demande des parents) : chaque quête, devoir ou histoire finie pose une empreinte.
- * Une fois adopté, l'animal est à lui pour toujours ; seul son collier change, et les plus beaux se gagnent avec des quêtes.
+ * Après chaque adoption, le carnet recommence à zéro, jusqu'à ce qu'il ait les dix. Un animal adopté est à lui pour toujours ;
+ * seul son collier change, et les plus beaux se gagnent avec des quêtes. Un seul est avec lui à la fois, celui qu'il choisit.
  * L'app a la seule copie qui compte (`brancher`) : les écrans et la 3D lisent `etatDe` et changent tout avec `changer`.
  */
 
@@ -14,17 +15,27 @@ export interface Animal {
   teinte: number
   collier: string
   nom: string
-  /** Il vient partout avec l'enfant ; sinon il reste à la maison. */
-  suit: boolean
   /** Quand il a été adopté. */
   ne: number
+  /** Quand son collier a changé pour la dernière fois. */
+  maj?: number
 }
-/** Les champs du profil qui parlent de l'animal. Des jetons uniques : deux appareils réunis ne perdent aucun effort. */
-export type EtatAnimal = Pick<Profil, 'animal' | 'empreintes' | 'quetesAnimal'>
+/** Le seul animal des premières versions : il savait lui-même s'il suivait l'enfant. */
+export type AncienAnimal = Animal & { suit?: boolean }
+/** L'animal choisi, et depuis quand : entre deux appareils, le dernier choix l'emporte. `reste` : il ne suit pas l'enfant, il l'attend à la maison. */
+export interface Suiveur {
+  id: string
+  le: number
+  reste?: boolean
+}
+/** Les champs du profil qui parlent des animaux. Des jetons uniques : deux appareils réunis ne perdent aucun effort. */
+export type EtatAnimal = Pick<Profil, 'animal' | 'animaux' | 'suiveur' | 'empreintes' | 'quetesAnimal'>
 
 /** Ce que demande le carnet. */
 export const CARNET: Record<Moyen, number> = { quete: 5, devoirs: 4, histoire: 3 }
 export const TOTAL = 12
+/** Combien d'animaux il peut avoir : un de chaque sorte (animaux.ts). */
+export const COMBIEN = 10
 /** Les colliers offerts, puis ceux qui se gagnent, et après combien de quêtes. */
 export const LIBRES = ['rouge', 'bleu', 'vert', 'jaune', 'rose', 'violet']
 export const A_GAGNER: [collier: string, quetes: number][] = [['grelot', 2], ['foulard', 4], ['coeur', 7], ['perles', 10], ['fleurs', 14], ['noeud', 18], ['etoiles', 23], ['royal', 28]]
@@ -35,21 +46,52 @@ let enregistrer: (id: string) => void = () => {}
 const lecteurs = new Set<(id: string) => void>()
 
 const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
-/** Réunit deux versions : `b` l'emporte (son collier, son nom), mais aucun effort ni aucun animal ne se perd. */
+/** Ses animaux, dans l'ordre où il les a adoptés. `animal` : celui des premières versions. */
+const liste = (e: EtatAnimal): Animal[] => {
+  if (!e.animal || e.animaux?.some((a) => a.id === e.animal!.id)) return e.animaux ?? []
+  const { id, teinte, collier, nom, ne } = e.animal
+  return [{ id, teinte, collier, nom, ne }, ...(e.animaux ?? [])]
+}
+const suiveurDe = (e: EtatAnimal): Suiveur | undefined => e.suiveur ?? (e.animal && { id: e.animal.id, le: e.animal.ne, ...(e.animal.suit === false && { reste: true }) })
+/** Le numéro du carnet est dans ses jetons (« quete-2:… ») : un carnet déjà échangé contre un animal ne revient jamais d'un autre appareil. */
+const duCarnet = (jetons: string[] | undefined, n: number) => jetons?.filter((x) => Number(/-(\d+):/.exec(x)?.[1] ?? 0) === n)
+
+/** Réunit deux versions : aucun effort ni aucun animal ne se perd, et le dernier choix l'emporte. Lit aussi l'animal des premières versions. */
 export function reunir(a: EtatAnimal, b: EtatAnimal): EtatAnimal {
-  const animal = a.animal && b.animal && a.animal.ne !== b.animal.ne ? (a.animal.ne < b.animal.ne ? a.animal : b.animal) : (b.animal ?? a.animal)
-  const [empreintes, quetesAnimal] = [union(b.empreintes, a.empreintes), union(b.quetesAnimal, a.quetesAnimal)]
-  return { ...(animal && { animal }), ...((a.empreintes ?? b.empreintes) && { empreintes }), ...(quetesAnimal.length && { quetesAnimal }) }
+  const tous = new Map<string, Animal>()
+  for (const x of [...liste(a), ...liste(b)]) {
+    const y = tous.get(x.id)
+    if (!y) tous.set(x.id, x)
+    else {
+      // Le même, adopté ou changé des deux côtés : le premier adopté garde son nom et sa couleur, le dernier collier choisi reste.
+      const [premier, dernier] = [x.ne < y.ne ? x : y, (x.maj ?? 0) >= (y.maj ?? 0) ? x : y]
+      tous.set(x.id, { ...premier, collier: dernier.collier, ...(dernier.maj && { maj: dernier.maj }) })
+    }
+  }
+  const animaux = [...tous.values()].sort((x, y) => x.ne - y.ne || (x.id < y.id ? -1 : 1))
+  const [sa, sb] = [suiveurDe(a), suiveurDe(b)]
+  const suiveur = sa && sb ? (sa.le > sb.le ? sa : sb) : (sb ?? sa)
+  const quetesAnimal = union(b.quetesAnimal, a.quetesAnimal)
+  return {
+    ...(animaux.length && { animaux }), ...(suiveur && { suiveur }),
+    ...((a.empreintes ?? b.empreintes ?? (animaux.length || undefined)) && { empreintes: duCarnet(union(b.empreintes, a.empreintes), animaux.length) }),
+    ...(quetesAnimal.length && { quetesAnimal }),
+  }
 }
 
 export const etatDe = (id: string): EtatAnimal => etats.get(id) ?? {}
-export const animalDe = (id: string) => etats.get(id)?.animal
+/** Tous ses animaux, du premier adopté au dernier. */
+export const animauxDe = (id: string): Animal[] => etats.get(id)?.animaux ?? []
+/** L'animal choisi : le seul que l'on voit à la maison. */
+export const choisiDe = (id: string): Animal | undefined => animauxDe(id).find((a) => a.id === etats.get(id)?.suiveur?.id) ?? animauxDe(id)[0]
+/** Le même, s'il suit l'enfant. */
+export const compagnonDe = (id: string) => (etats.get(id)?.suiveur?.reste ? undefined : choisiDe(id))
 /** Le profil avec son animal tel qu'il est maintenant, même si l'écran qui le rend en avait une vieille copie. */
 export const aJour = (p: Profil): Profil => ({ ...p, ...etats.get(p.id) })
 
 /** L'app a relu ses profils. */
 export function lireProfils(profils: Profil[]): Profil[] {
-  for (const { id, animal, empreintes, quetesAnimal } of profils) etats.set(id, reunir(etatDe(id), { animal, empreintes, quetesAnimal }))
+  for (const { id, animal, animaux, suiveur, empreintes, quetesAnimal } of profils) etats.set(id, reunir(etatDe(id), { animal, animaux, suiveur, empreintes, quetesAnimal }))
   lecteurs.forEach((f) => profils.forEach((p) => f(p.id)))
   return profils.map(aJour)
 }
@@ -68,8 +110,10 @@ function changer(id: string, quoi: Partial<EtatAnimal>) {
 }
 
 // ---------- Le carnet ----------
-const jeton = (m: string) => `${m}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-export const aCarnet = (e: EtatAnimal) => !!e.empreintes && !e.animal
+const jeton = (m: string, carnet = 0) => `${m}-${carnet ? carnet + ':' : ''}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+/** Il a tous les animaux : plus besoin de carnet. */
+export const complet = (e: EtatAnimal) => (e.animaux?.length ?? 0) >= COMBIEN
+export const aCarnet = (e: EtatAnimal) => !!e.empreintes && !complet(e)
 /** Combien d'empreintes de chaque sorte, jamais plus que demandé. */
 export function comptes(e: EtatAnimal): Record<Moyen, number> {
   const n = (m: Moyen) => Math.min(CARNET[m], (e.empreintes ?? []).filter((x) => x.startsWith(m)).length)
@@ -83,12 +127,24 @@ export function donnerCarnet(id: string) {
 }
 
 // ---------- L'animal ----------
-export function adopter(id: string, a: Omit<Animal, 'suit' | 'ne'>) {
-  if (!etatDe(id).animal) changer(id, { animal: { ...a, suit: true, ne: Date.now() } })
+/** Un de plus : il suit l'enfant, et un carnet neuf commence. */
+export function adopter(id: string, a: Omit<Animal, 'ne' | 'maj'>) {
+  const animaux = animauxDe(id)
+  if (animaux.some((x) => x.id === a.id) || complet(etatDe(id))) return
+  const ne = Date.now()
+  changer(id, { animaux: [...animaux, { ...a, ne }], suiveur: { id: a.id, le: ne }, empreintes: [] })
 }
-export function changerAnimal(id: string, quoi: Partial<Pick<Animal, 'collier' | 'suit'>>) {
-  const { animal } = etatDe(id)
-  if (animal) changer(id, { animal: { ...animal, ...quoi } })
+export function changerCollier(id: string, animal: string, collier: string) {
+  changer(id, { animaux: animauxDe(id).map((a) => (a.id === animal ? { ...a, collier, maj: Date.now() } : a)) })
+}
+/** Il prend celui-ci, à la place de l'autre. */
+export function prendre(id: string, animal: string) {
+  changer(id, { suiveur: { id: animal, le: Date.now() } })
+}
+/** L'animal choisi attend l'enfant à la maison. */
+export function laisser(id: string) {
+  const a = choisiDe(id)
+  if (a) changer(id, { suiveur: { id: a.id, le: Date.now(), reste: true } })
 }
 export const colliersOuverts = (e: EtatAnimal) => [...LIBRES, ...A_GAGNER.filter(([, n]) => (e.quetesAnimal?.length ?? 0) >= n).map(([c]) => c)]
 /** Combien de quêtes avant ce collier (0 = il est à lui). */
@@ -98,7 +154,7 @@ export const resteAvant = (e: EtatAnimal, collier: string) => Math.max(0, (A_GAG
 export function toutDonner(id: string) {
   const e = etatDe(id)
   changer(id, {
-    ...(e.animal ? {} : { empreintes: (Object.keys(CARNET) as Moyen[]).flatMap((m) => Array.from({ length: CARNET[m] }, () => jeton(m))) }),
+    ...(complet(e) ? {} : { empreintes: (Object.keys(CARNET) as Moyen[]).flatMap((m) => Array.from({ length: CARNET[m] }, () => jeton(m, e.animaux?.length))) }),
     quetesAnimal: Array.from({ length: MAX }, () => jeton('quete')),
   })
 }
@@ -113,15 +169,22 @@ export function suivreAnnonces(f: (a: Annonce) => void) {
 /** Une quête réussie, un devoir fini, une histoire lue jusqu'au bout. */
 export function compterEffort(id: string, moyen: Moyen) {
   const e = etatDe(id)
-  const cle = jeton(moyen)
-  if (e.animal) {
-    const n = e.quetesAnimal?.length ?? 0
-    if (moyen !== 'quete' || n >= MAX) return
-    changer(id, { quetesAnimal: [...(e.quetesAnimal ?? []), cle] })
-    const gagne = A_GAGNER.find(([, q]) => q === n + 1)
-    if (gagne) annoncer({ profilId: id, cle, sorte: 'collier', collier: gagne[0] })
-  } else if (e.empreintes && comptes(e)[moyen] < CARNET[moyen]) {
-    changer(id, { empreintes: [...e.empreintes, cle] })
-    annoncer({ profilId: id, cle, sorte: 'empreinte', moyen })
+  const plus: Partial<EtatAnimal> = {}
+  const annonces: Annonce[] = []
+  if (aCarnet(e) && comptes(e)[moyen] < CARNET[moyen]) {
+    const cle = jeton(moyen, e.animaux?.length)
+    plus.empreintes = [...e.empreintes!, cle]
+    annonces.push({ profilId: id, cle, sorte: 'empreinte', moyen })
   }
+  // Dès qu'il a un animal, ses quêtes gagnent aussi des colliers.
+  const n = e.quetesAnimal?.length ?? 0
+  if (e.animaux?.length && moyen === 'quete' && n < MAX) {
+    const cle = jeton(moyen)
+    plus.quetesAnimal = [...(e.quetesAnimal ?? []), cle]
+    const gagne = A_GAGNER.find(([, q]) => q === n + 1)
+    if (gagne) annonces.push({ profilId: id, cle: 'collier ' + cle, sorte: 'collier', collier: gagne[0] })
+  }
+  if (!Object.keys(plus).length) return
+  changer(id, plus)
+  annonces.forEach((a) => annoncer(a))
 }

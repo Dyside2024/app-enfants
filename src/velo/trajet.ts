@@ -1,6 +1,6 @@
 import { AdditiveBlending, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Material, type Object3D } from 'three'
 import { Bete, presser } from '../animaux/bete'
-import { animalDe, type Animal } from '../animaux/etat'
+import { compagnonDe, type Animal } from '../animaux/etat'
 import { meteoDe } from '../app/meteo'
 import type { Moment } from '../app/moment'
 import { Averse } from '../rendu/averse'
@@ -241,8 +241,7 @@ export class Balade extends Monde3D {
     this.papa = new Pilote(this.velo, pedales)
     // Le plus petit s'assoit devant, contre Papa.
     const qui = [profil, ...autres.slice(0, 1)].sort((a, b) => Number(a.niveau === 'cp') - Number(b.niveau === 'cp'))
-    const a = animalDe(profil.id)
-    this.animal = a?.suit ? a : null
+    this.animal = compagnonDe(profil.id) ?? null
     this.passagers = qui.map((p, i) => new Passager(p, i, this.velo))
     const ombre = ombreContact(4.6, 1.2, 0.5)
     ombre.rotation.y = Math.PI / 2

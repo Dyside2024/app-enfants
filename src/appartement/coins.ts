@@ -35,8 +35,8 @@ interface Jeu {
 
 const [CHAISE_X, CHAISE_Z] = autourDeLaTable(TABLE.places.enfant, TABLE.siege)
 
-// La guitare, elle, a son propre écran (concert/).
-const JEUX: Record<Exclude<CoinId, 'guitare'>, Jeu> = {
+// La guitare et l'emplacement de l'animal, eux, ouvrent un écran (concert/, animaux/Amis.tsx).
+const JEUX: Record<Exclude<CoinId, 'guitare' | 'animaux'>, Jeu> = {
   // `y` = la hauteur du coussin : l'enfant y pose les fesses.
   table: { geste: 'manger', objets: ['fourchette'], pose: { x: CHAISE_X, y: 0.6, z: CHAISE_Z, angle: Math.atan2(TABLE.x - CHAISE_X, TABLE.z - CHAISE_Z) }, signe: 'coeur', haut: 1.7, tous: 6, son: () => {}, rythme: 9 },
   // Le rythme suit les sauts du geste « sauterLit ».

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dessin as DessinAnimal } from '../animaux/Dessin'
 import { ouvrirEcran } from '../animaux/ecrans'
+import { HABITANT } from './famille/coinsAnimaux'
 import { aCarnet, nombre, plein, TOTAL } from '../animaux/etat'
 import { useMoment } from '../app/moment'
 import { ESPACES, type Espace } from '../modules/espaces'
@@ -52,7 +53,7 @@ interface Props {
 
 type BulleId = AccesId | CoinId
 const NOMS: Record<BulleId, string> = {
-  table: 'Me mettre à table', sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre', guitare: 'Jouer de la guitare',
+  table: 'Me mettre à table', sauter: 'Sauter sur le lit', dents: 'Me laver les dents', bain: 'Prendre mon bain', balles: 'Sauter dans la piscine à balles', lit: 'Me coucher dans mon lit', fenetre: 'Regarder par la fenêtre', guitare: 'Jouer de la guitare', animaux: 'Choisir mon animal',
   histoires: 'Histoires', jeux: 'Jeux', dessin: 'Dessin', devoirs: 'Devoirs', habiller: "M'habiller", sortir: 'Sortir',
 }
 const GENS: Record<string, string> = { papa: 'Papa', maman: 'Maman', alma: 'Alma' }
@@ -97,6 +98,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
   const [sonne, setSonne] = useState(false)
   const choix = useRef<HTMLDivElement>(null)
   const parler = useRef<HTMLButtonElement>(null)
+  const nomAnimal = (qui: string) => profil.animaux?.find((a) => HABITANT + a.id === qui)?.nom
   const etiquette = useRef<HTMLDivElement>(null)
   const secours = useRef(onSecours)
   const concert = useRef(onConcert)
@@ -105,7 +107,7 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
   const moi = useRef(profil)
   const modifier = useRef(onModifier)
   /** Un cadeau de plus, une empreinte ou un collier ne refont pas l'appartement ; une nouvelle tenue, si. */
-  const apparence = JSON.stringify({ ...profil, cadeaux: undefined, animal: undefined, empreintes: undefined, quetesAnimal: undefined, modifie: undefined })
+  const apparence = JSON.stringify({ ...profil, cadeaux: undefined, animal: undefined, animaux: undefined, suiveur: undefined, empreintes: undefined, quetesAnimal: undefined, modifie: undefined })
   /** Son frère ou sa sœur s'est changé sur un autre appareil : on le voit dès que l'enfant n'est occupé à rien. */
   const freres = allure(autres)
   const [freresVus, setFreresVus] = useState(freres)
@@ -240,8 +242,9 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
 
   const ouvrir = (a: Acces | Coin) => {
     if ('piece' in a) {
-      if (a.id !== 'guitare') return monde.current?.faireCoin(a)
+      if (a.id !== 'guitare' && a.id !== 'animaux') return monde.current?.faireCoin(a)
       return monde.current?.allerOuvrir(a, () => {
+        if (a.id === 'animaux') return ouvrirEcran({ sorte: 'amis' })
         monde.current?.placerDevant(a)
         onConcert()
       })
@@ -355,13 +358,13 @@ export default function Appartement({ profil, autres, onOuvrir, onHabiller, onCo
         ))}
       </div>
       {voisin && !rencontre && !coin && !proche && (
-        <BulleParler ref={parler} nom={voisin === 'alma' ? 'Alma' : voisin === 'compagnon' ? profil.animal?.nom : undefined} onToucher={() => {
+        <BulleParler ref={parler} nom={voisin === 'alma' ? 'Alma' : nomAnimal(voisin)} onToucher={() => {
           const f = monde.current?.famille
           const h = f?.habitants.find((q) => q.id === voisin)
           if (h) f!.aborder(h)
         }} />
       )}
-      {avec && !mini && <Etiquette ref={etiquette} nom={(avec === 'compagnon' ? profil.animal?.nom : GENS[avec]) ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
+      {avec && !mini && <Etiquette ref={etiquette} nom={nomAnimal(avec) ?? GENS[avec] ?? PROCHES[avec as ProcheId] ?? autres.find((p) => p.id === avec)?.prenom ?? ''} />}
       {rencontre && !mini && <Choix ref={choix} rencontre={rencontre} demande={quete?.vers === rencontre.qui ? quete.jeu : undefined} neufs={nouveaux} onChoisir={(j) => {
         monde.current?.servi('geste:' + j.id)
         monde.current?.famille.choisir(j)

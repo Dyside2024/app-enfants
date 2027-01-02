@@ -123,6 +123,15 @@ const DESSINS: Record<AccesId | CoinId | 'sonnette', React.ReactNode> = {
       <path d="M12 24l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffc94a" />
     </>
   ),
+  animaux: (
+    <g fill="#e8743a">
+      <ellipse cx="32" cy="42" rx="15" ry="13" />
+      <ellipse cx="12" cy="29" rx="6.5" ry="8.5" />
+      <ellipse cx="25" cy="16" rx="6.5" ry="9" />
+      <ellipse cx="40" cy="16" rx="6.5" ry="9" />
+      <ellipse cx="53" cy="29" rx="6.5" ry="8.5" />
+    </g>
+  ),
   guitare: (
     <>
       <path d="M39 21L56 4l5 5-17 17z" fill="#8a5a36" />

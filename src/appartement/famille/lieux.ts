@@ -1,4 +1,4 @@
-import { autourDeLaTable, TABLE } from '../plan'
+import { ANIMAL, autourDeLaTable, TABLE } from '../plan'
 
 /*
  * Les endroits où la famille s'installe. Deux personnages ne prennent jamais le même.
@@ -24,6 +24,8 @@ const aTable = (ou: [number, number], degres: number, y: number): Lieu => {
   const [x, z] = autourDeLaTable(degres, TABLE.siege)
   return siege(ou, x, y, z, Math.atan2(TABLE.x - x, TABLE.z - z))
 }
+
+const animal = (y: number) => siege([4.6, 7.1], ANIMAL.x, y, ANIMAL.z, ANIMAL.angle)
 
 export const LIEUX = {
   // Cuisine
@@ -73,9 +75,9 @@ export const LIEUX = {
   arbreBas: siege([4.65, 6.9], 5.25, 0.75, 6.66, -0.4),
   coussin: siege([3.95, 4.3], 4.95, 0.56, 4.25, -1.1),
   rebord: siege([3.05, 0.55], 3, 0.88, 0.17, 0.5),
-  /** Le panier et la gamelle de l'animal de l'enfant (famille/compagnie.ts). */
-  panier: { ou: [5.3, 7.3], angle: -0.9 },
-  gamelleAnimal: { ou: [4.75, 7.75], angle: DROITE },
+  // L'emplacement de l'animal : un seul, à la hauteur de ce qui s'y trouve pour chacun (coinsAnimaux.ts)
+  chezChien: animal(0.1), chezChat: animal(0.17), chezPerroquet: animal(1.07), chezTortue: animal(0.13), chezHerisson: animal(0.08),
+  chezSerpent: animal(0.3), chezCrocodile: animal(0.12), chezRenard: animal(0.1), chezLapin: animal(0.15), chezCochon: animal(0.17),
   carton: siege([7, 10.4], 7.08, 0.04, 11, 0),
   soleil: { ou: [2.1, 3.6], angle: 0.5 },
   teleHaut: siege([1.25, 4.4], 0.5, 0.49, 4.4, DROITE),

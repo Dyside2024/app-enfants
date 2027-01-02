@@ -1,7 +1,7 @@
 import { Vector3, type Mesh } from 'three'
 import { Bete, GRAIN_BOUTIQUE, prevoirBete } from '../../animaux/bete'
 import { ouvrirEcran } from '../../animaux/ecrans'
-import { aCarnet, CARNET, comptes, donnerCarnet, etatDe, plein, suivreAnimaux } from '../../animaux/etat'
+import { aCarnet, animauxDe, CARNET, complet, comptes, donnerCarnet, etatDe, plein, suivreAnimaux } from '../../animaux/etat'
 import { ENCRES } from '../../animaux/images'
 import { jouerBravo, jouerCri } from '../../ui/bruitages'
 import type { Coin } from '../base/types'
@@ -12,7 +12,7 @@ import type { Rue } from './rue'
 
 /*
  * L'animalerie : les animaux y vivent, on peut tous les caresser. Au comptoir, la vendeuse donne un carnet de douze empreintes ;
- * une fois plein, l'enfant revient choisir son animal (adoption.ts). Les animaux arrivent un par un quand il approche.
+ * une fois plein, l'enfant revient choisir son animal (adoption.ts), et un carnet neuf commence, jusqu'à ce qu'il ait les dix. Les animaux arrivent un par un quand il approche.
  */
 
 type Pensionnaire = [id: string, teinte: number, x: number, y: number, z: number, angle: number, taille?: number]
@@ -25,7 +25,8 @@ const PENSIONNAIRES: Pensionnaire[] = [
 const VIE = ['', 'assise', 'laver', '', 'sentir', 'assise', 'dormir', 'saluer', 'jouer']
 /** Ceux qui sont à l'étroit ne sautent pas. */
 const CALMES = VIE.filter((g) => g !== 'jouer')
-const CARNET_POSE: [number, number] = [2.55, 5.45]
+/** Devant le comptoir : le carnet, et les colliers à côté de leur portant. */
+const POSES = { carnet: 3.4, colliers: 2.2, z: 5.45 }
 
 interface Animal {
   bete: Bete
@@ -64,12 +65,11 @@ export class Animalerie {
   coins(): Coin[] {
     const { m, ici } = this
     const { id } = m.profil
-    const [x, z] = CARNET_POSE
-    const commun = { couleur: '#e8743a', objet: [ici + x, 1.75, 4.5] as [number, number, number], devant: [ici + x, z] as [number, number] }
+    const commun = (x: number) => ({ couleur: '#e8743a', objet: [ici + x, 1.75, 4.5] as [number, number, number], devant: [ici + x, POSES.z] as [number, number] })
     return [
-      { ...commun, id: 'carnet', nom: 'Mon carnet', image: 'carnet', cache: () => !!etatDe(id).animal || plein(etatDe(id)), ouvrir: () => this.carnet() },
-      { ...commun, id: 'adopter', nom: 'Choisir mon animal', image: 'animalerie', cache: () => !aCarnet(etatDe(id)) || !plein(etatDe(id)), ouvrir: () => new Adopter(m) },
-      { ...commun, id: 'colliers', nom: 'Changer son collier', image: 'colliers', cache: () => !etatDe(id).animal, ouvrir: () => ouvrirEcran({ sorte: 'colliers' }) },
+      { ...commun(POSES.carnet), id: 'carnet', nom: 'Mon carnet', image: 'carnet', cache: () => complet(etatDe(id)) || plein(etatDe(id)), ouvrir: () => this.carnet() },
+      { ...commun(POSES.carnet), id: 'adopter', nom: 'Choisir mon animal', image: 'animalerie', cache: () => !aCarnet(etatDe(id)) || !plein(etatDe(id)), ouvrir: () => new Adopter(m) },
+      { ...commun(POSES.colliers), id: 'colliers', nom: 'Changer un collier', image: 'colliers', cache: () => !animauxDe(id).length, ouvrir: () => ouvrirEcran({ sorte: 'colliers' }) },
     ]
   }
   private carnet() {

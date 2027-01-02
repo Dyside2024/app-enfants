@@ -19,7 +19,7 @@ import { Sortie } from './Sortie'
 import type { MondeId } from '../mondes/base/types'
 import { EspaceBientot } from './EspaceBientot'
 import { Annonces } from '../animaux/Annonces'
-import { adopter, changerAnimal, donnerCarnet, etatDe, toutDonner, aJour, brancher, compterEffort, lireProfils } from '../animaux/etat'
+import { adopter, changerCollier, prendre, laisser, donnerCarnet, etatDe, toutDonner, aJour, brancher, compterEffort, lireProfils } from '../animaux/etat'
 import { Dessin } from '../modules/dessin/Dessin'
 import { Histoires } from '../modules/histoires/Histoires'
 import { Devoirs } from '../modules/devoirs/Devoirs'
@@ -142,7 +142,7 @@ export function App() {
     )
   }
 
-  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu, ouvrirEspace: (id: string) => setEspace(ESPACES.find((e) => e.id === id) ?? null), animaux: { adopter, compterEffort, donnerCarnet, changerAnimal, etatDe, toutDonner } })
+  if (import.meta.env.VITE_ROBOT) Object.assign(window, { allerA: setLieu, ouvrirEspace: (id: string) => setEspace(ESPACES.find((e) => e.id === id) ?? null), animaux: { adopter, compterEffort, donnerCarnet, changerCollier, prendre, laisser, etatDe, toutDonner } })
 
   const profil = profils.find((p) => p.id === profilId)
   if (!profil) {

@@ -174,7 +174,7 @@ export function EspaceParent(props: Props) {
                       Recommencer
                     </button>
                   </div>
-                  <small>« Tout débloquer » remplit aussi le carnet de l’animalerie et donne tous les colliers. « Recommencer » ne reprend jamais son animal.</small>
+                  <small>« Tout débloquer » remplit aussi le carnet de l’animalerie, pour un animal de plus, et donne tous les colliers. « Recommencer » ne reprend jamais ses animaux.</small>
                 </div>
                 {profils.length > 1 && (
                   <button className="bouton-danger" onClick={() => supprimer(p)}>Supprimer ce profil</button>

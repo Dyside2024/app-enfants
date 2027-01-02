@@ -3,7 +3,6 @@ import type { Moyen } from '../personnage/verrous'
 import type { Profil } from '../stockage/db'
 import { jouerDing, jouerEtoiles } from '../ui/bruitages'
 import { Carnet, Pages } from './Carnet'
-import { Colliers } from './Colliers'
 import { COLLIERS } from './dessinsColliers'
 import { suivreEcrans, type EcranAnimal } from './ecrans'
 import { plein, suivreAnnonces, type Annonce } from './etat'
@@ -11,7 +10,10 @@ import { imageCollier } from './images'
 import { Dessin } from './Dessin'
 import './animaux.css'
 
+// Les photos des animaux sont lourdes : chargées seulement quand on ouvre ces écrans.
 const Adoption = lazy(() => import('./Adoption'))
+const Amis = lazy(() => import('./Amis'))
+const Colliers = lazy(() => import('./Colliers'))
 /** Combien de temps la petite carte reste (ms). */
 const DUREE = 3800
 
@@ -56,7 +58,8 @@ export function Annonces({ profil, onAller }: { profil: Profil; onAller: (m: Moy
         fermer()
         onAller(m)
       }} />}
-      {ecran?.sorte === 'colliers' && profil.animal && <Colliers profil={profil} onFermer={fermer} />}
+      {ecran?.sorte === 'colliers' && !!profil.animaux?.length && <Suspense><Colliers profil={profil} seul={ecran.animal} onFermer={fermer} /></Suspense>}
+      {ecran?.sorte === 'amis' && <Suspense><Amis profil={profil} onFermer={fermer} /></Suspense>}
       {ecran?.sorte === 'adoption' && <Suspense><Adoption vue={ecran} /></Suspense>}
     </>
   )

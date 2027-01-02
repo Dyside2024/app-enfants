@@ -27,7 +27,7 @@ export async function enregistrerChangements(avant: Profil, apres: Profil): Prom
 }
 
 /** Ce qui se gagne tout seul ne compte pas comme un choix de l'enfant. */
-const GAGNES: (keyof Profil)[] = ['cadeaux', 'animal', 'empreintes', 'quetesAnimal', 'modifie']
+const GAGNES: (keyof Profil)[] = ['cadeaux', 'animal', 'animaux', 'suiveur', 'empreintes', 'quetesAnimal', 'modifie']
 export function dater(avant: Profil, apres: Profil): Profil {
   const choix = (p: Profil) => JSON.stringify(Object.entries(p).filter(([k, v]) => v !== undefined && !GAGNES.includes(k as keyof Profil)).sort(([a], [b]) => (a < b ? -1 : 1)))
   return choix(avant) === choix(apres) ? apres : { ...apres, modifie: Date.now() }

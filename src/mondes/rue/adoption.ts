@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { Bete, presser } from '../../animaux/bete'
 import { ouvrirEcran, type Choix } from '../../animaux/ecrans'
-import { adopter } from '../../animaux/etat'
+import { adopter, animauxDe } from '../../animaux/etat'
 import { jouerBravo, jouerCri, jouerRire } from '../../ui/bruitages'
 import type { Cadre, Partie } from '../base/types'
 import { milieu } from './plan'
@@ -23,7 +23,7 @@ export class Adopter implements Partie {
     this.m = m
     m.sansCompagnon = true
     m.joueur.faire('')
-    ouvrirEcran({ sorte: 'adoption', montrer: (c) => (this.choix = c), adopter: (c, nom) => this.adopter(c, nom) })
+    ouvrirEcran({ sorte: 'adoption', deja: animauxDe(m.profil.id), montrer: (c) => (this.choix = c), adopter: (c, nom) => this.adopter(c, nom) })
   }
 
   cadre(): Cadre {

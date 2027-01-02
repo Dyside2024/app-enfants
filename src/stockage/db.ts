@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Animal } from '../animaux/etat'
+import type { AncienAnimal, Animal, Suiveur } from '../animaux/etat'
 import type { Tenue } from '../personnage/tenue'
 import { nomLocal } from './essai'
 
@@ -19,11 +19,14 @@ export interface Profil {
   tenue?: Tenue
   /** Ce qu'il a gagné avec les quêtes (voir personnage/verrous.ts). */
   cadeaux?: string[]
-  /** Son animal de compagnie, une fois adopté (voir animaux/etat.ts). */
-  animal?: Animal
+  /** Ses animaux de compagnie, et celui qui le suit (voir animaux/etat.ts). */
+  animaux?: Animal[]
+  suiveur?: Suiveur
+  /** Le seul animal des premières versions : on le lit encore, on ne l'écrit plus. */
+  animal?: AncienAnimal
   /** Le carnet de l'animalerie : un jeton par empreinte (absent = pas encore de carnet). */
   empreintes?: string[]
-  /** Les quêtes réussies depuis l'adoption, pour gagner des colliers. */
+  /** Les quêtes réussies depuis la première adoption, pour gagner des colliers. */
   quetesAnimal?: string[]
   /** Quand il a changé de tenue, de couleur ou d'animal pour la dernière fois : entre deux appareils, le plus récent l'emporte. */
   modifie?: number

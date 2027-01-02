@@ -13,12 +13,13 @@ import { vignette } from './vignettes'
 
 const ETAPES = ['animal', 'couleur', 'collier', 'nom', 'oui'] as const
 
-/** Créer son animal, une seule fois : lequel, sa couleur, son collier, son nom. On le voit en vrai derrière. */
+/** Créer son animal : lequel (un de ceux qu'il n'a pas encore), sa couleur, son collier, son nom. On le voit en vrai derrière. */
 export default function Adoption({ vue }: { vue: Extract<EcranAnimal, { sorte: 'adoption' }> }) {
   const { commencer, vrai } = usePanneau()
+  const pris = vue.deja.map((a) => a.nom)
   const [n, setN] = useState(0)
   const [choix, setChoix] = useState<Choix | null>(null)
-  const [nom, setNom] = useState(() => nomAuHasard())
+  const [nom, setNom] = useState(() => nomAuHasard(...pris))
   const etape = ETAPES[n]
   const prendre = (c: Choix) => {
     setChoix(c)
@@ -35,15 +36,24 @@ export default function Adoption({ vue }: { vue: Extract<EcranAnimal, { sorte: '
       <div className="an-points" aria-hidden>{ETAPES.slice(0, 4).map((e, i) => <i key={e} className={i < n ? 'fait' : i === n ? 'ici' : ''} />)}</div>
       {etape === 'animal' && (
         <div className="an-grille dix">
-          {Object.entries(ANIMAUX).map(([id, a]) => (
-            <button key={id} data-muet className={choix?.id === id ? 'choisi' : ''} aria-label={a.nom} onClick={vrai(() => {
+          {Object.entries(ANIMAUX).map(([id, a]) => {
+            // Ceux qu'il a déjà restent là, avec leur couleur et leur nom : on voit ceux qui manquent.
+            const ami = vue.deja.find((q) => q.id === id)
+            if (ami) return (
+              <button key={id} data-muet className="ami" aria-label={`${ami.nom}, déjà à la maison`} onClick={vrai(() => jouerCri(id))}>
+                <img src={vignette(id, ami.teinte)} alt="" />
+                <b>{ami.nom}</b>
+                <i aria-hidden><Coche /></i>
+              </button>
+            )
+            return <button key={id} data-muet className={choix?.id === id ? 'choisi' : ''} aria-label={a.nom} onClick={vrai(() => {
               prendre({ id, teinte: 0, collier: choix?.collier ?? 'rouge' })
               jouerCri(id)
             })}>
               <img src={vignette(id, 0)} alt="" />
               <b>{a.nom}</b>
             </button>
-          ))}
+          })}
         </div>
       )}
       {etape === 'couleur' && choix && (
@@ -72,7 +82,7 @@ export default function Adoption({ vue }: { vue: Extract<EcranAnimal, { sorte: '
         }}>
           <input value={nom} maxLength={14} aria-label="Le nom de ton animal" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" onChange={(e) => setNom(e.target.value)} onFocus={(e) => e.target.select()} />
           <button type="button" data-muet aria-label="Un autre nom" onClick={vrai(() => {
-            setNom(nomAuHasard(nom))
+            setNom(nomAuHasard(nom, ...pris))
             jouerPop()
           })}><Dessin id="de" /></button>
         </form>

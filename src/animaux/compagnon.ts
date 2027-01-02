@@ -5,7 +5,7 @@ import type { MondeLibre } from '../mondes/base/monde'
 import { jouerCri, jouerCroquettes, jouerRebond, jouerSursaut } from '../ui/bruitages'
 import { Bete } from './bete'
 import { EFFRAYANTS } from './effrayants'
-import { changerAnimal, type Animal } from './etat'
+import { laisser, type Animal } from './etat'
 
 /*
  * L'animal qui suit l'enfant dehors : il trotte derrière lui, s'assoit quand il s'arrête, et attend pendant les activités.
@@ -197,7 +197,7 @@ export class Compagnon extends Passant {
     this.part += dt
     if (this.part < 1.1) return
     this.etoiles(7)
-    changerAnimal(this.m.profil.id, { suit: false })
+    laisser(this.m.profil.id)
   }
   private etoiles(n: number) {
     for (let i = 0; i < n; i++) this.m.signes.lancer('etoile', new Vector3(this.x + (Math.random() - 0.5) * 0.7, this.y + 0.2 + Math.random() * 0.6, this.z + 0.1), 0.3)

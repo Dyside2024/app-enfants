@@ -2,7 +2,7 @@ import { AdditiveBlending, Color, DirectionalLight, Fog, HemisphereLight, Mesh, 
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { presser } from '../../animaux/bete'
 import { Compagnon } from '../../animaux/compagnon'
-import { animalDe, suivreAnimaux } from '../../animaux/etat'
+import { compagnonDe, suivreAnimaux } from '../../animaux/etat'
 import type { Meteo } from '../../app/meteo'
 import type { Moment } from '../../app/moment'
 import { Marcheur, Terrain, type Point, type Rond } from '../../appartement/deplacement'
@@ -334,17 +334,17 @@ export abstract class MondeLibre extends Monde3D {
     this.changerMoment(moment)
   }
 
-  /** L'animal vient, reste à la maison ou change de collier. */
+  /** Son animal vient, reste à la maison, laisse la place à un autre ou change de collier. */
   private accorder() {
-    const a = animalDe(this.profil.id)
-    const vient = !!a?.suit && !this.sansCompagnon
-    if (this.compagnon && !vient) {
+    const a = this.sansCompagnon ? undefined : compagnonDe(this.profil.id)
+    if (this.compagnon && this.compagnon.bete.id !== a?.id) {
       if (this.rencontre?.p === this.compagnon) this.quitterRencontre()
       this.compagnon.oter()
       this.compagnon = null
     }
-    if (this.compagnon) this.compagnon.bete.porter(a!.collier)
-    else if (vient && presser(a.id, a.teinte)) this.compagnon = new Compagnon(this, a, (x, z) => this.solAnimal(x, z))
+    if (!a) return
+    if (this.compagnon) this.compagnon.bete.porter(a.collier)
+    else if (presser(a.id, a.teinte)) this.compagnon = new Compagnon(this, a, (x, z) => this.solAnimal(x, z))
   }
 
   // ---------- Poser le décor ----------

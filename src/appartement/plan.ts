@@ -258,7 +258,7 @@ export const ACCES: Acces[] = [
   },
 ]
 
-export type CoinId = 'table' | 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre' | 'guitare'
+export type CoinId = 'table' | 'sauter' | 'dents' | 'bain' | 'balles' | 'lit' | 'fenetre' | 'guitare' | 'animaux'
 
 /** Un coin où l'enfant fait quelque chose sur place (voir coins.ts). Sa bulle ne se montre que dans la même pièce. */
 export interface Coin {
@@ -270,7 +270,12 @@ export interface Coin {
   devant: [x: number, z: number]
 }
 
+/** L'emplacement de l'animal de compagnie, et vers où il est tourné : un seul, son dessin change avec l'animal (famille/coinsAnimaux.ts). */
+export const ANIMAL = { x: 5.25, z: 7.22, angle: -0.9 }
+
 export const COINS: Coin[] = [
+  // Seulement quand l'enfant a plusieurs animaux : il y choisit lequel prendre.
+  { id: 'animaux', piece: 'sejour', bulle: 'dessous', couleur: '#e8743a', objet: [ANIMAL.x, 0.1, ANIMAL.z], devant: [4.35, 6.8] },
   { id: 'balles', piece: 'enfants', bulle: 'dessus', couleur: '#2f9e62', objet: [10.5, 0.75, 1.1], devant: [11.35, 2.2] },
   { id: 'lit', piece: 'enfants', bulle: 'dessus', couleur: '#8e6cef', objet: [13, 0.8, 2.6], devant: [11.75, 3.9] },
   // Seulement pendant les repas, quand la famille est assise.

@@ -50,6 +50,20 @@
 .an-reste svg { width: 1.35em; height: 1.35em; }
 @keyframes an-secoue { 25% { transform: translateX(-6px) rotate(-3deg); } 75% { transform: translateX(6px) rotate(3deg); } }
 
+/* Au comptoir : lequel de ses animaux. */
+.an-colliers nav { display: flex; justify-content: center; gap: 6px; margin-bottom: 9px; }
+.an-colliers nav button { flex: 0 1 62px; min-width: 0; aspect-ratio: 1; padding: 2px; background: white; border: 4px solid #f0e2c6; border-radius: 18px; }
+.an-colliers nav img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Tous ses animaux. */
+.an-amis { position: relative; padding: min(4vmin, 28px); background: #fff8e8; border: 8px solid #e8743a; border-radius: 40px; box-shadow: 0 14px 40px #0006; }
+.an-amis .an-grille.dix { --l: min(16vw, 30vh, 150px); }
+.an-grille .absent { display: grid; place-items: center; background: #f3e6ca; border-radius: 22px; }
+.an-grille .absent img { filter: brightness(0); opacity: 0.13; }
+.an-grille .ami { background: #f3ead6; }
+.an-grille .ami img { opacity: 0.75; }
+.an-grille i { position: absolute; right: -6px; top: -6px; width: 34px; height: 34px; padding: 6px; background: #2fb380; border: 3px solid white; border-radius: 50%; }
+
 /* Le choix de l'animal : la moitié de l'écran, l'animal se montre dans l'autre. */
 .an-adoption {
   position: fixed; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(2.4vmin, 18px);

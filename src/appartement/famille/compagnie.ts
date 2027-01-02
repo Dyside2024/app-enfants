@@ -2,23 +2,23 @@ import { Mesh, MeshStandardMaterial, Vector3, type Scene } from 'three'
 import { Bete, presser } from '../../animaux/bete'
 import { EFFRAYANTS } from '../../animaux/effrayants'
 import { ouvrirEcran } from '../../animaux/ecrans'
-import { animalDe, changerAnimal, suivreAnimaux } from '../../animaux/etat'
+import { choisiDe, compagnonDe, laisser, prendre, suivreAnimaux } from '../../animaux/etat'
 import { souder } from '../../modules/jeux/course3d/outils'
 import { jouerCri, jouerSursaut } from '../../ui/bruitages'
 import { estLibre, pointAuHasard, toutDroit, type Point } from '../deplacement'
-import { tube } from '../decor/formes'
-import { anneau, boule } from '../personnages/formes'
 import { pieceEn } from '../plan'
 import { entre, enJournee, pendant, periode, type Activite } from './activites'
+import { CHEZ, dessinerCoin, HABITANT } from './coinsAnimaux'
 import type { Famille } from './famille'
 import { Habitant } from './habitant'
 import type { Jeu } from './jeux'
-import { LIEUX } from './lieux'
+import type { LieuId } from './lieux'
 import type { Signe } from './signes'
 import { jouerSon } from './sons'
 
 /*
- * L'animal de l'enfant à la maison : son panier, ses journées, et ce qu'il fait avec Alma, chacun à sa façon.
+ * L'animal choisi par l'enfant, à la maison : son emplacement (coinsAnimaux.ts), ses journées, et ce qu'il fait avec Alma, chacun à sa
+ * façon. Un seul à la fois : quand l'enfant en prend un autre, il le remplace.
  * Un serpent fait très peur à Papa, un crocodile à Maman, et les deux à Alma : ils sursautent et se sauvent, pour rire.
  */
 
@@ -37,7 +37,12 @@ export class Compagnie {
   private scene: Scene
   private qui: string
   private bete: Bete | null = null
-  private panier: Mesh | null = null
+  private coin = new Mesh(undefined, new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }))
+  /** L'animal dont on voit l'emplacement. */
+  private id: string | undefined
+  private suit: boolean
+  /** Il remplace celui d'avant : il arrive avec des étoiles. */
+  private change = false
   private oublier: () => void
   private prochaine = 12
   /** Chacun se remet de sa peur : secondes avant d'avoir peur de nouveau. */
@@ -50,71 +55,98 @@ export class Compagnie {
     this.f = f
     this.scene = scene
     this.qui = qui
-    this.suivre = { id: 'suivre', lieux: [], geste: 'assise', bouge: 'suivre', image: 'patte', duree: [50, 90], envie: () => (animalDe(qui)?.suit ? 9 : 1.2) }
-    this.oublier = suivreAnimaux((id) => {
-      const a = id === qui && animalDe(qui)
-      if (a) this.bete?.porter(a.collier)
-    })
+    this.suit = !!compagnonDe(qui)
+    this.suivre = { id: 'suivre', lieux: [], geste: 'assise', bouge: 'suivre', image: 'patte', duree: [50, 90], envie: () => (this.suit ? 9 : 1.2) }
+    this.coin.receiveShadow = true
+    this.coin.visible = false
+    scene.add(this.coin)
+    this.installer()
+    this.oublier = suivreAnimaux((id) => id === qui && this.accorder())
+  }
+
+  /** Son emplacement, à sa façon. */
+  private installer() {
+    const a = choisiDe(this.qui)
+    if (!a || a.id === this.id) return
+    this.id = a.id
+    this.coin.geometry.dispose()
+    this.coin.geometry = souder(dessinerCoin(a.id))
+    this.coin.visible = true
   }
 
   /** Dès que ses formes sont prêtes, il arrive. */
   private arriver() {
-    const a = animalDe(this.qui)
+    const a = choisiDe(this.qui)
     if (!a || !presser(a.id, a.teinte)) return
     const { f } = this
     this.bete = new Bete(a.id, a.teinte, a.collier)
-    const h = new Habitant('compagnon', 'animal', this.bete, this.journees(), this.scene)
+    const h = new Habitant(HABITANT + a.id, 'animal', this.bete, this.journees(CHEZ[a.id]), this.scene)
     this.habitant = h
-    h.proposer = () => this.jeux()
+    h.proposer = () => this.jeux(a.id)
     h.crier = () => jouerCri(a.id)
-    if (a.suit) {
+    if (this.suit) {
       Object.assign(h.marcheur, this.pres(f.joueur, 0.9))
       h.commencer(this.suivre, null, 60, true)
-    } else h.commencer(h.activites.find((q) => q.id === 'panier')!, 'panier', 30, true)
+    } else h.commencer(h.activites.find((q) => q.id === 'dormir')!, CHEZ[a.id], 30, true)
     f.habitants.push(h)
-    // Son panier et sa gamelle.
-    const [x, z] = LIEUX.panier.ou
-    const gx = LIEUX.gamelleAnimal.ou[0] + 0.4
-    const gz = LIEUX.gamelleAnimal.ou[1]
-    this.panier = new Mesh(souder([
-      tube(0.38, 0.4, 0.05, '#c98d52', x, 0.02, z), anneau('#c98d52', 0.38, 0.055, { x, y: 0.09, z, rx: PI / 2 }), anneau('#e2b073', 0.38, 0.04, { x, y: 0.15, z, rx: PI / 2 }), boule('#7cc4b8', x, 0.07, z, [0.34, 0.035, 0.34]),
-      tube(0.13, 0.16, 0.07, '#e8743a', gx, 0.02, gz), boule('#8a5a36', gx, 0.09, gz, [0.11, 0.025, 0.11]),
-    ]), new MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }))
-    this.panier.receiveShadow = true
-    this.scene.add(this.panier)
+    if (!this.change) return
+    this.change = false
+    h.corps.groupe.position.set(h.marcheur.x, 0, h.marcheur.z)
+    this.signer(h, 'etoile', 6)
+  }
+  /** Il laisse la place à un autre. */
+  private partir(h: Habitant) {
+    const { f } = this
+    if (f.occupe?.h === h) f.quitter()
+    if (f.scene2?.membres.includes(h)) f.finirScene()
+    this.signer(h, 'etoile', 6)
+    f.habitants.splice(f.habitants.indexOf(h), 1)
+    h.quitterLaScene()
+    this.bete!.liberer()
+    this.habitant = this.bete = null
+    this.change = true
   }
 
-  private journees(): Activite[] {
+  private journees(chez: LieuId): Activite[] {
     return [
       this.suivre,
       { id: 'promenade', lieux: [], geste: 'sentir', bouge: 'promenade', image: 'patte', duree: [25, 45], envie: enJournee(2) },
-      { id: 'panier', lieux: ['panier'], geste: 'dormir', image: 'lune', signe: 'zzz', dort: true, duree: [40, 80], envie: (h) => (periode(h) === 'nuit' ? 5 : entre(13, 15, 2)(h) || 0.8) },
-      { id: 'manger', lieux: ['gamelleAnimal'], geste: 'manger', image: 'gamelle', duree: [10, 16], envie: (h) => (pendant('matin', 'midi', 'diner')(h) ? 2 : 0.6) },
+      { id: 'dormir', lieux: [chez], geste: 'dormir', image: 'lune', signe: 'zzz', dort: true, duree: [40, 80], envie: (h) => (periode(h) === 'nuit' ? 5 : entre(13, 15, 2)(h) || 0.8) },
+      { id: 'manger', lieux: [chez], geste: 'manger', image: 'gamelle', duree: [10, 16], envie: (h) => (pendant('matin', 'midi', 'diner')(h) ? 2 : 0.6) },
       { id: 'jouer', lieux: ['soleil', 'bordPiscine'], geste: 'jouer', image: 'balle', duree: [15, 25], envie: enJournee(1.2) },
-      { id: 'toilette', lieux: ['panier', 'soleil'], geste: 'laver', image: 'patte', duree: [15, 25] },
+      { id: 'toilette', lieux: [chez, 'soleil'], geste: 'laver', image: 'patte', duree: [15, 25] },
+      { id: 'chezLui', lieux: [chez], geste: 'assise', image: 'patte', duree: [20, 40], envie: () => (this.suit ? 0 : 1) },
     ]
   }
 
-  private jeux(): Jeu[] {
-    const { suit } = animalDe(this.qui)!
+  private jeux(id: string): Jeu[] {
     return [
       { id: 'cajoler', image: 'caresse', nom: 'Le caresser', duree: 4.5, distance: 0.68, eux: 'ronronner', enfant: 'caresser', signe: 'coeur', son: 'ronron', rythme: 2 },
       { id: 'balle', image: 'balle', nom: 'Jouer à la balle', duree: 6, distance: 1.2, eux: 'attraper', enfant: 'lancer', signe: 'etoile', son: 'pop', rythme: 1 },
       { id: 'friandise', image: 'friandise', nom: 'Lui donner une friandise', duree: 4, distance: 0.72, eux: 'manger', enfant: 'servir', signe: 'miette', son: 'croquettes', rythme: 1.2 },
-      { id: 'colliers', image: 'colliers', nom: 'Changer son collier', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => ouvrirEcran({ sorte: 'colliers' }) },
-      suit
-        ? { id: 'rester', image: 'rester', nom: 'Qu’il reste à la maison', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => this.decider(false) }
-        : { id: 'venir', image: 'venir', nom: 'Qu’il vienne avec moi', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => this.decider(true) },
+      { id: 'colliers', image: 'colliers', nom: 'Changer son collier', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => ouvrirEcran({ sorte: 'colliers', animal: id }) },
+      this.suit
+        ? { id: 'rester', image: 'rester', nom: 'Qu’il reste à la maison', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => laisser(this.qui) }
+        : { id: 'venir', image: 'venir', nom: 'Qu’il vienne avec moi', duree: 0, distance: 1, eux: '', enfant: '', son: 'pop', ouvrir: () => prendre(this.qui, id) },
     ]
   }
-  /** Il vient partout avec l'enfant, ou il reste ici. */
-  private decider(suit: boolean) {
-    const h = this.habitant!
-    changerAnimal(this.qui, { suit })
-    jouerCri(this.bete!.id)
-    this.signer(h, suit ? 'coeur' : 'zzz', 4)
-    if (suit) h.commencer(this.suivre, null, 60)
-    else h.commencer(h.activites.find((a) => a.id === 'panier')!, 'panier', 60)
+  /** Un autre animal, un autre collier, ou il suit l'enfant ou non (ici, ou sur un autre appareil). */
+  private accorder() {
+    const a = choisiDe(this.qui)
+    const suivait = this.suit
+    this.suit = !!compagnonDe(this.qui)
+    if (this.habitant && a?.id !== this.id) this.partir(this.habitant)
+    this.installer()
+    const h = this.habitant
+    if (!h || !a) return
+    this.bete!.porter(a.collier)
+    if (this.suit === suivait) return
+    if (this.f.occupe?.h === h) this.f.quitter()
+    if (this.f.scene2?.membres.includes(h)) this.f.finirScene()
+    jouerCri(a.id)
+    this.signer(h, this.suit ? 'coeur' : 'zzz', 4)
+    if (this.suit) h.commencer(this.suivre, null, 60)
+    else h.commencer(h.activites.find((q) => q.id === 'dormir')!, CHEZ[a.id], 60)
   }
 
   private signer(h: Habitant, s: Signe, n = 1) {
@@ -181,7 +213,7 @@ export class Compagnie {
 
   /** La scène est finie : il retourne près de l'enfant. */
   revenir() {
-    if (animalDe(this.qui)?.suit) this.habitant!.commencer(this.suivre, null, 60)
+    if (this.suit) this.habitant!.commencer(this.suivre, null, 60)
     else this.f.changer(this.habitant!)
   }
 
