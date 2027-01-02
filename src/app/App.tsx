@@ -110,9 +110,11 @@ export function App() {
     reglerMusique(r.musique)
   }
 
-  // Une musique par espace ; silence dans les histoires et dans l'espace parent.
-  const dansEspace = profils.some((p) => p.id === profilId) && !choixAvatar ? espace?.id : undefined
-  useMusique(parent !== 'aucun' || dansEspace === 'histoires' ? null : (dansEspace ?? 'accueil'))
+  // Une musique par espace et par monde ; silence dans les histoires et dans l'espace parent.
+  const joue = profils.some((p) => p.id === profilId)
+  const dansEspace = joue && !choixAvatar ? espace?.id : undefined
+  const ici = !joue ? 'accueil' : lieu === 'maison' ? 'appartement' : lieu
+  useMusique(parent !== 'aucun' || dansEspace === 'histoires' ? null : (dansEspace ?? ici))
 
   // Espace parent
   if (parent === 'code' || parent === 'nouveau-code') {

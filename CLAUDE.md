@@ -39,8 +39,8 @@ Web app installable (PWA) pour iPad, iPhone et navigateur. Le propriétaire du p
 - Après tout ajout ou changement de texte (nouvelle histoire, nouvelle consigne), lancer `scripts/voix/generer.py` (mode d'emploi en tête du fichier) : il fabrique seulement les MP3 qui manquent. Phrases à ajouter à la main : `scripts/voix/liste-extras.txt`.
 
 ## Musique d'ambiance
-- Une boucle par espace (`content/musique/*.mp3`), choisie par `useMusique` (`src/ui/musique.ts`) : accueil, jeux, course, saut, devoirs, dessin. JAMAIS de musique dans les histoires. Elle baisse quand une voix parle et se coupe dans l'espace parent (Réglages).
-- Tout est composé par `scripts/musique/generer.py` (aucun droit d'auteur). Si une durée change, la reporter dans `DUREES` de `src/ui/musique.ts`.
+- Une boucle par espace (`content/musique/*.mp3`), choisie par `useMusique` (`src/ui/musique.ts`) : accueil (« Qui joue ? »), jeux, course, saut, devoirs, dessin. Chaque monde en 3D a la sienne, qui porte son `MondeId`, plus `appartement` et `velo` (vélo et train) : un nouveau monde a besoin de sa musique. L'exercice d'une quête (`Epreuve`) met celle des devoirs. JAMAIS de musique dans les histoires. Elle baisse quand une voix parle et se coupe dans l'espace parent (Réglages).
+- Tout est composé par `scripts/musique/generer.py` et, pour les mondes, `scripts/musique/mondes.py` (airs inventés, sons FluidR3 GM, licence MIT). Si une durée change, la reporter dans `DUREES` de `src/ui/musique.ts`.
 
 ## Course de voitures en 3D
 - `Course.tsx` contient les règles (vitesse, chocs, cœurs, mètres) ; tout le visuel est dans `src/modules/jeux/course3d/` (bibliothèque Three.js, chargée à part) : `scene.ts` (monde, caméra, effets), `decors.ts` (9 paysages dans la liste `DECORS`, tirés au hasard à chaque partie, un tous les 50 m, sans répétition ; obstacles, arches), `paysages.ts` (objets des paysages : volcan, château, Père Noël…), `voitures3d.ts` (6 voitures), `vitrine.ts` (garage). Aucun fichier image : tout est construit par le code.

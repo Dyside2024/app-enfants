@@ -1,15 +1,17 @@
 /**
  * Musique d'ambiance : une petite boucle par espace (content/musique/*.mp3),
- * composée par scripts/musique/generer.py. Jamais de musique dans les histoires.
+ * composée par scripts/musique/generer.py, et par mondes.py pour chaque monde en 3D. Jamais de musique dans les histoires.
  *
  * Chaque écran dit ce qu'il veut avec `useMusique` : un nom, `null` (silence)
  * ou `undefined` (rien à dire, on garde la musique de l'écran qui le contient).
  * La musique baisse toute seule quand une voix parle.
  */
 import { useEffect } from 'react'
+import type { MondeId } from '../mondes/base/types'
 import { contexteAudio, decoder, suivreLecteur, suivreVoix } from './voixEnregistrees'
 
-export type NomMusique = 'accueil' | 'jeux' | 'course' | 'saut' | 'devoirs' | 'dessin'
+/** Chaque monde en 3D a la sienne ; `velo` : sur le vélo de Papa et dans le train. */
+export type NomMusique = MondeId | 'appartement' | 'velo' | 'accueil' | 'jeux' | 'course' | 'saut' | 'devoirs' | 'dessin'
 
 const fichiers = import.meta.glob('../../content/musique/*.mp3', {
   query: '?url&no-inline',
@@ -19,7 +21,7 @@ const fichiers = import.meta.glob('../../content/musique/*.mp3', {
 
 /** Les fichiers débordent de MARGE secondes de chaque côté : on boucle à l'intérieur, sans coupure. */
 const MARGE = 0.5
-/** Durée exacte de chaque boucle en secondes (affichée par generer.py). */
+/** Durée exacte de chaque boucle en secondes (affichée par generer.py et mondes.py). */
 const DUREES: Record<NomMusique, number> = {
   accueil: 38.4,
   jeux: 33.1034,
@@ -27,6 +29,15 @@ const DUREES: Record<NomMusique, number> = {
   saut: 29.0909,
   devoirs: 40,
   dessin: 64,
+  appartement: 65.4545,
+  velo: 60.9524,
+  ecole: 64,
+  parc: 62.6087,
+  poneys: 66.2069,
+  plage: 68.5714,
+  rue: 63.1579,
+  ski: 60.9524,
+  dieppe: 53.3333,
 }
 /** Volume de chaque musique : discret partout, encore plus bas pendant les devoirs. */
 const VOLUMES: Record<NomMusique, number> = {
@@ -36,6 +47,15 @@ const VOLUMES: Record<NomMusique, number> = {
   saut: 0.34,
   devoirs: 0.16,
   dessin: 0.3,
+  appartement: 0.26,
+  velo: 0.28,
+  ecole: 0.26,
+  parc: 0.26,
+  poneys: 0.26,
+  plage: 0.26,
+  rue: 0.26,
+  ski: 0.26,
+  dieppe: 0.26,
 }
 /** Part du volume gardée pendant qu'une voix parle. */
 const SOUS_LA_VOIX = 0.25
